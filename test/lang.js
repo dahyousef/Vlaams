@@ -567,6 +567,39 @@ function langAttrCheck(B) {
   const it = B.NL.content.allItems().find(x => x.open), E = B.NL.ex.get('open');
   const typed = langAttrFind(B, (b, visit) => visit('plant open', E.view(E.build(it), { input: it.nl }, 'verdict')));
   ok(typed.size === 0, '6 : néerlandais sans lang="nl" : ' + Array.from(typed.keys()).join(', ') + ' (vue sessie/6/open/verdict, plantée)');
+  /* #155. Sa consigne, « Écris ta réponse en néerlandais… », est dans la langue de la page : sous la zone
+     déclarée nl-BE, un lecteur d'écran la lirait d'une voix néerlandaise. Aux deux phases et dans les deux
+     langues, aucun texte des tables de la page, attribut compris, sous un élément néerlandais ; et la consigne
+     est à l'écran, dans la langue de la page. */
+  ['fr', 'en'].forEach(l => {
+    (l === 'fr' ? French : English)(B);
+    const page = new Set(), lang = pageLang(B);
+    tree.visit(B.NL.tables[l], v => { if (typeof v === 'string' && v.trim()) page.add(B.NL.util.norm(v)); });
+    ['ask', 'verdict'].forEach(phase => {
+      const h = E.view(E.build(it), { input: phase === 'ask' ? '' : it.nl }, phase), where = '6 : open/' + phase + ' (' + l + ')';
+      const nl = s => /^nl/i.test(s);
+      runs(h, lang).filter(r => nl(r.lang) && page.has(B.NL.util.norm(r.text))).forEach(r => ok(false, where + ' : « ' + r.text + ' » de la page sous lang="' + r.lang + '"'));
+      langAttrs(h, lang).filter(a => nl(a.lang) && page.has(B.NL.util.norm(a.value))).forEach(a => ok(false, where + ' : ' + a.attr + '=« ' + a.value + ' » de la page sous lang="' + a.lang + '"'));
+      ok(runs(h, lang).some(r => r.lang === lang && r.text === B.NL.t.openHint), where + ' : la consigne « ' + B.NL.t.openHint + ' » n\'est pas à l\'écran dans la langue de la page');
+    });
+  });
+}
+/* Les attributs qu'on lit ou qu'on entend (placeholder, title, aria-label, alt) d'un HTML, chacun avec la langue
+   qui le couvre : celle de son élément, sinon celle de l'élément qui l'enveloppe, sinon celle de la racine. */
+function langAttrs(html, rootLang) {
+  const out = [], stack = [], re = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g;
+  const VOID = /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
+  let m;
+  while ((m = re.exec(String(html)))) {
+    const name = m[2].toLowerCase();
+    if (m[1]) { for (let i = stack.length - 1; i >= 0; i--) if (stack[i].name === name) { stack.length = i; break; } continue; }
+    const own = /\slang="([^"]*)"/i.exec(m[3]), lang = own ? own[1] : (stack.length ? stack[stack.length - 1].lang : rootLang);
+    const a = /\s(placeholder|title|aria-label|alt)="([^"]*)"/gi;
+    let x;
+    while ((x = a.exec(m[3]))) out.push({ attr: x[1].toLowerCase(), value: x[2], lang });
+    if (!VOID.test(name) && !/\/\s*$/.test(m[3])) stack.push({ name, lang });
+  }
+  return out;
 }
 
 /* 6e. Ce que le micro entend est du néerlandais : le texte provisoire pendant l'écoute, ce qu'il a

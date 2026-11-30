@@ -106,7 +106,7 @@ NL.tables.fr = {
   exCorrige: 'Une faute s’est glissée. Où ?',
   exVlaams: 'Comment le dit-on ici ?',
   exOpen: 'À toi d’écrire',
-  openPlaceholder: 'Écris ta réponse en néerlandais…',
+  openHint: 'Écris ta réponse en néerlandais',
   openModel: 'Un exemple :',
   tapWords: 'Touche les mots ci-dessous',
   specialLetters: 'Lettres spéciales',

@@ -583,6 +583,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .ctok.sel{background:var(--groen-soft);border-color:var(--groen);color:var(--groen)}
 .ctok.bad{background:var(--fout-soft);border-color:var(--fout);color:var(--fout-deep)}
 .corrige-fix{margin:10px 0 0;font-size:17px;font-weight:600;color:var(--goed-deep)}
+.open-label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-3)}
 .open-box{min-height:88px;resize:vertical;font-size:17px;line-height:1.5}
 .need-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
 .need{font-family:var(--mono);font-size:11.5px;background:var(--sunk);color:var(--ink-3);
@@ -1040,7 +1041,7 @@ NL.tables.fr = {
   exCorrige: 'Une faute s’est glissée. Où ?',
   exVlaams: 'Comment le dit-on ici ?',
   exOpen: 'À toi d’écrire',
-  openPlaceholder: 'Écris ta réponse en néerlandais…',
+  openHint: 'Écris ta réponse en néerlandais',
   openModel: 'Un exemple :',
   tapWords: 'Touche les mots ci-dessous',
   specialLetters: 'Lettres spéciales',
@@ -1443,7 +1444,7 @@ NL.tables.en = {
   exCorrige: 'A mistake has crept in. Where?',
   exVlaams: 'How do they say it here?',
   exOpen: 'Your turn to write',
-  openPlaceholder: 'Write your answer in Dutch…',
+  openHint: 'Write your answer in Dutch',
   openModel: 'An example:',
   tapWords: 'Tap the words below',
   specialLetters: 'Special letters',
@@ -9854,10 +9855,12 @@ NL.ex = (function () {
     build: item => ({ type: 'open', item, task: item.open }),
     view(t, L, phase) {
       const met = phase === 'ask' ? null : rubric(t.task, L.input);
+      /* La consigne est une étiquette dans la langue de la page, hors de la zone déclarée néerlandaise : en
+         placeholder, un lecteur d'écran la lisait d'une voix néerlandaise (#155). */
       return '<p class="sentence prompt"' + NL.gloss.langAttr(t.task.ask) + '>' + NL.gloss.quoted(t.task.ask) + '</p>' +
-        '<textarea class="textin open-box"' + NL.gloss.attr('nl') + ' rows="3" spellcheck="false" ' +
-        'placeholder="' + esc(NL.t.openPlaceholder) + '"' + (phase === 'ask' ? '' : ' disabled') + '>' +
-        esc(L.input) + '</textarea>' +
+        '<label class="open-label"><span>' + esc(NL.t.openHint) + '</span>' +
+        '<textarea class="textin open-box"' + NL.gloss.attr('nl') + ' rows="3" spellcheck="false"' + (phase === 'ask' ? '' : ' disabled') + '>' +
+        esc(L.input) + '</textarea></label>' +
         '<div class="need-list">' + (t.task.need || []).map(n => {
           const on = met ? met.indexOf(n.what) >= 0 : null;
           return '<span class="need' + (on === null ? '' : on ? ' ok' : ' no') + '"' + NL.gloss.langAttr(n.what) + '>' + NL.gloss.quoted(n.what) + '</span>';

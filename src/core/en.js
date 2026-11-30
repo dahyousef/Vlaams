@@ -105,7 +105,7 @@ NL.tables.en = {
   exCorrige: 'A mistake has crept in. Where?',
   exVlaams: 'How do they say it here?',
   exOpen: 'Your turn to write',
-  openPlaceholder: 'Write your answer in Dutch…',
+  openHint: 'Write your answer in Dutch',
   openModel: 'An example:',
   tapWords: 'Tap the words below',
   specialLetters: 'Special letters',
