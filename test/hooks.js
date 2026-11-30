@@ -5,7 +5,8 @@
    du kit ne porte aucun caractère de contrôle, et sa commande de lancement prend claude dans le PATH ; son
    --settings arrive entier par PowerShell 5.1 et n'autorise que la commande Push de run.md. Le kit dit
    comment un agent en attend un autre, wait-suite.sh attend la fin de la suite, et fanout.js s'arrête à sa limite
-   de temps. Chaque ligne Fan-out nomme le modèle de ses lecteurs : le kit n'en choisit aucun par défaut. On lance
+   de temps. Chaque ligne Fan-out nomme le modèle de ses lecteurs : le kit n'en choisit aucun par défaut. L'attente après une
+   coupure dépasse la plus longue suite mesurée, et CLAUDE.md donne la durée mesurée. On lance
    les commandes telles que Claude Code les lance. */
 const path = require('path'), fs = require('fs'), os = require('os'), { spawnSync } = require('child_process');
 const ROOT = process.argv[2];
@@ -228,6 +229,21 @@ ok(!/kill -0/.test(verLine), 'verifier.md n\'a qu\'une façon de regarder, utili
 ok(/both count as a cut-off/.test(tc), 'STALE et suite cut off comptent tous deux pour une coupure');
 ok(/`<WS>` out[^.]*absolute path/.test(oneLine('one-session.md')), 'one-session.md écrit <WS> en chemin absolu dans ses envois');
 ok(/`UNFINISHED:`/.test(oneLine('closing-review.md')) && /UNFINISHED: /.test(oneLine('closing-review.md')), 'la revue de clôture dit un retour forcé par sa ligne UNFINISHED');
+
+// La durée de la suite, mesurée deux fois sur le bureau du mainteneur (#153) : 53 min 30 s et 45 min 45 s, 40 min 42 s
+// en CI. L'attente après une coupure doit dépasser la plus longue, sinon la suite d'une session fermée réécrit encore
+// <WS>/tmp/suite.txt et les sorties du build quand la suivante commence.
+const LONGEST_SUITE_MIN = 54;
+const WORDS = { thirty: 30, 'thirty-five': 35, forty: 40, 'forty-five': 45, fifty: 50, sixty: 60, seventy: 70, ninety: 90 };
+const waitOf = (text, re) => { const m = text.match(re); return m ? (WORDS[m[1]] || Number(m[1]) || 0) : 0; };
+const rcWait = waitOf(oneLine('run-controller.md'), /After a cut-off, wait ([\w-]+) minutes/);
+const osWait = waitOf(oneLine('one-session.md'), /\(([\w-]+) minutes' wait/);
+console.log('  cut-off wait    ' + rcWait + ' min (run-controller.md), ' + osWait + ' min (one-session.md)');
+ok(rcWait > LONGEST_SUITE_MIN, 'run-controller.md attend après une coupure plus longtemps que la plus longue suite mesurée');
+ok(osWait === rcWait, 'one-session.md répète l\'attente de run-controller.md');
+ok(!/half an hour/.test(oneLine('run-controller.md')) && !/half an hour/.test(tc), 'le kit ne compte plus la suite en demi-heure');
+const claudeMd = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8').replace(/\s+/g, ' ');
+ok(/The suite takes about fifty minutes on the maintainer's desktop, about forty on CI\./.test(claudeMd), 'CLAUDE.md donne la durée mesurée de la suite');
 
 // Le garde-fou git reste branché, pour les deux shells.
 const guard = (hooks.PreToolUse || []).find(e => e.matcher === 'Bash|PowerShell');
