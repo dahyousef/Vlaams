@@ -674,10 +674,12 @@ NL.ex = (function () {
     build: item => ({ type: 'open', item, task: item.open }),
     view(t, L, phase) {
       const met = phase === 'ask' ? null : rubric(t.task, L.input);
+      /* La consigne est une étiquette dans la langue de la page, hors de la zone déclarée néerlandaise : en
+         placeholder, un lecteur d'écran la lisait d'une voix néerlandaise (#155). */
       return '<p class="sentence prompt"' + NL.gloss.langAttr(t.task.ask) + '>' + NL.gloss.quoted(t.task.ask) + '</p>' +
-        '<textarea class="textin open-box"' + NL.gloss.attr('nl') + ' rows="3" spellcheck="false" ' +
-        'placeholder="' + esc(NL.t.openPlaceholder) + '"' + (phase === 'ask' ? '' : ' disabled') + '>' +
-        esc(L.input) + '</textarea>' +
+        '<label class="open-label"><span>' + esc(NL.t.openHint) + '</span>' +
+        '<textarea class="textin open-box"' + NL.gloss.attr('nl') + ' rows="3" spellcheck="false"' + (phase === 'ask' ? '' : ' disabled') + '>' +
+        esc(L.input) + '</textarea></label>' +
         '<div class="need-list">' + (t.task.need || []).map(n => {
           const on = met ? met.indexOf(n.what) >= 0 : null;
           return '<span class="need' + (on === null ? '' : on ? ' ok' : ' no') + '"' + NL.gloss.langAttr(n.what) + '>' + NL.gloss.quoted(n.what) + '</span>';
