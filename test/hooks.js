@@ -6,7 +6,8 @@
    --settings arrive entier par PowerShell 5.1 et n'autorise que la commande Push de run.md. Le kit dit
    comment un agent en attend un autre, wait-suite.sh attend la fin de la suite, et fanout.js s'arrête à sa limite
    de temps. Chaque ligne Fan-out nomme le modèle de ses lecteurs : le kit n'en choisit aucun par défaut. L'attente après une
-   coupure dépasse la plus longue suite mesurée, et CLAUDE.md donne la durée mesurée. On lance
+   coupure dépasse la plus longue suite mesurée, et CLAUDE.md donne la durée mesurée. Un CLAUDE_PROJECT_DIR sans
+   crochets se rabat sur le sommet git, puis sur « . », et sans garde-fou nulle part tout reste bloqué. On lance
    les commandes telles que Claude Code les lance. */
 const path = require('path'), fs = require('fs'), os = require('os'), { spawnSync } = require('child_process');
 const ROOT = process.argv[2];
@@ -248,6 +249,31 @@ ok(/The suite takes about fifty minutes on the maintainer's desktop, about forty
 // Le garde-fou git reste branché, pour les deux shells.
 const guard = (hooks.PreToolUse || []).find(e => e.matcher === 'Bash|PowerShell');
 ok(guard && /block-dangerous-git\.js/.test(guard.hooks[0].command), 'le garde-fou git est toujours branché');
+
+// #154. Un CLAUDE_PROJECT_DIR qui ne porte pas les crochets (le dossier personnel, le 12 novembre) : chaque crochet
+// se rabat sur le sommet git du dossier courant, puis sur « . ». Le garde-fou juge alors la commande lui-même, au
+// lieu de tout bloquer sur un module introuvable ; et sans crochet nulle part, il bloque toujours.
+const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'vlaams-hooks-'));
+const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'vlaams-nowhere-'));
+const envBare = Object.assign({}, env, { CLAUDE_PROJECT_DIR: bare });
+const runIn = (c, cwd, input) => spawnSync('sh', ['-c', c], { cwd, env: envBare, encoding: 'utf8', input });
+const gCmd = guard ? guard.hooks[0].command : 'exit 2';
+const asked = command => JSON.stringify({ tool_input: { command } });
+const gHard = runIn(gCmd, path.join(ROOT, 'test'), asked('git reset --hard'));
+const gSafe = runIn(gCmd, path.join(ROOT, 'test'), asked('git status'));
+const gNone = runIn(gCmd, elsewhere, asked('git status'));
+console.log('GUARD (CLAUDE_PROJECT_DIR sans crochets)');
+console.log('  dangerous       ' + gHard.status + ' ' + (gHard.stderr || '').trim().split('\n')[0].slice(0, 80));
+console.log('  safe            ' + gSafe.status + ', nowhere ' + gNone.status);
+ok(gHard.status === 2 && /BLOCKED: git reset --hard/.test(gHard.stderr || ''), 'sans crochets sous CLAUDE_PROJECT_DIR, le garde-fou du dépôt bloque git reset --hard lui-même');
+ok(!/Cannot find module/.test((gHard.stderr || '') + (gSafe.stderr || '')), 'sans crochets sous CLAUDE_PROJECT_DIR, aucun module introuvable');
+ok(gSafe.status === 0, 'sans crochets sous CLAUDE_PROJECT_DIR, git status passe');
+ok(gNone.status === 2 && /BLOCKED: the git guard is missing/.test(gNone.stderr || ''), 'sans garde-fou nulle part, toute commande est bloquée, et il dit pourquoi');
+const rBare = runIn(cmd, path.join(ROOT, 'test'), '');
+ok(rBare.status === 0 && /re-read docs\/agents\/plan-runs\/run-controller\.md/.test(rBare.stdout || ''), 'sans crochets sous CLAUDE_PROJECT_DIR, le rappel de reprise s\'imprime');
+const tBare = runIn(tCmd, path.join(ROOT, 'test'), JSON.stringify({ source: 'startup', transcript_path: 'C:/x/p/1.jsonl' }));
+ok(tBare.status === 0 && (tBare.stdout || '').includes("This session's transcript: C:/x/p/1.jsonl"), 'sans crochets sous CLAUDE_PROJECT_DIR, le crochet du transcript imprime le chemin');
+[bare, elsewhere].forEach(d => fs.rmSync(d, { recursive: true, force: true }));
 
 console.log('\n' + (fails === 0 ? 'ALL CHECKS PASSED' : fails + ' CHECK(S) FAILED'));
 process.exit(fails ? 1 : 0);
