@@ -169,7 +169,7 @@ function check(row, input, ctx) {
     if (d.nl !== s.text) out.push(at + ': nl is not Tatoeba\'s sentence ' + d.src + ', « ' + s.text + ' »: a phrase is taken as Tatoeba writes it');
     const sides = [['en', 'eng'], ['fr', 'fra']], written = sides.filter(([l]) => d[l + 'Src'] === null);
     if (written.length === 2) { out.push(at + ': enSrc and frSrc are both null: a phrase keeps at least one translation Tatoeba links'); return; }
-    written.forEach(([l]) => { if (/'/.test(d[l])) out.push(at + ': a written ' + l + ' takes the apostrophe « ’ », not « \' »'); });
+    written.forEach(([l]) => { if (/'/.test(d[l])) out.push(at + ': a written ' + l + ' writes a straight apostrophe « \' »: write « ’ »'); });
     sides.forEach(([l, k]) => {
       const id = d[l + 'Src'];
       if (id === null) { if (s[k].length) out.push(at + ': ' + l + 'Src is null, but Tatoeba links ' + s[k].join(', ') + ' to ' + d.src + ': take one'); return; }

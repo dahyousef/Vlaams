@@ -836,7 +836,7 @@ module.exports = {
     same([why('dokter:w2', 'de hoofd', 'none'), why('dokter:w2', 'een hoofd, het hoofd', 'none')],
       [['be is the Dutch itself: with nothing Flemish to teach, be is null'], ['a word\'s first form is the Flemish one, and here it is the Dutch itself']],
       'un mot dont seul l\'article change n\'a rien de flamand à apprendre, comme srs.supports le juge');
-    same(why('weekend:p1', 'Allez, \'t regent weer.', 'none'), ['be writes the typographic apostrophe « ’ », as rules does: « ’t », « da’s »'],
+    same(why('weekend:p1', 'Allez, \'t regent weer.', 'none'), ['be writes a straight apostrophe « \' »: write « ’ », as rules does: « ’t », « da’s »'],
       'be écrit l\'apostrophe typographique');
     same(why('overleven:p3', PICK['overleven:p3'].be, 'none'), ['rule:da+nie gives be: cite rule:da+nie, not none'],
       'une forme qu\'une règle donne se cite par sa règle, pas par none');
@@ -1152,7 +1152,7 @@ module.exports = {
     same(gwhy({ nl: 'Ik heb dorst.', gap: 'dorst', en: 'I am thirsty.', fr: 'J’ai soif.' }), ['sentence has 3 tiles: 4 to 8'], 'les règles des phrases sourcées');
     same(gwhy({ nl: 'Ik heb dorst, gij ook?', gap: 'dorst', en: 'I am thirsty, are you?' }), ['sentence has the fields nl, gap, en, fr'], 'ses quatre champs');
     same(gwhy(Object.assign({}, gdraft[1].sentence, { fr: 'J’ai soif, et toi ? ' })), ['sentence: nl, gap, en and fr are each a string on one line with no space at either end'], 'chaque champ sans blanc autour');
-    same(gwhy(Object.assign({}, gdraft[1].sentence, { fr: "J'ai soif, et toi ?" })), ['sentence: fr writes the typographic apostrophe « ’ » and no straight quote'], 'l’apostrophe typographique en français');
+    same(gwhy(Object.assign({}, gdraft[1].sentence, { fr: "J'ai soif, et toi ?" })), ['sentence: fr writes a straight apostrophe « \' » or quote « " »: write « ’ », and no straight quote'], 'l’apostrophe typographique en français');
     same(gwhy({ nl: 'Ik heb dorst. Gij ook?', gap: 'dorst', en: 'I am thirsty. You too?', fr: 'J’ai soif. Et toi ?' }), ['sentence: nl is one sentence, not two'], 'une seule phrase');
     same(G.checkVerdict({ id: 'tijd:w3', verdict: 'keep', en: ' It is three o\'clock.', fr: 'Il est trois heures.' }),
       ['a verdict carries the reader\'s own en and fr of nl, each on one line with no space at either end'], 'la traduction du lecteur sans blanc autour');
@@ -1658,7 +1658,7 @@ module.exports = {
     same(rule('overleven:p0', { decoys: [HEET, DECOYS['overleven:p0'][1]] }).filter(x => /accepts/.test(x)),
       ['decoy « ' + HEET + ' » is an answer the course accepts, for ikengij:p0'], 'un leurre n\'est pas la réponse d\'un élément aux jetons remplis');
     same(rule('overleven:w0', { decoys: ['he\'y', 'hai'] }).filter(x => /apostrophe/.test(x)),
-      ['decoy « he\'y » writes the typographic apostrophe « ’ », as the answer does: « ’t », « da’s »'], 'un leurre écrit l\'apostrophe typographique');
+      ['decoy « he\'y » writes a straight apostrophe « \' »: write « ’ », as the answer does: « ’t », « da’s »'], 'un leurre écrit l\'apostrophe typographique');
     same([six(rule('overleven:w0', { decoys: ['slank', 'hai'] })), six(rule('thuis:w12', { also: ['conversation'] }))], [
       ['decoy « slank »: « slank » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)'],
       ['also « conversation »: « conversation » would become Dutch of the course, and units[0].blurb writes it bare in French and in English (test/lang.js 6d.4)']
@@ -1829,8 +1829,8 @@ module.exports = {
     ], 'les gardes de test/content.js sur l\'anglais : « to », pas d\'article, mêmes chiffres, pas de sens anglais partagé sans le français');
     same([wrong('wonen:s00', TAFEL, { fr: 'l\'table' }), wrong('wonen:s00', TAFEL, { fr: 'la "table"' }), wrong('wonen:s00', TAFEL, { nl: 'de tafel"' }).filter(w => /^nl writes/.test(w)),
       at('wonen:s10', { nl: 'de douche', fr: 'l’eau de la douche', en: 'shower', art: 'de', pos: 'noun', evidence: 'course' })], [
-      ['fr writes the typographic apostrophe « ’ » and no straight quote'], ['fr writes the typographic apostrophe « ’ » and no straight quote'],
-      ['nl writes the typographic apostrophe « ’ » and no straight quote'], []
+      ['fr writes a straight apostrophe « \' » or quote « " »: write « ’ », and no straight quote'], ['fr writes a straight apostrophe « \' » or quote « " »: write « ’ », and no straight quote'],
+      ['nl writes a straight apostrophe « \' » or quote « " »: write « ’ », and no straight quote'], []
     ], 'le français et le néerlandais écrivent l\'apostrophe typographique, et aucun guillemet droit');
     fs.renameSync(SENSES, SENSES + '.old');
     same(K.check(Object.assign({ id: 'wonen:s00' }, TAFEL), rowW(KW, 'wonen:s00'), { repo: WD, course: () => CW }), ['.cache/kaikki/senses.tsv is missing: run node tools/content/kaikki.js .'],
@@ -1987,7 +1987,9 @@ module.exports = {
     same(chk({ drills: drillsWith(1, { nl: 'Ik werk niet vandaagx.' }) }), [
       'drill 2: « vandaagx » is not Dutch that OpenTaal or flemish.tsv knows: pick another word',
       'drill 2 « Ik werk niet vandaagx. » uses forms the course never teaches: vandaagx'], 'une forme que l\'orthographe ne connaît pas est refusée');
-    same(chk({ nl: 'Ik heb "geen" tijd.' }), ['nl: nl writes the typographic apostrophe « ’ » and no straight quote'], 'aucun guillemet droit');
+    same(chk({ nl: 'Ik heb "geen" tijd.' }), ['nl: nl writes a straight apostrophe « \' » or quote « " »: write « ’ », and no straight quote'], 'aucun guillemet droit');
+    same(chk({ title: { fr: 'L\'article <span class="nl">geen</span>', en: GOOD.title.en } }).filter(x => /apostrophe/.test(x)),
+      ['title.fr writes a straight apostrophe « \' »: write « ’ »'], 'un titre écrit l\'apostrophe « ’ », et la raison nomme l\'apostrophe droite (#152)');
     same(chk({ fr: 'Je n’ai pas de {temps}.' }), ['nl: fr and en hold different digits or {…} tokens', 'nl: nl and fr hold different {…} tokens', 'nl: {temps} is not a token of the course ({naam}, {stad}, {bedrijf})'], 'un jeton {…} hors du cours est refusé');
     same(chk({ explain: { fr: 'Pour nier un nom.', en: 'To negate a noun.' } }), ['explain.fr shows no Dutch: an example goes in <span class="ex"> or <i class="nl">', 'explain.en shows no Dutch: an example goes in <span class="ex"> or <i class="nl">'],
       'une explication montre du néerlandais balisé');
@@ -2222,7 +2224,7 @@ module.exports = {
       'edited is for a translation that is not Tatoeba\'s, and every linked one is taken as written'], 'un u glosé you sans son étiquette, non ; edited sans traduction changée, non');
     same(whyP(withP(2, take(504)), ROW), ['phrase 3 « wie is dat » repeats phrase 2'], 'deux fois la même phrase, à la casse et à la ponctuation près, non');
     same(whyP(withP(3, { en: 'When is that at 3?' }), ROW), ['phrase 4: en and fr do not hold the same digits'], 'les mêmes chiffres en fr et en en (test/content.js 6)');
-    same(whyP(withP(3, { fr: 'C\'est quand ?' }), ROW), ['phrase 4: a written fr takes the apostrophe « ’ », not « \' »'], 'un côté écrit pour le cours prend l\'apostrophe « ’ », comme le cours');
+    same(whyP(withP(3, { fr: 'C\'est quand ?' }), ROW), ['phrase 4: a written fr writes a straight apostrophe « \' »: write « ’ »'], 'un côté écrit pour le cours prend l\'apostrophe « ’ », comme le cours');
     same(whyP(withP(3, { fr: 'Quand vient Tom ?' }), ROW), ['phrase 4: en and fr name no one by default and hold no {…} token'], 'ni nom par défaut ni jeton dans les sens');
     same(whyP(withP(2, take(511, { en: 'How is the family?' })), ROW), ['phrase 3: en « How is the family? » shares a sense with familie:p3 « Hoe gaat het met de familie? » (How is the family?), which shares no French sense and no Dutch: give one of them another English, or the French they share'],
       'un anglais qu\'un élément dit déjà sans sens français commun, non (bySense, test/content.js)');
@@ -2385,7 +2387,7 @@ module.exports = {
       wrongS(r => { r.steps[0].them.en = 'Good afternoon! "What" will it be?'; }), wrongS(r => { r.steps[1].you.ask.en = 'Order a “coffee'; })],
       [['steps[0].them.fr: the token {prénom} is not one of {naam}, {stad}, {bedrijf}', 'steps[0].them.en: the token {prénom} is not one of {naam}, {stad}, {bedrijf}'],
         ['place: fr and en hold different digits or {…} tokens'], [],
-        ['steps[0].them.fr: writes the typographic apostrophe « ’ » and no straight quote'], ['steps[0].them.fr: quotes with « » only'], ['steps[0].them.en: quotes with “ ” only'],
+        ['steps[0].them.fr: writes a straight apostrophe « \' »: write « ’ »'], ['steps[0].them.fr: quotes with « » only'], ['steps[0].them.en: quotes with “ ” only'],
         ['steps[1].you.ask.en: a “ never closed']],
       'les {jetons} du cours seuls, l\'apostrophe typographique, les guillemets de chaque langue');
     /* Ce que test/lang.js 6d refuserait à Merge, refusé dès Check (test/lib/quoted.js) : une citation qui n'est pas du

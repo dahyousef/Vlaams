@@ -186,7 +186,7 @@ function check(row, input, ctx) {
 
   /* Les mots de la ligne : typographie, jetons, orthographe, noms par défaut. */
   sentences.forEach(([at, nl, fr, en]) => {
-    ['nl', 'fr', 'en'].forEach((l, k) => { if (/['"]/.test([nl, fr, en][k])) why.push(at + ': ' + l + ' writes the typographic apostrophe « ’ » and no straight quote'); });
+    ['nl', 'fr', 'en'].forEach((l, k) => { if (/['"]/.test([nl, fr, en][k])) why.push(at + ': ' + l + ' writes a straight apostrophe « \' » or quote « " »: write « ’ », and no straight quote'); });
     LANGS.forEach((l, k) => { const q = strayQuotes([fr, en][k], l, []); if (q) why.push(at + ': ' + l + ' ' + q); });
     if (sig(fr) !== sig(en)) why.push(at + ': fr and en hold different digits or {…} tokens');
     if (braces(nl) !== braces(fr)) why.push(at + ': nl and fr hold different {…} tokens');
@@ -197,7 +197,7 @@ function check(row, input, ctx) {
   });
   LANGS.forEach(l => { if (/["]/.test(row.rule[l])) why.push('rule.' + l + ' writes no straight quote'); const q = strayQuotes(row.rule[l], l, []); if (q) why.push('rule.' + l + ' ' + q); });
   LANGS.forEach(l => { if (row.rule[l].length > RULE_MAX) why.push('rule.' + l + ' is ' + row.rule[l].length + ' signs, ' + RULE_MAX + ' at most: the sheet shows it on one line'); });
-  ['title', 'rule', 'explain'].forEach(f => LANGS.forEach(l => { if (/'/.test(row[f][l])) why.push(f + '.' + l + ' writes the typographic apostrophe « ’ » and no straight quote'); }));
+  ['title', 'rule', 'explain'].forEach(f => LANGS.forEach(l => { if (/'/.test(row[f][l])) why.push(f + '.' + l + ' writes a straight apostrophe « \' »: write « ’ »'); }));
   /* Le texte de l'apprenant n'entre pas dans un champ que la feuille montre en HTML (title, explain) : il y serait lu
      comme du balisage (test/lang.js 6d.7). HTML_FIELDS en décide : rule, que la feuille cite, et les phrases, qu'elle
      échappe, gardent leurs jetons. */

@@ -166,7 +166,7 @@ function check(row, input, ctx) {
   const bare = U.bare(row.nl), key = U.norm(bare);
 
   /* Le français et le néerlandais du cours écrivent l'apostrophe typographique, et aucun guillemet droit. */
-  ['nl', 'fr'].forEach(f => { if (/['"]/.test(row[f])) why.push(f + ' writes the typographic apostrophe « ’ » and no straight quote'); });
+  ['nl', 'fr'].forEach(f => { if (/['"]/.test(row[f])) why.push(f + ' writes a straight apostrophe « \' » or quote « " »: write « ’ », and no straight quote'); });
 
   const bad = U.uniq(spelling.tokens(row.nl).filter(t => !T.S.known(t)));
   if (bad.length) why.push(list(bad) + ' is not Dutch that OpenTaal or flemish.tsv knows: pick another word, or say in unsure why the course needs this one');

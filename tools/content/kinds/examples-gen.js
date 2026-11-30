@@ -51,7 +51,7 @@ function check(row, input, ctx) {
   const C = ctx.course(), out = examples.RULES(d, 'sentence', C.byId(input.id), C, ctx.repo);
   const je = tokens(d.nl).filter(t => JE.indexOf(t) >= 0);
   if (je.length) out.push('sentence: ' + je.map(t => '« ' + t + ' »').join(', ') + ' is not how the course says you: ge or gij');
-  if (/['"]/.test(d.fr)) out.push('sentence: fr writes the typographic apostrophe « ’ » and no straight quote');
+  if (/['"]/.test(d.fr)) out.push('sentence: fr writes a straight apostrophe « \' » or quote « " »: write « ’ », and no straight quote');
   if (/[.!?…]\s+\S/.test(d.nl)) out.push('sentence: nl is one sentence, not two');
   return out;
 }

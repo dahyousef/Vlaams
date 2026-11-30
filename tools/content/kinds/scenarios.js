@@ -112,7 +112,7 @@ function check(row, input, ctx) {
     if (stray) say(where, stray);
     else if (l !== 'nl') { const q = quotes(s, l); if (q.why) say(where, q.why); }
     if (l === 'nl' && /["«»“”]/.test(s)) say(where, 'writes no quotation mark');
-    if ((l === 'nl' || l === 'fr') && /'/.test(s)) say(where, 'writes the typographic apostrophe « ’ » and no straight quote');
+    if ((l === 'nl' || l === 'fr') && /'/.test(s)) say(where, 'writes a straight apostrophe « \' »: write « ’ »');
     (s.match(/\{[^}]*\}/g) || []).forEach(t => { if (TOKENS.indexOf(t.slice(1, -1)) < 0) say(where, 'the token ' + t + ' is not one of {naam}, {stad}, {bedrijf}'); });
     if (l === 'nl') { spelling.tokens(s).filter(t => !S.known(t)).forEach(t => bad.add(t)); courseWords(s).forEach(w => mine.add(w)); }
     return true;
