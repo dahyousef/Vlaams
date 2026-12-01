@@ -423,6 +423,19 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .add-form .textin{font-size:15px;padding:11px 13px}
 .row{display:flex;gap:9px}
 
+/* ---------- lezen ---------- */
+.lz-text{display:flex;flex-direction:column;gap:18px}
+.lz-nl{font-size:19px;line-height:1.7;margin:0}
+.lz-w{font:inherit;color:inherit;background:none;border:0;padding:0 1px;border-radius:4px;cursor:pointer}
+.lz-w.on{background:var(--groen);color:#fff}
+.lz-gloss{margin:6px 0 0;font-size:14.5px;color:var(--ink-2)}
+.lz-gloss i{margin-left:6px}
+.lz-tools{display:flex;align-items:center;gap:10px;margin-top:6px}
+.lz-tr{font-size:13px;color:var(--groen);background:none;border:0;padding:4px 0;cursor:pointer}
+.lz-trans{margin:4px 0 0;font-size:15px;color:var(--ink-2)}
+.lz-count{margin-top:6px}
+.tile-card.lz-locked{opacity:.6;cursor:default}
+
 /* ---------- spiekbriefjes ---------- */
 .backlink{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink-3);padding:4px 0 12px}
 .backlink:hover{color:var(--groen)}
@@ -1148,6 +1161,19 @@ NL.tables.fr = {
   sheetsTitle: 'Pour le couloir',
   sheetsBody: 'Huit fiches à ouvrir trente secondes avant d’en avoir besoin. Touche une ligne pour l’entendre.',
   sheetsAll: 'Toutes les antisèches',
+  /* Lezen (D38) : un texte par unité. Un compte, jamais un pourcentage. */
+  readEyebrow: 'Lecture',
+  readTitle: 'Un texte par unité',
+  readBody: 'Chaque texte n’emploie que ce que son unité et celles d’avant enseignent, à cinq mots près, glosés. Il s’ouvre quand le cours a dépassé son unité.',
+  readOpen: n => n + (n === 1 ? ' texte ouvert' : ' textes ouverts'),
+  readUnit: n => 'Unité ' + n,
+  readWords: n => n + ' mots',
+  readLocked: n => 'S’ouvre avec l’unité ' + n,
+  readLockedLast: n => 'S’ouvre une fois l’unité ' + n + ' acquise',
+  readAll: 'Tous les textes',
+  readHow: 'Touche un mot pour son sens, et le bouton sous une phrase pour sa traduction.',
+  readShow: 'Traduction',
+  readHide: 'Masquer la traduction',
 
   /* --- registre et sons --- */
   regEyebrow: 'Standard et flamand',
@@ -1551,6 +1577,19 @@ NL.tables.en = {
   sheetsTitle: 'For the corridor',
   sheetsBody: 'Eight sheets to open thirty seconds before you need them. Tap a line to hear it.',
   sheetsAll: 'All the reference sheets',
+  /* Lezen (D38): one text per unit. A count, never a percentage. */
+  readEyebrow: 'Reading',
+  readTitle: 'One text per unit',
+  readBody: 'Each text uses only what its unit and the ones before it teach, give or take five glossed words. It opens once the course has passed its unit.',
+  readOpen: n => n + (n === 1 ? ' text open' : ' texts open'),
+  readUnit: n => 'Unit ' + n,
+  readWords: n => n + ' words',
+  readLocked: n => 'Opens with unit ' + n,
+  readLockedLast: n => 'Opens once unit ' + n + ' is done',
+  readAll: 'All the texts',
+  readHow: 'Tap a word for its meaning, and the button under a sentence for its translation.',
+  readShow: 'Translation',
+  readHide: 'Hide the translation',
 
   /* --- registre et sons --- */
   regEyebrow: 'Standard and Flemish',
@@ -10031,7 +10070,7 @@ NL.ui = (function () {
     luisteren: '<path d="M4 13.5a8 8 0 0 1 16 0M4 13.5v3a2.5 2.5 0 0 0 5 0v-3M20 13.5v3a2.5 2.5 0 0 1-5 0v-3"/>',
     meer: '<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>'
   };
-  const UNDER_MEER = ['woorden', 'spiek', 'register', 'klanken', 'doctor', 'dehet', 'fouten'];
+  const UNDER_MEER = ['woorden', 'spiek', 'register', 'klanken', 'doctor', 'dehet', 'fouten', 'lezen'];
   const FULLSCREEN = { sessie: 1, scenario: 1, doctor: 1, compte: 1 };
   /* Les écrans où un changement de langue attend, et son avis avec lui. */
   const LANG_WAITS = { sessie: 1, scenario: 1 };
@@ -11313,6 +11352,7 @@ NL.screens.sessie = (function () {
         defiTile(m) +
         tile('\u{1F4D2}', t.wordsEyebrow, t.wordsTile(cp.met, cp.produce), 'go', 'woorden') +
         tile('\u{1F3AF}', t.missEyebrow, t.missTile(NL.srs.mistakes().length), 'go', 'fouten') +
+        tile('\u{1F4D6}', t.readEyebrow, t.readOpen(NL.content.texts().filter(x => NL.content.textOpen(x.unit)).length), 'go', 'lezen') +
         tile('\u{1F4CB}', t.sheetsEyebrow, t.sheetsTitle, 'go', 'spiek') +
         tile('\u{1F1E7}\u{1F1EA}', t.regEyebrow, t.regTitle, 'go', 'register') +
         tile('\u{1F444}', t.soundsEyebrow, t.soundsTitle, 'go', 'klanken') +
@@ -11993,6 +12033,81 @@ NL.screens.luisteren = (function () {
           (s.good ? '<span class="snd-tag good">' + NL.t.soundsEasy + '</span>' : s.warn ? '<span class="snd-tag warn">' + NL.t.soundsWatch + '</span>' : '') + '</div>' +
           '<p' + NL.gloss.langAttr(s.say) + '>' + NL.gloss.prose(s.say) + '</p></div>').join('') +
         '</div>';
+    }
+  };
+})();
+</script>
+<script>
+/* Lezen : le texte de chaque unité (D34–D38). La liste dit lequel est ouvert et lequel attend ; un
+   texte se lit phrase à phrase, chaque mot se touche pour son sens, chaque phrase pour sa traduction,
+   et se fait lire quand l'appareil a une voix néerlandaise. Rien n'est noté, rien n'est écrit (D37) :
+   ce qui est déplié ne vit que dans cet écran. */
+(function () {
+  const U = NL.util, esc = U.esc, ICON = NL.ex.ICON;
+  /* Le mot touché ('phrase.mot') et les phrases dont la traduction est montrée, pour le texte ouvert. */
+  let open = null, word = null, shown = {};
+  const voice = () => { const q = NL.speech.canSpeak() ? NL.speech.voiceInfo().quality : 'none'; return q === 'be' || q === 'nl'; };
+
+  /* Le sens d'un mot : celui de l'élément du cours qu'il nomme, ou la glose du texte. */
+  function sense(ref) {
+    const x = typeof ref === 'string' ? NL.content.byId(ref) : ref;
+    return x ? '<i' + NL.gloss.langAttr(x) + '>' + esc(NL.gloss.of(x)) + '</i>' : '';
+  }
+
+  function sentence(s, k, say) {
+    let w = -1;
+    const body = s.parts.map(p => {
+      if (typeof p === 'string') return esc(p);
+      w++;
+      const on = word === k + '.' + w;
+      return '<button class="lz-w' + (on ? ' on' : '') + '" data-act="word" data-s="' + k + '" data-w="' + w + '">' + esc(p.nl) + '</button>';
+    }).join('');
+    const tapped = word && word.split('.')[0] === String(k) ? s.parts.filter(p => typeof p !== 'string')[+word.split('.')[1]] : null;
+    return '<div class="lz-s">' +
+      '<p class="lz-nl"' + NL.gloss.attr('nl') + '>' + body + '</p>' +
+      (tapped && tapped.ref ? '<p class="lz-gloss"><b' + NL.gloss.attr('nl') + '>' + esc(tapped.nl) + '</b> ' + sense(tapped.ref) + '</p>' : '') +
+      (tapped && !tapped.ref ? '<p class="lz-gloss"><b' + NL.gloss.attr('nl') + '>' + esc(tapped.nl) + '</b></p>' : '') +
+      '<div class="lz-tools">' +
+      (say ? '<button class="speaker tiny" data-say="' + esc(s.nl) + '" aria-label="' + NL.t.listen + '">' + ICON.speaker(17) + '</button>' : '') +
+      '<button class="lz-tr" data-act="tr" data-s="' + k + '">' + (shown[k] ? NL.t.readHide : NL.t.readShow) + '</button>' +
+      '</div>' +
+      (shown[k] ? '<p class="lz-trans"' + NL.gloss.langAttr(s) + '>' + esc(NL.gloss.of(s)) + '</p>' : '') +
+      '</div>';
+  }
+
+  NL.screens.lezen = {
+    render(id) {
+      const all = NL.content.texts(), units = NL.content.units;
+      const name = uid => NL.gloss.of(units.find(u => u.id === uid).name);
+      if (id !== open) { open = id || null; word = null; shown = {}; }
+      const t = id && NL.content.textOpen(id) ? all.find(x => x.unit === id) : null;
+      if (t) {
+        const say = voice();
+        return '<div class="wrap">' +
+          '<button class="backlink" data-go="lezen">' + NL.ui.I.back + ' ' + NL.t.readAll + '</button>' +
+          '<section class="card lead slim"><span class="eyebrow">' + NL.t.readUnit(t.n) + '</span>' +
+          '<h1>' + esc(name(t.unit)) + '</h1><p>' + NL.t.readHow + '</p></section>' +
+          '<section class="card lz-text">' + t.sentences.map((s, k) => sentence(s, k, say)).join('') + '</section>' +
+          '</div>';
+      }
+      const n = all.filter(x => NL.content.textOpen(x.unit)).length, last = units.length;
+      return '<div class="wrap">' +
+        '<section class="card lead slim"><span class="eyebrow">' + NL.t.readEyebrow + '</span>' +
+        '<h1>' + NL.t.readTitle + '</h1>' +
+        '<p>' + NL.t.readBody + '</p><p class="lz-count"><b>' + NL.t.readOpen(n) + '</b></p></section>' +
+        '<div class="cards">' + all.map(x => {
+          const on = NL.content.textOpen(x.unit);
+          return '<button class="tile-card' + (on ? '' : ' lz-locked') + '"' + (on ? ' data-unit="' + x.unit + '"' : ' disabled') + '>' +
+            '<span class="tc-icon">' + (on ? '\u{1F4D6}' : '\u{1F512}') + '</span>' +
+            '<span class="tc-body"><b>' + NL.t.readUnit(x.n) + ' · ' + esc(name(x.unit)) + '</b><i>' +
+            (on ? NL.t.readWords(x.words) : x.n < last ? NL.t.readLocked(x.n + 1) : NL.t.readLockedLast(x.n)) + '</i></span>' +
+            (on ? '<span class="tc-cta">' + NL.t.open + '</span>' : '') + '</button>';
+        }).join('') + '</div></div>';
+    },
+    click(el, d) {
+      if (d.unit) { NL.ui.go('lezen', d.unit); return; }
+      if (d.act === 'word') { const k = d.s + '.' + d.w; word = word === k ? null : k; NL.ui.render(); return; }
+      if (d.act === 'tr') { shown[d.s] = !shown[d.s]; NL.ui.render(); }
     }
   };
 })();

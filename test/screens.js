@@ -780,6 +780,70 @@ NL.state.open().then(async () => {
     console.log('  « meenemen » sous deux ids : ' + c.said + ' dit, ' + miss.length + ' raté, ' + rows + ' ligne « fragile » ; parcours : « ' + head + ' »');
   }
 
+  /* ------------------------------------------------------------------ */
+  console.log('\nLEZEN — un texte par unité, ouvert quand la frontière a passé son unité (D36, D38)');
+  {
+    /* Trois textes posés dans la table pour l'essai : celui de l'unité 1, de l'unité 2 et de la dernière.
+       La table du cours peut être vide (avant le genre texts) : l'écran se lit sur ceux-ci. */
+    const tb = NL.content.unitTexts, keep = Object.assign({}, tb), last = units[units.length - 1];
+    const S1 = { nl: 'Hallo, ik ben {naam}.', fr: 'Bonjour, je suis {naam}.', en: 'Hello, I am {naam}.', words: ['overleven:w0', 'overleven:p0', 'overleven:p0', null] };
+    Object.keys(tb).forEach(k => delete tb[k]);
+    [units[0], units[1], last].forEach(u => { tb[u.id] = [S1, { nl: 'Dank u wel!', fr: 'Merci beaucoup !', en: 'Thank you very much!', words: ['overleven:w5', 'overleven:w5', 'overleven:w5'] }]; });
+    const list = () => text(NL.screens.lezen.render());
+    fresh();
+    ok(list().indexOf(t.readOpen(0)) >= 0, 'a blank account does not say « ' + t.readOpen(0) + ' »: ' + list().slice(0, 120));
+    ok(list().indexOf(t.readLocked(2)) >= 0 && list().indexOf(t.readLockedLast(units.length)) >= 0, 'a locked text does not say which unit opens it: ' + list());
+    ok(NL.screens.lezen.render().indexOf('data-unit=') < 0, 'a locked text can be opened');
+    ok(text(NL.screens.lezen.render(units[0].id)).indexOf(t.readAll) < 0, 'the text of unit 1 opens on a blank account');
+    /* Unité 1 acquise : son texte s'ouvre, celui de l'unité 2 attend. */
+    NL.content.itemsOf(units[0].id).forEach(it => put(it, 6, T0 + 30 * DAY)); NL.content.refresh();
+    ok(NL.content.textOpen(units[0].id) && !NL.content.textOpen(units[1].id), 'with unit 1 done, the text of unit 1 is not alone open');
+    ok(list().indexOf(t.readOpen(1)) >= 0, 'with unit 1 done, the list does not say « ' + t.readOpen(1) + ' »');
+    read('lezen', NL.screens.lezen.render(), 'un texte ouvert');
+    NL.ui.go('lezen', units[0].id);
+    const view = () => B.app.innerHTML;
+    read('lezen/' + units[0].id, view(), 'texte');
+    ok(require('./lib/langs').joined(view()).indexOf(NL.content.texts()[0].sentences[0].nl) >= 0, 'the text does not show its Dutch, filled: ' + text(view()));
+    ok(/\{naam\}/.test(view()) === false, 'the text shows a token unfilled');
+    ok((view().match(/data-act="word"/g) || []).length === 7, 'the text does not offer each of its 7 words to tap');
+    ok(view().indexOf('data-say=') >= 0, 'with a Flemish voice, a sentence has no read-aloud button');
+    /* Sans voix néerlandaise, pas de bouton (D38) : la voix trouvée est française, ou il n'y en a pas. */
+    const vi = NL.speech.voiceInfo;
+    ['none', 'unknown'].forEach(q => {
+      NL.speech.voiceInfo = () => Object.assign({}, vi(), { quality: q });
+      ok(NL.screens.lezen.render(units[0].id).indexOf('data-say=') < 0, 'with voice quality « ' + q + ' », a sentence still has a read-aloud button');
+    });
+    NL.speech.voiceInfo = vi;
+    /* Un mot touché montre son sens dans la langue d'affichage ; touché encore, il se replie. */
+    const tap = d => { B.tap(d); return true; };
+    ok(view().indexOf('data-act="word" data-s="0" data-w="0"') >= 0, 'the first word has no button');
+    tap({ act: 'word', s: '0', w: '0' });
+    ok(text(view()).indexOf(NL.gloss.of(NL.content.byId('overleven:w0'))) >= 0, 'a tapped word does not show its meaning « ' + NL.gloss.of(NL.content.byId('overleven:w0')) + ' »');
+    tap({ act: 'word', s: '0', w: '0' });
+    ok(view().indexOf('lz-gloss') < 0, 'a word tapped twice keeps its meaning open');
+    const tr = NL.gloss.of(NL.content.texts()[0].sentences[0]);
+    ok(text(view()).indexOf(tr) < 0 && tap({ act: 'tr', s: '0' }) && text(view()).indexOf(tr) >= 0, 'the translation « ' + tr + ' » is not behind a tap');
+    ok(text(view()).indexOf(t.readHide) >= 0, 'an open translation does not offer to hide it');
+    /* La traduction et le mot touché suivent la langue d'affichage : en français, puis de retour en anglais. */
+    const s0 = NL.content.texts()[0].sentences[0];
+    tap({ act: 'word', s: '0', w: '0' });
+    ['fr', 'en'].forEach(l => {
+      NL.state.setMeta({ displayLang: l }); NL.lang.apply();
+      NL.ui.go('lezen', units[0].id);
+      const other = l === 'fr' ? 'en' : 'fr', w0 = NL.content.byId('overleven:w0');
+      ok(text(view()).indexOf(s0[l]) >= 0 && text(view()).indexOf(s0[other]) < 0, 'in ' + l + ', the open translation is not « ' + s0[l] + ' » alone: ' + text(view()));
+      ok(text(view()).indexOf(NL.gloss.of(w0, l)) >= 0 && text(view()).indexOf(NL.t.readHide) >= 0, 'in ' + l + ', the tapped word or the button is not in ' + l);
+    });
+    tap({ act: 'word', s: '0', w: '0' });
+    NL.ui.go('meer');
+    ok(text(B.app.innerHTML).indexOf(t.readOpen(1)) >= 0, 'Meer does not say « ' + t.readOpen(1) + ' » on its tile');
+    /* Le cours fini : tous ouverts, celui de la dernière unité aussi. */
+    fresh(); all.forEach(it => put(it, 6, T0 + 30 * DAY)); NL.content.refresh();
+    ok(list().indexOf(t.readOpen(3)) >= 0, 'with the course done, the list does not say « ' + t.readOpen(3) + ' »');
+    Object.keys(tb).forEach(k => delete tb[k]); Object.assign(tb, keep); NL.content.refresh();
+    console.log('  3 textes posés : fermés, un ouvert, tous ouverts ; un mot touché, une traduction dépliée');
+  }
+
   console.log('\n' + checks + ' checks, ' + (fails ? fails + ' FAILED' : 'SCREENS OK'));
   process.exit(fails ? 1 : 0);
 }).catch(e => { console.log('CRASH ' + (e && e.stack || e)); process.exit(1); });

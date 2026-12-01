@@ -212,6 +212,19 @@ NL.tables.en = {
   sheetsTitle: 'For the corridor',
   sheetsBody: 'Eight sheets to open thirty seconds before you need them. Tap a line to hear it.',
   sheetsAll: 'All the reference sheets',
+  /* Lezen (D38): one text per unit. A count, never a percentage. */
+  readEyebrow: 'Reading',
+  readTitle: 'One text per unit',
+  readBody: 'Each text uses only what its unit and the ones before it teach, give or take five glossed words. It opens once the course has passed its unit.',
+  readOpen: n => n + (n === 1 ? ' text open' : ' texts open'),
+  readUnit: n => 'Unit ' + n,
+  readWords: n => n + ' words',
+  readLocked: n => 'Opens with unit ' + n,
+  readLockedLast: n => 'Opens once unit ' + n + ' is done',
+  readAll: 'All the texts',
+  readHow: 'Tap a word for its meaning, and the button under a sentence for its translation.',
+  readShow: 'Translation',
+  readHide: 'Hide the translation',
 
   /* --- registre et sons --- */
   regEyebrow: 'Standard and Flemish',

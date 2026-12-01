@@ -145,6 +145,21 @@ function views(B, visit, whole) {
     }
     if (whole) ok(shown.size === all.length, 'les séances de l’échelon ' + r + ' montrent ' + shown.size + ' éléments sur ' + all.length);
   }
+
+  /* 9. Chaque texte de Lezen (D38), le cours fini : la liste, puis chaque texte, son premier mot touché
+     et la traduction de chaque phrase dépliée. Les gloses propres d'un texte et ses traductions sont de
+     la prose du cours (unitTexts, test/lib/prose.js). */
+  fresh();
+  builtIn().forEach(it => put(it, 6));
+  NL.content.refresh();
+  NL.ui.go('lezen'); visit('lezen/tous', html());
+  NL.content.texts().forEach(x => {
+    NL.ui.go('lezen', x.unit);
+    x.sentences.forEach((s, k) => B.tap({ act: 'tr', s: String(k) }));
+    x.sentences.forEach((s, k) => s.parts.forEach((p, w) => { if (typeof p !== 'string' && p.ref && typeof p.ref === 'object') { B.tap({ act: 'word', s: String(k), w: String(s.parts.slice(0, w).filter(q => typeof q !== 'string').length) }); visit('lezen/' + x.unit + '/' + k + '.' + w, html()); } }));
+    B.tap({ act: 'word', s: '0', w: '0' });
+    visit('lezen/' + x.unit, html());
+  });
 }
 
 /* 3. Toute l'interface vit dans la table de texte. Deux contrôles :
