@@ -37,6 +37,7 @@ src/content/notes.js
 src/content/decoys.js
 src/content/open.js
 src/content/open.phrases.js
+src/content/texts.js
 src/content/reference.js
 src/content/scenarios.js
 src/content/scenarios.a1c.js
