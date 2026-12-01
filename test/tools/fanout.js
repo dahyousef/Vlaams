@@ -1458,6 +1458,71 @@ module.exports = {
     same([CR.NL.ex.rubric(itemR.open, itemR.open.model).length, CR.NL.ex.rubric(itemR.open, RRIGHT[0]).length], [2, 2], 'la séance accepte l\'exemple et une bonne réponse de la règle');
     console.log('  genre open     36 phrases en 2 lots, ' + Object.keys(back).length + ' tâches écrites, rx en expression régulière ; ' + RL.length + ' règles, ' + (Object.keys(TEN).length - 9) + ' tâche écrite dans open.js');
   }
+  /* ==================================================== le genre texts */
+  {
+    /* tools/content/kinds/texts.js dans un dépôt à lui, avec test/data (Check épelle chaque mot par
+       test/lib/spelling.js). texts.js y est vidé : les nombres attendus ne bougent pas avec les textes
+       que Merge a pris dans le vrai cours. Le texte écrit ici est fait à la main. */
+    const TX = path.join(TMP, 'texts');
+    copyKit(ROOT, TX);
+    const runTx = (script, args) => runIn(TX, script, args);
+    const TEXTS = path.join(TX, 'src', 'content', 'texts.js'), drop = {};
+    Object.keys(table.load(TEXTS).entries).forEach(k => { drop[k] = null; });
+    table.update(TEXTS, drop);
+    const K = kit.loadKind(TX, 'texts'), CT = course(TX), units = CT.RAW.units;
+    const rowsOf = (dir, b) => { try { return JSON.parse(text(path.join(dir, b, 'input.json'))); } catch (e) { return []; } };
+
+    /* Split : chaque unité sans texte, deux par lot, dans l'ordre du cours. */
+    const LOTS = [];
+    for (let i = 0; i < units.length; i += 2) LOTS.push('units-' + (i + 1) + '-' + Math.min(i + 2, units.length) + ' ' + Math.min(2, units.length - i));
+    const HELD = path.join(TX, 'held', 'texts');
+    same(runTx('split.js', [TX, HELD]), { code: 0, lines: LOTS }, 'Split coupe les ' + units.length + ' unités, deux par lot');
+    const first = rowsOf(HELD, 'units-1-2')[0] || {}, u0 = units[0];
+    const index = new Map(units.map((u, i) => [u.id, i])), line = x => [x.nl, x.id, CT.NL.gloss.of(x, 'en'), CT.NL.gloss.of(x, 'fr')].join('\t');
+    same(Object.assign({}, first, { taught: null, later: null }), {
+      id: u0.id, stamp: kit.stamp(K, K.sourceOf(CT, u0.id), CT.NL), copies: [], unit: 1, name: { fr: u0.name.fr, en: u0.name.en },
+      nlName: u0.nlName, blurb: u0.blurb, words: { min: 40, max: 150, outside: 5 }, taught: null, later: null
+    }, 'une ligne d\'entrée : l\'unité, son nom, son thème, ses bornes');
+    same([first.taught, first.later], [CT.sources.filter(x => x.unit === u0.id).map(line), CT.sources.filter(x => x.unit !== u0.id).map(line)],
+      'taught tient les éléments de l\'unité 1, later tous les autres, « néerlandais<TAB>id<TAB>anglais<TAB>français »');
+    const seventh = rowsOf(HELD, 'units-7-8')[0] || { words: {} };
+    same([seventh.unit, seventh.words.min, seventh.taught.length + seventh.later.length],
+      [7, 80, CT.sources.length], 'après l\'unité 6, 80 mots au moins ; taught et later couvrent le cours');
+    ok(seventh.taught.every(l => index.get(CT.byId(l.split('\t')[1]).unit) <= 6), 'taught ne tient que les unités 1 à 7');
+
+    /* Check : un texte de dix phrases passe ; une raison de test/lib/texts.js arrive par check.js. */
+    const S1 = { nl: 'Hallo, ik ben {naam}.', fr: 'Bonjour, je suis {naam}.', en: 'Hello, I am {naam}.', words: [u0.id + ':w0', u0.id + ':p0', u0.id + ':p0', null] };
+    const KD = path.join(TX, 'drafts', 'texts'), LOT = path.join(KD, 'units-1-2');
+    same(runTx('split.js', [TX, KD, u0.id]), { code: 0, lines: ['units-1-2 1'] }, 'une unité nommée se coupe seule');
+    const stamp = rowsOf(KD, 'units-1-2')[0].stamp;
+    const TEXT = { id: u0.id, stamp, sentences: Array.from({ length: 10 }, () => S1) };
+    put(LOT, 'draft.json', [Object.assign({}, TEXT, { sentences: TEXT.sentences.slice(1) })]);
+    same(runTx('check.js', [LOT]), { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u0.id + ': the text has 36 words: at least 40 in unit 1'] },
+      'check.js nomme le texte trop court');
+    put(LOT, 'draft.json', [TEXT]);
+    same(runTx('texts-page.js', [TX, TX]), { code: 1, lines: ['fail texts ' + u0.id + ': unsettled, no review'] }, 'la page des textes refuse un texte non relu');
+    put(LOT, 'review.json', [{ id: u0.id, verdict: 'keep' }]);
+    const PAGE = runTx('texts-page.js', [TX, TX]);
+    same(PAGE.lines.slice(0, 6).concat(PAGE.lines.length), ['# Texts', '1 texts: 1 taken, 0 dropped. Each in full, its Dutch with its tokens unfilled, then its English and its French, then the words outside its units.',
+      '## Unit 1: ' + u0.name.en + ' · ' + u0.name.fr + ' (' + u0.id + ')', 'Taken. 40 words, 0 outside units 1 to 1.', '1. ' + S1.nl, '   - ' + S1.en, 34],
+      'la page des textes montre le texte relu entier, sous son unité : dix phrases, chacune en trois lignes');
+    same(runTx('check.js', [LOT]), { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows', 'ok review.json 1 keep, 0 dispute'] }, 'le texte fait à la main passe Check');
+
+    /* Merge écrit le texte sous l'id de l'unité ; relancé, les mêmes octets ; l'app le lit, ses jetons remplis. */
+    const MERGED = { code: 0, lines: ['ok texts 1 taken, 0 dropped', 'ok texts.js 1 set, 0 removed'] };
+    same(runTx('merge.js', [TX, KD]), MERGED, 'Merge prend le texte');
+    const written = text(TEXTS);
+    same(Object.keys(table.load(TEXTS).entries), [u0.id], 'texts.js tient le texte, sous l\'id de son unité');
+    same(runTx('merge.js', [TX, KD]), MERGED, 'Merge se relance');
+    same(text(TEXTS), written, 'relancé, Merge redonne les mêmes octets');
+    const CM = course(TX), got = CM.NL.content.texts();
+    same([got.length, got[0].unit, got[0].words, got[0].sentences[0].parts.filter(x => typeof x !== 'string').length], [1, u0.id, 40, 4],
+      'l\'app lit le texte : une unité, 40 mots, quatre mots touchables par phrase');
+    ok(got[0].sentences[0].nl.indexOf('{naam}') < 0, 'le jeton est rempli au chargement');
+    same(runTx('split.js', [TX, path.join(TX, 'again', 'texts')]).lines.slice(0, 1), ['units-1-2 1'], 'Split ne recoupe pas une unité qui a son texte');
+    same(runTx('split.js', [TX, path.join(TX, 'zq', 'texts'), 'zq']), { code: 1, lines: ['fail texts zq: not a row the kind\'s split cuts'] }, 'un id qui n\'est pas une unité ne se coupe pas');
+    console.log('  genre texts    ' + units.length + ' unités en ' + LOTS.length + ' lots, un texte écrit, ' + got[0].words + ' mots');
+  }
 
   /* ==================================================== les genres d'explications */
   {
