@@ -623,6 +623,8 @@ NL.state.open().then(() => {
     NL.state.setMeta({ reached: units.length - 1 });
     ok(NL.content.textOpen(units[units.length - 2].id) === true, 'textOpen() ouvre l’avant-dernière unité quand la frontière est sur la dernière');
     ok(NL.content.textOpen(last.id) === NL.content.unitComplete(last.id), 'textOpen() suit la porte de la dernière unité');
+    NL.state.setMeta({ reached: units.length - 2 });
+    ok(NL.content.frontier() === units.length - 2 && NL.content.textOpen(units[units.length - 2].id) === false, 'textOpen() reste fermé pour l’unité même de la frontière (frontier() === i)');
     NL.state.setMeta({ reached: reached0 });
     delete tb.zq; if (had) tb[uid] = had; else delete tb[uid];
     NL.state.setMeta({ learnerName: '' }); NL.content.refresh();
