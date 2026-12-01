@@ -1508,6 +1508,35 @@ module.exports = {
       'la page des textes montre le texte relu entier, sous son unité : dix phrases, chacune en trois lignes');
     same(runTx('check.js', [LOT]), { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows', 'ok review.json 1 keep, 0 dispute'] }, 'le texte fait à la main passe Check');
 
+    /* Les autres branches de la page : un mot d'une unité d'après et une glose propre (la liste « Outside its
+       units », chacun une fois), la ligne « Unsure », l'en-tête d'un texte écarté. Chacune dans un espace de
+       travail à elle, ses lots coupés pour l'unité 1. */
+    const lotOf = name => {
+      const ws = path.join(TX, name), dir = path.join(ws, 'drafts', 'texts');
+      runTx('split.js', [TX, dir, u0.id]);
+      return { ws, lot: path.join(dir, 'units-1-2') };
+    };
+    const S2 = { nl: 'Hallo, ik ben nul paddenstoel paddenstoel.', fr: 'Bonjour, je suis zéro champignon champignon.', en: 'Hello, I am zero mushroom mushroom.',
+      words: [u0.id + ':w0', u0.id + ':p0', u0.id + ':p0', 'tijd:w0', { fr: 'champignon', en: 'mushroom' }, { fr: 'champignon', en: 'mushroom' }] };
+    const OUT = lotOf('ws-outside');
+    const TEXT2 = { id: u0.id, stamp, sentences: TEXT.sentences.slice(1).concat([S2]), unsure: 'paddenstoel is glossed here, not taught' };
+    put(OUT.lot, 'draft.json', [TEXT2]);
+    put(OUT.lot, 'review.json', [{ id: u0.id, verdict: 'keep' }]);
+    const PAGE2 = runTx('texts-page.js', [TX, OUT.ws]);
+    same(PAGE2.lines.slice(3, 5).concat(PAGE2.lines.slice(-3)), ['Taken. 42 words, 2 outside units 1 to 1.', 'Unsure: ' + TEXT2.unsure,
+      'Outside its units:', '- `nul`: tijd:w0, unit 3, zero · zéro', '- `paddenstoel`: own gloss, mushroom · champignon'],
+      'la page montre la ligne Unsure et, une fois chacun, les mots hors des unités : l\'élément d\'une unité d\'après avec son numéro, la glose propre');
+    const DROP = lotOf('ws-drop');
+    put(DROP.lot, 'draft.json', [TEXT]);
+    put(DROP.lot, 'review.json', [{ id: u0.id, verdict: 'dispute: the text is thin' }]);
+    put(DROP.lot, 'retry.json', [TEXT]);
+    put(DROP.lot, 'retry-review.json', [{ id: u0.id, verdict: 'dispute: still thin' }]);
+    put(DROP.lot, 'disputes.md', '## ' + u0.id + '\nSource: ' + u0.id + '\nRow: a text\nFirst reader: dispute\n');
+    put(DROP.lot, 'rulings.json', [{ id: u0.id, ruling: 'drop', words: 'too thin', confirmed: true, date: '2026-12-01' }]);
+    const PAGE3 = runTx('texts-page.js', [TX, DROP.ws]);
+    same([PAGE3.lines[1].slice(0, 28), PAGE3.lines[3]], ['1 texts: 0 taken, 1 dropped.', 'Dropped, ruled drop on 2026-12-01: too thin. 40 words, 0 outside units 1 to 1.'],
+      'la page montre l\'en-tête d\'un texte écarté : la décision, sa date et les mots du mainteneur');
+
     /* Merge écrit le texte sous l'id de l'unité ; relancé, les mêmes octets ; l'app le lit, ses jetons remplis. */
     const MERGED = { code: 0, lines: ['ok texts 1 taken, 0 dropped', 'ok texts.js 1 set, 0 removed'] };
     same(runTx('merge.js', [TX, KD]), MERGED, 'Merge prend le texte');
