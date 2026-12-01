@@ -272,7 +272,7 @@ function check(row, input, ctx) {
     if (mine.has(U.norm(d)) || mine.has(U.norm(U.bare(d)))) why.push('« ' + d + ' » is a written wrong option of « ' + nl + ' » (src/content/decoys.js): the course would then accept it');
   }));
   /* L'apostrophe typographique, comme les règles l'écrivent ; norm confond les deux, aucun contrôle ne la verrait. */
-  if (be.indexOf("'") >= 0) why.push('be writes the typographic apostrophe « ’ », as rules does: « ’t », « da’s »');
+  if (be.indexOf("'") >= 0) why.push('be writes a straight apostrophe « \' »: write « ’ », as rules does: « ’t », « da’s »');
   /* none dit qu'aucune règle ne donne la forme : celle qu'une règle offre se cite par elle. */
   if (evidence === 'none') {
     const out = offered(input, U), given = Object.keys(out).find(e => out[e] === be);

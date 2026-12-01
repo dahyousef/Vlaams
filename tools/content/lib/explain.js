@@ -281,7 +281,7 @@ function checkDecoys(row, input, ctx) {
       .concat(...keys.map(k => (T.owners.get(k) || []).filter(id => id !== input.id))));
     if (who.length) say('is an answer the course accepts, for ' + who.join(', '));
     newDutch('decoy « ' + x + ' »', x, T).forEach(r => why.push(r));
-    if (/'/.test(x)) say('writes the typographic apostrophe « ’ », as the answer does: « ’t », « da’s »');
+    if (/'/.test(x)) say('writes a straight apostrophe « \' »: write « ’ », as the answer does: « ’t », « da’s »');
     if (end(x) !== end(input.right)) say('ends with ' + shown(end(x)) + ', and the answer with ' + shown(end(input.right)));
     const len = Array.from(x).length;
     if (len < lo || len > hi) say('is ' + len + (len === 1 ? ' character: ' : ' characters: ') + lo + ' to ' + hi + ', the length of the answer « ' + input.right + ' » give or take 40% or two letters, whichever is more');
