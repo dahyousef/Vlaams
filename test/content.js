@@ -615,6 +615,15 @@ NL.state.open().then(() => {
       'texts() remplit {naam} et garde un mot par entrée de words : ' + JSON.stringify(t1 && t1.sentences[0]));
     ok(tb[uid][0].nl === S1.nl, 'texts() a rempli la table elle-même : ' + tb[uid][0].nl);
     ok(!NL.content.texts().some(x => x.unit === 'zq'), 'texts() rend un texte qui n’est l’id d’aucune unité');
+    ok(t1.n === units[0].n && t1.words === 40, 'texts() rend le numéro de l’unité et le nombre de mots : n ' + t1.n + ', mots ' + t1.words);
+    /* textOpen : le texte de l’unité n s’ouvre une fois la frontière passée ; le dernier, avec sa propre porte. */
+    const reached0 = NL.state.meta().reached || 0, last = units[units.length - 1];
+    ok(NL.content.textOpen('nope') === false, 'textOpen() refuse un id qui n’est celui d’aucune unité');
+    ok(NL.content.textOpen(units[0].id) === (NL.content.frontier() > 0), 'textOpen() suit la frontière pour la première unité');
+    NL.state.setMeta({ reached: units.length - 1 });
+    ok(NL.content.textOpen(units[units.length - 2].id) === true, 'textOpen() ouvre l’avant-dernière unité quand la frontière est sur la dernière');
+    ok(NL.content.textOpen(last.id) === NL.content.unitComplete(last.id), 'textOpen() suit la porte de la dernière unité');
+    NL.state.setMeta({ reached: reached0 });
     delete tb.zq; if (had) tb[uid] = had; else delete tb[uid];
     NL.state.setMeta({ learnerName: '' }); NL.content.refresh();
 

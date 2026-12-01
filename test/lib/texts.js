@@ -28,7 +28,6 @@ const { tokenFreeWords } = require('./dutch');
 
 const LIMITS = { max: 150, shortUnits: 6, minShort: 40, min: 80, glossed: 5 };
 const TOKENS = ['{naam}', '{stad}', '{bedrijf}'];
-const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const pair = v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).sort().join() === 'en,fr' &&
   oneLine(v.fr) && oneLine(v.en);
 
