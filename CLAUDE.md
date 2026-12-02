@@ -79,14 +79,16 @@ the maintainer answers, runs in sittings.
   exercise never moves the item's rung: a written one, later in the same session, decides.
   « Je ne peux pas parler » lives in the running session and is deliberately not a
   setting. Issue #12 says why, for all three.
-- Seven tables under `src/content/` are written by a kind's Merge (`tools/content/merge.js`)
+- Eight tables under `src/content/` are written by a kind's Merge (`tools/content/merge.js`)
   from accepted rows: `be.js` (kind `flemish`, whose Merge also adds a line to
   `test/data/flemish.tsv` for each new form OpenTaal lacks), `sourced.js` (`examples`, which
   also rewrites `docs/attribution/tatoeba.tsv`, and `examples-gen`), `open.phrases.js` and
   `open.js` (`open`), `notes.js` and `also.js` (`explanations-be`, `explanations`), and
-  `decoys.js` (`explanations-be`). Each is keyed by an item's Dutch as its first listing writes
-  it, tokens unfilled, except `open.js`: the tasks of the grammar rules, keyed by rule id
-  (`g-v2`), which the app reads as `NL.content.openTasks`. Change an entry through its kind's
+  `decoys.js` (`explanations-be`), and `texts.js` (`texts`). Each is keyed by an item's Dutch as
+  its first listing writes it, tokens unfilled, except `open.js`: the tasks of the grammar rules,
+  keyed by rule id (`g-v2`), which the app reads as `NL.content.openTasks`; and `texts.js`: the
+  texts of *Lezen*, one per unit, keyed by unit id (`overleven`), which the app reads as
+  `NL.content.unitTexts`. Change an entry through its kind's
   rows, not by hand: a hand edit leaves no row behind it, and the next Merge of that item
   writes over it. The nine tasks of units 1 to 12 in `open.js` have no rows and no path to
   change yet: the `open` kind's Split refuses them, even named (`test/tools/fanout.js`).

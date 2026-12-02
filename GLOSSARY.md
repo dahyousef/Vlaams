@@ -181,6 +181,10 @@ _Avoid_: place, gap, vacancy
 A scripted exchange the learner plays through, one step at a time, in a setting of daily life: the other speaker's lines alternate with the learner's choices. It belongs to a track and to no unit, and the kit's `scenarios` kind drafts it. The code calls it a scenario.
 _Avoid_: dialogue, role-play, scene
 
+**Text**:
+A short passage written for the course, one per unit, read on *Lezen* and graded by nothing.
+_Avoid_: story, article, reading
+
 ### Who the learner is
 
 **Display language**:
