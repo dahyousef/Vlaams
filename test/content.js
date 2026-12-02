@@ -587,6 +587,7 @@ NL.state.open().then(() => {
     broken('une glose pour un nom du cours, écrit avec son article', t => { t[1].nl = 'Hallo, ik ben {naam}, buurvrouw.'; t[1].words.push({ fr: 'la voisine', en: 'the neighbour' }); }, 'is taught by thuis:w4');
     broken('un nom par défaut glosé', t => { t[1].nl = 'Hallo, ik ben {naam}, Tom.'; t[1].words.push({ fr: 'Tom', en: 'Tom' }); }, 'is a default name');
     broken('un guillemet droit', t => { t[0].en = 'Hello, I am "{naam}".'; }, 'no straight quote');
+    broken('un mot du cours à trait d’union pris pour un nom', t => { t[1].nl = 'Hallo, ik ben {naam}, Java-ontwikkelaar.'; t[1].fr = 'Bonjour, je suis {naam}, développeur Java.'; t[1].en = 'Hello, I am {naam}, Java developer.'; t[1].words.push(null); }, 'is taught by unit', K.items.get('werkbasis:p1').ui);
     /* Une phrase couvre ses mots tels que le texte les lit : « collega’s » entier. */
     { const t = base(), P = [...K.items.keys()].find(id => K.items.get(id).kind === 'phrase' && K.items.get(id).nl === 'Mijn collega’s spreken allemaal Nederlands.');
       t[0] = { nl: K.items.get(P).nl, fr: 'Mes collègues parlent tous néerlandais.', en: 'My colleagues all speak Dutch.', words: [P, P, P, P, P] };
@@ -632,6 +633,11 @@ NL.state.open().then(() => {
     /* La table elle-même. */
     const ids = new Set(units.map(u => u.id));
     Object.keys(tb).forEach(k => ok(ids.has(k), 'src/content/texts.js : « ' + k + ' » n’est l’id d’aucune unité'));
+    /* Chaque unité a son texte (D34) : la garde voit d'abord une table où il en manque un. */
+    const lacking = t => units.filter(u => !Object.prototype.hasOwnProperty.call(t, u.id)).map(u => u.id);
+    { const t = Object.assign({}, tb); delete t[units[0].id];
+      ok(lacking(t).join() === units[0].id, 'garde des textes, une unité sans texte : attendu « ' + units[0].id + ' », obtenu ' + JSON.stringify(lacking(t))); }
+    lacking(tb).forEach(id => ok(false, 'src/content/texts.js : l’unité ' + id + ' n’a pas de texte (D34 : un texte par unité)'));
     let words = 0;
     units.forEach((u, ui) => {
       if (!Object.prototype.hasOwnProperty.call(tb, u.id)) return;

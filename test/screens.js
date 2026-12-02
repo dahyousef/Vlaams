@@ -817,6 +817,11 @@ NL.state.open().then(async () => {
       ok(NL.screens.lezen.render(units[0].id).indexOf('data-say=') < 0, 'with voice quality « ' + q + ' », a sentence still has a read-aloud button');
     });
     NL.speech.voiceInfo = vi;
+    /* Lire n'écrit rien (D37) : toucher un mot ou une traduction ne passe par aucune écriture de NL.state
+       et laisse le stockage tel quel. */
+    const writes = [], stored = JSON.stringify(B.store);
+    let watch = true;
+    NL.state.onWrite(type => { if (watch) writes.push(type); });
     /* Un mot touché montre son sens dans la langue d'affichage ; touché encore, il se replie. */
     const tap = d => { B.tap(d); return true; };
     ok(view().indexOf('data-act="word" data-s="0" data-w="0"') >= 0, 'the first word has no button');
@@ -827,6 +832,13 @@ NL.state.open().then(async () => {
     const tr = NL.gloss.of(NL.content.texts()[0].sentences[0]);
     ok(text(view()).indexOf(tr) < 0 && tap({ act: 'tr', s: '0' }) && text(view()).indexOf(tr) >= 0, 'the translation « ' + tr + ' » is not behind a tap');
     ok(text(view()).indexOf(t.readHide) >= 0, 'an open translation does not offer to hide it');
+    watch = false;
+    ok(writes.length === 0 && JSON.stringify(B.store) === stored, 'tapping a word or a translation writes (D37): ' + JSON.stringify(writes));
+    /* Un mot se touche du doigt, et le mot touché se lit dans les deux thèmes : pas de blanc sur --groen. */
+    const css = require('fs').readFileSync(require('path').join(ROOT, 'styles.css'), 'utf8');
+    const rule = sel => (new RegExp('(^|[}\\s])' + sel.replace(/\./g, '\\.') + '\\s*\\{([^}]*)\\}').exec(css) || [])[2] || '';
+    ok(/padding:\s*[2-9]px\s+[2-9]px/.test(rule('.lz-w')), 'styles.css: a word of a text is a tap target the size of its letters: .lz-w {' + rule('.lz-w') + '}');
+    ok(/var\(--groen-soft\)/.test(rule('.lz-w.on')) && !/#fff/i.test(rule('.lz-w.on')), 'styles.css: a tapped word is white on --groen, about 3:1 in the dark theme: .lz-w.on {' + rule('.lz-w.on') + '}');
     /* La traduction et le mot touché suivent la langue d'affichage : en français, puis de retour en anglais. */
     const s0 = NL.content.texts()[0].sentences[0];
     tap({ act: 'word', s: '0', w: '0' });

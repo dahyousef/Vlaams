@@ -46,13 +46,14 @@ function facts(NL, root) {
     if (firsts.has(key)) return;
     firsts.add(key);
     const id = u.id + ':' + kind[0] + i;
-    /* Les mots qu'un élément écrit, lus des deux façons : « collega’s » et « IT-bedrijf » restent entiers. */
+    /* Les mots qu'un élément écrit, lus des deux façons : « collega’s » et « IT-bedrijf » restent entiers,
+       dans ses mots comme dans la première unité de chaque forme. */
     const all = [...new Set(ws.concat(NL.content.textWords(x.nl).map(w => w.toLowerCase())))];
     items.set(id, { ui, kind, words: all, nl: x.nl });
     /* Un mot d'un seul mot, ou un nom avec son article (« de buurvrouw ») : le mot qu'il enseigne. */
     const one = ws.length === 1 ? ws[0] : ws.length === 2 && (ws[0] === 'de' || ws[0] === 'het') ? ws[1] : null;
     if (kind === 'word' && one && !wordItem.has(one)) wordItem.set(one, id);
-    ws.forEach(w => { if (!firstUnit.has(w)) firstUnit.set(w, ui); });
+    all.forEach(w => { if (!firstUnit.has(w)) firstUnit.set(w, ui); });
   })));
   const D = NL.content.DEFAULTS;
   const K = {

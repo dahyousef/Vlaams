@@ -413,8 +413,8 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 /* ---------- lezen ---------- */
 .lz-text{display:flex;flex-direction:column;gap:18px}
 .lz-nl{font-size:19px;line-height:1.7;margin:0}
-.lz-w{font:inherit;color:inherit;background:none;border:0;padding:0 1px;border-radius:4px;cursor:pointer}
-.lz-w.on{background:var(--groen);color:#fff}
+.lz-w{font:inherit;color:inherit;background:none;border:0;padding:2px 3px;margin:-2px;border-radius:4px;cursor:pointer}
+.lz-w.on{background:var(--groen-soft);color:var(--groen);box-shadow:inset 0 -2px 0 var(--groen)}
 .lz-gloss{margin:6px 0 0;font-size:14.5px;color:var(--ink-2)}
 .lz-gloss i{margin-left:6px}
 .lz-tools{display:flex;align-items:center;gap:10px;margin-top:6px}
