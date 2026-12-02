@@ -1491,7 +1491,7 @@ module.exports = {
     ok(seventh.taught.every(l => index.get(CT.byId(l.split('\t')[1]).unit) <= 6), 'taught ne tient que les unités 1 à 7');
 
     /* Check : un texte de dix phrases passe ; une raison de test/lib/texts.js arrive par check.js. */
-    const S1 = { nl: 'Hallo, ik ben {naam}.', fr: 'Bonjour, je suis {naam}.', en: 'Hello, I am {naam}.', words: [u0.id + ':w0', u0.id + ':p0', u0.id + ':p0', null] };
+    const S1 = require('../lib/texts').sample(u0.id);
     const KD = path.join(TX, 'drafts', 'texts'), LOT = path.join(KD, 'units-1-2');
     same(runTx('split.js', [TX, KD, u0.id]), { code: 0, lines: ['units-1-2 1'] }, 'une unité nommée se coupe seule');
     const stamp = rowsOf(KD, 'units-1-2')[0].stamp;

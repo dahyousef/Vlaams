@@ -195,7 +195,8 @@ NL.content.unitTexts = (NL.content.byDutch || {}).texts || {};
   const WORD = /\{[a-z]+\}|’?[\p{L}\p{N}]+(?:[’-][\p{L}\p{N}]+)*/gu;
   const textWords = s => String(s).match(WORD) || [];
   /* A sentence cut into what lies between words (a string) and its words ({ nl, ref }), each filled
-     on its own, so a learner's two-word name stays one word with one gloss. */
+     on its own, so a learner's two-word name stays one word with one gloss. Its own copy of WORD:
+     exec() moves a regex's lastIndex, and WORD is shared with textWords. */
   function textParts(s, refs) {
     const out = [], re = new RegExp(WORD.source, 'gu');
     let at = 0, i = 0, m;
@@ -218,15 +219,19 @@ NL.content.unitTexts = (NL.content.byDutch || {}).texts || {};
     return textList;
   }
   /* The text of unit n opens once the frontier has passed unit n: its gate met, unit n+1 open. The
-     last unit has no unit after it: its text opens once its own gate is met (D36). No new state. */
-  function textOpen(uid) {
+     last unit has no unit after it: its text opens once its own gate is met (D36). No new state.
+     f: frontier(), when the caller has already read it for the same render. */
+  function textOpen(uid, f) {
     const us = NL.content.units, i = us.findIndex(u => u.id === uid);
     if (i < 0) return false;
-    return i < us.length - 1 ? frontier() > i : unitComplete(uid);
+    return i < us.length - 1 ? (f === undefined ? frontier() : f) > i : unitComplete(uid);
   }
 
   /* How many texts are open: the one count the Meer tile and the list both say. */
-  function textsOpen() { return texts().filter(x => textOpen(x.unit)).length; }
+  function textsOpen(f) {
+    if (f === undefined) f = frontier();
+    return texts().filter(x => textOpen(x.unit, f)).length;
+  }
 
   const scenario = id => (NL.content.scenarios || []).find(s => s.id === id) || null;
 

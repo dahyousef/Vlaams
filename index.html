@@ -9191,7 +9191,8 @@ NL.content.unitTexts = (NL.content.byDutch || {}).texts || {};
   const WORD = /\{[a-z]+\}|’?[\p{L}\p{N}]+(?:[’-][\p{L}\p{N}]+)*/gu;
   const textWords = s => String(s).match(WORD) || [];
   /* A sentence cut into what lies between words (a string) and its words ({ nl, ref }), each filled
-     on its own, so a learner's two-word name stays one word with one gloss. */
+     on its own, so a learner's two-word name stays one word with one gloss. Its own copy of WORD:
+     exec() moves a regex's lastIndex, and WORD is shared with textWords. */
   function textParts(s, refs) {
     const out = [], re = new RegExp(WORD.source, 'gu');
     let at = 0, i = 0, m;
@@ -9214,15 +9215,19 @@ NL.content.unitTexts = (NL.content.byDutch || {}).texts || {};
     return textList;
   }
   /* The text of unit n opens once the frontier has passed unit n: its gate met, unit n+1 open. The
-     last unit has no unit after it: its text opens once its own gate is met (D36). No new state. */
-  function textOpen(uid) {
+     last unit has no unit after it: its text opens once its own gate is met (D36). No new state.
+     f: frontier(), when the caller has already read it for the same render. */
+  function textOpen(uid, f) {
     const us = NL.content.units, i = us.findIndex(u => u.id === uid);
     if (i < 0) return false;
-    return i < us.length - 1 ? frontier() > i : unitComplete(uid);
+    return i < us.length - 1 ? (f === undefined ? frontier() : f) > i : unitComplete(uid);
   }
 
   /* How many texts are open: the one count the Meer tile and the list both say. */
-  function textsOpen() { return texts().filter(x => textOpen(x.unit)).length; }
+  function textsOpen(f) {
+    if (f === undefined) f = frontier();
+    return texts().filter(x => textOpen(x.unit, f)).length;
+  }
 
   const scenario = id => (NL.content.scenarios || []).find(s => s.id === id) || null;
 
@@ -12078,7 +12083,8 @@ NL.screens.luisteren = (function () {
 /* Lezen : le texte de chaque unité (D34–D38). La liste dit lequel est ouvert et lequel attend ; un
    texte se lit phrase à phrase, chaque mot se touche pour son sens, chaque phrase pour sa traduction,
    et se fait lire quand l'appareil a une voix néerlandaise. Rien n'est noté, rien n'est écrit (D37) :
-   ce qui est déplié ne vit que dans cet écran. */
+   ce qui est déplié (le mot touché, les traductions) tient au texte ouvert, en mémoire seulement. Il
+   reste quand on revient au même texte sans passer par la liste, et tombe quand un autre s'ouvre. */
 (function () {
   const U = NL.util, esc = U.esc, ICON = NL.ex.ICON;
   /* Le mot touché ({ s: phrase, w: mot }) et les phrases dont la traduction est montrée, pour le texte ouvert. */
@@ -12114,7 +12120,7 @@ NL.screens.luisteren = (function () {
   NL.screens.lezen = {
     render(id) {
       const all = NL.content.texts(), units = NL.content.units;
-      const name = uid => NL.gloss.of(units.find(u => u.id === uid).name);
+      const names = new Map(units.map(u => [u.id, u.name])), name = uid => NL.gloss.of(names.get(uid));
       if (id !== open) { open = id || null; word = null; shown = {}; }
       const t = id && NL.content.textOpen(id) ? all.find(x => x.unit === id) : null;
       if (t) {
@@ -12126,13 +12132,13 @@ NL.screens.luisteren = (function () {
           '<section class="card lz-text">' + t.sentences.map((s, k) => sentence(s, k, say)).join('') + '</section>' +
           '</div>';
       }
-      const n = NL.content.textsOpen(), last = units.length;
+      const f = NL.content.frontier(), n = NL.content.textsOpen(f), last = units.length;
       return '<div class="wrap">' +
         '<section class="card lead slim"><span class="eyebrow">' + NL.t.readEyebrow + '</span>' +
         '<h1>' + NL.t.readTitle + '</h1>' +
         '<p>' + NL.t.readBody + '</p><p class="lz-count"><b>' + NL.t.readOpen(n) + '</b></p></section>' +
         '<div class="cards">' + all.map(x => {
-          const on = NL.content.textOpen(x.unit);
+          const on = NL.content.textOpen(x.unit, f);
           return '<button class="tile-card' + (on ? '' : ' lz-locked') + '"' + (on ? ' data-unit="' + x.unit + '"' : ' disabled') + '>' +
             '<span class="tc-icon">' + (on ? '\u{1F4D6}' : '\u{1F512}') + '</span>' +
             '<span class="tc-body"><b>' + NL.t.readUnit(x.n) + ' · ' + esc(name(x.unit)) + '</b><i>' +

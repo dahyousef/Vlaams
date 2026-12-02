@@ -786,7 +786,7 @@ NL.state.open().then(async () => {
     /* Trois textes posés dans la table pour l'essai : celui de l'unité 1, de l'unité 2 et de la dernière.
        La table du cours peut être vide (avant le genre texts) : l'écran se lit sur ceux-ci. */
     const tb = NL.content.unitTexts, keep = Object.assign({}, tb), last = units[units.length - 1];
-    const S1 = { nl: 'Hallo, ik ben {naam}.', fr: 'Bonjour, je suis {naam}.', en: 'Hello, I am {naam}.', words: ['overleven:w0', 'overleven:p0', 'overleven:p0', null] };
+    const S1 = require('./lib/texts').sample(units[0].id);
     Object.keys(tb).forEach(k => delete tb[k]);
     [units[0], units[1], last].forEach(u => { tb[u.id] = [S1, { nl: 'Dank u wel!', fr: 'Merci beaucoup !', en: 'Thank you very much!', words: ['overleven:w5', 'overleven:w5', 'overleven:w5'] }]; });
     const list = () => text(NL.screens.lezen.render());

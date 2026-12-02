@@ -567,7 +567,7 @@ NL.state.open().then(() => {
     ok(tb === (NL.content.byDutch || {}).texts, 'NL.content.unitTexts n’est pas la table src/content/texts.js : l’inscrire dans SRC (build.sh), avant src/content/index.js');
     /* Un texte juste de l'unité 1, puis chaque règle cassée une fois. « Hallo » est un mot de l'unité 1
        (overleven:w0) ; « ik » et « ben » s'y lisent dans la phrase overleven:p0. */
-    const S1 = { nl: 'Hallo, ik ben {naam}.', fr: 'Bonjour, je suis {naam}.', en: 'Hello, I am {naam}.', words: ['overleven:w0', 'overleven:p0', 'overleven:p0', null] };
+    const S1 = TX.sample(units[0].id);
     const base = () => Array.from({ length: 10 }, () => JSON.parse(JSON.stringify(S1)));
     ok(TX.problems(base(), 0, K).length === 0, 'texte témoin : ' + TX.problems(base(), 0, K).join(' ; '));
     const broken = (what, patch, want, ui) => {

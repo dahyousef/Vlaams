@@ -1,7 +1,8 @@
 /* Lezen : le texte de chaque unité (D34–D38). La liste dit lequel est ouvert et lequel attend ; un
    texte se lit phrase à phrase, chaque mot se touche pour son sens, chaque phrase pour sa traduction,
    et se fait lire quand l'appareil a une voix néerlandaise. Rien n'est noté, rien n'est écrit (D37) :
-   ce qui est déplié ne vit que dans cet écran. */
+   ce qui est déplié (le mot touché, les traductions) tient au texte ouvert, en mémoire seulement. Il
+   reste quand on revient au même texte sans passer par la liste, et tombe quand un autre s'ouvre. */
 (function () {
   const U = NL.util, esc = U.esc, ICON = NL.ex.ICON;
   /* Le mot touché ({ s: phrase, w: mot }) et les phrases dont la traduction est montrée, pour le texte ouvert. */
@@ -37,7 +38,7 @@
   NL.screens.lezen = {
     render(id) {
       const all = NL.content.texts(), units = NL.content.units;
-      const name = uid => NL.gloss.of(units.find(u => u.id === uid).name);
+      const names = new Map(units.map(u => [u.id, u.name])), name = uid => NL.gloss.of(names.get(uid));
       if (id !== open) { open = id || null; word = null; shown = {}; }
       const t = id && NL.content.textOpen(id) ? all.find(x => x.unit === id) : null;
       if (t) {
@@ -49,13 +50,13 @@
           '<section class="card lz-text">' + t.sentences.map((s, k) => sentence(s, k, say)).join('') + '</section>' +
           '</div>';
       }
-      const n = NL.content.textsOpen(), last = units.length;
+      const f = NL.content.frontier(), n = NL.content.textsOpen(f), last = units.length;
       return '<div class="wrap">' +
         '<section class="card lead slim"><span class="eyebrow">' + NL.t.readEyebrow + '</span>' +
         '<h1>' + NL.t.readTitle + '</h1>' +
         '<p>' + NL.t.readBody + '</p><p class="lz-count"><b>' + NL.t.readOpen(n) + '</b></p></section>' +
         '<div class="cards">' + all.map(x => {
-          const on = NL.content.textOpen(x.unit);
+          const on = NL.content.textOpen(x.unit, f);
           return '<button class="tile-card' + (on ? '' : ' lz-locked') + '"' + (on ? ' data-unit="' + x.unit + '"' : ' disabled') + '>' +
             '<span class="tc-icon">' + (on ? '\u{1F4D6}' : '\u{1F512}') + '</span>' +
             '<span class="tc-body"><b>' + NL.t.readUnit(x.n) + ' · ' + esc(name(x.unit)) + '</b><i>' +

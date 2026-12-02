@@ -12,6 +12,8 @@
                                   ui : l'index de son unité dans le cours ; K : facts(…)
      texts.count(sentences, ui, K)
                                   { words, outside } : ses mots, et ceux qui comptent dans les cinq
+     texts.sample(uid)            une phrase juste de quatre mots pour les essais, l'unité uid étant la
+                                  première du cours : « Hallo, ik ben {naam}. »
 
    Un mot de nl est ce que NL.content.textWords y lit. words lui donne, dans le même ordre :
      - l'id d'un élément du cours, celui de sa première inscription (un mot fléchi nomme son mot :
@@ -129,4 +131,7 @@ function problems(sentences, ui, K) {
   return out;
 }
 
-module.exports = { LIMITS, TOKENS, facts, problems, count };
+/* « Hallo » est le mot uid:w0 ; « ik » et « ben » s'écrivent dans la phrase uid:p0. */
+const sample = uid => ({ nl: 'Hallo, ik ben {naam}.', fr: 'Bonjour, je suis {naam}.', en: 'Hello, I am {naam}.', words: [uid + ':w0', uid + ':p0', uid + ':p0', null] });
+
+module.exports = { LIMITS, TOKENS, facts, problems, count, sample };
