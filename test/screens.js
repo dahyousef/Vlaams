@@ -791,6 +791,7 @@ NL.state.open().then(async () => {
     [units[0], units[1], last].forEach(u => { tb[u.id] = [S1, { nl: 'Dank u wel!', fr: 'Merci beaucoup !', en: 'Thank you very much!', words: ['overleven:w5', 'overleven:w5', 'overleven:w5'] }]; });
     const list = () => text(NL.screens.lezen.render());
     fresh();
+    ok(NL.tables.fr.readOpen(0) === '0 texte ouvert', 'French: zero texts open is singular, not « ' + NL.tables.fr.readOpen(0) + ' »');
     ok(list().indexOf(t.readOpen(0)) >= 0, 'a blank account does not say « ' + t.readOpen(0) + ' »: ' + list().slice(0, 120));
     ok(list().indexOf(t.readLocked(2)) >= 0 && list().indexOf(t.readLockedLast(units.length)) >= 0, 'a locked text does not say which unit opens it: ' + list());
     ok(NL.screens.lezen.render().indexOf('data-unit=') < 0, 'a locked text can be opened');

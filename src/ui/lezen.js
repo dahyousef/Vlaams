@@ -4,7 +4,7 @@
    ce qui est déplié ne vit que dans cet écran. */
 (function () {
   const U = NL.util, esc = U.esc, ICON = NL.ex.ICON;
-  /* Le mot touché ({ s: phrase, w: mot })  et les phrases dont la traduction est montrée, pour le texte ouvert. */
+  /* Le mot touché ({ s: phrase, w: mot }) et les phrases dont la traduction est montrée, pour le texte ouvert. */
   let open = null, word = null, shown = {};
   const voice = () => { const q = NL.speech.canSpeak() ? NL.speech.voiceInfo().quality : 'none'; return q === 'be' || q === 'nl'; };
 
