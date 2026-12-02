@@ -803,6 +803,8 @@ NL.state.open().then(async () => {
     NL.ui.go('lezen', units[0].id);
     const view = () => B.app.innerHTML;
     read('lezen/' + units[0].id, view(), 'texte');
+    ok(/nav-btn on" data-go="meer"/.test(view()), 'on a text, the Meer tab is not the one lit');
+    ok(view().indexOf('aria-pressed="false"') >= 0 && view().indexOf('aria-expanded="false"') >= 0, 'a word or translation tap has no state for assistive tech');
     ok(require('./lib/langs').joined(view()).indexOf(NL.content.texts()[0].sentences[0].nl) >= 0, 'the text does not show its Dutch, filled: ' + text(view()));
     ok(/\{naam\}/.test(view()) === false, 'the text shows a token unfilled');
     ok((view().match(/data-act="word"/g) || []).length === 7, 'the text does not offer each of its 7 words to tap');

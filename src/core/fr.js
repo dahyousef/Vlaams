@@ -217,7 +217,7 @@ NL.tables.fr = {
   readEyebrow: 'Lecture',
   readTitle: 'Un texte par unité',
   readBody: 'Chaque texte n’emploie que ce que son unité et celles d’avant enseignent, à cinq mots près, glosés. Il s’ouvre quand le cours a dépassé son unité.',
-  readOpen: n => n + (n === 1 ? ' texte ouvert' : ' textes ouverts'),
+  readOpen: n => n + (n < 2 ? ' texte ouvert' : ' textes ouverts'),
   readUnit: n => 'Unité ' + n,
   readWords: n => n + ' mots',
   readLocked: n => 'S’ouvre avec l’unité ' + n,

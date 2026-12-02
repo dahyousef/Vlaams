@@ -225,6 +225,9 @@ NL.content.unitTexts = (NL.content.byDutch || {}).texts || {};
     return i < us.length - 1 ? frontier() > i : unitComplete(uid);
   }
 
+  /* How many texts are open: the one count the Meer tile and the list both say. */
+  function textsOpen() { return texts().filter(x => textOpen(x.unit)).length; }
+
   const scenario = id => (NL.content.scenarios || []).find(s => s.id === id) || null;
 
   /* Listening material is generated from what the scenarios already say, so
@@ -241,5 +244,5 @@ NL.content.unitTexts = (NL.content.byDutch || {}).texts || {};
     return out;
   }
 
-  Object.assign(NL.content, { allItems, refresh, byId, unit, itemsOf, unitOpen, unitComplete, frontier, unitProgress, courseProgress, met: MET, produced: PRODUCED, scenario, listenClips, fill, DEFAULTS, TABLES, beVariants, textWords, texts, textOpen });
+  Object.assign(NL.content, { allItems, refresh, byId, unit, itemsOf, unitOpen, unitComplete, frontier, unitProgress, courseProgress, met: MET, produced: PRODUCED, scenario, listenClips, fill, DEFAULTS, TABLES, beVariants, textWords, texts, textOpen, textsOpen });
 })();
