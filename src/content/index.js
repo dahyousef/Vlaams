@@ -249,5 +249,5 @@ NL.content.unitTexts = (NL.content.byDutch || {}).texts || {};
     return out;
   }
 
-  Object.assign(NL.content, { allItems, refresh, byId, unit, itemsOf, unitOpen, unitComplete, frontier, unitProgress, courseProgress, met: MET, produced: PRODUCED, scenario, listenClips, fill, DEFAULTS, TABLES, beVariants, textWords, texts, textOpen, textsOpen });
+  Object.assign(NL.content, { allItems, refresh, byId, unit, itemsOf, unitOpen, unitComplete, frontier, unitProgress, courseProgress, met: MET, produced: PRODUCED, scenario, listenClips, fill, DEFAULTS, TABLES, beVariants, textWords, textParts, texts, textOpen, textsOpen });
 })();

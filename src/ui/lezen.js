@@ -9,10 +9,18 @@
   let open = null, word = null, shown = {};
   const voice = () => { const q = NL.speech.canSpeak() ? NL.speech.voiceInfo().quality : 'none'; return q === 'be' || q === 'nl'; };
 
-  /* Le sens d'un mot : celui de l'élément du cours qu'il nomme, ou la glose du texte. */
-  function sense(ref) {
+  /* Le sens d'un mot : celui de l'élément du cours qu'il nomme, ou la glose du texte. Un mot qui nomme une
+     phrase la montre d'abord, le mot touché en gras (« comme dans « Ik ben … » »), puis le sens de la phrase :
+     le sens seul serait celui de la phrase entière, pas du mot. Chaque occurrence du mot dans la phrase est en
+     gras (« Mag ik <b>het</b> in <b>het</b> Nederlands proberen? ») : rien ne dit laquelle le texte prend. */
+  function sense(ref, nl) {
     const x = typeof ref === 'string' ? NL.content.byId(ref) : ref;
-    return x ? '<i' + NL.gloss.langAttr(x) + '>' + esc(NL.gloss.of(x)) + '</i>' : '';
+    if (!x) return '';
+    const mean = '<i' + NL.gloss.langAttr(x) + '>' + esc(NL.gloss.of(x)) + '</i>';
+    if (x.kind !== 'phrase') return mean;
+    const low = nl.toLowerCase();
+    const said = NL.content.textParts(x.nl, []).map(p => typeof p === 'string' ? esc(p) : p.nl.toLowerCase() === low ? '<b>' + esc(p.nl) + '</b>' : esc(p.nl)).join('');
+    return NL.t.readAsIn('<span' + NL.gloss.attr('nl') + '>' + said + '</span>') + ' ' + mean;
   }
 
   function sentence(s, k, say) {
@@ -26,7 +34,7 @@
     const tapped = word && word.s === k ? s.parts.filter(p => typeof p !== 'string')[word.w] : null;
     return '<div class="lz-s">' +
       '<p class="lz-nl"' + NL.gloss.attr('nl') + '>' + body + '</p>' +
-      (tapped ? '<p class="lz-gloss"><b' + NL.gloss.attr('nl') + '>' + esc(tapped.nl) + '</b>' + (tapped.ref ? ' ' + sense(tapped.ref) : '') + '</p>' : '') +
+      (tapped ? '<p class="lz-gloss"><b' + NL.gloss.attr('nl') + '>' + esc(tapped.nl) + '</b>' + (tapped.ref ? ' ' + sense(tapped.ref, tapped.nl) : '') + '</p>' : '') +
       '<div class="lz-tools">' +
       (say ? '<button class="speaker tiny" data-say="' + esc(s.nl) + '" aria-label="' + NL.t.listen + '">' + ICON.speaker(17) + '</button>' : '') +
       '<button class="lz-tr" aria-expanded="' + !!shown[k] + '" data-act="tr" data-s="' + k + '">' + (shown[k] ? NL.t.readHide : NL.t.readShow) + '</button>' +

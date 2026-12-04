@@ -850,6 +850,29 @@ NL.state.open().then(async () => {
       ok(text(view()).indexOf(NL.gloss.of(w0, l)) >= 0 && text(view()).indexOf(NL.t.readHide) >= 0, 'in ' + l + ', the tapped word or the button is not in ' + l);
     });
     tap({ act: 'word', s: '0', w: '0' });
+    /* Un mot qui nomme une phrase (« ik » nomme overleven:p0) montre la phrase, le mot en gras, puis son sens ;
+       un mot qui nomme un mot n'en montre aucune. Dans les deux langues, chacune avec ses guillemets. */
+    const asIn = (l, p) => typeof NL.tables[l].readAsIn === 'function' ? NL.tables[l].readAsIn(p) : '⟦readAsIn⟧';
+    const p0 = NL.content.byId('overleven:p0');
+    /* Une troisième phrase, le temps de ces lignes : « het » y nomme overleven:p1, qui l'écrit deux fois. */
+    tb[units[0].id] = tb[units[0].id].concat([{ nl: 'Mag ik het in het Nederlands proberen?', fr: 'Puis-je essayer en néerlandais ?', en: 'May I try in Dutch?', words: ['overleven:p1', 'overleven:p1', 'overleven:p1', 'overleven:p1', 'overleven:p1', 'overleven:p1', 'overleven:w19'] }]);
+    NL.content.refresh();
+    ['fr', 'en'].forEach(l => {
+      NL.state.setMeta({ displayLang: l }); NL.lang.apply();
+      NL.ui.go('lezen', units[0].id);
+      tap({ act: 'word', s: '0', w: '0' });
+      ok(view().indexOf(asIn(l, '')) < 0 && text(view()).indexOf(NL.gloss.of(NL.content.byId('overleven:w0'), l)) >= 0, 'in ' + l + ', a word that names a word shows a phrase: ' + text(view()));
+      tap({ act: 'word', s: '0', w: '1' });
+      ok(view().indexOf(asIn(l, '<span lang="nl-BE"><b>Ik</b> ben Nederlands aan het leren.</span>')) >= 0, 'in ' + l + ', « ik » does not show « ' + asIn(l, '<span lang="nl-BE"><b>Ik</b> ben Nederlands aan het leren.</span>') + ' »: ' + view().slice(view().indexOf('lz-gloss') - 12, view().indexOf('lz-gloss') + 260));
+      ok(text(view()).indexOf(NL.gloss.of(p0, l)) >= 0, 'in ' + l + ', « ik » does not show the meaning of its phrase « ' + NL.gloss.of(p0, l) + ' »');
+      tap({ act: 'word', s: '0', w: '1' });
+      /* « het » est deux fois dans sa phrase overleven:p1 : les deux sont en gras. */
+      tap({ act: 'word', s: '2', w: '2' });
+      ok(view().indexOf(asIn(l, '<span lang="nl-BE">Mag ik <b>het</b> in <b>het</b> Nederlands proberen?</span>')) >= 0, 'in ' + l + ', « het » of « Mag ik het in het Nederlands proberen? » is not bold twice: ' + view().slice(view().indexOf('lz-gloss') - 12, view().indexOf('lz-gloss') + 260));
+      tap({ act: 'word', s: '2', w: '2' });
+    });
+    tb[units[0].id] = tb[units[0].id].slice(0, 2);
+    NL.content.refresh();
     NL.ui.go('meer');
     ok(text(B.app.innerHTML).indexOf(t.readOpen(1)) >= 0, 'Meer does not say « ' + t.readOpen(1) + ' » on its tile');
     /* Le cours fini : tous ouverts, celui de la dernière unité aussi. */

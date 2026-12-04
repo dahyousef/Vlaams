@@ -225,6 +225,7 @@ NL.tables.fr = {
   readAll: 'Tous les textes',
   readHow: 'Touche un mot pour son sens, et le bouton sous une phrase pour sa traduction.',
   readShow: 'Traduction',
+  readAsIn: p => 'comme dans « ' + p + ' »',
   readHide: 'Masquer la traduction',
 
   /* --- registre et sons --- */

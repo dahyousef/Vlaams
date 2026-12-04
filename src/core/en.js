@@ -224,6 +224,7 @@ NL.tables.en = {
   readAll: 'All the texts',
   readHow: 'Tap a word for its meaning, and the button under a sentence for its translation.',
   readShow: 'Translation',
+  readAsIn: p => 'as in “' + p + '”',
   readHide: 'Hide the translation',
 
   /* --- registre et sons --- */

@@ -594,6 +594,33 @@ NL.state.open().then(() => {
       ok(TX.problems(t, K.items.get(P).ui, K).length === 0, 'garde des textes : une phrase couvre « collega’s » : ' + TX.problems(t, K.items.get(P).ui, K).join(' ; ')); }
     broken('une apostrophe droite', t => { t[0].fr = 'Bonjour, c\'est {naam}.'; }, 'straight apostrophe');
     broken('un mot inconnu de l’orthographe', t => { t[1].nl = 'Hallo, ik ben {naam} zqxw.'; t[1].words.push({ fr: 'zqxw', en: 'zqxw' }); }, 'is not a known Dutch form');
+    /* Le meilleur élément (#161) : un mot qu'enseigne un élément d'un seul mot, déjà vu, nomme cet élément et non
+       une phrase ; « de » et « het » devant un nom déjà vu de cet article nomment ce nom, et nommant un mot, un nom,
+       hors ce nom tel qu'il s'écrit derrière l'autre article (« de ramen » nomme bien « het raam ») ; les mots à
+       plusieurs sens (TX.SENSES) gardent leur phrase. La garde vit à part, dans TX.refs. */
+    const brokenRefs = (what, sentence, ui, want) => {
+      const got = typeof TX.refs === 'function' ? TX.refs([sentence], ui, K) : ['TX.refs is not a function'];
+      ok(want === '' ? got.length === 0 : got.some(r => r.indexOf(want) >= 0), 'garde des références, ' + what + ' : attendu ' + (want === '' ? 'rien' : '« ' + want + ' »') + ', obtenu ' + JSON.stringify(got));
+    };
+    { const IK = K.wordItem.get('ik'), BUUR = K.wordItem.get('buurvrouw'), RAAM = K.wordItem.get('raam');
+      const uiOf = id => K.items.get(id).ui;
+      ok(typeof TX.refs === 'function' && TX.refs(base(), 0, K).length === 0, 'texte témoin, références : ' + (typeof TX.refs === 'function' ? TX.refs(base(), 0, K).join(' ; ') : 'TX.refs is not a function'));
+      brokenRefs('« ik » d’une phrase, son mot pas encore vu', S1, uiOf(IK) - 1, '');
+      brokenRefs('« ik » d’une phrase, son mot déjà vu', S1, uiOf(IK), '« ik » is taught by ' + IK);
+      /* Chaque mot à plusieurs sens, nommé ici : la liste écrite, et non TX.SENSES, pour qu'un mot ôté de
+         TX.SENSES fasse échouer sa ligne. Chacun nommé par la première phrase qui l'écrit, à l'unité où son
+         élément d'un seul mot est déjà vu. */
+      const phraseOf = (...ws) => [...K.items].filter(([, y]) => y.kind === 'phrase' && ws.every(w => K.textWords(y.nl).some(x => x.toLowerCase() === w))).sort((a, b) => a[1].ui - b[1].ui).map(([id]) => id)[0];
+      ['dat', 'weer', 'op', 'werk', 'half', 'een', 'in', 'met', 'wat', 'al'].forEach(w => brokenRefs('« ' + w + ' » garde sa phrase ' + phraseOf(w), { nl: 'Hallo, ' + w + '.', fr: 'Bonjour.', en: 'Hello.', words: [units[0].id + ':w0', phraseOf(w)] }, uiOf(K.wordItem.get(w)), ''));
+      const PDE = phraseOf('de'), PHET = phraseOf('het'), PWERK = phraseOf('het', 'werk');
+      brokenRefs('l’article d’un nom déjà vu, nommé par une phrase', { nl: 'Hallo, de buurvrouw.', fr: 'Bonjour, la voisine.', en: 'Hello, the neighbour.', words: [units[0].id + ':w0', PDE, BUUR] }, uiOf(BUUR), 'is the article of « buurvrouw », taught by ' + BUUR);
+      brokenRefs('l’article d’un nom pas encore vu', { nl: 'Hallo, de buurvrouw.', fr: 'Bonjour, la voisine.', en: 'Hello, the neighbour.', words: [units[0].id + ':w0', PDE, { fr: 'voisine', en: 'neighbour' }] }, uiOf(BUUR) - 1, '');
+      brokenRefs('l’article d’une phrase devant un nom de l’autre article', { nl: 'Hallo, het buurvrouw.', fr: 'Bonjour, la voisine.', en: 'Hello, the neighbour.', words: [units[0].id + ':w0', PHET, BUUR] }, uiOf(BUUR), '');
+      brokenRefs('l’article d’une phrase devant un mot à plusieurs sens (« het werk »)', { nl: 'Hallo, het werk.', fr: 'Bonjour, le travail.', en: 'Hello, the work.', words: [units[0].id + ':w0', PWERK, PWERK] }, uiOf(PWERK), '');
+      brokenRefs('un article qui nomme un nom de l’autre article', { nl: 'Hallo, het buurvrouw.', fr: 'Bonjour, la voisine.', en: 'Hello, the neighbour.', words: [units[0].id + ':w0', BUUR, BUUR] }, uiOf(BUUR), 'which is no noun with « het »');
+      brokenRefs('un article qui nomme son nom', { nl: 'Hallo, de buurvrouw.', fr: 'Bonjour, la voisine.', en: 'Hello, the neighbour.', words: [units[0].id + ':w0', BUUR, BUUR] }, uiOf(BUUR), '');
+      brokenRefs('un article qui nomme un mot qui n’est pas un nom', { nl: 'Hallo, de buurvrouw.', fr: 'Bonjour, la voisine.', en: 'Hello, the neighbour.', words: [units[0].id + ':w0', IK, BUUR] }, uiOf(BUUR), 'names ' + IK + ' « ik » (unit ' + (uiOf(IK) + 1) + '), which is no noun with « de »');
+      brokenRefs('« de » devant le pluriel d’un nom en « het » (« de ramen »)', { nl: 'Hallo, de ramen.', fr: 'Bonjour, les fenêtres.', en: 'Hello, the windows.', words: [units[0].id + ':w0', RAAM, RAAM] }, uiOf(RAAM), ''); }
     broken('trop court', t => { t.length = 9; }, 'at least 40 in unit 1');
     broken('trop court après l’unité 6', t => { t.length = 10; }, 'at least 80 in unit 7', 6);
     broken('trop long', t => { while (t.length < 38) t.push(JSON.parse(JSON.stringify(S1))); }, 'at most 150');

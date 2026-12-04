@@ -12,6 +12,10 @@
                                   ui : l'index de son unité dans le cours ; K : facts(…)
      texts.count(sentences, ui, K)
                                   { words, outside } : ses mots, et ceux qui comptent dans les cinq
+     texts.refs(sentences, ui, K) les raisons du meilleur élément (#161), une par mot ; [] si chaque mot nomme le
+                                  meilleur élément. À part de problems, qui tient les phrases ; refs tient
+                                  ce que chaque mot nomme
+     texts.SENSES                 les mots à plusieurs sens, qui gardent leur phrase
      texts.sample(uid)            une phrase juste de quatre mots pour les essais, l'unité uid étant la
                                   première du cours : « Hallo, ik ben {naam}. »
 
@@ -131,7 +135,47 @@ function problems(sentences, ui, K) {
   return out;
 }
 
+/* Le meilleur élément (#161). Un mot qu'enseigne un élément d'un seul mot de l'unité ui ou d'avant nomme cet
+   élément, pas une phrase qui l'écrit : le sens d'une phrase entière n'est pas celui du mot. « de » ou « het »
+   nommé par une phrase devant un nom déjà vu qui prend cet article nomme ce nom ; nommant un mot, il nomme un
+   nom, et pas devant ce nom s'il prend l'autre article. Les mots de SENSES ont plusieurs sens (« dat » : que, cela)
+   ou n'ont pas le leur dans une tournure (« goesting in », « met vakantie », « wat een weer », « al vijf jaar ») :
+   leur phrase dit lequel. */
+const SENSES = new Set(['dat', 'weer', 'op', 'werk', 'half', 'een', 'in', 'met', 'wat', 'al']);
+function refs(sentences, ui, K) {
+  const out = [];
+  const taught = x => K.wordItem.has(x) && K.items.get(K.wordItem.get(x)).ui <= ui ? K.wordItem.get(x) : null;
+  (Array.isArray(sentences) ? sentences : []).forEach((s, k) => {
+    if (!s || typeof s.nl !== 'string' || !Array.isArray(s.words)) return;
+    const ws = K.textWords(s.nl);
+    ws.forEach((w, i) => {
+      const r = s.words[i], it = typeof r === 'string' ? K.items.get(r) : null;
+      if (!it) return;
+      const low = w.toLowerCase(), at = 'sentence ' + (k + 1) + ': « ' + w + ' » ';
+      const said = id => id + ' « ' + K.items.get(id).nl + ' » (unit ' + (K.items.get(id).ui + 1) + ')';
+      if (low === 'de' || low === 'het') {
+        if (it.kind === 'word') {
+          /* « de ramen » nomme bien « het raam » : un pluriel prend « de ». Seul le nom tel que l'élément
+             l'écrit, derrière l'autre article, est refusé (« de raam »), et tout élément qui n'est pas un nom. */
+          const noun = /^(de|het) (.+)$/.exec(it.nl.toLowerCase());
+          if (!noun || (noun[1] !== low && (ws[i + 1] || '').toLowerCase() === noun[2]))
+            out.push(at + 'names ' + said(r) + ', which is no noun with « ' + low + ' »: name a phrase that writes it');
+          return;
+        }
+        const nx = (ws[i + 1] || '').toLowerCase(), noun = taught(nx);
+        if (noun && !SENSES.has(nx) && K.items.get(noun).nl.toLowerCase().indexOf(low + ' ') === 0)
+          out.push(at + 'is the article of « ' + ws[i + 1] + ' », taught by ' + said(noun) + ': name that item, not the phrase ' + r);
+        return;
+      }
+      if (it.kind !== 'phrase' || SENSES.has(low)) return;
+      const own = taught(low);
+      if (own) out.push(at + 'is taught by ' + said(own) + ': name that item, not the phrase ' + r);
+    });
+  });
+  return out;
+}
+
 /* « Hallo » est le mot uid:w0 ; « ik » et « ben » s'écrivent dans la phrase uid:p0. */
 const sample = uid => ({ nl: 'Hallo, ik ben {naam}.', fr: 'Bonjour, je suis {naam}.', en: 'Hello, I am {naam}.', words: [uid + ':w0', uid + ':p0', uid + ':p0', null] });
 
-module.exports = { LIMITS, TOKENS, facts, problems, count, sample };
+module.exports = { LIMITS, TOKENS, SENSES, facts, problems, refs, count, sample };
