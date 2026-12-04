@@ -218,7 +218,6 @@ NL.tables.en = {
   readBody: 'Each text uses only what its unit and the ones before it teach, give or take five glossed words. It opens once the course has passed its unit.',
   readOpen: n => n + (n === 1 ? ' text open' : ' texts open'),
   readUnit: n => 'Unit ' + n,
-  readWords: n => n + ' words',
   readLocked: n => 'Opens with unit ' + n,
   readLockedLast: n => 'Opens once unit ' + n + ' is done',
   readAll: 'All the texts',

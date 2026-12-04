@@ -800,6 +800,9 @@ NL.state.open().then(async () => {
     NL.content.itemsOf(units[0].id).forEach(it => put(it, 6, T0 + 30 * DAY)); NL.content.refresh();
     ok(NL.content.textOpen(units[0].id) && !NL.content.textOpen(units[1].id), 'with unit 1 done, the text of unit 1 is not alone open');
     ok(list().indexOf(t.readOpen(1)) >= 0, 'with unit 1 done, the list does not say « ' + t.readOpen(1) + ' »');
+    /* Le seul compte est « N textes ouverts » (D38) : une tuile ouverte ne compte pas ses mots. */
+    ok(!/\d+ (mots|words)\b/.test(list()), 'an open tile counts its words (D38: the only count is « N texts open »): ' + list());
+    ok(['fr', 'en'].every(l => !Object.prototype.hasOwnProperty.call(NL.tables[l], 'readWords')), 'readWords is still in the tables, and no screen reads it');
     read('lezen', NL.screens.lezen.render(), 'un texte ouvert');
     NL.ui.go('lezen', units[0].id);
     const view = () => B.app.innerHTML;

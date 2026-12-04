@@ -1545,12 +1545,12 @@ module.exports = {
     same(runTx('merge.js', [TX, KD]), MERGED, 'Merge se relance');
     same(text(TEXTS), written, 'relancé, Merge redonne les mêmes octets');
     const CM = course(TX), got = CM.NL.content.texts();
-    same([got.length, got[0].unit, got[0].words, got[0].sentences[0].parts.filter(x => typeof x !== 'string').length], [1, u0.id, 40, 4],
-      'l\'app lit le texte : une unité, 40 mots, quatre mots touchables par phrase');
+    same([got.length, got[0].unit, got[0].sentences.length, got[0].sentences[0].parts.filter(x => typeof x !== 'string').length], [1, u0.id, 10, 4],
+      'l\'app lit le texte : une unité, dix phrases, quatre mots touchables par phrase');
     ok(got[0].sentences[0].nl.indexOf('{naam}') < 0, 'le jeton est rempli au chargement');
     same(runTx('split.js', [TX, path.join(TX, 'again', 'texts')]).lines.slice(0, 1), ['units-1-2 1'], 'Split ne recoupe pas une unité qui a son texte');
     same(runTx('split.js', [TX, path.join(TX, 'zq', 'texts'), 'zq']), { code: 1, lines: ['fail texts zq: not a row the kind\'s split cuts'] }, 'un id qui n\'est pas une unité ne se coupe pas');
-    console.log('  genre texts    ' + units.length + ' unités en ' + LOTS.length + ' lots, un texte écrit, ' + got[0].words + ' mots');
+    console.log('  genre texts    ' + units.length + ' unités en ' + LOTS.length + ' lots, un texte écrit, ' + got[0].sentences.length + ' phrases');
   }
 
   /* ==================================================== les genres d'explications */

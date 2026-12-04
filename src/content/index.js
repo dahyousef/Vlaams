@@ -213,7 +213,7 @@ NL.content.unitTexts = (NL.content.byDutch || {}).texts || {};
     if (textList) return textList;
     const tb = NL.content.unitTexts || {};
     textList = NL.content.units.filter(u => Object.prototype.hasOwnProperty.call(tb, u.id)).map(u => ({
-      unit: u.id, n: u.n, words: tb[u.id].reduce((a, s) => a + textWords(s.nl).length, 0),
+      unit: u.id, n: u.n,
       sentences: tb[u.id].map(s => ({ nl: fill(s.nl), fr: fill(s.fr), en: fill(s.en), parts: textParts(s.nl, s.words) }))
     }));
     return textList;

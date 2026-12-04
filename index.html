@@ -1167,7 +1167,6 @@ NL.tables.fr = {
   readBody: 'Chaque texte n’emploie que ce que son unité et celles d’avant enseignent, à cinq mots près, glosés. Il s’ouvre quand le cours a dépassé son unité.',
   readOpen: n => n + (n < 2 ? ' texte ouvert' : ' textes ouverts'),
   readUnit: n => 'Unité ' + n,
-  readWords: n => n + ' mots',
   readLocked: n => 'S’ouvre avec l’unité ' + n,
   readLockedLast: n => 'S’ouvre une fois l’unité ' + n + ' acquise',
   readAll: 'Tous les textes',
@@ -1584,7 +1583,6 @@ NL.tables.en = {
   readBody: 'Each text uses only what its unit and the ones before it teach, give or take five glossed words. It opens once the course has passed its unit.',
   readOpen: n => n + (n === 1 ? ' text open' : ' texts open'),
   readUnit: n => 'Unit ' + n,
-  readWords: n => n + ' words',
   readLocked: n => 'Opens with unit ' + n,
   readLockedLast: n => 'Opens once unit ' + n + ' is done',
   readAll: 'All the texts',
@@ -9211,7 +9209,7 @@ NL.content.unitTexts = (NL.content.byDutch || {}).texts || {};
     if (textList) return textList;
     const tb = NL.content.unitTexts || {};
     textList = NL.content.units.filter(u => Object.prototype.hasOwnProperty.call(tb, u.id)).map(u => ({
-      unit: u.id, n: u.n, words: tb[u.id].reduce((a, s) => a + textWords(s.nl).length, 0),
+      unit: u.id, n: u.n,
       sentences: tb[u.id].map(s => ({ nl: fill(s.nl), fr: fill(s.fr), en: fill(s.en), parts: textParts(s.nl, s.words) }))
     }));
     return textList;
@@ -12151,8 +12149,8 @@ NL.screens.luisteren = (function () {
           const on = NL.content.textOpen(x.unit, f);
           return '<button class="tile-card' + (on ? '' : ' lz-locked') + '"' + (on ? ' data-unit="' + x.unit + '"' : ' disabled') + '>' +
             '<span class="tc-icon">' + (on ? '\u{1F4D6}' : '\u{1F512}') + '</span>' +
-            '<span class="tc-body"><b>' + NL.t.readUnit(x.n) + ' · ' + esc(name(x.unit)) + '</b><i>' +
-            (on ? NL.t.readWords(x.words) : x.n < last ? NL.t.readLocked(x.n + 1) : NL.t.readLockedLast(x.n)) + '</i></span>' +
+            '<span class="tc-body"><b>' + NL.t.readUnit(x.n) + ' · ' + esc(name(x.unit)) + '</b>' +
+            (on ? '' : '<i>' + (x.n < last ? NL.t.readLocked(x.n + 1) : NL.t.readLockedLast(x.n)) + '</i>') + '</span>' +
             (on ? '<span class="tc-cta">' + NL.t.open + '</span>' : '') + '</button>';
         }).join('') + '</div></div>';
     },

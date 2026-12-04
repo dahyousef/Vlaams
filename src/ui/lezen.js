@@ -67,8 +67,8 @@
           const on = NL.content.textOpen(x.unit, f);
           return '<button class="tile-card' + (on ? '' : ' lz-locked') + '"' + (on ? ' data-unit="' + x.unit + '"' : ' disabled') + '>' +
             '<span class="tc-icon">' + (on ? '\u{1F4D6}' : '\u{1F512}') + '</span>' +
-            '<span class="tc-body"><b>' + NL.t.readUnit(x.n) + ' · ' + esc(name(x.unit)) + '</b><i>' +
-            (on ? NL.t.readWords(x.words) : x.n < last ? NL.t.readLocked(x.n + 1) : NL.t.readLockedLast(x.n)) + '</i></span>' +
+            '<span class="tc-body"><b>' + NL.t.readUnit(x.n) + ' · ' + esc(name(x.unit)) + '</b>' +
+            (on ? '' : '<i>' + (x.n < last ? NL.t.readLocked(x.n + 1) : NL.t.readLockedLast(x.n)) + '</i>') + '</span>' +
             (on ? '<span class="tc-cta">' + NL.t.open + '</span>' : '') + '</button>';
         }).join('') + '</div></div>';
     },

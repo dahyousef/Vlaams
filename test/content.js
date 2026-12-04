@@ -643,7 +643,7 @@ NL.state.open().then(() => {
       'texts() remplit {naam} et garde un mot par entrée de words : ' + JSON.stringify(t1 && t1.sentences[0]));
     ok(tb[uid][0].nl === S1.nl, 'texts() a rempli la table elle-même : ' + tb[uid][0].nl);
     ok(!NL.content.texts().some(x => x.unit === 'zq'), 'texts() rend un texte qui n’est l’id d’aucune unité');
-    ok(t1.n === units[0].n && t1.words === 40, 'texts() rend le numéro de l’unité et le nombre de mots : n ' + t1.n + ', mots ' + t1.words);
+    ok(t1.n === units[0].n && Object.keys(t1).sort().join() === 'n,sentences,unit', 'texts() rend le numéro de l’unité, ses phrases, et aucun compte de mots (D38) : ' + JSON.stringify(Object.assign({}, t1, { sentences: t1.sentences.length })));
     /* textOpen : le texte de l’unité n s’ouvre une fois la frontière passée ; le dernier, avec sa propre porte. */
     const reached0 = NL.state.meta().reached || 0, last = units[units.length - 1];
     ok(NL.content.textOpen('nope') === false, 'textOpen() refuse un id qui n’est celui d’aucune unité');
