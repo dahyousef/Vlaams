@@ -1609,6 +1609,21 @@ module.exports = {
       ['- sentence 3, `Hallo`: was its own gloss, now ' + S1.words[0] + ' « ' + CM.byId(S1.words[0]).nl + ' » (' +
         CM.NL.gloss.of(CM.byId(S1.words[0]), 'en') + ' · ' + CM.NL.gloss.of(CM.byId(S1.words[0]), 'fr') + ')'],
       'la page dit d\'un mot dont le texte du cours a une glose propre : « its own gloss », puis le nouvel élément et son sens');
+    /* Les autres sens d'un changement : un mot qui perd son élément pour une glose propre ou pour rien (un jeton, un nom).
+       Le texte du cours porte un élément ou une glose là où le brouillon met la glose ou null : la page ne fait que le dire. */
+    const GL = { fr: 'champignon', en: 'mushroom' }, W2 = S2.words;
+    const SJ = Object.assign({}, S1, { words: S1.words.slice(0, 3).concat([OWN]) });
+    const SK = Object.assign({}, S2, { words: W2.slice(0, 4).concat(['tijd:w0', null]) });
+    const mix = (a, b) => TEXT.sentences.slice(0, 2).concat([a, b], TEXT.sentences.slice(4));
+    inp[0].current = mix(SJ, SK);
+    put(RW.lot, 'input.json', inp);
+    put(RW.lot, 'draft.json', [{ id: u0.id, stamp: back.stamp, sentences: mix(S1, S2) }]);
+    const MIXL = runTx('texts-page.js', [TX, RW.ws]).lines, at3 = MIXL.indexOf("Words whose item changed from the course's text:");
+    same(at3 < 0 ? MIXL : MIXL.slice(at3 + 1, MIXL.indexOf('Outside its units:')),
+      ['- sentence 3, `{naam}`: was its own gloss, now no item',
+        '- sentence 4, `paddenstoel`: was tijd:w0 « ' + CM.byId('tijd:w0').nl + ' », now its own gloss (' + GL.en + ' · ' + GL.fr + ')',
+        '- sentence 4, `paddenstoel`: was no item, now its own gloss (' + GL.en + ' · ' + GL.fr + ')'],
+      "la page dit d'un mot repris : « its own gloss » ou « no item » en sens inverse, et le sens de la glose nouvelle");
     same(runTx('split.js', [TX, path.join(TX, 'again', 'texts')]).lines.slice(0, 1), ['units-1-2 1'], 'Split ne recoupe pas une unité qui a son texte');
     same(runTx('split.js', [TX, path.join(TX, 'zq', 'texts'), 'zq']), { code: 1, lines: ['fail texts zq: not a row the kind\'s split cuts'] }, 'un id qui n\'est pas une unité ne se coupe pas');
     console.log('  genre texts    ' + units.length + ' unités en ' + LOTS.length + ' lots, un texte écrit, ' + got[0].sentences.length + ' phrases');
