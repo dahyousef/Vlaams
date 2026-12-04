@@ -3,10 +3,12 @@
    lecture, qui montre les tables à HEAD, n'en montrerait rien.
      node tools/content/texts-page.js <dépôt> <espace de travail>
    Lit <espace de travail>/drafts/texts, unité par unité dans l'ordre du cours : chaque phrase en
-   néerlandais (jetons non remplis), en anglais et en français ; puis les mots hors des unités 1 à n,
-   chacun avec son sens. N'écrit rien. Sort avec 1, et ses lignes « fail », quand le genre n'est pas
-   lisible (un lot qui ne passe pas Check, une ligne non réglée). Ses lignes sont du Markdown, en
-   anglais, comme celles de l'outil de lecture. */
+   néerlandais (jetons non remplis), en anglais et en français ; sous un texte repris (sa ligne porte
+   current, le texte du cours), chaque mot dont l'élément a changé, ou une ligne qui dit qu'aucun n'a
+   changé (#161) ; puis les mots hors des unités 1 à n, chacun avec son sens. N'écrit rien. Sort avec
+   1, et ses lignes « fail », quand le genre n'est pas lisible (un lot qui ne passe pas Check, une
+   ligne non réglée) : chaque id qu'il nomme est donc un élément du cours. Ses lignes sont du
+   Markdown, en anglais, comme celles de l'outil de lecture. */
 const path = require('path');
 const kit = require('./lib/kit');
 const { course } = require('./lib/course');
@@ -34,6 +36,18 @@ function page() {
     if (x.row && x.row.unsure) lines.push('', 'Unsure: ' + x.row.unsure);
     lines.push('');
     s.forEach((e, k) => { lines.push((k + 1) + '. ' + e.nl, '   - ' + e.en, '   - ' + e.fr); });
+    if (x.row && Array.isArray(i.current)) {
+      const named = ref => (typeof ref === 'string' ? ref + ' « ' + K.items.get(ref).nl + ' »' : ref ? 'its own gloss' : 'no item');
+      const moved = [];
+      s.forEach((e, k) => K.textWords(e.nl).forEach((w, j) => {
+        const was = ((i.current[k] || {}).words || [])[j], now = e.words[j];
+        if (JSON.stringify(was) === JSON.stringify(now)) return;
+        moved.push('- sentence ' + (k + 1) + ', `' + w + '`: was ' + named(was) + ', now ' + named(now) + (now ? ' (' + pair(now) + ')' : ''));
+      }));
+      lines.push('', moved.length ? 'Words whose item changed from the course\'s text:' : 'No word\'s item changed from the course\'s text.');
+      if (moved.length) lines.push('');
+      moved.forEach(l => lines.push(l));
+    }
     const glossed = [];
     s.forEach(e => K.textWords(e.nl).forEach((w, k) => {
       const ref = e.words[k];

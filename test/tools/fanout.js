@@ -1554,6 +1554,51 @@ module.exports = {
     same([got.length, got[0].unit, got[0].sentences.length, got[0].sentences[0].parts.filter(x => typeof x !== 'string').length], [1, u0.id, 10, 4],
       'l\'app lit le texte : une unité, dix phrases, quatre mots touchables par phrase');
     ok(got[0].sentences[0].nl.indexOf('{naam}') < 0, 'le jeton est rempli au chargement');
+
+    /* Une unité nommée qui a son texte se recoupe avec lui (current) : Check tient le nouveau brouillon au
+       même texte, mêmes phrases, mêmes nl, fr et en ; seuls les éléments nommés (words) changent (#161). */
+    const RD = path.join(TX, 'redraft', 'texts'), RL = path.join(RD, 'units-1-2');
+    same(runTx('split.js', [TX, RD, u0.id]), { code: 0, lines: ['units-1-2 1'] }, 'une unité nommée qui a son texte se recoupe');
+    const back = rowsOf(RD, 'units-1-2')[0] || {};
+    same(back.current, TEXT.sentences, 'sa ligne d\'entrée porte le texte du cours, tel que la table le tient (current)');
+    const redraft = sentences => { put(RL, 'draft.json', [{ id: u0.id, stamp: back.stamp, sentences }]); return runTx('check.js', [RL]); };
+    same(redraft(TEXT.sentences), { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows'] }, 'le même texte passe Check');
+    const S1fr = Object.assign({}, S1, { fr: 'Salut, je suis {naam}.' });
+    same(redraft(TEXT.sentences.slice(0, 2).concat([S1fr], TEXT.sentences.slice(3))),
+      { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u0.id + ': sentence 3: fr is « ' + S1fr.fr + ' », and the text has « ' + S1.fr + ' »: a redraft changes only words'] },
+      'une traduction française changée ne passe pas : une reprise ne change que les mots');
+    const S1nl = Object.assign({}, S1, { nl: 'Hallo, ik ben {naam}!' }), S1en = Object.assign({}, S1, { en: 'Hi, I am {naam}.' });
+    same(redraft(TEXT.sentences.slice(0, 2).concat([S1nl], TEXT.sentences.slice(3))),
+      { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u0.id + ': sentence 3: nl is « ' + S1nl.nl + ' », and the text has « ' + S1.nl + ' »: a redraft changes only words'] },
+      'une phrase néerlandaise changée ne passe pas');
+    same(redraft(TEXT.sentences.slice(0, 2).concat([S1en], TEXT.sentences.slice(3))),
+      { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u0.id + ': sentence 3: en is « ' + S1en.en + ' », and the text has « ' + S1.en + ' »: a redraft changes only words'] },
+      'une traduction anglaise changée ne passe pas');
+    same(redraft(TEXT.sentences.concat([S1])),
+      { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u0.id + ': the text has 10 sentences, and the redraft 11: a redraft changes only words'] },
+      'une phrase ajoutée ne passe pas');
+    /* refs arrive par check.js : dans l'unité 2, « ik » est enseigné par un élément d'un seul mot. */
+    const u1 = units[1], R2 = path.join(TX, 'refs', 'texts');
+    runTx('split.js', [TX, R2, u1.id]);
+    const r2 = rowsOf(R2, 'units-1-2')[0] || {};
+    put(path.join(R2, 'units-1-2'), 'draft.json', [{ id: u1.id, stamp: r2.stamp, sentences: TEXT.sentences }]);
+    const REFS = runTx('check.js', [path.join(R2, 'units-1-2')]);
+    ok(!('current' in r2) && REFS.code === 1 && REFS.lines.some(l => l.indexOf('fail draft.json ' + u1.id + ': sentence 1: « ik » is taught by ') === 0),
+      'Check refuse une phrase nommée là où un élément d\'un seul mot enseigne le mot, et une unité sans texte n\'a pas de current : ' + JSON.stringify([r2.current, REFS]));
+    /* La page des textes, sous un texte repris, nomme chaque mot dont l'élément a changé depuis le texte du cours,
+       ou dit qu'aucun n'a changé : la porte lit les changements, pas les phrases qu'elle a déjà lues (#161). */
+    const RW = lotOf('ws-redraft'), IK = u1.id + ':w0', P0 = S1.words[1];
+    const S3 = Object.assign({}, S1, { words: [S1.words[0], IK].concat(S1.words.slice(2)) });
+    put(RW.lot, 'review.json', [{ id: u0.id, verdict: 'keep' }]);
+    put(RW.lot, 'draft.json', [{ id: u0.id, stamp: back.stamp, sentences: TEXT.sentences }]);
+    ok(runTx('texts-page.js', [TX, RW.ws]).lines.indexOf('No word\'s item changed from the course\'s text.') >= 0,
+      'la page dit d\'un texte repris tel quel qu\'aucun mot n\'a changé d\'élément');
+    put(RW.lot, 'draft.json', [{ id: u0.id, stamp: back.stamp, sentences: TEXT.sentences.slice(0, 2).concat([S3], TEXT.sentences.slice(3)) }]);
+    const MOVED = runTx('texts-page.js', [TX, RW.ws]).lines, at = MOVED.indexOf('Words whose item changed from the course\'s text:');
+    same(at < 0 ? MOVED : MOVED.slice(at + 1, MOVED.indexOf('Outside its units:')),
+      ['- sentence 3, `ik`: was ' + P0 + ' « ' + CM.byId(P0).nl + ' », now ' + IK + ' « ' + CM.byId(IK).nl + ' » (' +
+        CM.NL.gloss.of(CM.byId(IK), 'en') + ' · ' + CM.NL.gloss.of(CM.byId(IK), 'fr') + ')'],
+      'la page nomme, sous un texte repris, le mot dont l\'élément a changé : sa phrase, l\'ancien élément, le nouveau et son sens');
     same(runTx('split.js', [TX, path.join(TX, 'again', 'texts')]).lines.slice(0, 1), ['units-1-2 1'], 'Split ne recoupe pas une unité qui a son texte');
     same(runTx('split.js', [TX, path.join(TX, 'zq', 'texts'), 'zq']), { code: 1, lines: ['fail texts zq: not a row the kind\'s split cuts'] }, 'un id qui n\'est pas une unité ne se coupe pas');
     console.log('  genre texts    ' + units.length + ' unités en ' + LOTS.length + ' lots, un texte écrit, ' + got[0].sentences.length + ' phrases');
