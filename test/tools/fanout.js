@@ -1458,6 +1458,176 @@ module.exports = {
     same([CR.NL.ex.rubric(itemR.open, itemR.open.model).length, CR.NL.ex.rubric(itemR.open, RRIGHT[0]).length], [2, 2], 'la séance accepte l\'exemple et une bonne réponse de la règle');
     console.log('  genre open     36 phrases en 2 lots, ' + Object.keys(back).length + ' tâches écrites, rx en expression régulière ; ' + RL.length + ' règles, ' + (Object.keys(TEN).length - 9) + ' tâche écrite dans open.js');
   }
+  /* ==================================================== le genre texts */
+  {
+    /* tools/content/kinds/texts.js dans un dépôt à lui, avec test/data (Check épelle chaque mot par
+       test/lib/spelling.js). texts.js y est vidé : les nombres attendus ne bougent pas avec les textes
+       que Merge a pris dans le vrai cours. Le texte écrit ici est fait à la main. */
+    const TX = path.join(TMP, 'texts');
+    copyKit(ROOT, TX);
+    const runTx = (script, args) => runIn(TX, script, args);
+    const TEXTS = path.join(TX, 'src', 'content', 'texts.js'), drop = {};
+    Object.keys(table.load(TEXTS).entries).forEach(k => { drop[k] = null; });
+    table.update(TEXTS, drop);
+    const K = kit.loadKind(TX, 'texts'), CT = course(TX), units = CT.RAW.units;
+    const rowsOf = (dir, b) => { try { return JSON.parse(text(path.join(dir, b, 'input.json'))); } catch (e) { return []; } };
+
+    /* Split : chaque unité sans texte, deux par lot, dans l'ordre du cours. */
+    const LOTS = [];
+    for (let i = 0; i < units.length; i += 2) LOTS.push('units-' + (i + 1) + '-' + Math.min(i + 2, units.length) + ' ' + Math.min(2, units.length - i));
+    const HELD = path.join(TX, 'held', 'texts');
+    same(runTx('split.js', [TX, HELD]), { code: 0, lines: LOTS }, 'Split coupe les ' + units.length + ' unités, deux par lot');
+    const first = rowsOf(HELD, 'units-1-2')[0] || {}, u0 = units[0];
+    const index = new Map(units.map((u, i) => [u.id, i])), line = x => [x.nl, x.id, CT.NL.gloss.of(x, 'en'), CT.NL.gloss.of(x, 'fr'), x.be || ''].join('\t');
+    same(Object.assign({}, first, { taught: null, later: null }), {
+      id: u0.id, stamp: kit.stamp(K, K.sourceOf(CT, u0.id), CT.NL), copies: [], unit: 1, name: { fr: u0.name.fr, en: u0.name.en },
+      nlName: u0.nlName, blurb: u0.blurb, words: { min: 40, max: 150, outside: 5 }, taught: null, later: null
+    }, 'une ligne d\'entrée : l\'unité, son nom, son thème, ses bornes');
+    same([first.taught, first.later], [CT.sources.filter(x => x.unit === u0.id).map(line), CT.sources.filter(x => x.unit !== u0.id).map(line)],
+      'taught tient les éléments de l\'unité 1, later tous les autres, « néerlandais<TAB>id<TAB>anglais<TAB>français<TAB>flamand »');
+    /* La forme flamande que le cours enseigne (D34) est sur sa ligne, au cinquième champ ; sans forme, le champ est vide. */
+    const flem = CT.sources.find(x => x.be), plain = CT.sources.find(x => !x.be), all = first.taught.concat(first.later);
+    ok(flem && all.indexOf([flem.nl, flem.id, CT.NL.gloss.of(flem, 'en'), CT.NL.gloss.of(flem, 'fr'), flem.be].join('\t')) >= 0,
+      'la ligne d\'un élément à forme flamande ne la porte pas en cinquième champ : ' + (flem ? flem.id + ' « ' + flem.be + ' »' : 'aucun élément à forme flamande'));
+    ok(plain && all.some(l => l.split('\t')[1] === plain.id && l.split('\t').length === 5 && l.split('\t')[4] === ''),
+      'la ligne d\'un élément sans forme flamande n\'a pas de cinquième champ vide : ' + (plain && plain.id));
+    const seventh = rowsOf(HELD, 'units-7-8')[0] || { words: {} };
+    same([seventh.unit, seventh.words.min, seventh.taught.length + seventh.later.length],
+      [7, 80, CT.sources.length], 'après l\'unité 6, 80 mots au moins ; taught et later couvrent le cours');
+    ok(seventh.taught.every(l => index.get(CT.byId(l.split('\t')[1]).unit) <= 6), 'taught ne tient que les unités 1 à 7');
+
+    /* Check : un texte de dix phrases passe ; une raison de test/lib/texts.js arrive par check.js. */
+    const S1 = require('../lib/texts').sample(u0.id);
+    const KD = path.join(TX, 'drafts', 'texts'), LOT = path.join(KD, 'units-1-2');
+    same(runTx('split.js', [TX, KD, u0.id]), { code: 0, lines: ['units-1-2 1'] }, 'une unité nommée se coupe seule');
+    const stamp = rowsOf(KD, 'units-1-2')[0].stamp;
+    const TEXT = { id: u0.id, stamp, sentences: Array.from({ length: 10 }, () => S1) };
+    put(LOT, 'draft.json', [Object.assign({}, TEXT, { sentences: TEXT.sentences.slice(1) })]);
+    same(runTx('check.js', [LOT]), { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u0.id + ': the text has 36 words: at least 40 in unit 1'] },
+      'check.js nomme le texte trop court');
+    put(LOT, 'draft.json', [TEXT]);
+    same(runTx('texts-page.js', [TX, TX]), { code: 1, lines: ['fail texts ' + u0.id + ': unsettled, no review'] }, 'la page des textes refuse un texte non relu');
+    put(LOT, 'review.json', [{ id: u0.id, verdict: 'keep' }]);
+    const PAGE = runTx('texts-page.js', [TX, TX]);
+    same(PAGE.lines.slice(0, 6).concat(PAGE.lines.length), ['# Texts', '1 texts: 1 taken, 0 dropped. Each in full, its Dutch with its tokens unfilled, then its English and its French, then the words outside its units.',
+      '## Unit 1: ' + u0.name.en + ' · ' + u0.name.fr + ' (' + u0.id + ')', 'Taken. 40 words, 0 outside units 1 to 1.', '1. ' + S1.nl, '   - ' + S1.en, 34],
+      'la page des textes montre le texte relu entier, sous son unité : dix phrases, chacune en trois lignes');
+    same(runTx('check.js', [LOT]), { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows', 'ok review.json 1 keep, 0 dispute'] }, 'le texte fait à la main passe Check');
+
+    /* Les autres branches de la page : un mot d'une unité d'après et une glose propre (la liste « Outside its
+       units », chacun une fois), la ligne « Unsure », l'en-tête d'un texte écarté. Chacune dans un espace de
+       travail à elle, ses lots coupés pour l'unité 1. */
+    const lotOf = name => {
+      const ws = path.join(TX, name), dir = path.join(ws, 'drafts', 'texts');
+      runTx('split.js', [TX, dir, u0.id]);
+      return { ws, lot: path.join(dir, 'units-1-2') };
+    };
+    const S2 = { nl: 'Hallo, ik ben nul paddenstoel paddenstoel.', fr: 'Bonjour, je suis zéro champignon champignon.', en: 'Hello, I am zero mushroom mushroom.',
+      words: [u0.id + ':w0', u0.id + ':p0', u0.id + ':p0', 'tijd:w0', { fr: 'champignon', en: 'mushroom' }, { fr: 'champignon', en: 'mushroom' }] };
+    const OUT = lotOf('ws-outside');
+    const TEXT2 = { id: u0.id, stamp, sentences: TEXT.sentences.slice(1).concat([S2]), unsure: 'paddenstoel is glossed here, not taught' };
+    put(OUT.lot, 'draft.json', [TEXT2]);
+    put(OUT.lot, 'review.json', [{ id: u0.id, verdict: 'keep' }]);
+    const PAGE2 = runTx('texts-page.js', [TX, OUT.ws]);
+    same(PAGE2.lines.slice(3, 5).concat(PAGE2.lines.slice(-3)), ['Taken. 42 words, 2 outside units 1 to 1.', 'Unsure: ' + TEXT2.unsure,
+      'Outside its units:', '- `nul`: tijd:w0, unit 3, zero · zéro', '- `paddenstoel`: own gloss, mushroom · champignon'],
+      'la page montre la ligne Unsure et, une fois chacun, les mots hors des unités : l\'élément d\'une unité d\'après avec son numéro, la glose propre');
+    const DROP = lotOf('ws-drop');
+    put(DROP.lot, 'draft.json', [TEXT]);
+    put(DROP.lot, 'review.json', [{ id: u0.id, verdict: 'dispute: the text is thin' }]);
+    put(DROP.lot, 'retry.json', [TEXT]);
+    put(DROP.lot, 'retry-review.json', [{ id: u0.id, verdict: 'dispute: still thin' }]);
+    put(DROP.lot, 'disputes.md', '## ' + u0.id + '\nSource: ' + u0.id + '\nRow: a text\nFirst reader: dispute\n');
+    put(DROP.lot, 'rulings.json', [{ id: u0.id, ruling: 'drop', words: 'too thin', confirmed: true, date: '2026-12-01' }]);
+    const PAGE3 = runTx('texts-page.js', [TX, DROP.ws]);
+    same([PAGE3.lines[1].slice(0, 28), PAGE3.lines[3]], ['1 texts: 0 taken, 1 dropped.', 'Dropped, ruled drop on 2026-12-01: too thin. 40 words, 0 outside units 1 to 1.'],
+      'la page montre l\'en-tête d\'un texte écarté : la décision, sa date et les mots du mainteneur');
+
+    /* Merge écrit le texte sous l'id de l'unité ; relancé, les mêmes octets ; l'app le lit, ses jetons remplis. */
+    const MERGED = { code: 0, lines: ['ok texts 1 taken, 0 dropped', 'ok texts.js 1 set, 0 removed'] };
+    same(runTx('merge.js', [TX, KD]), MERGED, 'Merge prend le texte');
+    const written = text(TEXTS);
+    same(Object.keys(table.load(TEXTS).entries), [u0.id], 'texts.js tient le texte, sous l\'id de son unité');
+    same(runTx('merge.js', [TX, KD]), MERGED, 'Merge se relance');
+    same(text(TEXTS), written, 'relancé, Merge redonne les mêmes octets');
+    const CM = course(TX), got = CM.NL.content.texts();
+    same([got.length, got[0].unit, got[0].sentences.length, got[0].sentences[0].parts.filter(x => typeof x !== 'string').length], [1, u0.id, 10, 4],
+      'l\'app lit le texte : une unité, dix phrases, quatre mots touchables par phrase');
+    ok(got[0].sentences[0].nl.indexOf('{naam}') < 0, 'le jeton est rempli au chargement');
+
+    /* Une unité nommée qui a son texte se recoupe avec lui (current) : Check tient le nouveau brouillon au
+       même texte, mêmes phrases, mêmes nl, fr et en ; seuls les éléments nommés (words) changent (#161). */
+    const RD = path.join(TX, 'redraft', 'texts'), RL = path.join(RD, 'units-1-2');
+    same(runTx('split.js', [TX, RD, u0.id]), { code: 0, lines: ['units-1-2 1'] }, 'une unité nommée qui a son texte se recoupe');
+    const back = rowsOf(RD, 'units-1-2')[0] || {};
+    same(back.current, TEXT.sentences, 'sa ligne d\'entrée porte le texte du cours, tel que la table le tient (current)');
+    const redraft = sentences => { put(RL, 'draft.json', [{ id: u0.id, stamp: back.stamp, sentences }]); return runTx('check.js', [RL]); };
+    same(redraft(TEXT.sentences), { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows'] }, 'le même texte passe Check');
+    const S1fr = Object.assign({}, S1, { fr: 'Salut, je suis {naam}.' });
+    same(redraft(TEXT.sentences.slice(0, 2).concat([S1fr], TEXT.sentences.slice(3))),
+      { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u0.id + ': sentence 3: fr is « ' + S1fr.fr + ' », and the text has « ' + S1.fr + ' »: a redraft changes only words'] },
+      'une traduction française changée ne passe pas : une reprise ne change que les mots');
+    const S1nl = Object.assign({}, S1, { nl: 'Hallo, ik ben {naam}!' }), S1en = Object.assign({}, S1, { en: 'Hi, I am {naam}.' });
+    same(redraft(TEXT.sentences.slice(0, 2).concat([S1nl], TEXT.sentences.slice(3))),
+      { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u0.id + ': sentence 3: nl is « ' + S1nl.nl + ' », and the text has « ' + S1.nl + ' »: a redraft changes only words'] },
+      'une phrase néerlandaise changée ne passe pas');
+    same(redraft(TEXT.sentences.slice(0, 2).concat([S1en], TEXT.sentences.slice(3))),
+      { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u0.id + ': sentence 3: en is « ' + S1en.en + ' », and the text has « ' + S1.en + ' »: a redraft changes only words'] },
+      'une traduction anglaise changée ne passe pas');
+    same(redraft(TEXT.sentences.concat([S1])),
+      { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u0.id + ': the text has 10 sentences, and the redraft 11: a redraft changes only words'] },
+      'une phrase ajoutée ne passe pas');
+    /* refs arrive par check.js : dans l'unité 2, « ik » est enseigné par un élément d'un seul mot. */
+    const u1 = units[1], R2 = path.join(TX, 'refs', 'texts');
+    runTx('split.js', [TX, R2, u1.id]);
+    const r2 = rowsOf(R2, 'units-1-2')[0] || {};
+    put(path.join(R2, 'units-1-2'), 'draft.json', [{ id: u1.id, stamp: r2.stamp, sentences: TEXT.sentences }]);
+    const REFS = runTx('check.js', [path.join(R2, 'units-1-2')]);
+    ok(!('current' in r2) && REFS.code === 1 && REFS.lines.some(l => l.indexOf('fail draft.json ' + u1.id + ': sentence 1: « ik » is taught by ') === 0),
+      'Check refuse une phrase nommée là où un élément d\'un seul mot enseigne le mot, et une unité sans texte n\'a pas de current : ' + JSON.stringify([r2.current, REFS]));
+    /* La page des textes, sous un texte repris, nomme chaque mot dont l'élément a changé depuis le texte du cours,
+       ou dit qu'aucun n'a changé : la porte lit les changements, pas les phrases qu'elle a déjà lues (#161). */
+    const RW = lotOf('ws-redraft'), IK = u1.id + ':w0', P0 = S1.words[1];
+    const S3 = Object.assign({}, S1, { words: [S1.words[0], IK].concat(S1.words.slice(2)) });
+    put(RW.lot, 'review.json', [{ id: u0.id, verdict: 'keep' }]);
+    put(RW.lot, 'draft.json', [{ id: u0.id, stamp: back.stamp, sentences: TEXT.sentences }]);
+    ok(runTx('texts-page.js', [TX, RW.ws]).lines.indexOf('No word\'s item changed from the course\'s text.') >= 0,
+      'la page dit d\'un texte repris tel quel qu\'aucun mot n\'a changé d\'élément');
+    put(RW.lot, 'draft.json', [{ id: u0.id, stamp: back.stamp, sentences: TEXT.sentences.slice(0, 2).concat([S3], TEXT.sentences.slice(3)) }]);
+    const MOVED = runTx('texts-page.js', [TX, RW.ws]).lines, at = MOVED.indexOf('Words whose item changed from the course\'s text:');
+    same(at < 0 ? MOVED : MOVED.slice(at + 1, MOVED.indexOf('Outside its units:')),
+      ['- sentence 3, `ik`: was ' + P0 + ' « ' + CM.byId(P0).nl + ' », now ' + IK + ' « ' + CM.byId(IK).nl + ' » (' +
+        CM.NL.gloss.of(CM.byId(IK), 'en') + ' · ' + CM.NL.gloss.of(CM.byId(IK), 'fr') + ')'],
+      'la page nomme, sous un texte repris, le mot dont l\'élément a changé : sa phrase, l\'ancien élément, le nouveau et son sens');
+    /* Un texte du cours dont un mot porte sa propre glose, repris avec un élément : la page dit « its own gloss ». */
+    const OWN = { en: 'hello', fr: 'salut' }, inp = JSON.parse(text(path.join(RW.lot, 'input.json')));
+    inp[0].current = TEXT.sentences.slice(0, 2).concat([Object.assign({}, S1, { words: [OWN].concat(S1.words.slice(1)) })], TEXT.sentences.slice(3));
+    put(RW.lot, 'input.json', inp);
+    put(RW.lot, 'draft.json', [{ id: u0.id, stamp: back.stamp, sentences: TEXT.sentences }]);
+    const OWNL = runTx('texts-page.js', [TX, RW.ws]).lines, at2 = OWNL.indexOf('Words whose item changed from the course\'s text:');
+    same(at2 < 0 ? OWNL : OWNL.slice(at2 + 1),
+      ['- sentence 3, `Hallo`: was its own gloss, now ' + S1.words[0] + ' « ' + CM.byId(S1.words[0]).nl + ' » (' +
+        CM.NL.gloss.of(CM.byId(S1.words[0]), 'en') + ' · ' + CM.NL.gloss.of(CM.byId(S1.words[0]), 'fr') + ')'],
+      'la page dit d\'un mot dont le texte du cours a une glose propre : « its own gloss », puis le nouvel élément et son sens');
+    /* Les autres sens d'un changement : un mot qui perd son élément pour une glose propre ou pour rien (un jeton, un nom).
+       Le texte du cours porte un élément ou une glose là où le brouillon met la glose ou null : la page ne fait que le dire. */
+    const GL = { fr: 'champignon', en: 'mushroom' }, W2 = S2.words;
+    const SJ = Object.assign({}, S1, { words: S1.words.slice(0, 3).concat([OWN]) });
+    const SK = Object.assign({}, S2, { words: W2.slice(0, 4).concat(['tijd:w0', null]) });
+    const mix = (a, b) => TEXT.sentences.slice(0, 2).concat([a, b], TEXT.sentences.slice(4));
+    inp[0].current = mix(SJ, SK);
+    put(RW.lot, 'input.json', inp);
+    put(RW.lot, 'draft.json', [{ id: u0.id, stamp: back.stamp, sentences: mix(S1, S2) }]);
+    const MIXL = runTx('texts-page.js', [TX, RW.ws]).lines, at3 = MIXL.indexOf("Words whose item changed from the course's text:");
+    same(at3 < 0 ? MIXL : MIXL.slice(at3 + 1, MIXL.indexOf('Outside its units:')),
+      ['- sentence 3, `{naam}`: was its own gloss, now no item',
+        '- sentence 4, `paddenstoel`: was tijd:w0 « ' + CM.byId('tijd:w0').nl + ' », now its own gloss (' + GL.en + ' · ' + GL.fr + ')',
+        '- sentence 4, `paddenstoel`: was no item, now its own gloss (' + GL.en + ' · ' + GL.fr + ')'],
+      "la page dit d'un mot repris : « its own gloss » ou « no item » en sens inverse, et le sens de la glose nouvelle");
+    same(runTx('split.js', [TX, path.join(TX, 'again', 'texts')]).lines.slice(0, 1), ['units-1-2 1'], 'Split ne recoupe pas une unité qui a son texte');
+    same(runTx('split.js', [TX, path.join(TX, 'zq', 'texts'), 'zq']), { code: 1, lines: ['fail texts zq: not a row the kind\'s split cuts'] }, 'un id qui n\'est pas une unité ne se coupe pas');
+    console.log('  genre texts    ' + units.length + ' unités en ' + LOTS.length + ' lots, un texte écrit, ' + got[0].sentences.length + ' phrases');
+  }
 
   /* ==================================================== les genres d'explications */
   {

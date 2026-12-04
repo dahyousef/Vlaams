@@ -1,0 +1,74 @@
+/* Le genre texts : le texte de Lezen d'une unité (D34–D36), écrit dans src/content/texts.js sous l'id
+   de l'unité. Une ligne d'entrée est une unité : son nom, son thème, ses bornes, et les éléments du
+   cours, ceux des unités 1 à n (taught) et ceux d'après (later), chacun « néerlandais<TAB>id<TAB>
+   anglais<TAB>français<TAB>flamand », le dernier champ vide quand le cours n'enseigne pas de forme
+   flamande (D34 : le texte la prend). Une ligne écrite porte sentences : le texte, une liste de
+   { nl, fr, en, words }, dont words nomme chaque mot de nl (test/lib/texts.js dit comment).
+
+   Une unité nommée qui a déjà son texte se recoupe avec lui : sa ligne porte aussi current, le texte
+   tel que la table le tient, et le brouillon le reprend mot pour mot, n'en changeant que words (#161).
+
+   Check tient la ligne aux règles de test/lib/texts.js, les mêmes que test/content.js tient sur la
+   table : il n'y en a qu'une copie ; avec current, il refuse une phrase de plus ou de moins, et tout
+   nl, fr ou en changé.
+
+   Merge écrit sentences telle quelle. Le relecteur lit chaque texte
+   entier (D15) : une phrase écrite pour le cours se lit entière. Les raisons sont en anglais : le kit
+   les imprime, et les agents du kit les lisent. */
+const path = require('path');
+
+/* Deux unités par lot, dans l'ordre du cours : units-1-2 … units-33-34. */
+const PER = 2;
+const batchOf = (ui, n) => { const lo = PER * Math.floor(ui / PER); return 'units-' + (lo + 1) + '-' + Math.min(lo + PER, n); };
+const rules = repo => require(path.join(path.resolve(repo), 'test', 'lib', 'texts'));
+
+/* La source d'une ligne : l'unité, dont nl est l'id et dont fr et en sont le nom. */
+function sourceOf(C, id) {
+  const u = C.RAW.units.find(x => x.id === id);
+  if (!u) return undefined;
+  return { id, nl: id, fr: u.name.fr, en: u.name.en, unit: id, copies: [] };
+}
+
+/* Split : les unités sans texte, plus les ids nommés (ctx.ids), deux par lot ; une unité nommée qui a
+   son texte le porte en current. */
+function split(C, ctx) {
+  const T = rules(ctx.repo), units = C.RAW.units, have = C.NL.content.byDutch.texts || {};
+  const named = new Set((ctx && ctx.ids) || []), batches = {};
+  /* s.be et non G.of(s, 'be') : G.of retombe sur l'anglais là où il n'y a pas de forme flamande. */
+  const G = C.NL.gloss, line = s => [s.nl, s.id, G.of(s, 'en'), G.of(s, 'fr'), s.be || ''].join('\t');
+  const index = new Map(units.map((x, i) => [x.id, i]));
+  units.forEach((u, ui) => {
+    if (Object.prototype.hasOwnProperty.call(have, u.id) && !named.has(u.id)) return;
+    const b = batchOf(ui, units.length);
+    (batches[b] = batches[b] || []).push(Object.assign({
+      id: u.id, unit: ui + 1, name: { fr: u.name.fr, en: u.name.en }, nlName: u.nlName, blurb: u.blurb,
+      words: { min: ui < T.LIMITS.shortUnits ? T.LIMITS.minShort : T.LIMITS.min, max: T.LIMITS.max, outside: T.LIMITS.glossed },
+      taught: C.sources.filter(s => index.get(s.unit) <= ui).map(line),
+      later: C.sources.filter(s => index.get(s.unit) > ui).map(line)
+    }, Object.prototype.hasOwnProperty.call(have, u.id) ? { current: have[u.id] } : {}));
+  });
+  return Object.keys(batches).map(b => ({ batch: b, rows: batches[b] }));
+}
+
+function check(row, input, ctx) {
+  const C = ctx.course(), T = rules(ctx.repo), K = T.facts(C.NL, ctx.repo), ui = input.unit - 1;
+  const out = T.problems(row.sentences, ui, K).concat(T.refs(row.sentences, ui, K));
+  if (!Array.isArray(input.current) || !Array.isArray(row.sentences)) return out;
+  const was = input.current, now = row.sentences;
+  if (was.length !== now.length) return out.concat('the text has ' + was.length + ' sentences, and the redraft ' + now.length + ': a redraft changes only words');
+  now.forEach((s, k) => ['nl', 'fr', 'en'].forEach(f => {
+    if (s && s[f] !== was[k][f]) out.push('sentence ' + (k + 1) + ': ' + f + ' is « ' + s[f] + ' », and the text has « ' + was[k][f] + ' »: a redraft changes only words');
+  }));
+  return out;
+}
+
+const merge = row => ({ texts: row.sentences.map(s => ({ nl: s.nl, fr: s.fr, en: s.en, words: s.words.slice() })) });
+
+module.exports = {
+  stamp: ['meaning'],
+  fields: ['sentences'],
+  tables: ['texts'],
+  split, check, merge, sourceOf,
+  readWhole: () => 'a text written for the course',
+  PER
+};

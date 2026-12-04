@@ -15,7 +15,7 @@
 /* Les champs de texte libre du cours — ceux qui deviennent { fr, en } — et les
    collections où ils vivent. Une seule liste, pour toutes les suites. */
 const PROSE = ['name', 'blurb', 'note', 'title', 'rule', 'explain', 'ask', 'what', 'h', 'place', 'outro', 'hint'];
-const COLLECTIONS = ['units', 'patterns', 'openTasks', 'register', 'hetRules', 'deRules', 'sheets', 'scenarios'];
+const COLLECTIONS = ['units', 'patterns', 'openTasks', 'unitTexts', 'register', 'hetRules', 'deRules', 'sheets', 'scenarios'];
 
 /* Un anglais lu : une chaîne non vide, pas un trou. */
 const has = x => typeof x === 'string' && x.trim() !== '';

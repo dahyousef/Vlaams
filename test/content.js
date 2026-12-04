@@ -558,6 +558,123 @@ NL.state.open().then(() => {
     ok(seen > 0, 'aucun français de conversation adressé à l’apprenant : la garde du tutoiement est creuse'); }
   console.log('  gardes         ' + glossed.length + ' éléments glosés en anglais contrôlés');
 
+  /* ======================================================== 7. les textes de Lezen */
+  /* Un texte par unité, sous l'id de l'unité (src/content/texts.js, D34–D36) : chacun tenu aux règles
+     de test/lib/texts.js. Chaque règle voit d'abord son texte cassé exprès : une garde qui ne voit
+     rien ne garde rien. */
+  {
+    const TX = require('./lib/texts'), K = TX.facts(NL, ROOT), tb = NL.content.unitTexts || {};
+    ok(tb === (NL.content.byDutch || {}).texts, 'NL.content.unitTexts n’est pas la table src/content/texts.js : l’inscrire dans SRC (build.sh), avant src/content/index.js');
+    /* Un texte juste de l'unité 1, puis chaque règle cassée une fois. « Hallo » est un mot de l'unité 1
+       (overleven:w0) ; « ik » et « ben » s'y lisent dans la phrase overleven:p0. */
+    const S1 = TX.sample(units[0].id);
+    const base = () => Array.from({ length: 10 }, () => JSON.parse(JSON.stringify(S1)));
+    ok(TX.problems(base(), 0, K).length === 0, 'texte témoin : ' + TX.problems(base(), 0, K).join(' ; '));
+    const broken = (what, patch, want, ui) => {
+      const t = base(); patch(t);
+      const got = TX.problems(t, ui || 0, K);
+      ok(got.some(r => r.indexOf(want) >= 0), 'garde des textes, ' + what + ' : attendu « ' + want + ' », obtenu ' + JSON.stringify(got));
+    };
+    broken('un id inconnu', t => { t[0].words[0] = 'overleven:w99'; }, 'which is no item of the course');
+    broken('une phrase qui n’écrit pas le mot', t => { t[0].words[0] = 'overleven:p0'; }, 'which does not write it');
+    broken('un mot sans entrée', t => { t[0].words.pop(); }, 'words gives one entry per word of nl');
+    broken('une traduction manquante', t => { delete t[0].en; }, 'holds nl, fr, en and words');
+    broken('une traduction vide', t => { t[0].fr = ''; }, 'fr is one line');
+    broken('un jeton perdu en traduction', t => { t[0].en = 'Hello, I am Tom.'; }, 'the same numbers and tokens');
+    broken('un nom par défaut', t => { t[0].nl = 'Hallo, ik ben Tom.'; t[0].fr = 'Bonjour, je suis Tom.'; t[0].en = 'Hello, I am Tom.'; }, 'is a default name');
+    broken('un mot nu sans glose', t => { t[0].nl = 'Hallo, ik ben moe.'; t[0].fr = 'Bonjour, je suis fatigué.'; t[0].en = 'Hello, I am tired.'; }, 'which is for a token, a number or a name');
+    broken('une glose pour un mot du cours', t => { t[0].words[0] = { fr: 'bonjour', en: 'hello' }; }, 'name that item, not a gloss of its own');
+    broken('une glose pour un nom du cours, écrit avec son article', t => { t[1].nl = 'Hallo, ik ben {naam}, buurvrouw.'; t[1].words.push({ fr: 'la voisine', en: 'the neighbour' }); }, 'is taught by thuis:w4');
+    broken('un nom par défaut glosé', t => { t[1].nl = 'Hallo, ik ben {naam}, Tom.'; t[1].words.push({ fr: 'Tom', en: 'Tom' }); }, 'is a default name');
+    broken('un guillemet droit', t => { t[0].en = 'Hello, I am "{naam}".'; }, 'no straight quote');
+    broken('un mot du cours à trait d’union pris pour un nom', t => { t[1].nl = 'Hallo, ik ben {naam}, Java-ontwikkelaar.'; t[1].fr = 'Bonjour, je suis {naam}, développeur Java.'; t[1].en = 'Hello, I am {naam}, Java developer.'; t[1].words.push(null); }, 'is taught by unit', K.items.get('werkbasis:p1').ui);
+    /* Une phrase couvre ses mots tels que le texte les lit : « collega’s » entier. */
+    { const t = base(), P = [...K.items.keys()].find(id => K.items.get(id).kind === 'phrase' && K.items.get(id).nl === 'Mijn collega’s spreken allemaal Nederlands.');
+      t[0] = { nl: K.items.get(P).nl, fr: 'Mes collègues parlent tous néerlandais.', en: 'My colleagues all speak Dutch.', words: [P, P, P, P, P] };
+      ok(TX.problems(t, K.items.get(P).ui, K).length === 0, 'garde des textes : une phrase couvre « collega’s » : ' + TX.problems(t, K.items.get(P).ui, K).join(' ; ')); }
+    broken('une apostrophe droite', t => { t[0].fr = 'Bonjour, c\'est {naam}.'; }, 'straight apostrophe');
+    broken('un mot inconnu de l’orthographe', t => { t[1].nl = 'Hallo, ik ben {naam} zqxw.'; t[1].words.push({ fr: 'zqxw', en: 'zqxw' }); }, 'is not a known Dutch form');
+    /* Le meilleur élément (#161) : un mot qu'enseigne un élément d'un seul mot, déjà vu, nomme cet élément et non
+       une phrase ; « de » et « het » devant un nom déjà vu de cet article nomment ce nom, et nommant un mot, un nom,
+       hors ce nom tel qu'il s'écrit derrière l'autre article (« de ramen » nomme bien « het raam ») ; les mots à
+       plusieurs sens (TX.SENSES) gardent leur phrase. La garde vit à part, dans TX.refs. */
+    const brokenRefs = (what, sentence, ui, want) => {
+      const got = typeof TX.refs === 'function' ? TX.refs([sentence], ui, K) : ['TX.refs is not a function'];
+      ok(want === '' ? got.length === 0 : got.some(r => r.indexOf(want) >= 0), 'garde des références, ' + what + ' : attendu ' + (want === '' ? 'rien' : '« ' + want + ' »') + ', obtenu ' + JSON.stringify(got));
+    };
+    { const IK = K.wordItem.get('ik'), BUUR = K.wordItem.get('buurvrouw'), RAAM = K.wordItem.get('raam');
+      const uiOf = id => K.items.get(id).ui;
+      ok(typeof TX.refs === 'function' && TX.refs(base(), 0, K).length === 0, 'texte témoin, références : ' + (typeof TX.refs === 'function' ? TX.refs(base(), 0, K).join(' ; ') : 'TX.refs is not a function'));
+      brokenRefs('« ik » d’une phrase, son mot pas encore vu', S1, uiOf(IK) - 1, '');
+      brokenRefs('« ik » d’une phrase, son mot déjà vu', S1, uiOf(IK), '« ik » is taught by ' + IK);
+      /* Chaque mot à plusieurs sens, nommé ici : la liste écrite, et non TX.SENSES, pour qu'un mot ôté de
+         TX.SENSES fasse échouer sa ligne. Chacun nommé par la première phrase qui l'écrit, à l'unité où son
+         élément d'un seul mot est déjà vu. */
+      const phraseOf = (...ws) => [...K.items].filter(([, y]) => y.kind === 'phrase' && ws.every(w => K.textWords(y.nl).some(x => x.toLowerCase() === w))).sort((a, b) => a[1].ui - b[1].ui).map(([id]) => id)[0];
+      ['dat', 'weer', 'op', 'werk', 'half', 'een', 'in', 'met', 'wat', 'al'].forEach(w => brokenRefs('« ' + w + ' » garde sa phrase ' + phraseOf(w), { nl: 'Hallo, ' + w + '.', fr: 'Bonjour.', en: 'Hello.', words: [units[0].id + ':w0', phraseOf(w)] }, uiOf(K.wordItem.get(w)), ''));
+      const PDE = phraseOf('de'), PHET = phraseOf('het'), PWERK = phraseOf('het', 'werk');
+      brokenRefs('l’article d’un nom déjà vu, nommé par une phrase', { nl: 'Hallo, de buurvrouw.', fr: 'Bonjour, la voisine.', en: 'Hello, the neighbour.', words: [units[0].id + ':w0', PDE, BUUR] }, uiOf(BUUR), 'is the article of « buurvrouw », taught by ' + BUUR);
+      brokenRefs('l’article d’un nom pas encore vu', { nl: 'Hallo, de buurvrouw.', fr: 'Bonjour, la voisine.', en: 'Hello, the neighbour.', words: [units[0].id + ':w0', PDE, { fr: 'voisine', en: 'neighbour' }] }, uiOf(BUUR) - 1, '');
+      brokenRefs('l’article d’une phrase devant un nom de l’autre article', { nl: 'Hallo, het buurvrouw.', fr: 'Bonjour, la voisine.', en: 'Hello, the neighbour.', words: [units[0].id + ':w0', PHET, BUUR] }, uiOf(BUUR), '');
+      brokenRefs('l’article d’une phrase devant un mot à plusieurs sens (« het werk »)', { nl: 'Hallo, het werk.', fr: 'Bonjour, le travail.', en: 'Hello, the work.', words: [units[0].id + ':w0', PWERK, PWERK] }, uiOf(PWERK), '');
+      brokenRefs('un article qui nomme un nom de l’autre article', { nl: 'Hallo, het buurvrouw.', fr: 'Bonjour, la voisine.', en: 'Hello, the neighbour.', words: [units[0].id + ':w0', BUUR, BUUR] }, uiOf(BUUR), 'which is no noun with « het »');
+      brokenRefs('un article qui nomme son nom', { nl: 'Hallo, de buurvrouw.', fr: 'Bonjour, la voisine.', en: 'Hello, the neighbour.', words: [units[0].id + ':w0', BUUR, BUUR] }, uiOf(BUUR), '');
+      brokenRefs('un article qui nomme un mot qui n’est pas un nom', { nl: 'Hallo, de buurvrouw.', fr: 'Bonjour, la voisine.', en: 'Hello, the neighbour.', words: [units[0].id + ':w0', IK, BUUR] }, uiOf(BUUR), 'names ' + IK + ' « ik » (unit ' + (uiOf(IK) + 1) + '), which is no noun with « de »');
+      brokenRefs('« de » devant le pluriel d’un nom en « het » (« de ramen »)', { nl: 'Hallo, de ramen.', fr: 'Bonjour, les fenêtres.', en: 'Hello, the windows.', words: [units[0].id + ':w0', RAAM, RAAM] }, uiOf(RAAM), ''); }
+    broken('trop court', t => { t.length = 9; }, 'at least 40 in unit 1');
+    broken('trop court après l’unité 6', t => { t.length = 10; }, 'at least 80 in unit 7', 6);
+    broken('trop long', t => { while (t.length < 38) t.push(JSON.parse(JSON.stringify(S1))); }, 'at most 150');
+    /* Six mots hors des unités 1 à n : cinq gloses propres et un élément d'une unité ultérieure. */
+    const later = [...K.items.keys()].find(id => K.items.get(id).ui > 0 && K.items.get(id).kind === 'word' && K.items.get(id).words.length === 1);
+    broken('six mots hors des unités 1 à n', t => {
+      ['kabouter', 'vuurtoren', 'kameel', 'walvis', 'tulp'].forEach((w, i) => { t[i].nl = 'Hallo, ik ben {naam}, ' + w + '.'; t[i].words.push({ fr: 'x' + i, en: 'y' + i }); });
+      t[5].nl = 'Hallo, ik ben {naam}, ' + K.items.get(later).nl + '.'; t[5].words.push(later);
+    }, 'outside units 1 to 1');
+    /* Les mots déjà glosés une fois ne comptent qu'une fois : cinq fois la même glose reste un mot. */
+    { const t = base(); t.forEach(s => { s.nl = 'Hallo, ik ben {naam}, kabouter.'; s.words.push({ fr: 'le lutin', en: 'the gnome' }); });
+      ok(TX.problems(t, 0, K).length === 0 && TX.count(t, 0, K).outside.length === 1, 'garde des textes : une glose répétée compte une fois : ' + TX.problems(t, 0, K).join(' ; ')); }
+    /* Les jetons restent dans la table, remplis au chargement : un prénom de deux mots reste un mot. */
+    tb.zq = base();
+    const uid = units[0].id, had = tb[uid];
+    tb[uid] = base();
+    NL.state.setMeta({ learnerName: 'Anne Marie' }); NL.content.refresh();
+    const t1 = NL.content.texts().find(x => x.unit === uid);
+    ok(!!t1 && t1.sentences[0].nl === 'Hallo, ik ben Anne Marie.' && t1.sentences[0].parts.filter(p => typeof p !== 'string').length === 4,
+      'texts() remplit {naam} et garde un mot par entrée de words : ' + JSON.stringify(t1 && t1.sentences[0]));
+    ok(tb[uid][0].nl === S1.nl, 'texts() a rempli la table elle-même : ' + tb[uid][0].nl);
+    ok(!NL.content.texts().some(x => x.unit === 'zq'), 'texts() rend un texte qui n’est l’id d’aucune unité');
+    ok(t1.n === units[0].n && Object.keys(t1).sort().join() === 'n,sentences,unit', 'texts() rend le numéro de l’unité, ses phrases, et aucun compte de mots (D38) : ' + JSON.stringify(Object.assign({}, t1, { sentences: t1.sentences.length })));
+    /* textOpen : le texte de l’unité n s’ouvre une fois la frontière passée ; le dernier, avec sa propre porte. */
+    const reached0 = NL.state.meta().reached || 0, last = units[units.length - 1];
+    ok(NL.content.textOpen('nope') === false, 'textOpen() refuse un id qui n’est celui d’aucune unité');
+    ok(NL.content.textOpen(units[0].id) === (NL.content.frontier() > 0), 'textOpen() suit la frontière pour la première unité');
+    NL.state.setMeta({ reached: units.length - 1 });
+    ok(NL.content.textOpen(units[units.length - 2].id) === true, 'textOpen() ouvre l’avant-dernière unité quand la frontière est sur la dernière');
+    ok(NL.content.textOpen(last.id) === NL.content.unitComplete(last.id), 'textOpen() suit la porte de la dernière unité');
+    NL.state.setMeta({ reached: units.length - 2 });
+    ok(NL.content.frontier() === units.length - 2 && NL.content.textOpen(units[units.length - 2].id) === false, 'textOpen() reste fermé pour l’unité même de la frontière (frontier() === i)');
+    NL.state.setMeta({ reached: reached0 });
+    delete tb.zq; if (had) tb[uid] = had; else delete tb[uid];
+    NL.state.setMeta({ learnerName: '' }); NL.content.refresh();
+
+    /* La table elle-même. */
+    const ids = new Set(units.map(u => u.id));
+    Object.keys(tb).forEach(k => ok(ids.has(k), 'src/content/texts.js : « ' + k + ' » n’est l’id d’aucune unité'));
+    /* Chaque unité a son texte (D34) : la garde voit d'abord une table où il en manque un. */
+    const lacking = t => units.filter(u => !Object.prototype.hasOwnProperty.call(t, u.id)).map(u => u.id);
+    { const t = Object.assign({}, tb); delete t[units[0].id];
+      ok(lacking(t).join() === units[0].id, 'garde des textes, une unité sans texte : attendu « ' + units[0].id + ' », obtenu ' + JSON.stringify(lacking(t))); }
+    lacking(tb).forEach(id => ok(false, 'src/content/texts.js : l’unité ' + id + ' n’a pas de texte (D34 : un texte par unité)'));
+    let words = 0;
+    units.forEach((u, ui) => {
+      if (!Object.prototype.hasOwnProperty.call(tb, u.id)) return;
+      TX.problems(tb[u.id], ui, K).forEach(r => ok(false, 'texte de ' + u.id + ' (unité ' + (ui + 1) + ') : ' + r));
+      TX.refs(tb[u.id], ui, K).forEach(r => ok(false, 'texte de ' + u.id + ' (unité ' + (ui + 1) + ') : ' + r));
+      words += TX.count(tb[u.id], ui, K).words;
+    });
+    console.log('  textes          ' + Object.keys(tb).length + ' / ' + units.length + ' unités, ' + words + ' mots, ' + TX.LIMITS.glossed + ' mots hors cours au plus chacun');
+  }
+
   console.log('\n' + checks + ' contrôles, ' + (fails === 0 ? 'CONTENU CONFORME' : fails + ' ÉCHEC(S)'));
   process.exit(fails ? 1 : 0);
 }).catch(e => { console.log('CRASH ' + (e && e.stack || e)); process.exit(1); });

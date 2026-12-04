@@ -6,9 +6,12 @@ NL.content = NL.content || {};
 /* The tasks of the grammar rules are the open kind's table src/content/open.js, keyed by
    rule id; the app reads them as NL.content.openTasks, the same object. */
 NL.content.openTasks = (NL.content.byDutch || {}).open || {};
+/* The texts of Lezen are the texts kind's table src/content/texts.js, keyed by unit id; the app
+   reads them as NL.content.unitTexts, the same object, and NL.content.texts() fills them. */
+NL.content.unitTexts = (NL.content.byDutch || {}).texts || {};
 (function () {
   'use strict';
-  let flat = null, index = null, RAW = null;
+  let flat = null, index = null, RAW = null, textList = null;
 
   /* The course ships neutral so it can live in a public repository, and becomes
      yours through three settings. Content carries {naam}, {stad} and {bedrijf};
@@ -116,7 +119,7 @@ NL.content.openTasks = (NL.content.byDutch || {}).open || {};
   }
 
   const allItems = () => { if (!flat) build(); return flat; };
-  const refresh = () => { flat = null; index = null; };
+  const refresh = () => { flat = null; index = null; textList = null; };
   const byId = id => { if (!index) build(); return index.get(id) || null; };
   const unit = id => NL.content.units.find(u => u.id === id) || null;
   const itemsOf = uid => allItems().filter(it => it.unit === uid);
@@ -186,6 +189,50 @@ NL.content.openTasks = (NL.content.byDutch || {}).open || {};
   const beVariants = item => !item || !item.be ? []
     : item.kind === 'word' ? String(item.be).split(',').map(f => f.trim()).filter(Boolean) : [item.be];
 
+  /* The words of a text's sentence, as its `words` names them, one by one: a token ({naam}), or a
+     run of letters and digits joined by ’ or - (da’s, IT-bedrijf), with a leading ’ (’s morgens).
+     What lies between two words is not a word. test/lib/texts.js and the texts kind read the same. */
+  const WORD = /\{[a-z]+\}|’?[\p{L}\p{N}]+(?:[’-][\p{L}\p{N}]+)*/gu;
+  const textWords = s => String(s).match(WORD) || [];
+  /* A sentence cut into what lies between words (a string) and its words ({ nl, ref }), each filled
+     on its own, so a learner's two-word name stays one word with one gloss. Its own copy of WORD:
+     exec() moves a regex's lastIndex, and WORD is shared with textWords. */
+  function textParts(s, refs) {
+    const out = [], re = new RegExp(WORD.source, 'gu');
+    let at = 0, i = 0, m;
+    while ((m = re.exec(s))) {
+      if (m.index > at) out.push(s.slice(at, m.index));
+      out.push({ nl: fill(m[0]), ref: deepFill(refs[i++]) });
+      at = m.index + m[0].length;
+    }
+    if (at < s.length) out.push(s.slice(at));
+    return out;
+  }
+  /* The texts in course order, one per unit that has one: its unit, and its sentences filled. */
+  function texts() {
+    if (textList) return textList;
+    const tb = NL.content.unitTexts || {};
+    textList = NL.content.units.filter(u => Object.prototype.hasOwnProperty.call(tb, u.id)).map(u => ({
+      unit: u.id, n: u.n,
+      sentences: tb[u.id].map(s => ({ nl: fill(s.nl), fr: fill(s.fr), en: fill(s.en), parts: textParts(s.nl, s.words) }))
+    }));
+    return textList;
+  }
+  /* The text of unit n opens once the frontier has passed unit n: its gate met, unit n+1 open. The
+     last unit has no unit after it: its text opens once its own gate is met (D36). No new state.
+     f: frontier(), when the caller has already read it for the same render. */
+  function textOpen(uid, f) {
+    const us = NL.content.units, i = us.findIndex(u => u.id === uid);
+    if (i < 0) return false;
+    return i < us.length - 1 ? (f === undefined ? frontier() : f) > i : unitComplete(uid);
+  }
+
+  /* How many texts are open: the one count the Meer tile and the list both say. */
+  function textsOpen(f) {
+    if (f === undefined) f = frontier();
+    return texts().filter(x => textOpen(x.unit, f)).length;
+  }
+
   const scenario = id => (NL.content.scenarios || []).find(s => s.id === id) || null;
 
   /* Listening material is generated from what the scenarios already say, so
@@ -202,5 +249,5 @@ NL.content.openTasks = (NL.content.byDutch || {}).open || {};
     return out;
   }
 
-  Object.assign(NL.content, { allItems, refresh, byId, unit, itemsOf, unitOpen, unitComplete, frontier, unitProgress, courseProgress, met: MET, produced: PRODUCED, scenario, listenClips, fill, DEFAULTS, TABLES, beVariants });
+  Object.assign(NL.content, { allItems, refresh, byId, unit, itemsOf, unitOpen, unitComplete, frontier, unitProgress, courseProgress, met: MET, produced: PRODUCED, scenario, listenClips, fill, DEFAULTS, TABLES, beVariants, textWords, textParts, texts, textOpen, textsOpen });
 })();

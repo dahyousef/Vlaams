@@ -1,0 +1,181 @@
+/* Les règles d'un texte de Lezen (D34, D35), écrites une fois : test/content.js les tient sur chaque
+   texte de src/content/texts.js, et le genre texts du kit (tools/content/kinds/texts.js) sur chaque
+   ligne écrite, avant Merge. Les raisons sont en anglais : le kit les imprime, et ses agents les lisent.
+
+     const texts = require('./lib/texts');
+     texts.LIMITS                 { max, shortUnits, minShort, min, glossed } : 150 mots au plus ; 40 au moins
+                                  dans les unités 1 à 6, 80 ensuite ; cinq mots hors des unités 1 à n
+     texts.facts(NL, root)        ce que les règles lisent du cours, une fois : à passer à problems
+     texts.problems(sentences, ui, K)
+                                  les raisons d'un texte, une par faute ; [] pour un texte juste.
+                                  sentences : la valeur de la table, une liste de { nl, fr, en, words } ;
+                                  ui : l'index de son unité dans le cours ; K : facts(…)
+     texts.count(sentences, ui, K)
+                                  { words, outside } : ses mots, et ceux qui comptent dans les cinq
+     texts.refs(sentences, ui, K) les raisons du meilleur élément (#161), une par mot ; [] si chaque mot nomme le
+                                  meilleur élément. À part de problems, qui tient les phrases ; refs tient
+                                  ce que chaque mot nomme
+     texts.SENSES                 les mots à plusieurs sens, qui gardent leur phrase
+     texts.sample(uid)            une phrase juste de quatre mots pour les essais, l'unité uid étant la
+                                  première du cours : « Hallo, ik ben {naam}. »
+
+   Un mot de nl est ce que NL.content.textWords y lit. words lui donne, dans le même ordre :
+     - l'id d'un élément du cours, celui de sa première inscription (un mot fléchi nomme son mot :
+       « werkt » nomme « werken ») ; une phrase ne couvre que les mots qu'elle écrit ;
+     - sa propre glose { fr, en }, pour un mot qu'aucune unité n'enseigne ;
+     - null, pour un jeton ({naam}, {stad}, {bedrijf}), un nombre, ou un nom propre qui n'ouvre pas la phrase.
+   Un nom par défaut (Tom, Gent, Novatech) est refusé quoi que words lui donne : le texte écrit son jeton.
+   Un mot qu'un élément d'un seul mot enseigne, article compris (« de buurvrouw »), ne prend pas de glose propre.
+   Un élément d'une unité après n, et une glose propre, comptent dans les cinq (une fois par élément, une
+   fois par forme). Les noms, les nombres et les jetons ne comptent pas. */
+const spelling = require('./spelling');
+const { oneLine, sig } = require('./text');
+const { tokenFreeWords } = require('./dutch');
+
+const LIMITS = { max: 150, shortUnits: 6, minShort: 40, min: 80, glossed: 5 };
+const TOKENS = ['{naam}', '{stad}', '{bedrijf}'];
+const pair = v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).sort().join() === 'en,fr' &&
+  oneLine(v.fr) && oneLine(v.en);
+
+/* Ce que les règles lisent du cours : chaque élément (son unité, son genre, les mots qu'il écrit),
+   les mots d'un seul mot par forme, la première unité de chaque forme, l'orthographe, les noms par défaut. */
+const memo = new WeakMap();
+function facts(NL, root) {
+  if (memo.has(NL)) return memo.get(NL);
+  const units = NL.content.units, index = new Map(units.map((u, ui) => [u.id, ui]));
+  const items = new Map(), wordItem = new Map(), firstUnit = new Map();
+  /* Les éléments comme build() les forme (src/content/index.js) : la première inscription d'un genre et
+     d'un néerlandais est l'élément, une autre n'en est qu'une copie. */
+  const firsts = new Set();
+  units.forEach((u, ui) => ['word', 'phrase'].forEach(kind => (u[kind + 's'] || []).forEach((x, i) => {
+    const key = kind + '|' + NL.util.norm(x.nl), ws = tokenFreeWords(x.nl);
+    if (firsts.has(key)) return;
+    firsts.add(key);
+    const id = u.id + ':' + kind[0] + i;
+    /* Les mots qu'un élément écrit, lus des deux façons : « collega’s » et « IT-bedrijf » restent entiers,
+       dans ses mots comme dans la première unité de chaque forme. */
+    const all = [...new Set(ws.concat(NL.content.textWords(x.nl).map(w => w.toLowerCase())))];
+    items.set(id, { ui, kind, words: all, nl: x.nl });
+    /* Un mot d'un seul mot, ou un nom avec son article (« de buurvrouw ») : le mot qu'il enseigne. */
+    const one = ws.length === 1 ? ws[0] : ws.length === 2 && (ws[0] === 'de' || ws[0] === 'het') ? ws[1] : null;
+    if (kind === 'word' && one && !wordItem.has(one)) wordItem.set(one, id);
+    all.forEach(w => { if (!firstUnit.has(w)) firstUnit.set(w, ui); });
+  })));
+  const D = NL.content.DEFAULTS;
+  const K = {
+    units, items, wordItem, firstUnit, textWords: NL.content.textWords,
+    S: spelling.open(root, NL), names: new Set(Object.keys(D).map(k => D[k].toLowerCase()))
+  };
+  memo.set(NL, K);
+  return K;
+}
+
+/* Ce qu'un mot compte : '' (rien), 'item:<id>' ou 'gloss:<forme>' (dans les cinq), ou une raison. */
+function weigh(w, ref, first, ui, K) {
+  const low = w.toLowerCase();
+  if (/^\p{Lu}/u.test(w) && K.names.has(low)) return { why: '« ' + w + ' » is a default name: write the token ({naam}, {stad}, {bedrijf}) instead' };
+  if (ref === null) {
+    if (TOKENS.indexOf(w) >= 0 || /^\p{N}+$/u.test(w)) return { count: '' };
+    if (/^\{/.test(w)) return { why: '« ' + w + ' » is no token of the course: ' + TOKENS.join(', ') };
+    if (first) return { why: '« ' + w + ' » opens its sentence, so it is no name: name its item, or gloss it' };
+    if (!/^\p{Lu}/u.test(w)) return { why: '« ' + w + ' » is null, which is for a token, a number or a name: name its item, or gloss it' };
+    if (K.firstUnit.has(low) && K.firstUnit.get(low) <= ui) return { why: '« ' + w + ' » is taught by unit ' + (K.firstUnit.get(low) + 1) + ': name its item' };
+    return { count: '' };
+  }
+  if (TOKENS.indexOf(w) >= 0 || /^\p{N}+$/u.test(w)) return { why: '« ' + w + ' » is a token or a number: its word is null' };
+  if (typeof ref === 'string') {
+    const it = K.items.get(ref);
+    if (!it) return { why: '« ' + w + ' » names ' + ref + ', which is no item of the course (a copy names its first listing)' };
+    if (it.kind === 'phrase' && it.words.indexOf(low) < 0) return { why: '« ' + w + ' » names the phrase ' + ref + ' « ' + it.nl + ' », which does not write it' };
+    return { count: it.ui > ui ? 'item:' + ref : '' };
+  }
+  if (!pair(ref)) return { why: '« ' + w + ' »: a word is an item id, a gloss { "fr": …, "en": … } (each one line), or null' };
+  if (K.wordItem.has(low)) return { why: '« ' + w + ' » is taught by ' + K.wordItem.get(low) + ' (unit ' + (K.items.get(K.wordItem.get(low)).ui + 1) + '): name that item, not a gloss of its own' };
+  return { count: 'gloss:' + low };
+}
+
+function count(sentences, ui, K) {
+  let words = 0;
+  const outside = new Set();
+  (Array.isArray(sentences) ? sentences : []).forEach(s => {
+    if (!s || typeof s.nl !== 'string' || !Array.isArray(s.words)) return;
+    const ws = K.textWords(s.nl);
+    words += ws.length;
+    ws.forEach((w, i) => { const r = weigh(w, s.words[i] === undefined ? null : s.words[i], i === 0, ui, K); if (r.count) outside.add(r.count); });
+  });
+  return { words, outside: [...outside] };
+}
+
+function problems(sentences, ui, K) {
+  const out = [];
+  if (!Array.isArray(sentences) || !sentences.length) return ['a text is a list of sentences, at least one'];
+  sentences.forEach((s, k) => {
+    const at = 'sentence ' + (k + 1);
+    if (!s || typeof s !== 'object' || Array.isArray(s)) { out.push(at + ' is an object'); return; }
+    const keys = Object.keys(s).sort().join();
+    if (keys !== 'en,fr,nl,words') { out.push(at + ' holds nl, fr, en and words, and nothing else: it holds ' + Object.keys(s).join(', ')); return; }
+    ['nl', 'fr', 'en'].forEach(l => { if (!oneLine(s[l])) out.push(at + ': ' + l + ' is one line with no space at either end'); });
+    if (out.length) return;
+    ['nl', 'fr', 'en'].forEach(l => { if (/'/.test(s[l])) out.push(at + ': ' + l + ' writes a straight apostrophe « \' »: write « ’ »'); });
+    ['nl', 'fr', 'en'].forEach(l => { if (/["<>]/.test(s[l])) out.push(at + ': ' + l + ' writes « ' + s[l].match(/["<>]/)[0] + ' »: no straight quote and no angle bracket'); });
+    if (sig(s.fr) !== sig(s.nl) || sig(s.en) !== sig(s.nl)) out.push(at + ': nl, fr and en hold the same numbers and tokens: nl [' + sig(s.nl) + '], fr [' + sig(s.fr) + '], en [' + sig(s.en) + ']');
+    const ws = K.textWords(s.nl);
+    if (!Array.isArray(s.words) || s.words.length !== ws.length) { out.push(at + ': words gives one entry per word of nl, ' + ws.length + ' (' + ws.join(' ') + '), and gives ' + (Array.isArray(s.words) ? s.words.length : 'no list')); return; }
+    ws.forEach((w, i) => {
+      const r = weigh(w, s.words[i], i === 0, ui, K);
+      if (r.why) out.push(at + ': ' + r.why);
+      else if (r.count !== '' || s.words[i] !== null) spelling.tokens(w).filter(t => !K.S.known(t)).forEach(t => out.push(at + ': « ' + t + ' » is not a known Dutch form'));
+    });
+  });
+  if (out.length) return out;
+  const c = count(sentences, ui, K), min = ui < LIMITS.shortUnits ? LIMITS.minShort : LIMITS.min;
+  if (c.words > LIMITS.max) out.push('the text has ' + c.words + ' words: at most ' + LIMITS.max);
+  if (c.words < min) out.push('the text has ' + c.words + ' words: at least ' + min + ' in unit ' + (ui + 1));
+  if (c.outside.length > LIMITS.glossed) out.push(c.outside.length + ' words are outside units 1 to ' + (ui + 1) + ' (' + c.outside.map(x => x.replace(/^\w+:/, '')).join(', ') + '): at most ' + LIMITS.glossed);
+  return out;
+}
+
+/* Le meilleur élément (#161). Un mot qu'enseigne un élément d'un seul mot de l'unité ui ou d'avant nomme cet
+   élément, pas une phrase qui l'écrit : le sens d'une phrase entière n'est pas celui du mot. « de » ou « het »
+   nommé par une phrase devant un nom déjà vu qui prend cet article nomme ce nom ; nommant un mot, il nomme un
+   nom, et pas devant ce nom s'il prend l'autre article. Les mots de SENSES ont plusieurs sens (« dat » : que, cela)
+   ou n'ont pas le leur dans une tournure (« goesting in », « met vakantie », « wat een weer », « al vijf jaar ») :
+   leur phrase dit lequel. */
+const SENSES = new Set(['dat', 'weer', 'op', 'werk', 'half', 'een', 'in', 'met', 'wat', 'al']);
+function refs(sentences, ui, K) {
+  const out = [];
+  const taught = x => K.wordItem.has(x) && K.items.get(K.wordItem.get(x)).ui <= ui ? K.wordItem.get(x) : null;
+  (Array.isArray(sentences) ? sentences : []).forEach((s, k) => {
+    if (!s || typeof s.nl !== 'string' || !Array.isArray(s.words)) return;
+    const ws = K.textWords(s.nl);
+    ws.forEach((w, i) => {
+      const r = s.words[i], it = typeof r === 'string' ? K.items.get(r) : null;
+      if (!it) return;
+      const low = w.toLowerCase(), at = 'sentence ' + (k + 1) + ': « ' + w + ' » ';
+      const said = id => id + ' « ' + K.items.get(id).nl + ' » (unit ' + (K.items.get(id).ui + 1) + ')';
+      if (low === 'de' || low === 'het') {
+        if (it.kind === 'word') {
+          /* « de ramen » nomme bien « het raam » : un pluriel prend « de ». Seul le nom tel que l'élément
+             l'écrit, derrière l'autre article, est refusé (« de raam »), et tout élément qui n'est pas un nom. */
+          const noun = /^(de|het) (.+)$/.exec(it.nl.toLowerCase());
+          if (!noun || (noun[1] !== low && (ws[i + 1] || '').toLowerCase() === noun[2]))
+            out.push(at + 'names ' + said(r) + ', which is no noun with « ' + low + ' »: name a phrase that writes it');
+          return;
+        }
+        const nx = (ws[i + 1] || '').toLowerCase(), noun = taught(nx);
+        if (noun && !SENSES.has(nx) && K.items.get(noun).nl.toLowerCase().indexOf(low + ' ') === 0)
+          out.push(at + 'is the article of « ' + ws[i + 1] + ' », taught by ' + said(noun) + ': name that item, not the phrase ' + r);
+        return;
+      }
+      if (it.kind !== 'phrase' || SENSES.has(low)) return;
+      const own = taught(low);
+      if (own) out.push(at + 'is taught by ' + said(own) + ': name that item, not the phrase ' + r);
+    });
+  });
+  return out;
+}
+
+/* « Hallo » est le mot uid:w0 ; « ik » et « ben » s'écrivent dans la phrase uid:p0. */
+const sample = uid => ({ nl: 'Hallo, ik ben {naam}.', fr: 'Bonjour, je suis {naam}.', en: 'Hello, I am {naam}.', words: [uid + ':w0', uid + ':p0', uid + ':p0', null] });
+
+module.exports = { LIMITS, TOKENS, SENSES, facts, problems, refs, count, sample };

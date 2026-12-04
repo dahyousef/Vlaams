@@ -37,6 +37,7 @@ src/content/notes.js
 src/content/decoys.js
 src/content/open.js
 src/content/open.phrases.js
+src/content/texts.js
 src/content/reference.js
 src/content/scenarios.js
 src/content/scenarios.a1c.js
@@ -49,6 +50,7 @@ src/ui/home.js
 src/ui/scenario.js
 src/ui/listen.js
 src/ui/library.js
+src/ui/lezen.js
 src/ui/mistakes.js
 src/ui/doctor.js
 src/ui/account.js

@@ -8,8 +8,10 @@ const { playSession } = require('./session');
 const DIR = path.join(SHOTS, 'sweep');
 fs.mkdirSync(DIR, { recursive: true });
 const CAND = 'button, a[href], select, input[type=checkbox], input[type=radio], [data-go], [data-act], [data-sheet], [data-unit], [data-scn], [data-clip], [data-sheetid], [data-say], [data-theme], [data-pace], [data-toggle], [data-display-lang], [data-step], [data-choice], [data-del], [data-add], [data-rec], [data-close]';
-/* Ce qui effacerait la base ou quitterait la page : pas touché. */
-const SKIP = '[data-reset-yes], [data-import], [data-quit-yes]';
+/* Ce qui effacerait la base ou quitterait la page : pas touché. Ni <html> : avec le thème Sombre ou
+   Clair il porte data-theme, et la marque data-sweep posée sur lui y restait, chaque toucher suivant
+   le visait lui. */
+const SKIP = '[data-reset-yes], [data-import], [data-quit-yes], html';
 
 (async () => {
   const A = await open();
@@ -18,11 +20,14 @@ const SKIP = '[data-reset-yes], [data-import], [data-quit-yes]';
   await playSession(p, 'sweep-history', { wrongEvery: 4 });
   await p.evaluate(() => { NL.screens.sessie.abandon(); NL.ui.go('vandaag'); });
 
-  const contexts = ['vandaag', 'leerpad', 'meer', 'praten', 'luisteren', 'woorden', 'spiek', 'register', 'dehet', 'klanken', 'fouten', 'doctor', 'compte']
+  const contexts = ['vandaag', 'leerpad', 'meer', 'praten', 'luisteren', 'woorden', 'spiek', 'register', 'dehet', 'klanken', 'fouten', 'doctor', 'compte', 'lezen']
     .map(r => ({ name: r, setup: 'NL.ui.go(' + JSON.stringify(r) + ')' }));
   contexts.push({ name: 'scenario', setup: "NL.ui.go('scenario', 's-bakker')" });
   contexts.push({ name: 'sheet-instellingen', setup: "NL.ui.go('vandaag'); NL.ui.openSheet('instellingen')" });
   contexts.push({ name: 'spiek-redden', setup: "NL.ui.go('spiek', 'redden')" });
+  /* Le premier texte ouvert de Lezen ; s'il n'y en a pas, la liste, dont les cartes fermées sont
+     désactivées et passées. */
+  contexts.push({ name: 'lezen-text', setup: "const x = NL.content.texts().find(t => NL.content.textOpen(t.unit)); NL.ui.go('lezen', x ? x.unit : null)" });
 
   /* L'empreinte de tout ce qu'un toucher peut changer : la page, l'adresse, la voix, le focus. */
   const sig = () => p.evaluate(() => {

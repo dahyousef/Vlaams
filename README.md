@@ -92,6 +92,7 @@ hébergé, et **copier/coller** qui marche partout.
 | **Parler** | Six jeux de rôle. Tu choisis ta réplique puis tu la dis. |
 | **Écouter** | Du flamand à vitesse réelle sans texte, plus du shadowing. |
 | **Plus** | Tes mots, les antisèches, standard/flamand, le français caché, les sons, les familles de de/het, le docteur audio. |
+| **Lezen** | Depuis **Plus**. Un texte court par unité, écrit pour le cours, qui s'ouvre quand le parcours a passé son unité. Chaque mot se touche pour son sens, chaque phrase pour sa traduction. Rien n'y est noté. |
 | **Ce qui résiste** | Depuis **Plus**. Les éléments le plus souvent répondus à tort sur les deux derniers mois, le plus raté d'abord, et une séance sur ces éléments seulement. |
 
 ## Le budget quotidien
@@ -327,6 +328,6 @@ Vlaams, réponse libre notée sur rubrique.
 
 **À venir** : les unités 13 à 34 ont tout ce qu'ont les douze premières : leurs mots,
 leurs règles de grammaire, leurs conversations, leurs phrases et leurs exemples,
-leurs formes flamandes, leurs explications et leurs tâches ouvertes (phase 4). La
-suite, dans l'ordre : les écrans *Lezen* et *Missions*, les textes gradués et
-l'écoute longue, puis A2 → B2.
+leurs formes flamandes, leurs explications et leurs tâches ouvertes (phase 4).
+L'écran *Lezen*, un texte par unité (phase 5a). La suite, dans l'ordre : A2, puis
+les *Missions* et l'écoute longue, puis B1 → B2.

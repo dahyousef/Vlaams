@@ -87,3 +87,10 @@ node test/tools/build-wordlist.js
 
 La liste est publiée sous licence [BSD révisée](https://opensource.org/license/bsd-3-clause) et [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), au choix ; le fichier de licence d’OpenTaal est [`LICENSE.txt`](https://github.com/OpenTaal/opentaal-wordlist/blob/master/LICENSE.txt). Le crédit
 est donné ici pour la même raison que ci-dessus.
+
+## Les textes de *Lezen*
+
+Les textes de `src/content/texts.js`, un par unité, et leurs traductions sont écrits
+pour le cours : ils ne viennent d'aucune source et n'imposent aucune licence. Chaque
+mot qui n'est pas un nom propre, un nombre ou un jeton y est relu contre l'orthographe
+d'OpenTaal, comme le reste du contenu.

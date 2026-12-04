@@ -116,6 +116,10 @@ function fakeConversation(spec, stuck) {
   const sweep = fs.readFileSync(path.join(ROOT, 'tools', 'learner-pass', 'sweep.js'), 'utf8');
   ok(/const n = await p\.evaluate\([^\n]*\.length, \[CAND, SKIP\]\);/.test(sweep) && /for \(let i = 0; i < n; i\+\+\)/.test(sweep) && !/Math\.(min|max)\(/.test(sweep),
     'sweep.js must walk every tappable thing: the count is the whole list, the loop runs to it, and no Math.min caps it');
+  ok(/const SKIP = '[^'\n]*, html';/.test(sweep),
+    'sweep.js must skip <html>: with a Dark or Light theme it carries data-theme, and the data-sweep mark set on it stayed there');
+  ok(/'compte', 'lezen'\]/.test(sweep) && /name: 'lezen-text'/.test(sweep),
+    'sweep.js must visit the Lezen list and an open text');
 
   console.log('\n' + checks + ' checks, ' + (fails ? fails + ' FAILED' : 'LEARNER PASS TOOLS OK'));
   process.exit(fails ? 1 : 0);
