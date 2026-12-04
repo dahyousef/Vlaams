@@ -669,6 +669,7 @@ NL.state.open().then(() => {
     units.forEach((u, ui) => {
       if (!Object.prototype.hasOwnProperty.call(tb, u.id)) return;
       TX.problems(tb[u.id], ui, K).forEach(r => ok(false, 'texte de ' + u.id + ' (unité ' + (ui + 1) + ') : ' + r));
+      TX.refs(tb[u.id], ui, K).forEach(r => ok(false, 'texte de ' + u.id + ' (unité ' + (ui + 1) + ') : ' + r));
       words += TX.count(tb[u.id], ui, K).words;
     });
     console.log('  textes          ' + Object.keys(tb).length + ' / ' + units.length + ' unités, ' + words + ' mots, ' + TX.LIMITS.glossed + ' mots hors cours au plus chacun');
