@@ -10,7 +10,9 @@
 
    Check tient la ligne aux règles de test/lib/texts.js, les mêmes que test/content.js tient sur la
    table : il n'y en a qu'une copie ; avec current, il refuse une phrase de plus ou de moins, et tout
-   nl, fr ou en changé. Merge écrit sentences telle quelle. Le relecteur lit chaque texte
+   nl, fr ou en changé.
+
+   Merge écrit sentences telle quelle. Le relecteur lit chaque texte
    entier (D15) : une phrase écrite pour le cours se lit entière. Les raisons sont en anglais : le kit
    les imprime, et les agents du kit les lisent. */
 const path = require('path');

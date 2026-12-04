@@ -1599,6 +1599,16 @@ module.exports = {
       ['- sentence 3, `ik`: was ' + P0 + ' « ' + CM.byId(P0).nl + ' », now ' + IK + ' « ' + CM.byId(IK).nl + ' » (' +
         CM.NL.gloss.of(CM.byId(IK), 'en') + ' · ' + CM.NL.gloss.of(CM.byId(IK), 'fr') + ')'],
       'la page nomme, sous un texte repris, le mot dont l\'élément a changé : sa phrase, l\'ancien élément, le nouveau et son sens');
+    /* Un texte du cours dont un mot porte sa propre glose, repris avec un élément : la page dit « its own gloss ». */
+    const OWN = { en: 'hello', fr: 'salut' }, inp = JSON.parse(text(path.join(RW.lot, 'input.json')));
+    inp[0].current = TEXT.sentences.slice(0, 2).concat([Object.assign({}, S1, { words: [OWN].concat(S1.words.slice(1)) })], TEXT.sentences.slice(3));
+    put(RW.lot, 'input.json', inp);
+    put(RW.lot, 'draft.json', [{ id: u0.id, stamp: back.stamp, sentences: TEXT.sentences }]);
+    const OWNL = runTx('texts-page.js', [TX, RW.ws]).lines, at2 = OWNL.indexOf('Words whose item changed from the course\'s text:');
+    same(at2 < 0 ? OWNL : OWNL.slice(at2 + 1),
+      ['- sentence 3, `Hallo`: was its own gloss, now ' + S1.words[0] + ' « ' + CM.byId(S1.words[0]).nl + ' » (' +
+        CM.NL.gloss.of(CM.byId(S1.words[0]), 'en') + ' · ' + CM.NL.gloss.of(CM.byId(S1.words[0]), 'fr') + ')'],
+      'la page dit d\'un mot dont le texte du cours a une glose propre : « its own gloss », puis le nouvel élément et son sens');
     same(runTx('split.js', [TX, path.join(TX, 'again', 'texts')]).lines.slice(0, 1), ['units-1-2 1'], 'Split ne recoupe pas une unité qui a son texte');
     same(runTx('split.js', [TX, path.join(TX, 'zq', 'texts'), 'zq']), { code: 1, lines: ['fail texts zq: not a row the kind\'s split cuts'] }, 'un id qui n\'est pas une unité ne se coupe pas');
     console.log('  genre texts    ' + units.length + ' unités en ' + LOTS.length + ' lots, un texte écrit, ' + got[0].sentences.length + ' phrases');
