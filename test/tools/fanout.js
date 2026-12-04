@@ -1478,13 +1478,19 @@ module.exports = {
     const HELD = path.join(TX, 'held', 'texts');
     same(runTx('split.js', [TX, HELD]), { code: 0, lines: LOTS }, 'Split coupe les ' + units.length + ' unités, deux par lot');
     const first = rowsOf(HELD, 'units-1-2')[0] || {}, u0 = units[0];
-    const index = new Map(units.map((u, i) => [u.id, i])), line = x => [x.nl, x.id, CT.NL.gloss.of(x, 'en'), CT.NL.gloss.of(x, 'fr')].join('\t');
+    const index = new Map(units.map((u, i) => [u.id, i])), line = x => [x.nl, x.id, CT.NL.gloss.of(x, 'en'), CT.NL.gloss.of(x, 'fr'), x.be || ''].join('\t');
     same(Object.assign({}, first, { taught: null, later: null }), {
       id: u0.id, stamp: kit.stamp(K, K.sourceOf(CT, u0.id), CT.NL), copies: [], unit: 1, name: { fr: u0.name.fr, en: u0.name.en },
       nlName: u0.nlName, blurb: u0.blurb, words: { min: 40, max: 150, outside: 5 }, taught: null, later: null
     }, 'une ligne d\'entrée : l\'unité, son nom, son thème, ses bornes');
     same([first.taught, first.later], [CT.sources.filter(x => x.unit === u0.id).map(line), CT.sources.filter(x => x.unit !== u0.id).map(line)],
-      'taught tient les éléments de l\'unité 1, later tous les autres, « néerlandais<TAB>id<TAB>anglais<TAB>français »');
+      'taught tient les éléments de l\'unité 1, later tous les autres, « néerlandais<TAB>id<TAB>anglais<TAB>français<TAB>flamand »');
+    /* La forme flamande que le cours enseigne (D34) est sur sa ligne, au cinquième champ ; sans forme, le champ est vide. */
+    const flem = CT.sources.find(x => x.be), plain = CT.sources.find(x => !x.be), all = first.taught.concat(first.later);
+    ok(flem && all.indexOf([flem.nl, flem.id, CT.NL.gloss.of(flem, 'en'), CT.NL.gloss.of(flem, 'fr'), flem.be].join('\t')) >= 0,
+      'la ligne d\'un élément à forme flamande ne la porte pas en cinquième champ : ' + (flem ? flem.id + ' « ' + flem.be + ' »' : 'aucun élément à forme flamande'));
+    ok(plain && all.some(l => l.split('\t')[1] === plain.id && l.split('\t').length === 5 && l.split('\t')[4] === ''),
+      'la ligne d\'un élément sans forme flamande n\'a pas de cinquième champ vide : ' + (plain && plain.id));
     const seventh = rowsOf(HELD, 'units-7-8')[0] || { words: {} };
     same([seventh.unit, seventh.words.min, seventh.taught.length + seventh.later.length],
       [7, 80, CT.sources.length], 'après l\'unité 6, 80 mots au moins ; taught et later couvrent le cours');

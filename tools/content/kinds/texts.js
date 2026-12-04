@@ -1,7 +1,8 @@
 /* Le genre texts : le texte de Lezen d'une unité (D34–D36), écrit dans src/content/texts.js sous l'id
    de l'unité. Une ligne d'entrée est une unité : son nom, son thème, ses bornes, et les éléments du
    cours, ceux des unités 1 à n (taught) et ceux d'après (later), chacun « néerlandais<TAB>id<TAB>
-   anglais<TAB>français ». Une ligne écrite porte sentences : le texte, une liste de
+   anglais<TAB>français<TAB>flamand », le dernier champ vide quand le cours n'enseigne pas de forme
+   flamande (D34 : le texte la prend). Une ligne écrite porte sentences : le texte, une liste de
    { nl, fr, en, words }, dont words nomme chaque mot de nl (test/lib/texts.js dit comment).
 
    Check tient la ligne aux règles de test/lib/texts.js, les mêmes que test/content.js tient sur la
@@ -26,7 +27,8 @@ function sourceOf(C, id) {
 function split(C, ctx) {
   const T = rules(ctx.repo), units = C.RAW.units, have = C.NL.content.byDutch.texts || {};
   const named = new Set((ctx && ctx.ids) || []), batches = {};
-  const G = C.NL.gloss, line = s => [s.nl, s.id, G.of(s, 'en'), G.of(s, 'fr')].join('\t');
+  /* s.be et non G.of(s, 'be') : G.of retombe sur l'anglais là où il n'y a pas de forme flamande. */
+  const G = C.NL.gloss, line = s => [s.nl, s.id, G.of(s, 'en'), G.of(s, 'fr'), s.be || ''].join('\t');
   const index = new Map(units.map((x, i) => [x.id, i]));
   units.forEach((u, ui) => {
     if (Object.prototype.hasOwnProperty.call(have, u.id) && !named.has(u.id)) return;
