@@ -820,8 +820,8 @@ NL.state.open().then(async () => {
       ok(NL.screens.lezen.render(units[0].id).indexOf('data-say=') < 0, 'with voice quality « ' + q + ' », a sentence still has a read-aloud button');
     });
     NL.speech.voiceInfo = vi;
-    /* Lire n'écrit rien (D37) : toucher un mot ou une traduction ne passe par aucune écriture de NL.state
-       et laisse le stockage tel quel. */
+    /* Lire n'écrit rien (D37) : toucher un mot, une traduction ou le haut-parleur ne passe par aucune
+       écriture de NL.state et laisse le stockage tel quel. */
     const writes = [], stored = JSON.stringify(B.store);
     let watch = true;
     NL.state.onWrite(type => { if (watch) writes.push(type); });
@@ -835,13 +835,20 @@ NL.state.open().then(async () => {
     const tr = NL.gloss.of(NL.content.texts()[0].sentences[0]);
     ok(text(view()).indexOf(tr) < 0 && tap({ act: 'tr', s: '0' }) && text(view()).indexOf(tr) >= 0, 'the translation « ' + tr + ' » is not behind a tap');
     ok(text(view()).indexOf(t.readHide) >= 0, 'an open translation does not offer to hide it');
+    /* Le haut-parleur d'une phrase la fait lire, sans rien écrire non plus. */
+    const heard = B.spoken.length;
+    tap({ say: NL.content.texts()[0].sentences[0].nl });
+    ok(B.spoken.length === heard + 1, 'the speaker of a sentence does not read it aloud: ' + JSON.stringify(B.spoken.slice(heard)));
     watch = false;
-    ok(writes.length === 0 && JSON.stringify(B.store) === stored, 'tapping a word or a translation writes (D37): ' + JSON.stringify(writes));
+    ok(writes.length === 0 && JSON.stringify(B.store) === stored, 'tapping a word, a translation or the speaker writes (D37): ' + JSON.stringify(writes));
     /* Un mot se touche du doigt, et le mot touché se lit dans les deux thèmes : pas de blanc sur --groen. */
     const css = require('fs').readFileSync(require('path').join(ROOT, 'styles.css'), 'utf8');
     const rule = sel => (new RegExp('(^|[}\\s])' + sel.replace(/\./g, '\\.') + '\\s*\\{([^}]*)\\}').exec(css) || [])[2] || '';
     ok(/padding:\s*[2-9]px\s+[2-9]px/.test(rule('.lz-w')), 'styles.css: a word of a text is a tap target the size of its letters: .lz-w {' + rule('.lz-w') + '}');
     ok(/var\(--groen-soft\)/.test(rule('.lz-w.on')) && !/#fff/i.test(rule('.lz-w.on')), 'styles.css: a tapped word is white on --groen, about 3:1 in the dark theme: .lz-w.on {' + rule('.lz-w.on') + '}');
+    /* Une tuile fermée ne répond pas comme une tuile qui s'ouvre : ni bord vert au survol, ni enfoncement au toucher. */
+    ok(/border-color:\s*var\(--line\)/.test(rule('.tile-card.lz-locked:hover')), 'styles.css: a locked tile turns green on hover, as an open one does: .tile-card.lz-locked:hover {' + rule('.tile-card.lz-locked:hover') + '}');
+    ok(/transform:\s*none/.test(rule('.tile-card.lz-locked:active')), 'styles.css: a locked tile sinks when pressed, as an open one does: .tile-card.lz-locked:active {' + rule('.tile-card.lz-locked:active') + '}');
     /* La traduction et le mot touché suivent la langue d'affichage : en français, puis de retour en anglais. */
     const s0 = NL.content.texts()[0].sentences[0];
     tap({ act: 'word', s: '0', w: '0' });
@@ -855,7 +862,7 @@ NL.state.open().then(async () => {
     tap({ act: 'word', s: '0', w: '0' });
     /* Un mot qui nomme une phrase (« ik » nomme overleven:p0) montre la phrase, le mot en gras, puis son sens ;
        un mot qui nomme un mot n'en montre aucune. Dans les deux langues, chacune avec ses guillemets. */
-    const asIn = (l, p) => typeof NL.tables[l].readAsIn === 'function' ? NL.tables[l].readAsIn(p) : '⟦readAsIn⟧';
+    const asIn = (l, p) => NL.tables[l].readAsIn(p);
     const p0 = NL.content.byId('overleven:p0');
     /* Une troisième phrase, le temps de ces lignes : « het » y nomme overleven:p1, qui l'écrit deux fois. */
     tb[units[0].id] = tb[units[0].id].concat([{ nl: 'Mag ik het in het Nederlands proberen?', fr: 'Puis-je essayer en néerlandais ?', en: 'May I try in Dutch?', words: ['overleven:p1', 'overleven:p1', 'overleven:p1', 'overleven:p1', 'overleven:p1', 'overleven:p1', 'overleven:w19'] }]);
@@ -864,7 +871,8 @@ NL.state.open().then(async () => {
       NL.state.setMeta({ displayLang: l }); NL.lang.apply();
       NL.ui.go('lezen', units[0].id);
       tap({ act: 'word', s: '0', w: '0' });
-      ok(view().indexOf(asIn(l, '')) < 0 && text(view()).indexOf(NL.gloss.of(NL.content.byId('overleven:w0'), l)) >= 0, 'in ' + l + ', a word that names a word shows a phrase: ' + text(view()));
+      /* Le début de « comme dans « … » », sans sa phrase : il ne paraît pas sous un mot qui nomme un mot. */
+      ok(view().indexOf(asIn(l, '\u0001').split('\u0001')[0]) < 0 && text(view()).indexOf(NL.gloss.of(NL.content.byId('overleven:w0'), l)) >= 0, 'in ' + l + ', a word that names a word shows a phrase: ' + text(view()));
       tap({ act: 'word', s: '0', w: '1' });
       ok(view().indexOf(asIn(l, '<span lang="nl-BE"><b>Ik</b> ben Nederlands aan het leren.</span>')) >= 0, 'in ' + l + ', « ik » does not show « ' + asIn(l, '<span lang="nl-BE"><b>Ik</b> ben Nederlands aan het leren.</span>') + ' »: ' + view().slice(view().indexOf('lz-gloss') - 12, view().indexOf('lz-gloss') + 260));
       ok(text(view()).indexOf(NL.gloss.of(p0, l)) >= 0, 'in ' + l + ', « ik » does not show the meaning of its phrase « ' + NL.gloss.of(p0, l) + ' »');

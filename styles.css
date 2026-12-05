@@ -422,6 +422,8 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .lz-trans{margin:4px 0 0;font-size:15px;color:var(--ink-2)}
 .lz-count{margin-top:6px}
 .tile-card.lz-locked{opacity:.6;cursor:default}
+.tile-card.lz-locked:hover{border-color:var(--line)}
+.tile-card.lz-locked:active{transform:none}
 
 /* ---------- spiekbriefjes ---------- */
 .backlink{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink-3);padding:4px 0 12px}

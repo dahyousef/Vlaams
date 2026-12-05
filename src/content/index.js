@@ -196,8 +196,10 @@ NL.content.unitTexts = (NL.content.byDutch || {}).texts || {};
   const textWords = s => String(s).match(WORD) || [];
   /* A sentence cut into what lies between words (a string) and its words ({ nl, ref }), each filled
      on its own, so a learner's two-word name stays one word with one gloss. Its own copy of WORD:
-     exec() moves a regex's lastIndex, and WORD is shared with textWords. */
+     exec() moves a regex's lastIndex, and WORD is shared with textWords. Without refs (a phrase that
+     Lezen shows under a tapped word), no word names anything. */
   function textParts(s, refs) {
+    if (refs === undefined) refs = [];
     const out = [], re = new RegExp(WORD.source, 'gu');
     let at = 0, i = 0, m;
     while ((m = re.exec(s))) {

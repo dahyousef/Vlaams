@@ -1624,6 +1624,12 @@ module.exports = {
         '- sentence 4, `paddenstoel`: was tijd:w0 « ' + CM.byId('tijd:w0').nl + ' », now its own gloss (' + GL.en + ' · ' + GL.fr + ')',
         '- sentence 4, `paddenstoel`: was no item, now its own gloss (' + GL.en + ' · ' + GL.fr + ')'],
       "la page dit d'un mot repris : « its own gloss » ou « no item » en sens inverse, et le sens de la glose nouvelle");
+    /* Une glose propre, la même dans le texte du cours et dans sa reprise, n'a pas changé : la page compare les
+       gloses par ce qu'elles disent, pas par l'objet qui les porte. */
+    inp[0].current = mix(S1, S2);
+    put(RW.lot, 'input.json', inp);
+    ok(runTx('texts-page.js', [TX, RW.ws]).lines.indexOf('No word\'s item changed from the course\'s text.') >= 0,
+      'la page dit d\'une glose propre, la même dans le texte du cours et dans sa reprise, qu\'elle a changé');
     same(runTx('split.js', [TX, path.join(TX, 'again', 'texts')]).lines.slice(0, 1), ['units-1-2 1'], 'Split ne recoupe pas une unité qui a son texte');
     same(runTx('split.js', [TX, path.join(TX, 'zq', 'texts'), 'zq']), { code: 1, lines: ['fail texts zq: not a row the kind\'s split cuts'] }, 'un id qui n\'est pas une unité ne se coupe pas');
     console.log('  genre texts    ' + units.length + ' unités en ' + LOTS.length + ' lots, un texte écrit, ' + got[0].sentences.length + ' phrases');

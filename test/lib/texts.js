@@ -15,7 +15,9 @@
      texts.refs(sentences, ui, K) les raisons du meilleur élément (#161), une par mot ; [] si chaque mot nomme le
                                   meilleur élément. À part de problems, qui tient les phrases ; refs tient
                                   ce que chaque mot nomme
-     texts.SENSES                 les mots à plusieurs sens, qui gardent leur phrase
+     texts.reasons(sentences, ui, K)
+                                  problems puis refs : toutes les raisons d'un texte, celles que test/content.js
+                                  et le Check du genre texts donnent l'un comme l'autre
      texts.sample(uid)            une phrase juste de quatre mots pour les essais, l'unité uid étant la
                                   première du cours : « Hallo, ik ben {naam}. »
 
@@ -178,4 +180,7 @@ function refs(sentences, ui, K) {
 /* « Hallo » est le mot uid:w0 ; « ik » et « ben » s'écrivent dans la phrase uid:p0. */
 const sample = uid => ({ nl: 'Hallo, ik ben {naam}.', fr: 'Bonjour, je suis {naam}.', en: 'Hello, I am {naam}.', words: [uid + ':w0', uid + ':p0', uid + ':p0', null] });
 
-module.exports = { LIMITS, TOKENS, SENSES, facts, problems, refs, count, sample };
+/* Toutes les raisons d'un texte : ses phrases, puis ce que chaque mot nomme. */
+const reasons = (sentences, ui, K) => problems(sentences, ui, K).concat(refs(sentences, ui, K));
+
+module.exports = { LIMITS, TOKENS, facts, problems, refs, reasons, count, sample };

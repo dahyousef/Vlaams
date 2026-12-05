@@ -160,9 +160,13 @@ Ils tournent sans navigateur. Quatre choses ne se vérifient qu'en vrai :
 - **deux séances, deux jours de suite**, sur un vrai appareil : la simulation
   avance son horloge, mais elle ne remplace pas ça ;
 - les **textes de *Lezen***, lus en entier : le contrôle voit qu'un mot nomme un
-  élément du cours, pas qu'il nomme le bon, ni que le néerlandais et ses deux
-  traductions se lisent naturellement. La porte de lecture de la phase 5a et la
-  vérification de l'apprenant (trois textes lus sur le téléphone, D41) le font.
+  élément du cours, et `refs` qu'il nomme le meilleur dans deux cas : un mot
+  qu'enseigne un élément d'un seul mot déjà vu, et un article devant son nom. Il
+  ne voit pas qu'un mot nomme un élément d'une autre forme, ni un homographe pris
+  dans son autre sens (« dat » démonstratif glosé « que »), ce que #161 laisse
+  ouvert, ni que le néerlandais et ses deux traductions se lisent naturellement.
+  La porte de lecture de la phase 5a et la vérification de l'apprenant (trois
+  textes lus sur le téléphone, D41) le font.
 
 Le faux micro de `test/lib/browser.js` imite ce que Safari sur iPhone a fait en
 octobre 2026 : un résultat jamais marqué final, une écoute qui ne finit pas seule
