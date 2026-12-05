@@ -597,18 +597,18 @@ NL.state.open().then(() => {
     /* Le meilleur élément (#161) : un mot qu'enseigne un élément d'un seul mot, déjà vu, nomme cet élément et non
        une phrase ; « de » et « het » devant un nom déjà vu de cet article nomment ce nom, et nommant un mot, un nom,
        hors ce nom tel qu'il s'écrit derrière l'autre article (« de ramen » nomme bien « het raam ») ; les mots à
-       plusieurs sens (TX.SENSES) gardent leur phrase. La garde vit à part, dans TX.refs. */
+       plusieurs sens (SENSES, dans test/lib/texts.js) gardent leur phrase. La garde vit à part, dans TX.refs. */
     const brokenRefs = (what, sentence, ui, want) => {
-      const got = typeof TX.refs === 'function' ? TX.refs([sentence], ui, K) : ['TX.refs is not a function'];
+      const got = TX.refs([sentence], ui, K);
       ok(want === '' ? got.length === 0 : got.some(r => r.indexOf(want) >= 0), 'garde des références, ' + what + ' : attendu ' + (want === '' ? 'rien' : '« ' + want + ' »') + ', obtenu ' + JSON.stringify(got));
     };
     { const IK = K.wordItem.get('ik'), BUUR = K.wordItem.get('buurvrouw'), RAAM = K.wordItem.get('raam');
       const uiOf = id => K.items.get(id).ui;
-      ok(typeof TX.refs === 'function' && TX.refs(base(), 0, K).length === 0, 'texte témoin, références : ' + (typeof TX.refs === 'function' ? TX.refs(base(), 0, K).join(' ; ') : 'TX.refs is not a function'));
+      ok(TX.refs(base(), 0, K).length === 0, 'texte témoin, références : ' + TX.refs(base(), 0, K).join(' ; '));
       brokenRefs('« ik » d’une phrase, son mot pas encore vu', S1, uiOf(IK) - 1, '');
       brokenRefs('« ik » d’une phrase, son mot déjà vu', S1, uiOf(IK), '« ik » is taught by ' + IK);
-      /* Chaque mot à plusieurs sens, nommé ici : la liste écrite, et non TX.SENSES, pour qu'un mot ôté de
-         TX.SENSES fasse échouer sa ligne. Chacun nommé par la première phrase qui l'écrit, à l'unité où son
+      /* Chaque mot à plusieurs sens, nommé ici : la liste écrite, et non lue de test/lib/texts.js, pour qu'un
+         mot ôté de SENSES fasse échouer sa ligne. Chacun nommé par la première phrase qui l'écrit, à l'unité où son
          élément d'un seul mot est déjà vu. */
       const phraseOf = (...ws) => [...K.items].filter(([, y]) => y.kind === 'phrase' && ws.every(w => K.textWords(y.nl).some(x => x.toLowerCase() === w))).sort((a, b) => a[1].ui - b[1].ui).map(([id]) => id)[0];
       ['dat', 'weer', 'op', 'werk', 'half', 'een', 'in', 'met', 'wat', 'al'].forEach(w => brokenRefs('« ' + w + ' » garde sa phrase ' + phraseOf(w), { nl: 'Hallo, ' + w + '.', fr: 'Bonjour.', en: 'Hello.', words: [units[0].id + ':w0', phraseOf(w)] }, uiOf(K.wordItem.get(w)), ''));
@@ -668,8 +668,7 @@ NL.state.open().then(() => {
     let words = 0;
     units.forEach((u, ui) => {
       if (!Object.prototype.hasOwnProperty.call(tb, u.id)) return;
-      TX.problems(tb[u.id], ui, K).forEach(r => ok(false, 'texte de ' + u.id + ' (unité ' + (ui + 1) + ') : ' + r));
-      TX.refs(tb[u.id], ui, K).forEach(r => ok(false, 'texte de ' + u.id + ' (unité ' + (ui + 1) + ') : ' + r));
+      TX.reasons(tb[u.id], ui, K).forEach(r => ok(false, 'texte de ' + u.id + ' (unité ' + (ui + 1) + ') : ' + r));
       words += TX.count(tb[u.id], ui, K).words;
     });
     console.log('  textes          ' + Object.keys(tb).length + ' / ' + units.length + ' unités, ' + words + ' mots, ' + TX.LIMITS.glossed + ' mots hors cours au plus chacun');

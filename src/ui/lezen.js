@@ -19,8 +19,8 @@
     const mean = '<i' + NL.gloss.langAttr(x) + '>' + esc(NL.gloss.of(x)) + '</i>';
     if (x.kind !== 'phrase') return mean;
     const low = nl.toLowerCase();
-    const said = NL.content.textParts(x.nl, []).map(p => typeof p === 'string' ? esc(p) : p.nl.toLowerCase() === low ? '<b>' + esc(p.nl) + '</b>' : esc(p.nl)).join('');
-    return NL.t.readAsIn('<span' + NL.gloss.attr('nl') + '>' + said + '</span>') + ' ' + mean;
+    const phraseHtml = NL.content.textParts(x.nl).map(p => typeof p === 'string' ? esc(p) : p.nl.toLowerCase() === low ? '<b>' + esc(p.nl) + '</b>' : esc(p.nl)).join('');
+    return NL.t.readAsIn('<span' + NL.gloss.attr('nl') + '>' + phraseHtml + '</span>') + ' ' + mean;
   }
 
   function sentence(s, k, say) {

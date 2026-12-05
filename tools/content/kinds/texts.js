@@ -52,7 +52,7 @@ function split(C, ctx) {
 
 function check(row, input, ctx) {
   const C = ctx.course(), T = rules(ctx.repo), K = T.facts(C.NL, ctx.repo), ui = input.unit - 1;
-  const out = T.problems(row.sentences, ui, K).concat(T.refs(row.sentences, ui, K));
+  const out = T.reasons(row.sentences, ui, K);
   if (!Array.isArray(input.current) || !Array.isArray(row.sentences)) return out;
   const was = input.current, now = row.sentences;
   if (was.length !== now.length) return out.concat('the text has ' + was.length + ' sentences, and the redraft ' + now.length + ': a redraft changes only words');

@@ -862,7 +862,7 @@ NL.state.open().then(async () => {
     tap({ act: 'word', s: '0', w: '0' });
     /* Un mot qui nomme une phrase (« ik » nomme overleven:p0) montre la phrase, le mot en gras, puis son sens ;
        un mot qui nomme un mot n'en montre aucune. Dans les deux langues, chacune avec ses guillemets. */
-    const asIn = (l, p) => typeof NL.tables[l].readAsIn === 'function' ? NL.tables[l].readAsIn(p) : '⟦readAsIn⟧';
+    const asIn = (l, p) => NL.tables[l].readAsIn(p);
     const p0 = NL.content.byId('overleven:p0');
     /* Une troisième phrase, le temps de ces lignes : « het » y nomme overleven:p1, qui l'écrit deux fois. */
     tb[units[0].id] = tb[units[0].id].concat([{ nl: 'Mag ik het in het Nederlands proberen?', fr: 'Puis-je essayer en néerlandais ?', en: 'May I try in Dutch?', words: ['overleven:p1', 'overleven:p1', 'overleven:p1', 'overleven:p1', 'overleven:p1', 'overleven:p1', 'overleven:w19'] }]);
