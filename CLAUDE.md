@@ -119,8 +119,9 @@ The spec lists what else is deliberately not a goal.
 ## Where the thinking is written down
 
 **The current spec is GitHub issue #12**, "New vocabulary every day, English by default, and
-content to B1". Read it before planning or implementing anything. Tickets hang off it as
-sub-issues. `GLOSSARY.md` holds the vocabulary it uses.
+content to B1". Read it before planning or implementing anything. Tickets hung off it as
+sub-issues until it reached GitHub's cap of 100: a new ticket has no parent, and its body's first
+line is `Part of #12` (`docs/agents/issue-tracker.md`). `GLOSSARY.md` holds the vocabulary it uses.
 
 
 - `docs/superpowers/plans/2026-10-12-phase-1-moteur-ecrans-garde-fous.md` — the phase 1
