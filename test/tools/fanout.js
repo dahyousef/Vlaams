@@ -19,9 +19,11 @@ const { spawnSync } = require('child_process');
    de spawnSync, qui le tue de l'extérieur : passé le délai, une ligne nommée, sortie 1, et un contrôleur relance la
    commande. Un passage entier prend 42 s sur ce poste à la fin du plan 4c (mesuré deux fois au commit d5f716d, 42,6 s
    et 42,1 s ; 24 s au premier commit du plan, 6fc9227, avant les blocs que ses tâches 2, 3, 4 et 8 y ont ajoutés) ;
-   la limite est 300 s, et FANOUT_LIMIT=<secondes> la change, pour l'essayer. Un enfant tué laisse son dossier
+   la limite est 480 s (le genre words-a2 a ajouté ses blocs : 241 s et 281 s après la tâche 1 de la tranche 5b1, 290 s après la 2,
+   276 s et 281 s après la 3, et trois passages coupés à 300 s sous la charge d'autres suites ; la tranche grossit encore le cours que
+   le fichier lit), et FANOUT_LIMIT=<secondes> la change, pour l'essayer. Un enfant tué laisse son dossier
    vlaams-fanout-* dans le dossier temporaire, et le check.js qui le bloquait. */
-const LIMIT = Number(process.env.FANOUT_LIMIT) || 300;
+const LIMIT = Number(process.env.FANOUT_LIMIT) || 480;
 if (!process.env.FANOUT_CHILD) {
   const child = spawnSync(process.execPath, [__filename].concat(process.argv.slice(2)),
     { stdio: 'inherit', timeout: LIMIT * 1000, env: Object.assign({}, process.env, { FANOUT_CHILD: '1' }) });
@@ -60,9 +62,21 @@ const runIn = (dir, script, args) => {
   const r = spawnSync(process.execPath, [path.join(dir, 'tools', 'content', script)].concat(args), { encoding: 'utf8' });
   return { code: r.status, lines: (r.stdout || '').split(/\r?\n/).filter(Boolean) };
 };
+/* Le lexique A2 (lexicon.a2.js) vidé par l'écrivain du genre words-a2, et les lignes de ses unités ôtées de ids.tsv :
+   les cas qui veulent le cours d'avant la tranche (14 unités, ou chaque unité dès la 13 sans règle ni phrase) gardent
+   leur sens une fois que Merge a rempli ce lexique. Chaque fichier garde ses fins de ligne. */
+const beforeA2 = dir => {
+  const K = require(path.join(dir, 'tools', 'content', 'kinds', 'words-a2')), ids = path.join(dir, 'test', 'data', 'ids.tsv');
+  const own = new Set(K.UNITS.map(u => u.id)), was = text(ids), eol = /\r\n/.test(was) ? '\r\n' : '\n';
+  fs.writeFileSync(path.join(dir, 'src', 'content', 'lexicon.a2.js'), K.lexicon([]).map(l => l + '\n').join(''));
+  fs.writeFileSync(ids, was.split(/\r?\n/).filter(l => l && !own.has(l.split(':')[0])).map(l => l + eol).join(''));
+};
 /* Et grammar.a1c.js vidé par l'écrivain du genre grammar : ses règles veulent des unités du lexique, que le lexique vidé n'a plus. */
-const beforeGrammar = dir => fs.writeFileSync(path.join(dir, 'src', 'content', 'grammar.a1c.js'),
-  require(path.join(dir, 'tools', 'content', 'kinds', 'grammar')).patterns([]).map(l => l + '\n').join(''));
+const beforeGrammar = dir => {
+  fs.writeFileSync(path.join(dir, 'src', 'content', 'grammar.a1c.js'),
+    require(path.join(dir, 'tools', 'content', 'kinds', 'grammar')).patterns([]).map(l => l + '\n').join(''));
+  beforeA2(dir);
+};
 /* Et phrases.a1c.js vidé par l'écrivain du genre phrases : ses phrases veulent leurs unités, de même ; les
    lignes <unité>:p<n> de ces unités ôtées de ids.tsv ; et son crédit (docs/attribution/tatoeba-phrases.tsv,
    quand la copie l'a) remis à ses lignes « # » et ses colonnes, comme Merge le récrit pour un fichier sans
@@ -71,6 +85,7 @@ const beforePhrases = dir => {
   const K = require(path.join(dir, 'tools', 'content', 'kinds', 'phrases'));
   const own = new Set(require(path.join(dir, 'tools', 'content', 'kinds', 'words')).UNITS.map(u => u.id));
   fs.writeFileSync(path.join(dir, 'src', 'content', 'phrases.a1c.js'), K.file([]).map(l => l + '\n').join(''));
+  beforeA2(dir);
   const rewrite = (f, keep, tail) => {
     if (!fs.existsSync(f)) return;
     const was = text(f), eol = /\r\n/.test(was) ? '\r\n' : '\n';
@@ -85,6 +100,7 @@ const beforePhrases = dir => {
 const beforeWords = dir => {
   beforeGrammar(dir);
   beforePhrases(dir);
+  beforeA2(dir);
   const K = require(path.join(dir, 'tools', 'content', 'kinds', 'words'));
   const own = new Set(K.UNITS.map(u => u.id)), ids = path.join(dir, 'test', 'data', 'ids.tsv');
   fs.writeFileSync(path.join(dir, 'src', 'content', 'lexicon.a1c.js'), K.lexicon([]).map(l => l + '\n').join(''));
@@ -1942,7 +1958,7 @@ module.exports = {
        récrit le fichier depuis HEADER, sans lire l'ancien : un en-tête changé d'un seul côté serait écrasé, ou
        écraserait l'autre, à la prochaine fusion, et aucune autre vérification ne le voit. */
     const headOf = lines => lines.slice(0, lines.indexOf('') >= 0 ? lines.indexOf('') : lines.length - 1).join('\n') + '\n';
-    [['lexicon.a1c.js', K.lexicon([])], ['grammar.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'grammar')).patterns([])],
+    [['lexicon.a1c.js', K.lexicon([])], ['lexicon.a2.js', require(path.join(WD, 'tools', 'content', 'kinds', 'words-a2')).lexicon([])], ['grammar.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'grammar')).patterns([])],
       ['scenarios.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'scenarios')).scenarios([])],
       ['phrases.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'phrases')).file([])]].forEach(([file, empty]) => {
       const real = text(path.join(ROOT, 'src', 'content', file)).replace(/\r\n/g, '\n');
@@ -2049,6 +2065,7 @@ module.exports = {
     const unitM = id => CM.units.find(u => u.id === id);
     same([CM.units.length, unitM('wonen').words.map(w => w.nl), unitM('vragen').n, unitM('wonen').phrases, unitM('wonen').grammar],
       [14, ['de tafel', 'de douche'], 13, [], []], 'le cours relu a ses deux unités nouvelles, leurs mots, sans phrase ni grammaire');
+    same([unitM('vragen').level, unitM('wonen').level], ['A1', 'A1'], 'les unités que le genre words fond sont de niveau A1');
     same(runWd('merge.js', [WD, E2W]), { code: 0, lines: ['ok words 4 taken, 0 dropped', 'ok lexicon.a1c.js 4 words in 2 units', 'ok ids.tsv 0 added'] },
       'relancée, Merge récrit le même lexique et n\'ajoute rien à ids.tsv');
     same([text(LEX), text(IDS)], [lexAfter, idsAfter], 'le lexique et ids.tsv sont les mêmes octet pour octet');
@@ -2089,6 +2106,88 @@ module.exports = {
     same(runWd('split.js', [WD, path.join(WD, 'apres', 'words')]), { code: 0, lines: K.UNITS.filter(u => u.id !== 'vragen' && u.id !== 'wonen').map(u => u.id + ' ' + u.target) },
       'un second Split ne coupe plus les unités fondues');
     console.log('  words          ' + K.UNITS.length + ' unités, ' + K.UNITS.reduce((s, u) => s + u.target, 0) + ' slots ; chaque règle, Merge de bout en bout, relancée, second Split');
+  }
+
+  /* ==================================================== le genre words-a2 */
+  {
+    /* tools/content/kinds/words-a2.js : les 22 unités A2 (35 à 56), faites par la même usine que le genre words
+       (tools/content/lib/words.js). Le Split du genre words ignore ctx.ids et saute en silence une unité que le
+       cours a déjà : un id d'unité A2 égal à celui d'une unité du cours ne couperait rien, d'où le test des ids. */
+    const { oneLine } = require('../lib/text');
+    const K1 = require(path.join(ROOT, 'tools', 'content', 'kinds', 'words')), K2 = require(path.join(ROOT, 'tools', 'content', 'kinds', 'words-a2'));
+    const fixed = u => u.samples.concat(u.must || [], u.rules || []), U = C.NL.util;
+    const own2 = new Set(K2.UNITS.map(u => u.id));
+    same(Object.keys(K2).sort(), Object.keys(K1).sort(), 'les deux genres sortent de la même usine : mêmes noms exportés');
+    same([K2.UNITS.length, K2.UNITS.map(u => u.n).join(' '), K2.UNITS.reduce((s, u) => s + u.target, 0), own2.size],
+      [22, Array.from({ length: 22 }, (x, k) => 35 + k).join(' '), 637, 22], '22 unités A2, numérotées de 35 à 56, 637 slots, chacune son id');
+    same([K2.UNITS.reduce((s, u) => s + u.samples.length + (u.must || []).length, 0), K2.UNITS.reduce((s, u) => s + (u.rules || []).length, 0), new Set([].concat(...K2.UNITS.map(fixed))).size],
+      [573, 3, 576], '573 mots témoins ou des 1 000 plus fréquents, 3 mots de règle, 576 mots fixés distincts');
+    same(K2.UNITS.filter(u => u.rules).map(u => u.n + ':' + u.rules.join()), ['45:ons', '47:duizend', '55:men'], 'les mots de règle : ons (45), duizend (47), men (55)');
+    ok(K2.UNITS.every(u => ['fr', 'en'].every(l => oneLine(u.name[l]) && oneLine(u.blurb[l])) && oneLine(u.nlName) && u.icon && ['beide', 'leven', 'werk'].indexOf(u.track) >= 0 && fixed(u).length <= u.target),
+      'chaque unité A2 a ses noms, ses présentations, son icône, sa voie, et au plus autant de mots fixés que de slots');
+    same([K1.UNITS.filter(u => own2.has(u.id)).length, C.units.filter(u => own2.has(u.id) && !K2.UNITS.some(x => x.id === u.id && x.n === u.n)).length], [0, 0],
+      'aucun id d\'unité A2 n\'est celui d\'une unité du cours ou du genre words : Split ne sauterait pas une unité A2 en silence');
+    const course2 = new Set(C.sources.filter(s => !own2.has(s.unit)).map(s => (s.kind === 'word' ? U.norm(U.bare(s.nl)) : U.norm(s.nl))));
+    same([].concat(...K2.UNITS.map(fixed)).filter(w => course2.has(U.norm(U.bare(w)))), [], 'aucun mot fixé d\'une unité A2 n\'est déjà un élément du cours');
+
+    /* Split : sur le cours d'avant la tranche (les lexiques A1c et A2 vidés), 22 lots et 637 lignes ; le mot fixé d'un slot
+       est le témoin, puis le mot des 1 000, puis le mot de règle ; au-delà, le slot est libre. Sur le cours du dépôt, le
+       genre words, lui, ne coupe rien. */
+    const WA = path.join(TMP, 'mots-a2');
+    copyKit(ROOT, WA);
+    beforeWords(WA);
+    const runWa = (script, args) => runIn(WA, script, args);
+    const DA = path.join(WA, 'drafts', 'words-a2'), sa = runWa('split.js', [WA, DA]);
+    same(sa, { code: 0, lines: K2.UNITS.map(u => u.id + ' ' + u.target) }, 'Split words-a2 coupe un lot par unité A2, une ligne par slot');
+    same(sa.lines.length + ' ' + sa.lines.reduce((s, l) => s + Number(l.split(' ')[1]), 0), '22 637', '22 lots, 637 lignes');
+    const rowA = id => JSON.parse(text(path.join(DA, id.split(':')[0], 'input.json'))).find(r => r.id === id).sample;
+    same(['woordjes:s00', 'woordjes:s25', 'gezond:s21', 'gezond:s22', 'gezond:s23', 'geld:s23', 'afval:s17'].map(rowA), ['deze', 'nodig', 'wakker', 'ons', null, 'duizend', 'men'],
+      'un slot porte le témoin, puis le mot des 1 000, puis le mot de règle, puis rien');
+    const REAL = path.join(TMP, 'cours-reel');
+    copyKit(ROOT, REAL);
+    same(runIn(REAL, 'split.js', [REAL, path.join(REAL, 'drafts', 'words')]), { code: 0, lines: [] }, 'sur le cours du dépôt, Split words ne coupe rien : les 22 unités A1 y sont');
+
+    /* Merge de bout en bout, sur quatre mots à la main : deux unités A2, un extrait des sens fait ici sous la vraie
+       épingle, Split nommé, rédigés, relus, Check, Merge. Il laisse WA fondu pour le cas qui suit. */
+    const SA = path.join(WA, '.cache', 'kaikki', 'senses.tsv');
+    fs.mkdirSync(path.dirname(SA), { recursive: true });
+    fs.writeFileSync(SA, '# kaikki/nl.jsonl sha256 ' + cache.PINS['kaikki/nl.jsonl'].sha256 + '\n' + [
+      'gewoon\tadj\t\tordinary', 'precies\tadv\t\texactly', 'gooien\tverb\t\tto throw', 'hangen\tverb\t\tto hang'
+    ].join('\n') + '\n');
+    const E2AS = path.join(WA, 'bout-en-bout'), E2A = path.join(E2AS, 'drafts', 'words-a2');
+    same(runWa('split.js', [WA, E2A, 'woordjes:s08', 'woordjes:s09', 'gaanworden:s10', 'gaanworden:s12']), { code: 0, lines: ['woordjes 2', 'gaanworden 2'] }, 'Split nommé coupe quatre slots A2');
+    const ROWA = {
+      'woordjes:s08': { nl: 'gewoon', fr: 'simplement', en: 'simply', art: null, pos: 'adj', evidence: 'wiktionary:gewoon' },
+      'woordjes:s09': { nl: 'precies', fr: 'précisément', en: 'exactly', art: null, pos: 'adv', evidence: 'wiktionary:precies' },
+      'gaanworden:s10': { nl: 'gooien', fr: 'jeter', en: 'to throw', art: null, pos: 'verb', evidence: 'wiktionary:gooien' },
+      'gaanworden:s12': { nl: 'hangen', fr: 'pendre', en: 'to hang', art: null, pos: 'verb', evidence: 'wiktionary:hangen' }
+    };
+    ['woordjes', 'gaanworden'].forEach(b => {
+      const dir = path.join(E2A, b), inp = JSON.parse(text(path.join(dir, 'input.json')));
+      put(dir, 'draft.json', inp.map(r => Object.assign({ id: r.id, stamp: r.stamp }, ROWA[r.id])));
+      put(dir, 'review.json', inp.map(r => ({ id: r.id, verdict: 'keep' })));
+      same(runWa('check.js', [dir]).code, 0, 'le lot A2 ' + b + ', rédigé et relu, passe');
+    });
+    const A1C = path.join(WA, 'src', 'content', 'lexicon.a1c.js'), A2F = path.join(WA, 'src', 'content', 'lexicon.a2.js'), IDA = path.join(WA, 'test', 'data', 'ids.tsv');
+    const a1Before = text(A1C), idsBefore = text(IDA);
+    same(runWa('merge.js', [WA, E2A]), { code: 0, lines: ['ok words-a2 4 taken, 0 dropped', 'ok lexicon.a2.js 4 words in 2 units', 'ok ids.tsv 4 added'] }, 'Merge words-a2 écrit lexicon.a2.js et ids.tsv, et le dit');
+    const a2After = text(A2F), idsAfterA = text(IDA);
+    same(text(A1C) === a1Before, true, 'lexicon.a1c.js est inchangé octet pour octet');
+    ok(/level: 'A2'/.test(a2After) && !/level: 'A1'/.test(a2After), 'lexicon.a2.js écrit le niveau A2');
+    same(idsAfterA.slice(idsBefore.length).split(/\r?\n/).filter(Boolean), ['woordjes:w0\tgewoon', 'woordjes:w1\tprecies', 'gaanworden:w0\tgooien', 'gaanworden:w1\thangen'],
+      'ids.tsv gagne une ligne par mot A2, numérotés sans trou');
+    const CA = course(WA);
+    same([CA.units.length, CA.units.filter(u => u.n >= 35).map(u => u.n + ':' + u.words.map(w => w.nl).join()), CA.units.filter(u => u.n >= 35).map(u => u.level)],
+      [14, ['35:gewoon,precies', '36:gooien,hangen'], ['A2', 'A2']], 'le cours relu a 14 unités, les deux A2 avec leurs mots, de niveau A2');
+    same(runWa('merge.js', [WA, E2A]), { code: 0, lines: ['ok words-a2 4 taken, 0 dropped', 'ok lexicon.a2.js 4 words in 2 units', 'ok ids.tsv 0 added'] }, 'relancée, Merge words-a2 n\'ajoute rien à ids.tsv');
+    same([text(A2F), text(IDA)], [a2After, idsAfterA], 'relancée, Merge récrit les mêmes octets');
+    const WB = path.join(TMP, 'mots-a2-remplis');
+    copyKit(WA, WB);
+    same(course(WB).units.length, 14, 'une copie dont lexicon.a2.js est rempli a 14 unités : un cas qui en veut 14 casserait');
+    beforeWords(WB);
+    same([course(WB).units.length, text(path.join(WB, 'src', 'content', 'lexicon.a2.js')) === K2.lexicon([]).map(l => l + '\n').join(''), /^(woordjes|gaanworden):/m.test(text(path.join(WB, 'test', 'data', 'ids.tsv')))],
+      [12, true, false], 'beforeWords vide lexicon.a2.js et ôte ses lignes de ids.tsv : le cours d\'avant la tranche, 12 unités');
+    console.log('  words-a2       ' + K2.UNITS.length + ' unités, ' + K2.UNITS.reduce((s, u) => s + u.target, 0) + ' slots ; Split sur le cours d\'avant, Merge de bout en bout, relancée, fixtures vidées');
   }
 
   /* ==================================================== le genre grammar */

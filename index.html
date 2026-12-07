@@ -5057,6 +5057,19 @@ NL.content.units = NL.content.units || [];
 })();
 </script>
 <script>
+/* Lexique A2, unités 35 à 56. Même forme que lexicon.a1c.js.
+   Écrit par la fusion du genre words-a2 (tools/content/kinds/words-a2.js) depuis ses lignes prises : une
+   correction passe par ses lignes, jamais par ce fichier (CLAUDE.md). Les unités gardent grammar: [] ici ;
+   leurs règles et leurs phrases viendront de leurs genres (plans 5b2 et 5b3). */
+NL.content = NL.content || {};
+NL.content.units = NL.content.units || [];
+(function () {
+  'use strict';
+  const W = (nl, g, art) => ({ kind: 'word', nl, ...NL.gloss.pair(g), art });
+  const U = o => NL.content.units.push(o);
+})();
+</script>
+<script>
 /* Les formes flamandes : ce qu'on dit vraiment en Brabant flamand, là où le néerlandais
    standard dit autre chose. Produis le nl, comprends le be. Une entrée par mot ou phrase,
    sous son néerlandais tel que le lexique l'écrit, jetons non remplis ; un mot peut avoir
