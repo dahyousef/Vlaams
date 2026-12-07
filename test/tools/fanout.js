@@ -1323,7 +1323,7 @@ module.exports = {
       [r => { r.need[1].any.push('hoe lang'); }, ['need 2 writes « hoe lang »: the course writes the duration « hoelang » (#128), and test/content.js refuses it'], '« hoe lang » en deux mots, nulle part dans la tâche'],
       [r => { r.need[1].any.push('hoe', 'lang'); }, [], '« hoe » puis « lang », deux variantes d\'un any, ne font pas « hoe lang » : chaque chaîne se lit seule, comme test/content.js'],
       [r => { r.model = 'Mag ik twee pistolets met jam?'; }, ['the model: « jam » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)'], 'l\'exemple n\'ajoute au cours aucun mot de QUOTE_OK'],
-      [r => { r.model = 'Mag ik twee pistolets voor de club?'; }, ['the model: « club » would become Dutch of the course, and patterns[2].explain writes it bare in French and in English (test/lang.js 6d.4)'], 'ni un mot que le cours écrit nu en français et en anglais'],
+      [r => { r.model = 'Mag ik twee pistolets voor de date?'; }, ['the model: « date » would become Dutch of the course, and units[23].blurb writes it bare in French and in English (test/lang.js 6d.4)'], 'ni un mot que le cours écrit nu en français et en anglais'],
       [r => { r.ask.en += ' Say hoe lang.'; }, ['ask writes « hoe lang »: the course writes the duration « hoelang » (#128), and test/content.js refuses it'], '« hoe lang » dans ask'],
       [r => { r.need[1].what.en = 'says hoe lang'; }, ['need 2 writes « hoe lang »: the course writes the duration « hoelang » (#128), and test/content.js refuses it'], '« hoe lang » dans le what d\'un besoin'],
       [r => { r.need[1].miss = 'Mag ik hoe lang pistolets?'; }, ['need 2 writes « hoe lang »: the course writes the duration « hoelang » (#128), and test/content.js refuses it'], '« hoe lang » dans le miss d\'un besoin'],
@@ -1853,8 +1853,8 @@ module.exports = {
       ['decoy « ' + HEET + ' » is an answer the course accepts, for ikengij:p0'], 'un leurre n\'est pas la réponse d\'un élément aux jetons remplis');
     same(rule('overleven:w0', { decoys: ['he\'y', 'hai'] }).filter(x => /apostrophe/.test(x)),
       ['decoy « he\'y » writes a straight apostrophe « \' »: write « ’ », as the answer does: « ’t », « da’s »'], 'un leurre écrit l\'apostrophe typographique');
-    same([six(rule('overleven:w0', { decoys: ['slank', 'hai'] })), six(rule('thuis:w12', { also: ['conversation'] }))], [
-      ['decoy « slank »: « slank » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)'],
+    same([six(rule('overleven:w0', { decoys: ['zeldzaam', 'hai'] })), six(rule('thuis:w12', { also: ['conversation'] }))], [
+      ['decoy « zeldzaam »: « zeldzaam » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)'],
       ['also « conversation »: « conversation » would become Dutch of the course, and units[0].blurb writes it bare in French and in English (test/lang.js 6d.4)']
     ], 'un leurre ou un « on dit aussi » ne fait pas du néerlandais du cours un mot que test/lang.js refuserait alors');
     /* « hoe lang » ; un « on dit aussi » qui est le leurre d'un autre élément ; un leurre à jeton, lu rempli (g-present). */
@@ -2375,6 +2375,10 @@ module.exports = {
     const WF = path.join(TMP, 'mots-verifies');
     copyKit(ROOT, WF);
     beforeA2(WF);
+    /* Merge words-a2 a écrit stoemp et speculoos dans le vrai flemish.tsv : la copie les retire, pour que son Merge les ajoute. */
+    const FT0 = path.join(WF, 'test', 'data', 'flemish.tsv');
+    const NLC = String.fromCharCode(10);
+    fs.writeFileSync(FT0, text(FT0).split(NLC).filter(l => !/^(stoemp|speculoos)	/.test(l)).join(NLC));
     const KF = require(path.join(WF, 'tools', 'content', 'kinds', 'words-a2')), CF = course(WF), CTXF = { repo: WF, course: () => CF };
     const atF = (id, unit, row, sample) => KF.check(Object.assign({ id, stamp: 'x' }, row), { id, unit, sample: sample === undefined ? null : sample }, CTXF);
     const NOUN = (nl, art) => ({ nl: art + ' ' + nl, fr: 'le ' + nl, en: nl + ' (en)', art, pos: 'noun', evidence: 'course' });
@@ -2411,9 +2415,9 @@ module.exports = {
 
     /* l, m : 6d.4 pour un lieu libre. */
     const BARE = /6d\.4/;
-    same(only(atF('sport:s20', 'sport', NOUN('club', 'de')), BARE), ['« club » is written bare in French and in English by the course\'s prose (patterns[2].explain): test/lang.js 6d.4 would fail once the word is in the course; choose another word'],
-      'un mot libre que la prose écrit nu en deux langues est refusé (club)');
-    same([only(atF('sport:s13', 'sport', NOUN('club', 'de'), 'club'), BARE), only(atF('sport:s20', 'sport', NOUN('wafel', 'de')), BARE), only(atF('sport:s20', 'sport', NOUN('dag', 'de')), BARE)], [[], [], []],
+    same(only(atF('sport:s20', 'sport', NOUN('restaurant', 'de')), BARE), ['« restaurant » is written bare in French and in English by the course\'s prose (byDutch["open.phrases"]["De soep is te zout."].ask): test/lang.js 6d.4 would fail once the word is in the course; choose another word'],
+      'un mot libre que la prose écrit nu en deux langues est refusé (restaurant)');
+    same([only(atF('sport:s13', 'sport', NOUN('restaurant', 'de'), 'restaurant'), BARE), only(atF('sport:s20', 'sport', NOUN('wafel', 'de')), BARE), only(atF('sport:s20', 'sport', NOUN('dag', 'de')), BARE)], [[], [], []],
       'un mot fixé n\'est jamais refusé par 6d.4 ; un mot libre que la prose n\'écrit pas nu, ni un mot du cours, non plus');
 
     /* n : 2b. */

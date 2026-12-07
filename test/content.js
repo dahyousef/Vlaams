@@ -155,7 +155,8 @@ NL.state.open().then(() => {
   const unexplained = items.filter(x => !bilingual(NL.ex.explanation(x))).map(x => x.id);
   /* Les éléments sans explication sont un compte dû, un budget épinglé dans les deux sens : 0 hors de la
      fenêtre d'un Merge. Le Merge d'un niveau le monte (D52), la tâche qui rédige ses notes le baisse (D55). */
-  const UNEXPLAINED_BUDGET = 0;
+  /* Merge words-a2 (plan 5b1) : ses 637 mots attendent leur note jusqu'au Merge des explications. */
+  const UNEXPLAINED_BUDGET = 637;
   ok(unexplained.length <= UNEXPLAINED_BUDGET, unexplained.length + ' élément(s) sans explication en français et en anglais, budget ' + UNEXPLAINED_BUDGET + ' : ' + unexplained.slice(0, 6).join(', '));
   ok(unexplained.length >= UNEXPLAINED_BUDGET, 'seulement ' + unexplained.length + ' élément(s) sans explication : baisser UNEXPLAINED_BUDGET à ' + unexplained.length + ' pour verrouiller le gain');
   console.log('  explications    ' + unexplained.length + ' / ' + items.length + ' élément(s) sans explication dans les deux langues (budget ' + UNEXPLAINED_BUDGET + ')');
@@ -210,9 +211,11 @@ NL.state.open().then(() => {
      qui la liste, et « werkt » et « blijf » (g-bijzin, g-vraag, à vragen), « wacht » (g-gebiedend, à cafe) font
      emprunter en avant sept phrases qui les écrivaient déjà. Les règles n'ont rien emprunté : un mot de plus est
      enseigné, plus tard que des phrases qui l'ont. */
-  const AHEAD_BUDGET = 136;
+  /* Les mots de words-a2 (plan 5b1) l'ont fait monter de 136 à 150 : des phrases écrites à la main dans les unités 1 à 34
+     employaient déjà des mots que les unités 35 à 56 enseignent. Rien n'a été emprunté en avant. */
+  const AHEAD_BUDGET = 150;
   ok(ahead <= AHEAD_BUDGET, ahead + ' phrases d’exemple empruntent du vocabulaire à une unité ultérieure, budget ' + AHEAD_BUDGET +
-    ' — baisser le budget quand on en corrige, jamais le lever (ses seules hausses, de 61 à 129 puis à 136, comptaient des emprunts qui existaient déjà : les unités 13–34 et les règles de grammar.a1c.js les ont révélés)');
+    ' — baisser le budget quand on en corrige, jamais le lever (ses seules hausses, de 61 à 129 puis à 136 puis à 150, comptaient des emprunts qui existaient déjà : les unités 13–34 et les règles de grammar.a1c.js les ont révélés)');
   ok(ahead >= AHEAD_BUDGET, 'seulement ' + ahead + ' phrases empruntent en avant : baisser AHEAD_BUDGET à ' + ahead + ' pour verrouiller le gain');
   console.log('  séquence        ' + ahead + ' / ' + sentences + ' phrases empruntent en avant (budget ' + AHEAD_BUDGET + ')');
 
@@ -668,7 +671,7 @@ NL.state.open().then(() => {
     const lacking = t => units.filter(u => !Object.prototype.hasOwnProperty.call(t, u.id)).map(u => u.id);
     /* Les unités sans texte sont un compte dû, un budget épinglé dans les deux sens : 0 hors de la fenêtre
        d'un Merge. Le Merge d'un niveau le monte (D52), la tâche qui rédige ses textes le baisse (D55). */
-    const TEXTLESS_BUDGET = 0, textless = lacking(tb);
+    const TEXTLESS_BUDGET = 22, textless = lacking(tb);
     { const t = Object.assign({}, tb); delete t[units[0].id];
       const got = lacking(t).filter(id => textless.indexOf(id) < 0);
       ok(got.join() === units[0].id, 'garde des textes, une unité sans texte : attendu « ' + units[0].id + ' », obtenu ' + JSON.stringify(got)); }
