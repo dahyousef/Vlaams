@@ -2218,7 +2218,7 @@ module.exports = {
       'bal\tnoun\tde\tball', 'ballen\tnoun\t\tplural of bal', 'ballen\tverb\t\tto clench', 'elk\tpron\t\teach', 'elke\tadj\t\tinflection of elk',
       'enkel\tadj\t\tsingle', 'enkele\tadj\t\tinflection of enkel', 'groot\tadj\t\tbig', 'grote\tadj\t\tinflection of groot', 'klant\tnoun\tde\tcustomer',
       'mens\tnoun\tde\tperson', 'mensen\tnoun\t\tplural of mens', 'mossel\tnoun\tde\tmussel', 'mosselen\tnoun\t\tplural of mossel',
-      'stem\tnoun\tde\tvoice | vote', 'stemmen\tnoun\t\tplural of stem', 'stemmen\tverb\t\tto vote', 'tanken\tverb\t\tto refuel'
+      'stem\tnoun\tde\tvoice | vote', 'stemmen\tnoun\t\tplural of stem', 'stemmen\tverb\t\tto vote', 'tanken\tverb\t\tto refuel', 'bals\tnoun\t\tplural of bal'
     ].join('\n') + '\n');
     const KL = require(path.join(WL, 'tools', 'content', 'kinds', 'words-a2')), CL = course(WL);
     const ctxs = new Map();
@@ -2229,7 +2229,7 @@ module.exports = {
     };
     const WORD = (nl, pos, art, lemma) => ({ nl: (art ? art + ' ' : '') + nl, fr: 'le ' + nl, en: nl + ' (en)', art: art || null, pos, evidence: 'wiktionary:' + lemma });
     const LEMMA = /one unit per lemma/;
-    /* Check d'une ligne comme un lieu libre (sample null), les lignes que re retient. */
+    /* Check d'une ligne comme un lieu libre (sample null), les lignes que `re` retient. */
     const atL = (id, row, kindDir, re) => KL.check(Object.assign({ id, stamp: 'x' }, row), { id, sample: null }, ctxFor(kindDir)).filter(l => (re || LEMMA).test(l));
     /* Check d'une ligne dans le dossier kindDir, le lot b (ctx.batchDir) et le fichier file, les lignes « un mot, un lieu ». */
     const atR = (id, row, b, file) => {
@@ -2316,6 +2316,13 @@ module.exports = {
     same([ruled('drop'), ruled('keep'), ruled('change', DAG), ruled('change', WORD('vos', 'noun', 'de', 'vos'))], [[], [LINE('de dag', 'r:s00')], [LINE('de dag', 'r:s00')], []],
       'une décision du mainteneur : drop ne tient aucun mot, keep la reprise, change la ligne de change.json, confirmée ou non');
 
+    /* Une reprise lue et gardée : la ligne lue de retry.json ne se compare plus aux autres ; la reprise gardée remplace un brouillon contesté. */
+    batchOf(RD, 't', { 'draft.json': [rowOf('t:s00', BAL)], 'review.json': [{ id: 't:s00', verdict: 'dispute: x' }], 'retry.json': [rowOf('t:s00', BAL)], 'retry-review.json': [{ id: 't:s00', verdict: 'keep' }] });
+    same(atR('t:s00', BAL, 't', 'retry.json'), [], 'une reprise lue et gardée n\'est pas comparée aux autres');
+    const KAT = WORD('kat', 'noun', 'de', 'kat'), MUIS = WORD('muis', 'noun', 'de', 'muis');
+    batchOf(RD, 'u', { 'draft.json': [rowOf('u:s00', KAT)], 'review.json': [{ id: 'u:s00', verdict: 'dispute: x' }], 'retry.json': [rowOf('u:s00', MUIS)], 'retry-review.json': [{ id: 'u:s00', verdict: 'keep' }] });
+    same([atR('x:s00', MUIS), atR('x:s00', KAT)], [[LINE('de muis', 'u:s00')], []], 'une reprise gardée par son relecteur tient le mot de la reprise, non celui du brouillon');
+
     /* q : un lieu libre ne prend ni un mot fixé, ni son lemme. */
     same([atL('afval:s18', WORD('tanken', 'verb', null, 'tanken'), undefined, /fixed word/), atL('afval:s18', WORD('mossel', 'noun', 'de', 'mossel'), undefined, /fixed word/),
       atL('lichaam:s20', WORD('stem', 'noun', 'de', 'stem'), undefined, /fixed word/),
@@ -2333,6 +2340,11 @@ module.exports = {
       ['fr holds a comma between two senses: the app splits senses on « / » only, so write « / » (a comma inside parentheses is fine)'],
       ['en holds a comma between two senses: the app splits senses on « / » only, so write « / » (a comma inside parentheses is fine)'], [], []
     ], 'une virgule hors parenthèse entre deux sens est refusée, en fr comme en en ; « / » et une virgule entre parenthèses passent');
+
+    /* Deux lignes qui sont des formes d'un troisième lemme : aucune n'est le lemme de l'autre, et aucune n'est dite en être la forme. */
+    const S3 = path.join(WL, 'third-lemma');
+    batchOf(S3, 'h', { 'draft.json': [rowOf('h:s00', BALLEN)] });
+    same(atL('h:s01', WORD('bals', 'noun', 'de', 'bal'), S3), ['« de bals » and « de ballen » (row h:s00) share the lemma « bal »: one unit per lemma'], 'deux formes d\'un même lemme se refusent comme deux formes de ce lemme');
 
     /* j, k, l : Merge refuse deux lignes d'un lemme, avant d'écrire ; et passe enkel, elk et de mens. */
     const LEXL = path.join(WL, 'src', 'content', 'lexicon.a2.js'), IDL = path.join(WL, 'test', 'data', 'ids.tsv');

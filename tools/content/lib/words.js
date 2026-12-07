@@ -201,7 +201,8 @@ function kind(o) {
       const ol = lemmasOf(o, T), x = shared(mine, ol);
       if (x !== null) {
         if (ol.set.has(mine.bare) && !mine.set.has(ol.bare)) why.push('« ' + row.nl + ' » is the lemma of « ' + o.nl + ' », which row ' + id + ' already teaches: one unit per lemma');
-        else why.push('« ' + row.nl + ' » is a form of « ' + x + ' », which row ' + id + ' (« ' + o.nl + ' ») already teaches: one unit per lemma');
+        else if (ol.set.has(mine.bare) || mine.set.has(ol.bare)) why.push('« ' + row.nl + ' » is a form of « ' + x + ' », which row ' + id + ' (« ' + o.nl + ' ») already teaches: one unit per lemma');
+        else why.push('« ' + row.nl + ' » and « ' + o.nl + ' » (row ' + id + ') share the lemma « ' + x + ' »: one unit per lemma');
       }
       if (ol.bare === mine.bare) why.push('« ' + row.nl + ' » is already written by row ' + id + ': one word, one slot');
     });
