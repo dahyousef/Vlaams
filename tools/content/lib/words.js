@@ -56,6 +56,8 @@ function kind(o) {
         S: spelling.open(ctx.repo, NL),
         /* L'élément du cours, hors des unités de UNITS, dont le néerlandais sans article est celui-là. */
         itemOf: nl => others.find(s => keyOf(s) === U.norm(U.bare(nl))) || null,
+        /* Les mots du cours hors des unités de UNITS, par leur néerlandais sans article (le premier garde la place). */
+        wordOf: others.filter(s => s.kind === 'word').reduce((m, s) => (m.has(keyOf(s)) ? m : m.set(keyOf(s), s)), new Map()),
         senses: () => {
           if (!senses) {
             try { senses = { map: kaikki.senses(ctx.repo) }; } catch (e) { senses = { error: e.message }; }
@@ -71,7 +73,80 @@ function kind(o) {
   /* Un nom et un nom propre se valent dans l'extrait (België est un « name », januari un « noun »). */
   const agrees = (want, got) => want === 'other' || want === got || ((want === 'noun' || want === 'name') && (got === 'noun' || got === 'name'));
 
-  function check(row, input, ctx) {
+  /* Les lemmes d'une ligne : sa forme sans article, et le X de chaque glose « plural of X » ou « inflection of X »
+     que l'extrait donne à cette forme, pour une nature qui s'accorde à celle de la ligne. Le cours se lit tel qu'il
+     est écrit (wordOf), jamais par ses propres lemmes : « enkel », « elk » et « de mens » passent, « de klantendienst » aussi. */
+  const FORM_OF = /\b(?:plural|inflection) of ([^\s:,;|()]+)/g;
+  const LEMMA_SENSE = g => !/\b(?:plural|inflection) of /.test(g);
+  function lemmasOf(row, T) {
+    const U = T.NL.util, bare = U.norm(U.bare(row.nl)), set = new Set([bare]), E = T.senses();
+    if (!E.error) {
+      (E.map.get(U.bare(row.nl)) || []).filter(e => agrees(row.pos, e.pos)).forEach(e => {
+        const g = e.glosses.join(' | ');
+        let m;
+        FORM_OF.lastIndex = 0;
+        while ((m = FORM_OF.exec(g))) set.add(U.norm(m[1]));
+      });
+    }
+    return { bare, set };
+  }
+  /* Les lemmes d'un mot fixé : ceux de chaque nature dont l'extrait a une glose à elle (ni « plural of » ni
+     « inflection of »), ou, sans glose à elle ou sans extrait, ceux du mot pris de n'importe quelle nature. */
+  function fixedLemmas(w, T) {
+    const U = T.NL.util, E = T.senses(), es = E.error ? [] : (E.map.get(U.bare(w)) || []);
+    const poses = U.uniq(es.filter(e => e.glosses.some(LEMMA_SENSE)).map(e => e.pos));
+    const parts = (poses.length ? poses : ['other']).map(p => lemmasOf({ nl: w, pos: p }, T)), set = new Set();
+    parts.forEach(p => p.set.forEach(x => set.add(x)));
+    return { bare: parts[0].bare, set };
+  }
+  /* Le lemme que deux lignes partagent, ou null (null aussi quand elles écrivent la même forme). */
+  function shared(a, b) {
+    if (a.bare === b.bare) return null;
+    const x = Array.from(a.set).find(y => b.set.has(y));
+    return x === undefined ? null : x;
+  }
+
+  /* Un fichier JSON du lot : son tableau, ou [] s'il manque ou ne se lit pas (le Check du kit le refuse de toute façon). */
+  const readList = f => {
+    try { const v = JSON.parse(fs.readFileSync(f, 'utf8')); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  };
+  /* La ligne n'a-t-elle pas été lue ? Le fichier du lecteur se lit sur le disque : le Check du kit lit draft.json avant
+     review.json. Une ligne lue a passé le Check qui comptait quand elle a été écrite : on ne la compare plus aux autres. */
+  function unread(ctx, id, file) {
+    const reader = file === 'draft.json' ? 'review.json' : file === 'retry.json' ? 'retry-review.json' : null;
+    if (!reader || !ctx.batchDir) return true;
+    return !readList(path.join(ctx.batchDir, reader)).some(v => v && v.id === id);
+  }
+  /* Les lignes que Merge prendrait aujourd'hui, par id, de chaque lot du dossier du genre (dans l'ordre des noms),
+     sauf l'id donné : le choix de kit.settle, la première entrée d'un id dans chaque fichier faisant foi. */
+  function siblings(ctx, id) {
+    const out = new Map();
+    fs.readdirSync(ctx.kindDir).sort().forEach(b => {
+      const dir = path.join(ctx.kindDir, b);
+      if (!fs.existsSync(path.join(dir, 'draft.json'))) return;
+      const file = f => readList(path.join(dir, f));
+      const draft = file('draft.json'), review = file('review.json'), retry = file('retry.json'), second = file('retry-review.json'), rulings = file('rulings.json'), change = file('change.json');
+      const first = (list, x) => list.find(r => r && r.id === x);
+      draft.forEach(d => {
+        const i = d && d.id;
+        if (typeof i !== 'string' || i === id) return;
+        const rv = first(review, i), rt = first(retry, i), sc = first(second, i), ru = first(rulings, i);
+        let row = null;
+        if (rv && rv.verdict === 'keep') row = first(draft, i);
+        else if (sc && sc.verdict === 'keep') row = rt;
+        else if (ru && ru.ruling === 'keep') row = rt || first(draft, i);
+        else if (ru && ru.ruling === 'drop') row = null;
+        else if (ru && ru.ruling === 'change') row = first(change, i);
+        else if (rt) row = rt;
+        else if (rv && /^dispute: /.test(rv.verdict)) row = null;
+        else row = first(draft, i);
+        if (row && typeof row.nl === 'string') out.set(i, row);
+      });
+    });
+    return out;
+  }
+
+  function check(row, input, ctx, file) {
     const why = [];
     ['nl', 'fr', 'en'].forEach(f => { if (!oneLine(row[f])) why.push(f + ' is a text on one line with no space at either end'); });
     if (row.art !== null && row.art !== 'de' && row.art !== 'het') why.push('art is de, het or null');
@@ -80,6 +155,11 @@ function kind(o) {
     if (why.length) return why;
     const T = tools(ctx), U = T.NL.util, G = T.NL.gloss;
     const bare = U.bare(row.nl), key = U.norm(bare);
+
+    /* L'appli ne coupe les sens que sur « / » : une virgule entre deux sens les enseigne comme un seul. */
+    ['fr', 'en'].forEach(f => {
+      if (row[f].replace(/\([^)]*\)/g, '').indexOf(',') >= 0) why.push(f + ' holds a comma between two senses: the app splits senses on « / » only, so write « / » (a comma inside parentheses is fine)');
+    });
 
     /* Le français et le néerlandais du cours écrivent l'apostrophe typographique, et aucun guillemet droit. */
     ['nl', 'fr'].forEach(f => { if (/['"]/.test(row[f])) why.push(f + ' writes a straight apostrophe « \' » or quote « " »: write « ’ », and no straight quote'); });
@@ -109,6 +189,31 @@ function kind(o) {
     if (had) why.push('« ' + row.nl + ' » is already an item of the course, ' + had.id + ' « ' + had.nl + ' »: a new word never repeats an existing item\'s Dutch');
     if (input.sample && !T.itemOf(input.sample) && U.norm(U.bare(input.sample)) !== key) why.push('this slot writes the sample « ' + input.sample + ' », not « ' + row.nl + ' »');
 
+    /* Une unité par lemme (D45). Le cours se lit tel qu'il est écrit : la forme d'un de ses mots est refusée, son lemme à lui n'est pas lu. */
+    const mine = lemmasOf(row, T);
+    mine.set.forEach(x => {
+      const c = x === mine.bare ? null : T.wordOf.get(x);
+      if (c) why.push('« ' + row.nl + ' » is a form of « ' + x + ' », which ' + c.id + ' « ' + c.nl + ' » already teaches: one unit per lemma');
+    });
+    /* Les autres lignes du dossier ne se comparent qu'à une ligne pas encore lue par son relecteur. */
+    const sib = ctx.kindDir && unread(ctx, row.id, file) ? siblings(ctx, row.id) : new Map();
+    sib.forEach((o, id) => {
+      const ol = lemmasOf(o, T), x = shared(mine, ol);
+      if (x !== null) {
+        if (ol.set.has(mine.bare) && !mine.set.has(ol.bare)) why.push('« ' + row.nl + ' » is the lemma of « ' + o.nl + ' », which row ' + id + ' already teaches: one unit per lemma');
+        else why.push('« ' + row.nl + ' » is a form of « ' + x + ' », which row ' + id + ' (« ' + o.nl + ' ») already teaches: one unit per lemma');
+      }
+      if (ol.bare === mine.bare) why.push('« ' + row.nl + ' » is already written by row ' + id + ': one word, one slot');
+    });
+    /* Un lieu libre ne prend ni un mot fixé ni son lemme : les mots fixés ne changent jamais, et une ligne libre qui en prendrait un, une fois lue, refuserait pour toujours la ligne fixée. */
+    if (!input.sample) {
+      UNITS.forEach(u => fixed(u).forEach(w => {
+        const f = fixedLemmas(w, T), x = shared(mine, f);
+        if (f.bare === mine.bare) why.push('« ' + row.nl + ' » is « ' + w + ' », a fixed word of unit ' + u.id + ': an open place never takes a fixed word, so choose another word');
+        else if (x !== null) why.push('« ' + row.nl + ' » shares the lemma « ' + x + ' » with « ' + w + ' », a fixed word of unit ' + u.id + ': an open place never takes the lemma of a fixed word, so choose another word');
+      }));
+    }
+
     /* La preuve : un lemme de l'extrait, de la même nature, que nl emploie ; ou course. */
     if (row.evidence !== 'course') {
       const lemma = row.evidence.slice('wiktionary:'.length), E = T.senses();
@@ -128,6 +233,11 @@ function kind(o) {
     if (sig(row.fr) !== sig(row.en)) why.push('fr and en hold different digits or {…} tokens');
     T.others.filter(s => G.sameMeaning(item, s) && !G.sameSense(item, s)).forEach(s => {
       why.push('en shares a sense with ' + s.id + ' « ' + s.nl + ' » (' + s.en + '), which shares no French sense and no Dutch: give one of them another English, or the French they share');
+    });
+    sib.forEach((o, id) => {
+      if (typeof o.fr !== 'string' || typeof o.en !== 'string') return;
+      const other = { kind: 'word', nl: o.nl, fr: o.fr, en: o.en, art: o.art };
+      if (G.sameMeaning(item, other) && !G.sameSense(item, other)) why.push('en shares a sense with row ' + id + ' « ' + o.nl + ' » (' + o.en + '), which shares no French sense and no Dutch: give one of them another English, or the French they share');
     });
     return why;
   }
@@ -169,7 +279,7 @@ function kind(o) {
      ids.tsv n'ajoute rien, ses lignes disant les mêmes mots. */
   function write(taken, ctx) {
     const T = tools(ctx), U = T.NL.util;
-    const seen = new Map(), by = new Map(), twice = [];
+    const seen = new Map(), by = new Map(), twice = [], lem = taken.map(x => ({ x, l: lemmasOf(x.row, T) })), lemmas = [];
     taken.forEach(x => {
       const k = U.norm(U.bare(x.row.nl)), had = T.itemOf(x.row.nl);
       if (had) throw new Error(x.id + ' « ' + x.row.nl + ' » is already an item of the course, ' + had.id + ': the course moved since Split');
@@ -178,7 +288,20 @@ function kind(o) {
       if (!by.has(x.input.unit)) by.set(x.input.unit, []);
       by.get(x.input.unit).push(x);
     });
-    if (twice.length) throw new Error(twice.join('; ') + ': one word, one slot');
+    /* Une unité par lemme : pour chaque ligne, les mots du cours dont elle est la forme, puis les lignes d'après qui partagent son lemme. */
+    lem.forEach(({ x, l }, i) => {
+      l.set.forEach(y => {
+        const c = y === l.bare ? null : T.wordOf.get(y);
+        if (c) lemmas.push(x.id + ' « ' + x.row.nl + ' » is a form of « ' + y + ' », which ' + c.id + ' « ' + c.nl + ' » already teaches');
+      });
+      lem.slice(i + 1).forEach(p => {
+        const y = shared(l, p.l);
+        if (y !== null) lemmas.push(x.id + ' « ' + x.row.nl + ' » and ' + p.x.id + ' « ' + p.x.row.nl + ' » share the lemma « ' + y + ' »');
+      });
+    });
+    if (twice.length || lemmas.length) {
+      throw new Error([].concat(twice.length ? [twice.join('; ') + ': one word, one slot'] : [], lemmas.length ? [lemmas.join('; ') + ': one unit per lemma'] : []).join('; '));
+    }
     T.C.units.filter(u => OWN.has(u.id) && !by.has(u.id)).forEach(u => {
       throw new Error(o.file + ' holds the unit ' + u.id + ', and no taken row writes it: Merge rewrites the file whole');
     });
