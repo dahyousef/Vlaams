@@ -6,9 +6,8 @@ const fs = require('fs'), path = require('path');
 const kaikki = require('../kaikki');
 const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'spelling'));
 const dehetTable = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dehet'));
-const tree = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'tree'));
-const { dutchWords, courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
-const { QUOTED_FIELDS, HTML_FIELDS, names, bareDutch } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
+const { courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
+const { bareOf } = require('../kinds/examples');
 const { literal: lit } = require('./table');
 const { oneLine, sig } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 
@@ -74,23 +73,6 @@ function kind(o) {
       });
     }
     return memo.get(ctx);
-  }
-
-  /* Le néerlandais que la prose du cours écrit nu, en français et en anglais (test/lang.js 6d.4), lu une fois par
-     contexte : dutch, les mots du cours, et bare, chaque mot que 6d.4 lirait comme du néerlandais laissé nu, une fois
-     qu'il en serait, avec le premier champ qui l'écrit (la même lecture que kinds/examples.js). */
-  function bareOf(T) {
-    if (T.prose) return T.prose;
-    const NL = T.NL, dutch = dutchWords(NL), named = names(NL), bare = new Map();
-    tree.visitCourse(NL.content, (x, key, where) => {
-      if (!x || typeof x !== 'object' || typeof x.fr !== 'string' || typeof x.en !== 'string') return;
-      if (QUOTED_FIELDS.indexOf(key) < 0 && HTML_FIELDS.indexOf(key) < 0) return;
-      bareDutch(NL, { has: () => true }, named, key, NL.content.fill(x.fr), NL.content.fill(x.en)).bare.forEach(w => {
-        if (!bare.has(w)) bare.set(w, where);
-      });
-    });
-    T.prose = { dutch, bare };
-    return T.prose;
   }
 
   const list = ws => ws.map(w => '« ' + w + ' »').join(', ');
@@ -273,7 +255,8 @@ function kind(o) {
     /* Un lieu libre n'écrit pas un mot que la prose du cours écrit déjà nu en français et en anglais : test/lang.js 6d.4
        lit tout le néerlandais du cours, et le mot y ferait rougir cette prose à Merge. Un mot fixé n'est jamais refusé ici. */
     if (!input.sample) {
-      const P = bareOf(T);
+      /* Le néerlandais que la prose du cours écrit nu (kinds/examples.js bareOf), lu une fois par contexte. */
+      const P = T.prose || (T.prose = bareOf(T.C, ctx.repo));
       U.uniq(courseWords(row.nl)).filter(w => !P.dutch.has(w) && P.bare.has(w)).forEach(w => {
         why.push('« ' + w + ' » is written bare in French and in English by the course\'s prose (' + P.bare.get(w) + '): test/lang.js 6d.4 would fail once the word is in the course; choose another word');
       });
