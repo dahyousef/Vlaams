@@ -2364,6 +2364,85 @@ module.exports = {
     console.log('  lemme          une unité par lemme : le cours tel qu\'il est écrit, les lignes pas encore lues, les mots fixés, une virgule, Merge');
   }
 
+  /* ==================================================== les noms vérifiés à la main et les deux plats */
+  {
+    /* VERIFIED passe à test/lib/dehet.js (le genre words le lit comme test/dehet.js) et gagne les onze noms de l'A2 ; l'unité
+       koken assume stoemp et speculoos (flemish de UNITS) ; un lieu libre ne prend pas un mot que la prose du cours écrit nu en
+       deux langues (6d.4) ; un français à parenthèse qui, sans elle, ressemble au néerlandais est refusé (2b). Une copie du
+       dépôt dont le cours est le vrai, lexicon.a2.js vidé. */
+    const WF = path.join(TMP, 'mots-verifies');
+    copyKit(ROOT, WF);
+    beforeA2(WF);
+    const KF = require(path.join(WF, 'tools', 'content', 'kinds', 'words-a2')), CF = course(WF), CTXF = { repo: WF, course: () => CF };
+    const atF = (id, unit, row, sample) => KF.check(Object.assign({ id, stamp: 'x' }, row), { id, unit, sample: sample === undefined ? null : sample }, CTXF);
+    const NOUN = (nl, art) => ({ nl: art + ' ' + nl, fr: 'le ' + nl, en: nl + ' (en)', art, pos: 'noun', evidence: 'course' });
+    const only = (ls, re) => ls.filter(l => re.test(l));
+    const VF = (require(path.join(WF, 'test', 'lib', 'dehet')).VERIFIED) || {};
+    const NINE = ['verhuurder', 'mutualiteit', 'interimkantoor', 'proefperiode', 'fitness', 'webshop', 'kleren', 'klantendienst', 'wegenwerken'];
+    const ELEVEN = NINE.concat(['stoemp', 'speculoos']);
+    const artOf = w => (w === 'interimkantoor' ? 'het' : 'de');
+
+    /* a, b, c : la liste. */
+    same(Object.keys(VF).sort(), ['containerpark', 'frans', 'koffiekoek', 'match', 'nederlands'].concat(ELEVEN).sort(), 'VERIFIED : les cinq noms de test/dehet.js et les onze du plan 5b1');
+    const tsv = require(path.join(WF, 'test', 'lib', 'dehet')).load(ROOT);
+    same(Object.keys(VF).filter(w => !(/^[a-zà-ÿ]+$/.test(w) && Array.isArray(VF[w]) && (VF[w][0] === 'de' || VF[w][0] === 'het') && /^[^\t\r\n]+$/.test(String(VF[w][1])) && !tsv.has(w))), [],
+      'chaque entrée de VERIFIED : un mot en minuscules, de ou het, une raison d\'une ligne, absent de dehet.tsv');
+    const DH = text(path.join(ROOT, 'test', 'dehet.js'));
+    same([/const VERIFIED =/.test(DH), /require\('\.\/lib\/dehet'\)/.test(DH)], [false, true], 'test/dehet.js lit VERIFIED dans test/lib/dehet.js : une seule liste');
+
+    /* d : les plats de l'unité koken. */
+    same(KF.UNITS.filter(u => u.flemish).map(u => u.id + ':' + Object.keys(u.flemish).join(',')), ['koken:stoemp,speculoos'], 'l\'unité koken assume ses deux plats');
+    const KOKEN = KF.UNITS.find(u => u.id === 'koken');
+    same(Object.keys(KOKEN.flemish || {}).filter(f => KOKEN.samples.indexOf(f) < 0 || !/^[^\t\r\n]+$/.test(KOKEN.flemish[f])), [], 'chaque plat est un mot fixé de koken, sa raison d\'une ligne sans tabulation');
+
+    /* e, f, g, h : les articles. */
+    same(NINE.map(w => atF('geld:s24', 'geld', NOUN(w, artOf(w)), w)), NINE.map(() => []), 'les neuf noms vérifiés passent avec leur article, à un lieu fixé');
+    const says = (row, id, unit, sample) => only(atF(id, unit, row, sample), /VERIFIED says/);
+    const want = (w, art) => ['« ' + art + ' ' + w + ' »: test/lib/dehet.js VERIFIED says « ' + (VF[w] || [])[0] + ' » (' + (VF[w] || [])[1] + ')'];
+    same([says(NOUN('verhuurder', 'het'), 'geld:s24', 'geld', 'verhuurder'), says(NOUN('interimkantoor', 'de'), 'geld:s24', 'geld', 'interimkantoor'), says(NOUN('speculoos', 'het'), 'koken:s21', 'koken', 'speculoos')],
+      [want('verhuurder', 'het'), want('interimkantoor', 'de'), want('speculoos', 'het')], 'un article que VERIFIED contredit est refusé, avec la raison de l\'entrée');
+    same(only(atF('geld:s24', 'geld', NOUN('zqzq', 'de'), 'zqzq'), /dehet\.tsv/).length, 1, 'un nom que ni la table ni VERIFIED ne connaît : une seule ligne sur dehet.tsv');
+    const DISH = /is not Dutch/, UNK = '« stoemp » is not Dutch that OpenTaal or flemish.tsv knows: pick another word, or say in unsure why the course needs this one';
+    same([only(atF('koken:s17', 'koken', NOUN('stoemp', 'de'), 'stoemp'), DISH), only(atF('koken:s21', 'koken', NOUN('speculoos', 'de'), 'speculoos'), DISH),
+      only(atF('geld:s24', 'geld', NOUN('stoemp', 'de')), DISH), only(atF('koken:s17', 'koken', NOUN('stoempje', 'de'), 'stoemp'), DISH)],
+      [[], [], [UNK], [UNK.replace('stoemp', 'stoempje')]], 'les deux plats sont connus dans koken seulement, et ce qu\'on en forme ne l\'est pas');
+
+    /* l, m : 6d.4 pour un lieu libre. */
+    const BARE = /6d\.4/;
+    same(only(atF('sport:s20', 'sport', NOUN('club', 'de')), BARE), ['« club » is written bare in French and in English by the course\'s prose (patterns[2].explain): test/lang.js 6d.4 would fail once the word is in the course; choose another word'],
+      'un mot libre que la prose écrit nu en deux langues est refusé (club)');
+    same([only(atF('sport:s13', 'sport', NOUN('club', 'de'), 'club'), BARE), only(atF('sport:s20', 'sport', NOUN('wafel', 'de')), BARE), only(atF('sport:s20', 'sport', NOUN('dag', 'de')), BARE)], [[], [], []],
+      'un mot fixé n\'est jamais refusé par 6d.4 ; un mot libre que la prose n\'écrit pas nu, ni un mot du cours, non plus');
+
+    /* n : 2b. */
+    const TWOB = /test\/lang\.js 2b/, INT = NOUN('interest', 'de');
+    same([only(atF('geld:s24', 'geld', Object.assign({}, INT, { fr: 'l’intérêt (d’un compte)' })), TWOB), only(atF('geld:s24', 'geld', Object.assign({}, INT, { fr: 'l’intérêt' })), TWOB),
+      only(atF('geld:s24', 'geld', Object.assign({}, INT, { fr: 'la curiosité (d’un compte)' })), TWOB)],
+      [['fr has a parenthesis, but « l’intérêt » without it still reads as the Dutch (more than 0.62 alike): test/lang.js 2b would fail once the word is in the course; write fr with no parenthesis, or choose another word'], [], []],
+      'un français à parenthèse qui, sans elle, ressemble au néerlandais est refusé (de interest) ; sans parenthèse, ou sans ressemblance, non');
+
+    /* i, j, k : Merge et flemish.tsv. */
+    const FLF = path.join(WF, 'test', 'data', 'flemish.tsv'), LEXF = path.join(WF, 'src', 'content', 'lexicon.a2.js');
+    const takeF = (id, unit, row, slot) => ({ id, row, input: { unit, slot } });
+    const WAFEL = NOUN('wafel', 'de'), STOEMP = NOUN('stoemp', 'de'), SPEC = NOUN('speculoos', 'de');
+    const flBefore = text(FLF);
+    same(KF.write([takeF('koken:s00', 'koken', WAFEL, 0)], CTXF), ['ok lexicon.a2.js 1 words in 1 units', 'ok ids.tsv 1 added', 'ok flemish.tsv 0 added'], 'Merge d\'une unité qui assume des formes : la troisième ligne dit 0 quand aucune ligne prise ne les emploie');
+    same(text(FLF), flBefore, 'flemish.tsv n\'a pas changé');
+    const three = [takeF('koken:s00', 'koken', WAFEL, 0), takeF('koken:s17', 'koken', STOEMP, 17), takeF('koken:s21', 'koken', SPEC, 21)];
+    same(KF.write(three, CTXF), ['ok lexicon.a2.js 3 words in 1 units', 'ok ids.tsv 2 added', 'ok flemish.tsv 2 added'], 'Merge de stoemp et speculoos : deux formes ajoutées à flemish.tsv');
+    const flAfter = text(FLF), mapAfter = require(path.join(WF, 'test', 'lib', 'spelling')).readFlemish(FLF);
+    same([flAfter.split('\n').length - flBefore.split('\n').length, mapAfter.get('stoemp') === (KOKEN.flemish || {}).stoemp, mapAfter.get('speculoos') === (KOKEN.flemish || {}).speculoos], [2, true, true],
+      'flemish.tsv : deux lignes de plus, triées (readFlemish le refuse sinon), chacune avec sa raison');
+    same(KF.write(three, CTXF), ['ok lexicon.a2.js 3 words in 1 units', 'ok ids.tsv 0 added', 'ok flemish.tsv 0 added'], 'relancée, Merge n\'ajoute rien');
+    same(text(FLF), flAfter, 'relancée, flemish.tsv est le même, octet pour octet');
+    fs.writeFileSync(FLF, flAfter.replace(/^stoemp\t.*\n/m, '').replace(/\n/g, '\r\n'));
+    same(KF.write(three, CTXF), ['ok lexicon.a2.js 3 words in 1 units', 'ok ids.tsv 0 added', 'ok flemish.tsv 1 added'], 'une forme ôtée est remise');
+    same(/(^|[^\r])\n/.test(text(FLF)), false, 'flemish.tsv gardait ses fins de ligne \\r\\n : il les garde');
+    fs.writeFileSync(FLF, flBefore);
+    fs.writeFileSync(LEXF, KF.lexicon([]).map(l => l + '\n').join(''));
+    console.log('  noms vérifiés  VERIFIED partagée, les deux plats de koken, 6d.4 pour un lieu libre, 2b, Merge de flemish.tsv');
+  }
+
   /* ==================================================== le genre grammar */
   {
     /* tools/content/kinds/grammar.js dans un dépôt à lui sous la copie, avec test/data (l'orthographe) : le

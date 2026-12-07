@@ -6,6 +6,9 @@ const fs = require('fs'), path = require('path');
 const kaikki = require('../kaikki');
 const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'spelling'));
 const dehetTable = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dehet'));
+const tree = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'tree'));
+const { dutchWords, courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
+const { QUOTED_FIELDS, HTML_FIELDS, names, bareDutch } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
 const { literal: lit } = require('./table');
 const { oneLine, sig } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 
@@ -16,6 +19,10 @@ function kind(o) {
   const EVIDENCE = /^(wiktionary:\S(.*\S)?|course)$/;
   const LEXICON = path.join('src', 'content', o.file);
   const IDS = path.join('test', 'data', 'ids.tsv');
+  const FLEMISH = path.join('test', 'data', 'flemish.tsv');
+  const has = (x, k) => Object.prototype.hasOwnProperty.call(x, k);
+  /* Le nom vérifié à la main (test/lib/dehet.js VERIFIED), ou null. */
+  const hand = w => (has(dehetTable.VERIFIED, w.toLowerCase()) ? dehetTable.VERIFIED[w.toLowerCase()] : null);
 
   /* La source d'un slot : son unité, telle que UNITS l'écrit, dont nl est l'id, et fr et en ses noms
      (l'outil de lecture les montre ; l'empreinte ne les lit pas). L'unité n'est pas encore dans le cours
@@ -67,6 +74,23 @@ function kind(o) {
       });
     }
     return memo.get(ctx);
+  }
+
+  /* Le néerlandais que la prose du cours écrit nu, en français et en anglais (test/lang.js 6d.4), lu une fois par
+     contexte : dutch, les mots du cours, et bare, chaque mot que 6d.4 lirait comme du néerlandais laissé nu, une fois
+     qu'il en serait, avec le premier champ qui l'écrit (la même lecture que kinds/examples.js). */
+  function bareOf(T) {
+    if (T.prose) return T.prose;
+    const NL = T.NL, dutch = dutchWords(NL), named = names(NL), bare = new Map();
+    tree.visitCourse(NL.content, (x, key, where) => {
+      if (!x || typeof x !== 'object' || typeof x.fr !== 'string' || typeof x.en !== 'string') return;
+      if (QUOTED_FIELDS.indexOf(key) < 0 && HTML_FIELDS.indexOf(key) < 0) return;
+      bareDutch(NL, { has: () => true }, named, key, NL.content.fill(x.fr), NL.content.fill(x.en)).bare.forEach(w => {
+        if (!bare.has(w)) bare.set(w, where);
+      });
+    });
+    T.prose = { dutch, bare };
+    return T.prose;
   }
 
   const list = ws => ws.map(w => '« ' + w + ' »').join(', ');
@@ -164,18 +188,23 @@ function kind(o) {
     /* Le français et le néerlandais du cours écrivent l'apostrophe typographique, et aucun guillemet droit. */
     ['nl', 'fr'].forEach(f => { if (/['"]/.test(row[f])) why.push(f + ' writes a straight apostrophe « \' » or quote « " »: write « ’ », and no straight quote'); });
 
-    const bad = U.uniq(spelling.tokens(row.nl).filter(t => !T.S.known(t)));
+    /* Les formes que l'unité assume (flemish de UNITS) comptent comme connues dans cette unité seulement. */
+    const here = (UNITS.find(u => u.id === input.unit) || {}).flemish || {};
+    const bad = U.uniq(spelling.tokens(row.nl).filter(t => !T.S.known(t) && !has(here, spelling.stem(t))));
     if (bad.length) why.push(list(bad) + ' is not Dutch that OpenTaal or flemish.tsv knows: pick another word, or say in unsure why the course needs this one');
 
-    /* Un nom porte son article, que test/data/dehet.tsv confirme (both : le cours tranche) ; tout
-       autre mot n'en porte pas. Un nom que la table ignore ferait échouer test/dehet.js après Merge. */
+    /* Un nom porte son article, que test/data/dehet.tsv confirme (both : le cours tranche), ou, à défaut,
+       test/lib/dehet.js VERIFIED ; tout autre mot n'en porte pas. Un nom que ni l'un ni l'autre ne connaît
+       ferait échouer test/dehet.js après Merge. */
     const m = /^(de|het|een)\s+(\S.*)$/i.exec(row.nl);
     if (row.pos === 'noun') {
       if (row.art === null) why.push('a noun carries its article: art is de or het');
       else if (!m || m[1].toLowerCase() !== row.art) why.push('nl starts with its article « ' + row.art + ' »');
       else if (bare.indexOf(' ') < 0) {
-        const g = T.dehet.get(bare.toLowerCase());
-        if (g === undefined) why.push('« ' + bare + ' » is not in test/data/dehet.tsv, so test/dehet.js would refuse it after Merge: pick another word, or say in unsure why the course needs this one');
+        const g = T.dehet.get(bare.toLowerCase()), v = hand(bare);
+        if (g === undefined && v) {
+          if (v[0] !== row.art) why.push('« ' + row.art + ' ' + bare + ' »: test/lib/dehet.js VERIFIED says « ' + v[0] + ' » (' + v[1] + ')');
+        } else if (g === undefined) why.push('« ' + bare + ' » is not in test/data/dehet.tsv, so test/dehet.js would refuse it after Merge: pick another word, or say in unsure why the course needs this one');
         else if (g !== 'both' && g !== row.art) why.push('« ' + row.art + ' ' + bare + ' »: test/data/dehet.tsv says « ' + g + ' »');
       }
     } else {
@@ -240,6 +269,20 @@ function kind(o) {
       const other = { kind: 'word', nl: o.nl, fr: o.fr, en: o.en, art: o.art };
       if (G.sameMeaning(item, other) && !G.sameSense(item, other)) why.push('en shares a sense with row ' + id + ' « ' + o.nl + ' » (' + o.en + '), which shares no French sense and no Dutch: give one of them another English, or the French they share');
     });
+
+    /* Un lieu libre n'écrit pas un mot que la prose du cours écrit déjà nu en français et en anglais : test/lang.js 6d.4
+       lit tout le néerlandais du cours, et le mot y ferait rougir cette prose à Merge. Un mot fixé n'est jamais refusé ici. */
+    if (!input.sample) {
+      const P = bareOf(T);
+      U.uniq(courseWords(row.nl)).filter(w => !P.dutch.has(w) && P.bare.has(w)).forEach(w => {
+        why.push('« ' + w + ' » is written bare in French and in English by the course\'s prose (' + P.bare.get(w) + '): test/lang.js 6d.4 would fail once the word is in the course; choose another word');
+      });
+    }
+    /* Une parenthèse dans fr ôte la transparence que test/lang.js 2b calcule : sans elle le mot se lit comme le néerlandais. */
+    if (/\(/.test(row.fr)) {
+      const plain = row.fr.replace(/\s*\([^)]*\)/g, '').trim();
+      if (U.ratio(bare, U.bareFr(plain)) > 0.62) why.push('fr has a parenthesis, but « ' + plain + ' » without it still reads as the Dutch (more than 0.62 alike): test/lang.js 2b would fail once the word is in the course; write fr with no parenthesis, or choose another word');
+    }
     return why;
   }
 
@@ -316,11 +359,26 @@ function kind(o) {
       if (pinned.get(id) !== r.nl) throw new Error('test/data/ids.tsv pins ' + id + ' to « ' + pinned.get(id) + ' », and Merge writes « ' + r.nl + ' » there');
     }));
 
+    /* Les formes que les unités prises assument (flemish de UNITS), que flemish.tsv ne liste pas et qu'une ligne prise emploie. */
+    const fl = path.join(ctx.repo, FLEMISH), flText = fs.readFileSync(fl, 'utf8'), listed = spelling.readFlemish(fl), fnew = [];
+    units.forEach(({ u, rows }) => Object.keys(u.flemish || {}).forEach(f => {
+      if (listed.has(f) || fnew.some(x => x[0] === f)) return;
+      if (rows.some(r => spelling.tokens(r.nl).some(t => spelling.stem(t) === f))) fnew.push([f, u.flemish[f]]);
+    }));
+
     const lex = path.join(ctx.repo, LEXICON), old = fs.readFileSync(lex, 'utf8'), eol = /\r\n/.test(old) ? '\r\n' : '\n';
     fs.writeFileSync(lex, lexicon(units).map(l => l + eol).join(''));
     if (added.length) fs.writeFileSync(ids, text + (text && !/\r?\n$/.test(text) ? ieol : '') + added.map(l => l + ieol).join(''));
+    if (fnew.length) {
+      const feol = /\r\n/.test(flText) ? '\r\n' : '\n', lines = flText.split(/\r?\n/).filter(Boolean);
+      const keep = lines.filter(l => l[0] === '#'), entries = lines.filter(l => l[0] !== '#').concat(fnew.map(x => x[0] + '\t' + x[1]));
+      entries.sort((a, b) => { const x = a.split('\t')[0], y = b.split('\t')[0]; return x < y ? -1 : x > y ? 1 : 0; });
+      fs.writeFileSync(fl, keep.concat(entries).map(l => l + feol).join(''));
+    }
     const n = units.reduce((s, x) => s + x.rows.length, 0);
-    return ['ok ' + o.file + ' ' + n + ' words in ' + units.length + ' units', 'ok ids.tsv ' + added.length + ' added'];
+    const out = ['ok ' + o.file + ' ' + n + ' words in ' + units.length + ' units', 'ok ids.tsv ' + added.length + ' added'];
+    if (units.some(x => x.u.flemish)) out.push('ok flemish.tsv ' + fnew.length + ' added');
+    return out;
   }
 
   return { stamp: [u => u.n, u => u.name.en, u => u.target], fields: ['nl', 'fr', 'en', 'art', 'pos', 'evidence'], tables: [], sourceOf, split, check,
