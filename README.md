@@ -257,7 +257,7 @@ SUPABASE_URL=https://xxxx.supabase.co SUPABASE_ANON_KEY=... sh build.sh
 
 ```
 src/core/     util  fr (toute l'interface)  state (IndexedDB)  srs  speech  audio  sync (Supabase)  errlog (journal d'erreurs local)
-src/content/  lexicon.a1  lexicon.a1b  lexicon.a1c (écrit par le kit)  grammar  reference  scenarios  index
+src/content/  lexicon.a1  lexicon.a1b  lexicon.a1c (écrit par le kit)  lexicon.a2 (écrit par le kit)  grammar  reference  scenarios  index
 src/ex/       les types d'exercices, derrière une seule interface
 src/ui/       shell  session  home  scenario  listen  library  doctor  account  mistakes
 styles.css    le système de design

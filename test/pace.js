@@ -17,7 +17,7 @@ const MODE = process.argv.slice(4);
 const DRIFT = MODE.indexOf('drift') >= 0;
 if (DRIFT) process.env.TZ = 'Europe/Brussels';
 /* Le cinquième, une seule séance par jour aussi, apprend un cours grossi à au moins 1 950
-   éléments (1 988 comptés) : les unités du cours recopiées (test/lib/grow.js), poussées avant
+   éléments (1 988 comptés avant les mots d'A2) : les unités du cours recopiées (test/lib/grow.js), poussées avant
    le premier build(). Le vrai cours en compte environ 1 800 une fois l'A2 fusionné : celui-ci
    regarde un peu au-delà. Il est seul à juger le jour où tout est rencontré, et il tourne
    300 jours (test/run-all.sh). */
@@ -266,7 +266,7 @@ NL.state.open().then(() => {
   /* La séance suit l'arriéré (ADR 0007) : il reste sous les trois quarts du cours, chez tout
      apprenant à une séance par jour. Mesuré sur 200 jours, 85 % de bonnes réponses : 654 sur
      1 048 (plafond 786) et 731 sur 1 172 (plafond 879) depuis qu'elle le suit (c'est l'ancienne taille de groot : sa
-     mesure d'aujourd'hui est 1 349 sur 1 988 (plafond 1 491) à 300 jours, avec la séance qui
+     mesure d'avant les mots d'A2 était 1 349 sur 1 988 (plafond 1 491) à 300 jours, avec la séance qui
      suit l'arriéré) ; 857 et 993
      quand elle avait 22 places fixes, mesurés sur 1 035 et 1 192 éléments. Ces pics bougent
      de quelques dizaines dès que le contenu change : c'est le plafond qui est exigé.
@@ -274,8 +274,8 @@ NL.state.open().then(() => {
      jour 155, et 22 places fixes montent encore à 1 158 : le plafond le voit. Sur 1 580, tout
      n'est rencontré que le jour 175, et 22 places fixes restent à 1 160, sous les trois quarts :
      le plafond ne voit plus rien. Passé ce point, c'est donc la simulation qu'il faut allonger,
-     et le cinquième apprenant la porte : 300 jours sur 1 988 éléments, où 22 places fixes
-     montent à 1 729 (plafond 1 491) et ne rencontrent tout que le jour 283. Il juge donc aussi
+     et le cinquième apprenant la porte : 300 jours sur 1 988 éléments (comptés avant les mots d'A2), où 22 places fixes
+     montaient à 1 729 (plafond 1 491) et ne rencontraient tout que le jour 283. Il juge donc aussi
      que tout est rencontré 45 jours avant la fin, jamais plus tard, car le plafond ne voit rien
      d'un cours rencontré trop tard ; les trois autres apprenants à une séance par jour gardent
      200 jours et le plafond, sans cette borne. */
