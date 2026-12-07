@@ -155,8 +155,8 @@ NL.state.open().then(() => {
   const unexplained = items.filter(x => !bilingual(NL.ex.explanation(x))).map(x => x.id);
   /* Les éléments sans explication sont un compte dû, un budget épinglé dans les deux sens : 0 hors de la
      fenêtre d'un Merge. Le Merge d'un niveau le monte (D52), la tâche qui rédige ses notes le baisse (D55). */
-  /* Merge words-a2 (plan 5b1) : ses 637 mots attendent leur note jusqu'au Merge des explications. */
-  const UNEXPLAINED_BUDGET = 637;
+  /* Merge explanations (plan 5b1) : il reste 0 élément(s) sans note. */
+  const UNEXPLAINED_BUDGET = 0;
   ok(unexplained.length <= UNEXPLAINED_BUDGET, unexplained.length + ' élément(s) sans explication en français et en anglais, budget ' + UNEXPLAINED_BUDGET + ' : ' + unexplained.slice(0, 6).join(', '));
   ok(unexplained.length >= UNEXPLAINED_BUDGET, 'seulement ' + unexplained.length + ' élément(s) sans explication : baisser UNEXPLAINED_BUDGET à ' + unexplained.length + ' pour verrouiller le gain');
   console.log('  explications    ' + unexplained.length + ' / ' + items.length + ' élément(s) sans explication dans les deux langues (budget ' + UNEXPLAINED_BUDGET + ')');
