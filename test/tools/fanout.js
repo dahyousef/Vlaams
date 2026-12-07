@@ -1208,15 +1208,17 @@ module.exports = {
     const CO = course(OP), U = CO.NL.util;
     const ctx = { repo: OP, course: () => CO };
     const KD = path.join(OP, 'drafts', 'open'), LOTS = ['units-1-6', 'units-7-12'];
+    /* Même règle que batchOf de kinds/open.js (non exportée) : le dernier lot finit à la dernière unité, units-31-36 dès 36 unités. */
+    const LAST = 'units-31-' + Math.min(36, CO.RAW.units.length);
     /* Les lignes d'entrée d'un lot, ou aucune quand Split ne l'a pas écrit : un ÉCHEC, pas un plantage. */
     const rowsOf = (dir, b) => { try { return JSON.parse(text(path.join(dir, b, 'input.json'))); } catch (e) { return []; } };
 
     /* Split tient les phrases sans tâche : les 66 des unités 13 à 34, six unités par lot. */
     same(K.PHRASES.length, 102, 'PHRASES tient 102 phrases, trois par unité');
     const HELD = path.join(OP, 'held', 'open');
-    same(runOp('split.js', [OP, HELD]), { code: 0, lines: ['units-13-18 18', 'units-19-24 18', 'units-25-30 18', 'units-31-34 12', 'rules 13'] },
+    same(runOp('split.js', [OP, HELD]), { code: 0, lines: ['units-13-18 18', 'units-19-24 18', 'units-25-30 18', LAST + ' 12', 'rules 13'] },
       'Split ne coupe que les phrases et les règles sans tâche : six unités entières par lot de phrases, puis les règles');
-    same([].concat(...['units-13-18', 'units-19-24', 'units-25-30', 'units-31-34'].map(b => rowsOf(HELD, b))).map(r => r.id),
+    same([].concat(...['units-13-18', 'units-19-24', 'units-25-30', LAST].map(b => rowsOf(HELD, b))).map(r => r.id),
       K.PHRASES.slice(36), 'les 66, dans l\'ordre du cours');
     same(runOp('split.js', [OP, path.join(OP, 'named', 'open'), 'bakker:p1', 'vragen:p2']), { code: 0, lines: ['units-1-6 1', 'units-13-18 1'] },
       'une phrase nommée se coupe, qu\'elle ait sa tâche ou non');

@@ -153,8 +153,12 @@ NL.state.open().then(() => {
      et explanations écrivent celles des mots et des phrases dans src/content/notes.js. */
   const bilingual = x => !!x && has(x.fr) && has(x.en);
   const unexplained = items.filter(x => !bilingual(NL.ex.explanation(x))).map(x => x.id);
-  ok(unexplained.length === 0, unexplained.length + ' élément(s) sans explication en français et en anglais : ' + unexplained.slice(0, 6).join(', '));
-  console.log('  explications    ' + unexplained.length + ' / ' + items.length + ' élément(s) sans explication dans les deux langues (exigé : 0)');
+  /* Les éléments sans explication sont un compte dû, un budget épinglé dans les deux sens : 0 hors de la
+     fenêtre d'un Merge. Le Merge d'un niveau le monte (D52), la tâche qui rédige ses notes le baisse (D55). */
+  const UNEXPLAINED_BUDGET = 0;
+  ok(unexplained.length <= UNEXPLAINED_BUDGET, unexplained.length + ' élément(s) sans explication en français et en anglais, budget ' + UNEXPLAINED_BUDGET + ' : ' + unexplained.slice(0, 6).join(', '));
+  ok(unexplained.length >= UNEXPLAINED_BUDGET, 'seulement ' + unexplained.length + ' élément(s) sans explication : baisser UNEXPLAINED_BUDGET à ' + unexplained.length + ' pour verrouiller le gain');
+  console.log('  explications    ' + unexplained.length + ' / ' + items.length + ' élément(s) sans explication dans les deux langues (budget ' + UNEXPLAINED_BUDGET + ')');
 
   /* Une réponse libre se note sur ce qu'elle contient, par le barème de la séance
      (NL.ex.rubric). L'exemple, montré après « Vérifier », coche chaque besoin. Et chaque
@@ -662,9 +666,14 @@ NL.state.open().then(() => {
     Object.keys(tb).forEach(k => ok(ids.has(k), 'src/content/texts.js : « ' + k + ' » n’est l’id d’aucune unité'));
     /* Chaque unité a son texte (D34) : la garde voit d'abord une table où il en manque un. */
     const lacking = t => units.filter(u => !Object.prototype.hasOwnProperty.call(t, u.id)).map(u => u.id);
+    /* Les unités sans texte sont un compte dû, un budget épinglé dans les deux sens : 0 hors de la fenêtre
+       d'un Merge. Le Merge d'un niveau le monte (D52), la tâche qui rédige ses textes le baisse (D55). */
+    const TEXTLESS_BUDGET = 0, owed = lacking(tb);
     { const t = Object.assign({}, tb); delete t[units[0].id];
-      ok(lacking(t).join() === units[0].id, 'garde des textes, une unité sans texte : attendu « ' + units[0].id + ' », obtenu ' + JSON.stringify(lacking(t))); }
-    lacking(tb).forEach(id => ok(false, 'src/content/texts.js : l’unité ' + id + ' n’a pas de texte (D34 : un texte par unité)'));
+      const got = lacking(t).filter(id => owed.indexOf(id) < 0);
+      ok(got.join() === units[0].id, 'garde des textes, une unité sans texte : attendu « ' + units[0].id + ' », obtenu ' + JSON.stringify(got)); }
+    ok(owed.length <= TEXTLESS_BUDGET, owed.length + ' unité(s) sans texte, budget ' + TEXTLESS_BUDGET + ' (D34 : un texte par unité) : ' + owed.slice(0, 6).join(', '));
+    ok(owed.length >= TEXTLESS_BUDGET, 'seulement ' + owed.length + ' unité(s) sans texte : baisser TEXTLESS_BUDGET à ' + owed.length + ' pour verrouiller le gain');
     let words = 0;
     units.forEach((u, ui) => {
       if (!Object.prototype.hasOwnProperty.call(tb, u.id)) return;

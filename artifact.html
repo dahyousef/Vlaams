@@ -979,7 +979,7 @@ NL.tables.fr = {
 
   /* --- parcours --- */
   pathEyebrow: 'Parcours',
-  pathTitle: n => 'Le niveau A1, en ' + n + ' unités',
+  pathTitle: (n, levels) => (levels.length > 1 ? 'De ' + levels[0] + ' à ' + levels[levels.length - 1] : 'Le niveau ' + levels[0]) + ', en ' + n + ' unités',
   pathBody: 'Les unités alimentent le planificateur en nouvelles matières. Tu ne dois pas finir une unité pour ouvrir la suivante : elle s’ouvre d’elle-même quand l’essentiel de la précédente a été vu.',
   courseCounts: (met, produce, total) => met + ' rencontrés sur ' + total + ', dont ' + produce + ' que tu sais produire.',
   unitCounts: (met, produce, total) => met + ' rencontrés sur ' + total + ' · ' + produce + ' que tu sais produire',
@@ -1395,7 +1395,7 @@ NL.tables.en = {
 
   /* --- parcours --- */
   pathEyebrow: 'Path',
-  pathTitle: n => 'Level A1, in ' + n + ' units',
+  pathTitle: (n, levels) => (levels.length > 1 ? 'From ' + levels[0] + ' to ' + levels[levels.length - 1] : 'Level ' + levels[0]) + ', in ' + n + ' units',
   pathBody: 'The units feed the scheduler with new material. You do not have to finish one unit to open the next: it opens by itself once most of the previous one has been seen.',
   courseCounts: (met, produce, total) => met + ' met out of ' + total + ', of which ' + produce + ' you can produce.',
   unitCounts: (met, produce, total) => met + ' met out of ' + total + ' · ' + produce + ' you can produce',
@@ -11321,10 +11321,11 @@ NL.screens.sessie = (function () {
   NL.screens.leerpad = {
     render() {
       const cp = NL.content.courseProgress();
+      const levels = NL.content.units.reduce((acc, u) => (acc.indexOf(u.level) < 0 ? acc.concat(u.level) : acc), []);
       let html = '<div class="wrap">' +
         '<section class="card lead slim">' +
         '<span class="eyebrow">' + t.pathEyebrow + '</span>' +
-        '<h1>' + t.pathTitle(NL.content.units.length) + '</h1>' +
+        '<h1>' + t.pathTitle(NL.content.units.length, levels) + '</h1>' +
         '<p>' + t.pathBody + '</p>' +
         '<p class="muted small">' + t.courseCounts(cp.met, cp.produce, cp.total) + '</p>' +
         '</section>';

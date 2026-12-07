@@ -148,6 +148,54 @@ NL.state.open().then(async () => {
       return '« ' + title + ' » sur ' + cards + ' cartes';
     });
     console.log('  ' + titles.join(' ; '));
+
+    /* Il dit aussi les niveaux (D59) : un seul, « Level A1 » ; plusieurs, du premier au dernier, « From A1 to A2 ». */
+    const levelsOf = N => N.content.units.reduce((acc, u) => acc.indexOf(u.level) < 0 ? acc.concat(u.level) : acc, []);
+    const said = (lv, n) => ({
+      fr: lv.length === 1 ? 'Le niveau ' + lv[0] + ', en ' + n + ' unités' : 'De ' + lv[0] + ' à ' + lv[lv.length - 1] + ', en ' + n + ' unités',
+      en: lv.length === 1 ? 'Level ' + lv[0] + ', in ' + n + ' units' : 'From ' + lv[0] + ' to ' + lv[lv.length - 1] + ', in ' + n + ' units'
+    });
+    const titleOf = (N, l) => {
+      N.state.setMeta({ displayLang: l }); N.lang.apply();
+      return text((N.screens.leerpad.render().match(/<h1>[\s\S]*?<\/h1>/) || [''])[0]);
+    };
+    ['fr', 'en'].forEach(l => {
+      const want = said(levelsOf(NL), NL.content.units.length)[l], got = titleOf(NL, l);
+      ok(got === want, 'in ' + l + ', the Path title of the course as it is should read « ' + want + ' », it reads « ' + got + ' »');
+    });
+    /* Un cours à qui l'on pousse une unité A2 avant le rendu : le titre nomme les deux niveaux. */
+    const A2 = browser.open({
+      root: ROOT, seed: browser.SEED, now: T0, ua: browser.UA.EDG, byId: 'stub', media: true,
+      prepare: N => N.content.units.push({
+        id: 'proef', n: N.content.units.length + 1, name: { fr: 'Essai', en: 'Trial' }, nlName: 'Proef', level: 'A2', track: 'beide', icon: '\u{1F9E9}',
+        blurb: { fr: 'Essai.', en: 'Trial.' }, grammar: [], words: [{ kind: 'word', nl: 'proefwoord', ...N.gloss.pair({ fr: 'essai', en: 'trial' }) }], phrases: []
+      })
+    });
+    ok(levelsOf(A2.NL).join() === 'A1,A2', 'the course with an A2 unit pushed in should hold the levels A1, A2, it holds ' + levelsOf(A2.NL).join());
+    ['fr', 'en'].forEach(l => {
+      const want = said(['A1', 'A2'], A2.NL.content.units.length)[l], got = titleOf(A2.NL, l);
+      ok(got === want, 'in ' + l + ', the Path title of a course that reaches A2 should read « ' + want + ' », it reads « ' + got + ' »');
+    });
+    console.log('  avec une unité A2 poussée : « ' + titleOf(A2.NL, 'fr') + ' » ; « ' + titleOf(A2.NL, 'en') + ' »');
+
+    /* Le jour où A2 arrive (Review Focus 4) : chaque unité A1 à sa porte, et le reached qu'elle a laissé, l'index de la
+       dernière. La frontière passe à la première unité A2 par son cliquet ordinaire ; les suivantes restent fermées. */
+    {
+      const N = A2.NL, us = N.content.units, k = us.filter(u => u.level === 'A1').length - 1;
+      N.state.clearAll(); N.content.refresh();
+      us.slice(0, k + 1).forEach(u => N.content.itemsOf(u.id).forEach(it => {
+        N.srs.seed(it, 6); const r = N.state.rec(it.id); r.due = T0 + 30 * DAY; N.state.setRec(r);
+      }));
+      N.content.refresh(); N.state.setMeta({ reached: k });
+      const recs = () => JSON.stringify(us.slice(0, k + 1).map(u => N.content.itemsOf(u.id).map(it => N.state.rec(it.id))));
+      const before = recs();
+      ok(N.content.unitOpen(us[k + 1].id) && N.content.frontier() === k + 1, 'with units 1 to ' + (k + 1) + ' at their gate and a stored reached of ' + k + ', the first A2 unit is not the one open: frontier ' + N.content.frontier());
+      ok(N.state.meta().reached === k + 1, 'the frontier did not move reached from ' + k + ' to ' + (k + 1) + ': it reads ' + N.state.meta().reached);
+      ok(us.slice(k + 2).every(u => !N.content.unitOpen(u.id)), 'the day A2 arrives, a unit after the first A2 one opens too: ' + us.slice(k + 2).filter(u => N.content.unitOpen(u.id)).map(u => u.id).join(', '));
+      ok(N.content.textOpen(us[k].id), 'the text of unit ' + (k + 1) + ' is still shut once the frontier has passed it');
+      ok(recs() === before, 'opening the first A2 unit changed a record of units 1 to ' + (k + 1));
+      console.log('  le jour où une unité A2 arrive : frontière ' + N.content.frontier() + ', reached ' + N.state.meta().reached + ', le texte de l’unité ' + (k + 1) + (N.content.textOpen(us[k].id) ? ' ouvert' : ' fermé'));
+    }
   }
 
   /* ------------------------------------------------------------------ */
