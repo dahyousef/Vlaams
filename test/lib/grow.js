@@ -7,7 +7,7 @@
    src/content/index.js fige les unités au premier build(). Rend le nombre d'éléments.
 
      const grow = require('./lib/grow');
-     browser.open({ ..., prepare: NL => grow(NL, 1160) }) */
+     browser.open({ ..., prepare: NL => grow(NL, 1950) }) */
 function grow(NL, target) {
   const units = NL.content.units, real = units.slice();
   const count = () => {
