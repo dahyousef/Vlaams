@@ -17,11 +17,11 @@ const { spawnSync } = require('child_process');
    spawnSync bloque la boucle d'événements, et aucun minuteur ne tire avant son retour (mesuré sous Node 24 : un
    setTimeout de 200 ms tire après un spawnSync de 1,5 s). Le fichier se relance donc lui-même en enfant, sous le délai
    de spawnSync, qui le tue de l'extérieur : passé le délai, une ligne nommée, sortie 1, et un contrôleur relance la
-   commande. Un passage entier prend 42 s sur ce poste à la fin du plan 4c (mesuré deux fois au commit d5f716d, 42,6 s
-   et 42,1 s ; 24 s au premier commit du plan, 6fc9227, avant les blocs que ses tâches 2, 3, 4 et 8 y ont ajoutés) ;
-   la limite est 480 s (le genre words-a2 a ajouté ses blocs : 241 s et 281 s après la tâche 1 de la tranche 5b1, 290 s après la 2,
-   276 s et 281 s après la 3, et trois passages coupés à 300 s sous la charge d'autres suites ; la tranche grossit encore le cours que
-   le fichier lit), et FANOUT_LIMIT=<secondes> la change, pour l'essayer. Un enfant tué laisse son dossier
+   commande. Un passage entier prend jusqu'à 290 s sur ce poste depuis les blocs du genre words-a2 (tranche 5b1 : 241 s
+   et 281 s après sa tâche 1, 290 s après la 2, 276 s et 281 s après la 3, et trois passages coupés à 300 s sous la
+   charge d'autres suites ; la tranche grossit encore le cours que le fichier lit). Il en prenait 42 à la fin du plan 4c
+   (42,6 s et 42,1 s au commit d5f716d ; 24 s au premier commit du plan 4c, 6fc9227). La limite est 480 s, et
+   FANOUT_LIMIT=<secondes> la change, pour l'essayer. Un enfant tué laisse son dossier
    vlaams-fanout-* dans le dossier temporaire, et le check.js qui le bloquait. */
 const LIMIT = Number(process.env.FANOUT_LIMIT) || 480;
 if (!process.env.FANOUT_CHILD) {
@@ -96,11 +96,11 @@ const beforePhrases = dir => {
 };
 /* Le cours d'une copie de fixture tel qu'il était avant la tranche des unités 13 à 34 : le lexique vidé par
    l'écrivain du genre words sans ligne, et les lignes de ces unités ôtées de ids.tsv. Le kit se teste sur
-   ses propres exemples, pas sur le cours que la fusion change ; les nombres attendus ne bougent pas avec lui. */
+   ses propres exemples, pas sur le cours que la fusion change ; les nombres attendus ne bougent pas avec lui.
+   Le lexique d'A2 se vide par beforeGrammar et beforePhrases, qui appellent chacun beforeA2. */
 const beforeWords = dir => {
   beforeGrammar(dir);
   beforePhrases(dir);
-  beforeA2(dir);
   const K = require(path.join(dir, 'tools', 'content', 'kinds', 'words'));
   const own = new Set(K.UNITS.map(u => u.id)), ids = path.join(dir, 'test', 'data', 'ids.tsv');
   fs.writeFileSync(path.join(dir, 'src', 'content', 'lexicon.a1c.js'), K.lexicon([]).map(l => l + '\n').join(''));
