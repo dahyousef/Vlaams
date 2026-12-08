@@ -1787,6 +1787,12 @@ module.exports = {
       'une note écrit l\'apostrophe typographique');
     same(why('En Flandre, « ge » remplace u.', 'In Flanders, “ge” replaces u.').filter(x => /Dutch of the course/.test(x)),
       ['« u » is Dutch of the course, outside quotes in fr and in en: quote it, or say it another way'], 'un mot d\'une lettre nu se cite aussi');
+    /* La note : un affixe cité avec son tiret. « ge- », le préfixe du participe passé, se cite (#178) ; un affixe
+       dont l'orthographe ne connaît pas les lettres (« -teit ») est refusé. */
+    same(why('Le participe passé n’a pas de « ge- ».', 'The past participle has no “ge-”.'), [], 'une note cite « ge- », le préfixe du participe passé (#178)');
+    same(why('Le « hè » final, comme la fin « -teit ».', 'The final “hè”, like the ending “-teit”.'),
+      ['« -teit » is quoted, but « teit » is not Dutch that OpenTaal, flemish.tsv or this row knows: quotes hold Dutch only, a translation goes in parentheses'],
+      'un affixe dont les lettres ne sont pas une forme connue ne se cite pas');
 
     /* Check : les « on dit aussi » de chaque ligne, et les leurres d'une ligne que « Comment le
        dit-on ici ? » pose. hallo tient déjà dag, qui n'est pas de son sens : une forme que la source
