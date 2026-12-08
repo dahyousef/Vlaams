@@ -65,7 +65,7 @@ how you wait, and its notice wakes you. End it with one line naming what you wai
 form: your final return ends your run, so it is the one thing you never do while an agent of yours runs. Do not
 poll, sleep or use Monitor.
 
-The verifier needs one thing more. It goes idle on its own background suite for up to ninety-five minutes, and in phase
+The verifier needs one thing more. It goes idle on its own background suite for up to ninety-nine minutes, and in phase
 4a a controller with nothing of its own running was then woken and forced to hand back (the cause is inferred from
 the timing, not proved). So every time you dispatch the verifier, right after it, from the worktree, run
 
