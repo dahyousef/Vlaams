@@ -21,7 +21,7 @@ under `src/`, run `sh build.sh` and commit both.
 goes in that list or it never runs. `TESTING.md` says what each suite covers — and what
 the suite cannot see.
 
-The suite takes about a hundred minutes on the maintainer's desktop; it took about forty on CI before plan 5b1. While working, run the one file you are changing, for
+The suite takes about a hundred minutes on the maintainer's desktop and about ninety on CI. While working, run the one file you are changing, for
 example `node test/engine.js .`. A new suite loads the app through
 `test/lib/browser.js` and answers exercises through `test/lib/answer.js`, as a learner
 would. Grading through `NL.srs.grade()` directly is for `test/engine.js`, the scheduler's
