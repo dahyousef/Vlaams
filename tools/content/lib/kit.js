@@ -199,7 +199,7 @@ function checkRow(file, row, input, kind, ctx, out) {
   if ('unsure' in row && !oneLine(row.unsure)) out.push('fail ' + file + ' ' + row.id + ': unsure is a reason on one line with no space at either end');
   if (out.length > before) return;
   let reasons;
-  try { reasons = kind.check(row, input, ctx); } catch (e) { reasons = ['the kind\'s check threw: ' + e.message]; }
+  try { reasons = kind.check(row, input, ctx, file); } catch (e) { reasons = ['the kind\'s check threw: ' + e.message]; }
   reasons.forEach(why => out.push('fail ' + file + ' ' + row.id + ': ' + why));
 }
 

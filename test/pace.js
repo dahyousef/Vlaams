@@ -16,10 +16,12 @@ const MODE = process.argv.slice(4);
    ne tourne après lui qui devrait retrouver le sien. */
 const DRIFT = MODE.indexOf('drift') >= 0;
 if (DRIFT) process.env.TZ = 'Europe/Brussels';
-/* Le cinquième, une seule séance par jour aussi, apprend un cours grossi à au moins 1 160
-   éléments (1 172 comptés) : les unités du cours recopiées (test/lib/grow.js), poussées avant
-   le premier build(). Le vrai cours en compte 1 048 : celui-ci regarde un peu au-delà. */
-const GROOT = MODE.indexOf('groot') >= 0, GROOT_ITEMS = 1160;
+/* Le cinquième, une seule séance par jour aussi, apprend un cours grossi à au moins 1 950
+   éléments (1 988 comptés avant les mots d'A2) : les unités du cours recopiées (test/lib/grow.js), poussées avant
+   le premier build(). Le vrai cours en compte environ 1 800 une fois l'A2 fusionné : celui-ci
+   regarde un peu au-delà. Il est seul à juger le jour où tout est rencontré, et il tourne
+   300 jours (test/run-all.sh). */
+const GROOT = MODE.indexOf('groot') >= 0, GROOT_ITEMS = 1950;
 
 let fails = 0, checks = 0, unjudged = 0;
 const ok = (c, m) => { checks++; if (!c) { console.log('   ✗ ' + m); fails++; } };
@@ -263,15 +265,22 @@ NL.state.open().then(() => {
   P('arriéré maximum', maxBacklog);
   /* La séance suit l'arriéré (ADR 0007) : il reste sous les trois quarts du cours, chez tout
      apprenant à une séance par jour. Mesuré sur 200 jours, 85 % de bonnes réponses : 654 sur
-     1 048 (plafond 786) et 731 sur 1 172 (plafond 879) depuis qu'elle le suit ; 857 et 993
+     1 048 (plafond 786) et 731 sur 1 172 (plafond 879) depuis qu'elle le suit (c'est l'ancienne taille de groot ; à
+     300 jours, avec la séance qui suit l'arriéré, groot monte à 1 317 sur 1 952 (plafond 1 464) depuis les mots
+     d'A2, compté au commit f5dd19d, et montait à 1 349 sur 1 988 (plafond 1 491) avant eux) ; 857 et 993
      quand elle avait 22 places fixes, mesurés sur 1 035 et 1 192 éléments. Ces pics bougent
      de quelques dizaines dès que le contenu change : c'est le plafond qui est exigé.
      Ce plafond ne juge qu'un cours rencontré à temps. Sur 1 398 éléments, tout est rencontré le
      jour 155, et 22 places fixes montent encore à 1 158 : le plafond le voit. Sur 1 580, tout
      n'est rencontré que le jour 175, et 22 places fixes restent à 1 160, sous les trois quarts :
-     le plafond ne voit plus rien. Passé le jour 155, c'est donc la simulation qu'il faut allonger. */
+     le plafond ne voit plus rien. Passé ce point, c'est donc la simulation qu'il faut allonger,
+     et le cinquième apprenant la porte : 300 jours sur 1 988 éléments (comptés avant les mots d'A2), où 22 places fixes
+     montaient à 1 729 (plafond 1 491) et ne rencontraient tout que le jour 283. Il juge donc aussi
+     que tout est rencontré 45 jours avant la fin, jamais plus tard, car le plafond ne voit rien
+     d'un cours rencontré trop tard ; les trois autres apprenants à une séance par jour gardent
+     200 jours et le plafond, sans cette borne. */
   if (ONE_A_DAY) ok(maxBacklog <= Math.floor(total * 0.75), 'l’arriéré monte à ' + maxBacklog + ' éléments sur ' + total + ' : la séance ne suit pas l’arriéré (ADR 0007)');
-  if (ONE_A_DAY && DAYS >= 200) ok(exhausted && exhausted <= 155, (exhausted ? 'tout n’est rencontré que le jour ' + exhausted + ', après le jour 155' : 'tout n’est pas encore rencontré au jour ' + DAYS) + ' : ' + DAYS + ' jours ne suffisent plus pour que le plafond de l’arriéré juge ce cours, il faut allonger la simulation');
+  if (GROOT && DAYS >= 200) ok(exhausted && exhausted <= DAYS - 45, (exhausted ? 'tout n’est rencontré que le jour ' + exhausted + ', après le jour ' + (DAYS - 45) : 'tout n’est pas encore rencontré au jour ' + DAYS) + ' : ' + DAYS + ' jours ne suffisent plus pour que le plafond de l’arriéré juge ce cours, il faut allonger la simulation');
 
   console.log('\nMÉLANGE DES TYPES');
   console.log('='.repeat(70));

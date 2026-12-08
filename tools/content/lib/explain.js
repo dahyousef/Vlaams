@@ -208,6 +208,10 @@ function checkNote(row, input, ctx) {
   if (fr.join('|') !== en.join('|')) {
     why.push('note.fr and note.en quote different Dutch: only en ' + list(en.filter(x => fr.indexOf(x) < 0)) + '; only fr ' + list(fr.filter(x => en.indexOf(x) < 0)));
   }
+  /* Un affixe cité avec son tiret se lit par ses lettres, comme un mot : refusé quand l'orthographe ne les connaît
+     pas (« -teit ») ; une seule lettre (« -e ») n'est pas lue. « ge- », le préfixe du participe passé, se cite : le
+     mainteneur l'a décidé (#178). Un autre affixe dont les lettres sont une forme connue (« -lijk », « on- ») passe
+     ici, et c'est au lecteur de le relire. */
   const own = new Set([].concat(...ownForms(row, input).map(f => spelling.tokens(f))));
   U.uniq(q.en.quoted.concat(q.fr.quoted)).forEach(seg => {
     const bad = U.uniq(spelling.tokens(seg).filter(t => !T.S.known(t) && !own.has(t)));

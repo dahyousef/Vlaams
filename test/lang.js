@@ -13,7 +13,14 @@ const { fakeSupabase } = require('./lib/supabase');
 const { dueReviews, budgetAnew } = require('./lib/seed');
 const ROOT = process.argv[2] || path.join(__dirname, '..');
 let fails = 0, checks = 0;
-const ok = (c, m) => { checks++; if (!c) { console.log('  FAIL: ' + m); fails++; } };
+/* #177. `docs/agents/plan-runs/wait-suite.sh` prend un long silence du fichier de la suite pour une suite pendue.
+   Ce contrôle est le plus long de la suite : il écrit donc au fil de ses parcours (progress), et mesure lui-même son
+   plus long silence. Tout ce qu'il écrit passe par say() ou progress(), pour qu'une ligne ne coupe pas l'autre. */
+let lastWrite = Date.now(), longestSilence = 0, midLine = false;
+const wrote = () => { const now = Date.now(); longestSilence = Math.max(longestSilence, now - lastWrite); lastWrite = now; };
+const say = s => { wrote(); process.stdout.write((midLine ? '\n' : '') + s + '\n'); midLine = false; };
+const progress = (s, last) => { wrote(); process.stdout.write(s + (last ? '\n' : '')); midLine = !last; };
+const ok = (c, m) => { checks++; if (!c) { say('  FAIL: ' + m); fails++; } };
 
 function pairUp(C) {
   let n = 0;
@@ -44,7 +51,11 @@ const textAndLabels = html => text(String(html).replace(/\s(aria-label|placehold
 const { SCREENS } = require('./lib/screens');
 /* `whole` : les séances montrent tout le cours à chaque échelon, et le contrôle échoue si elles n'y
    arrivent plus. C'est plus long : seul le contrôle qui lit le texte de chaque élément le demande. */
+let walks = 0;
 function views(B, visit, whole) {
+  /* Une ligne par parcours, écrite morceau par morceau : un parcours dure des minutes, et tout le cours à chaque
+     échelon (`whole`) bien plus. */
+  progress(('  parcours ' + (++walks) + '        ').slice(0, 18));
   const NL = B.NL, S = NL.screens.sessie, answer = require('./lib/answer')(B);
   const html = () => B.app.innerHTML;
   /* Des échéances fixes et toutes différentes : l'ordre d'une séance ne doit rien à l'horloge. */
@@ -115,6 +126,7 @@ function views(B, visit, whole) {
   visit('nazeggen', html());
 
   /* 9. Les séances, à chaque échelon. */
+  progress('écrans, ' + (whole ? 'tout le cours aux échelons' : 'échelons'));
   for (let r = 0; r <= 6; r++) {
     fresh();
     const all = builtIn();
@@ -144,6 +156,7 @@ function views(B, visit, whole) {
       S.abandon();
     }
     if (whole) ok(shown.size === all.length, 'les séances de l’échelon ' + r + ' montrent ' + shown.size + ' éléments sur ' + all.length);
+    progress(' ' + r);
   }
 
   /* 9. Chaque texte de Lezen (D38), le cours fini : la liste, puis chaque texte, chacun de ses mots qui a un
@@ -161,6 +174,7 @@ function views(B, visit, whole) {
     B.tap({ act: 'word', s: '0', w: '0' });
     visit('lezen/' + x.unit, html());
   });
+  progress(', Lezen', true);
 }
 
 /* 3. Toute l'interface vit dans la table de texte. Deux contrôles :
@@ -1108,7 +1122,7 @@ function quoteChecks() {
         ok(excused.has(w), '6d : « ' + w + ' » n’est plus cité nulle part, son exception est de trop');
       });
       ok(foreign.length === 0, '6d : ' + foreign.length + ' citations hors du néerlandais du cours — une traduction va entre parenthèses, sans guillemets : ' + foreign.slice(0, 6).join(' ; '));
-      console.log('  guillemets      ' + foreign.length + ' citations hors du néerlandais du cours (exigé : 0), ' + Object.keys(QUOTE_OK).length + ' exceptions');
+      say('  guillemets      ' + foreign.length + ' citations hors du néerlandais du cours (exigé : 0), ' + Object.keys(QUOTE_OK).length + ' exceptions');
     });
   };
 
@@ -1135,7 +1149,7 @@ function quoteChecks() {
       nu.forEach(n => ok(false, '6d : ' + n + ' : du néerlandais du cours, écrit pareil en français et en anglais hors de nl-BE — le citer, ou dans un champ HTML (' + HTML_FIELDS.join(', ') + ') lui donner class="nl"'));
       Object.keys(SHARED_OK).forEach(w => ok(shared.has(w), '6d : « ' + w + ' » n’est plus écrit pareil dans les deux langues, ou plus du néerlandais du cours : son exception est de trop'));
       ok(fields > 0, '6d : aucun texte lu en deux langues, le contrôle est creux');
-      console.log('  néerlandais nu  ' + fields + ' champs lus en deux langues, ' + Object.keys(SHARED_OK).length + ' exceptions');
+      say('  néerlandais nu  ' + fields + ' champs lus en deux langues, ' + Object.keys(SHARED_OK).length + ' exceptions');
     });
   };
 
@@ -1208,7 +1222,7 @@ function quoteChecks() {
       dutch.filter(r => SOUND_OK[r.text]).forEach(r => ok(false, '6d : « ' + r.text + ' » déclaré nl-BE dans la table des sons, quand SOUND_OK en fait une comparaison, nue'));
       Object.keys(SOUND_OK).forEach(w => ok(bare.some(r => r.text === w), '6d : « ' + w + ' » n’est plus une comparaison en gras de la table des sons : son exception est de trop'));
       ok(dutch.length > 0, '6d : aucun gras déclaré nl-BE dans le texte des sons, le contrôle est creux');
-      console.log('  sons en gras    ' + dutch.length + ' déclarés nl-BE, ' + bare.length + ' comparaisons, ' + Object.keys(SOUND_OK).length + ' exceptions');
+      say('  sons en gras    ' + dutch.length + ' déclarés nl-BE, ' + bare.length + ' comparaisons, ' + Object.keys(SOUND_OK).length + ' exceptions');
       /* La tête de chaque ligne, le nom du son : l'orthographe néerlandaise qu'il enseigne, déclarée
          nl-BE, et ce qui la nomme en français (« accent tonique », « final », « suppression du »), nu.
          Un mot de la tête est du néerlandais quand un exemple néerlandais de sa ligne l'écrit : eu dans
@@ -1225,7 +1239,7 @@ function quoteChecks() {
           : '6d : la ligne ' + (i + 1) + ' de la table des sons n’a pas de tête en gras, le contrôle lit mal l’écran');
       });
       ok(named > 0, '6d : aucune tête de la table des sons ne déclare nl-BE, le contrôle est creux');
-      console.log('  têtes des sons  ' + rows.length + ' têtes, ' + named + ' passages déclarés nl-BE');
+      say('  têtes des sons  ' + rows.length + ' têtes, ' + named + ' passages déclarés nl-BE');
     });
   };
 
@@ -1393,8 +1407,14 @@ Promise.all([plain.NL.state.open(), paired.NL.state.open()]).then(() => {
       const L6 = boot();
       return L6.NL.state.open().then(() => langAttrCheck(L6)).then(() => anchorCheck(L6)).then(() => addFormCheck(L6)).then(heardCheck).then(interfaceCheck).then(displayChecks).then(quoteChecks);
     }).then(() => {
-      console.log('\n' + checks + ' contrôles, ' + (fails === 0 ? 'LANGUE CONFORME' : fails + ' ÉCHEC(S)'));
+      /* La moitié de la borne : un silence qui l'atteint laisse le prochain contenu déclencher l'alarme à tort. */
+      const bound = Number((fs.readFileSync(path.join(ROOT, 'docs/agents/plan-runs/wait-suite.sh'), 'utf8').match(/SILENCE="[^"]*:-([0-9]+)/) || [])[1]);
+      wrote();
+      const silent = Math.round(longestSilence / 1000);
+      say('  silence         ' + silent + ' s au plus sans rien écrire ; wait-suite.sh en attend ' + bound);
+      ok(bound > 0 && silent < bound / 2, 'ce contrôle reste ' + silent + ' s sans rien écrire, plus de la moitié des ' + bound + ' s que wait-suite.sh prend pour une suite pendue');
+      say('\n' + checks + ' contrôles, ' + (fails === 0 ? 'LANGUE CONFORME' : fails + ' ÉCHEC(S)'));
       process.exit(fails ? 1 : 0);
     });
   });
-}).catch(e => { console.log('CRASH ' + (e && e.stack || e)); process.exit(1); });
+}).catch(e => { say('CRASH ' + (e && e.stack || e)); process.exit(1); });

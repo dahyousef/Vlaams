@@ -21,7 +21,7 @@ under `src/`, run `sh build.sh` and commit both.
 goes in that list or it never runs. `TESTING.md` says what each suite covers — and what
 the suite cannot see.
 
-The suite takes about fifty minutes on the maintainer's desktop, about forty on CI. While working, run the one file you are changing, for
+The suite takes about a hundred minutes on the maintainer's desktop and about ninety on CI. While working, run the one file you are changing, for
 example `node test/engine.js .`. A new suite loads the app through
 `test/lib/browser.js` and answers exercises through `test/lib/answer.js`, as a learner
 would. Grading through `NL.srs.grade()` directly is for `test/engine.js`, the scheduler's
@@ -92,9 +92,12 @@ the maintainer answers, runs in sittings.
   rows, not by hand: a hand edit leaves no row behind it, and the next Merge of that item
   writes over it. The nine tasks of units 1 to 12 in `open.js` have no rows and no path to
   change yet: the `open` kind's Split refuses them, even named (`test/tools/fanout.js`).
-  The `words` kind's Merge (`tools/content/kinds/words.js`) writes another
-  file whole, `src/content/lexicon.a1c.js`: the units 13 to 34 and their words, from its
-  `UNITS` and the accepted rows; and it appends the new words' lines to `test/data/ids.tsv`.
+  The Merges of the `words` and `words-a2` kinds
+  (`tools/content/kinds/words.js`, `words-a2.js`, both built by `tools/content/lib/words.js`) each write another file
+  whole: `src/content/lexicon.a1c.js`, the units 13 to 34, and `src/content/lexicon.a2.js`, the units 35 to 56, with
+  their words, from the kind's `UNITS` and the accepted rows. Each appends the new words' lines to `test/data/ids.tsv`;
+  `words-a2`'s also adds a line to `test/data/flemish.tsv` for each Flemish form its units assume (`stoemp`,
+  `speculoos`).
   The same rule: a word changes through its rows, by Merging its unit again from the
   workspace that drafted them, and never to another Dutch word. With that workspace gone it
   has no path yet (`docs/agents/plan-runs/design-sitting.md`).

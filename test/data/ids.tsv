@@ -1152,3 +1152,640 @@ spoed:p1	Wie heeft dit gebroken?
 spoed:p2	Het is gevaarlijk.
 spoed:p3	Ze heeft hulp nodig.
 spoed:p4	Ik was bij de tandarts.
+woordjes:w0	deze
+woordjes:w1	die
+woordjes:w2	aan
+woordjes:w3	mij
+woordjes:w4	jullie
+woordjes:w5	jouw
+woordjes:w6	zo
+woordjes:w7	even
+woordjes:w8	gewoon
+woordjes:w9	precies
+woordjes:w10	juist
+woordjes:w11	zelfs
+woordjes:w12	eerder
+woordjes:w13	vooral
+woordjes:w14	inderdaad
+woordjes:w15	trouwens
+woordjes:w16	waarschijnlijk
+woordjes:w17	enkel
+woordjes:w18	zoiets
+woordjes:w19	dezelfde
+woordjes:w20	ander
+woordjes:w21	elk
+woordjes:w22	allebei
+woordjes:w23	opnieuw
+woordjes:w24	thuis
+woordjes:w25	nodig
+woordjes:w26	net
+woordjes:w27	het paar
+woordjes:w28	enig
+woordjes:w29	best
+woordjes:w30	hen
+woordjes:w31	eigen
+woordjes:w32	zoveel
+woordjes:w33	welkom
+woordjes:w34	zomaar
+woordjes:w35	perfect
+woordjes:w36	meest
+woordjes:w37	jawel
+woordjes:w38	absoluut
+woordjes:w39	omhoog
+woordjes:w40	blijkbaar
+woordjes:w41	beide
+woordjes:w42	zover
+woordjes:w43	helaas
+gaanworden:w0	gaan
+gaanworden:w1	worden
+gaanworden:w2	houden
+gaanworden:w3	lijken
+gaanworden:w4	gebeuren
+gaanworden:w5	bestaan
+gaanworden:w6	blijken
+gaanworden:w7	veranderen
+gaanworden:w8	pakken
+gaanworden:w9	vallen
+gaanworden:w10	gooien
+gaanworden:w11	breken
+gaanworden:w12	hangen
+gaanworden:w13	bewegen
+gaanworden:w14	volgen
+gaanworden:w15	delen
+gaanworden:w16	ontmoeten
+gaanworden:w17	zorgen
+gaanworden:w18	ophouden
+gaanworden:w19	doorgaan
+gaanworden:w20	terugkomen
+gaanworden:w21	weggaan
+gaanworden:w22	ophalen
+gaanworden:w23	weg
+gaanworden:w24	terug
+gaanworden:w25	af
+gaanworden:w26	heen
+gaanworden:w27	vooruit
+gaanworden:w28	vandaan
+gaanworden:w29	naartoe
+gaanworden:w30	trekken
+gaanworden:w31	aflopen
+gaanworden:w32	slaan
+gaanworden:w33	zakken
+gaanworden:w34	raken
+gaanworden:w35	geraken
+lichaam:w0	het lichaam
+lichaam:w1	het gezicht
+lichaam:w2	het oog
+lichaam:w3	het oor
+lichaam:w4	de neus
+lichaam:w5	de mond
+lichaam:w6	de lip
+lichaam:w7	de tong
+lichaam:w8	de nek
+lichaam:w9	de schouder
+lichaam:w10	de arm
+lichaam:w11	de vinger
+lichaam:w12	de duim
+lichaam:w13	het been
+lichaam:w14	de knie
+lichaam:w15	de borst
+lichaam:w16	het hart
+lichaam:w17	het bloed
+lichaam:w18	de huid
+lichaam:w19	ademen
+lichaam:w20	de pols
+lichaam:w21	ruiken
+lichaam:w22	de stem
+lichaam:w23	de teen
+lichaam:w24	de heup
+tijdstip:w0	de tijd
+tijdstip:w1	het moment
+tijdstip:w2	de seconde
+tijdstip:w3	de nacht
+tijdstip:w4	de ochtend
+tijdstip:w5	de middag
+tijdstip:w6	vanavond
+tijdstip:w7	vanmorgen
+tijdstip:w8	vannacht
+tijdstip:w9	de eeuw
+tijdstip:w10	het verleden
+tijdstip:w11	de toekomst
+tijdstip:w12	geleden
+tijdstip:w13	vroeger
+tijdstip:w14	tegenwoordig
+tijdstip:w15	binnenkort
+tijdstip:w16	eindelijk
+tijdstip:w17	plots
+tijdstip:w18	ineens
+tijdstip:w19	ondertussen
+tijdstip:w20	onmiddellijk
+tijdstip:w21	vlug
+tijdstip:w22	laatst
+tijdstip:w23	voorbij
+tijdstip:w24	gisterenavond
+tijdstip:w25	goedemorgen
+tijdstip:w26	direct
+karakter:w0	eerlijk
+karakter:w1	aardig
+karakter:w2	grappig
+karakter:w3	slim
+karakter:w4	dom
+karakter:w5	lui
+karakter:w6	gek
+karakter:w7	vreemd
+karakter:w8	serieus
+karakter:w9	normaal
+karakter:w10	sympathiek
+karakter:w11	beleefd
+karakter:w12	geduldig
+karakter:w13	koppig
+karakter:w14	braaf
+karakter:w15	gierig
+karakter:w16	gemeen
+karakter:w17	knap
+karakter:w18	blond
+karakter:w19	de baard
+karakter:w20	mager
+karakter:w21	slank
+karakter:w22	nerveus
+karakter:w23	kwaad
+karakter:w24	geweldig
+karakter:w25	fijn
+karakter:w26	prachtig
+karakter:w27	fantastisch
+karakter:w28	de grap
+karakter:w29	lastig
+praten:w0	praten
+praten:w1	horen
+praten:w2	begrijpen
+praten:w3	noemen
+praten:w4	bedanken
+praten:w5	herinneren
+praten:w6	klinken
+praten:w7	nadenken
+praten:w8	bedenken
+praten:w9	uitzoeken
+praten:w10	raden
+praten:w11	liegen
+praten:w12	roepen
+praten:w13	excuseren
+praten:w14	schelen
+praten:w15	letten
+praten:w16	merken
+praten:w17	vergeven
+praten:w18	beslissen
+praten:w19	dromen
+praten:w20	wensen
+praten:w21	storen
+praten:w22	spijten
+praten:w23	vertrouwen
+praten:w24	hoezo
+praten:w25	pardon
+praten:w26	de onzin
+praten:w27	de vertaling
+liefde:w0	de familie
+liefde:w1	het leven
+liefde:w2	de liefde
+liefde:w3	de relatie
+liefde:w4	de partner
+liefde:w5	de echtgenoot
+liefde:w6	verliefd
+liefde:w7	trouwen
+liefde:w8	het huwelijk
+liefde:w9	de bruiloft
+liefde:w10	scheiden
+liefde:w11	de ruzie
+liefde:w12	zwanger
+liefde:w13	geboren
+liefde:w14	de geboorte
+liefde:w15	de leeftijd
+liefde:w16	volwassen
+liefde:w17	het pensioen
+liefde:w18	sterven
+liefde:w19	overlijden
+liefde:w20	de dood
+liefde:w21	de begrafenis
+liefde:w22	het afscheid
+liefde:w23	feliciteren
+liefde:w24	proficiat
+liefde:w25	het cadeau
+liefde:w26	de verrassing
+liefde:w27	het geluk
+liefde:w28	haten
+liefde:w29	de schat
+liefde:w30	de peter
+liefde:w31	verlieven
+liefde:w32	het gezin
+dingen:w0	de mens
+dingen:w1	de wereld
+dingen:w2	de persoon
+dingen:w3	het ding
+dingen:w4	het idee
+dingen:w5	de manier
+dingen:w6	de kans
+dingen:w7	de plaats
+dingen:w8	de plek
+dingen:w9	de soort
+dingen:w10	het deel
+dingen:w11	het stuk
+dingen:w12	het geval
+dingen:w13	de reden
+dingen:w14	de keuze
+dingen:w15	de situatie
+dingen:w16	het plan
+dingen:w17	de rest
+dingen:w18	het einde
+dingen:w19	het punt
+dingen:w20	de kant
+dingen:w21	de regel
+dingen:w22	de lijst
+dingen:w23	het aantal
+dingen:w24	de groep
+dingen:w25	de gedachte
+dingen:w26	het feit
+dingen:w27	het verschil
+dingen:w28	het voorbeeld
+dingen:w29	de informatie
+dingen:w30	de waarheid
+dingen:w31	de orde
+dingen:w32	de zaak
+dingen:w33	mogelijk
+dingen:w34	verkeerd
+dingen:w35	de moeite
+dingen:w36	onmogelijk
+huren:w0	huren
+huren:w1	de huur
+huren:w2	de huurder
+huren:w3	de verhuurder
+huren:w4	de eigenaar
+huren:w5	het appartement
+huren:w6	de studio
+huren:w7	het kot
+huren:w8	de waarborg
+huren:w9	het huurcontract
+huren:w10	de makelaar
+huren:w11	de lening
+huren:w12	de notaris
+huren:w13	het lek
+huren:w14	de herstelling
+huren:w15	herstellen
+huren:w16	de loodgieter
+huren:w17	de elektricien
+huren:w18	de verdieping
+huren:w19	de lift
+huren:w20	de grond
+huren:w21	het spul
+huren:w22	de ruimte
+huren:w23	het gat
+huren:w24	de hal
+huren:w25	het toilet
+huren:w26	de plaatsbeschrijving
+huren:w27	verbouwen
+huren:w28	het slot
+huren:w29	bouwen
+verbinden:w0	zoals
+verbinden:w1	volgens
+verbinden:w2	tijdens
+verbinden:w3	voordat
+verbinden:w4	nadat
+verbinden:w5	totdat
+verbinden:w6	zodra
+verbinden:w7	zolang
+verbinden:w8	hoewel
+verbinden:w9	behalve
+verbinden:w10	ondanks
+verbinden:w11	vanwege
+verbinden:w12	tenzij
+verbinden:w13	alsof
+verbinden:w14	vanaf
+verbinden:w15	via
+verbinden:w16	per
+verbinden:w17	bijvoorbeeld
+verbinden:w18	uiteindelijk
+verbinden:w19	anders
+verbinden:w20	namelijk
+verbinden:w21	bovendien
+verbinden:w22	dankzij
+verbinden:w23	tenminste
+verbinden:w24	daarvoor
+verbinden:w25	vanuit
+gezond:w0	de gezondheid
+gezond:w1	de ziekte
+gezond:w2	gezond
+gezond:w3	de griep
+gezond:w4	verkouden
+gezond:w5	de allergie
+gezond:w6	de bril
+gezond:w7	de mutualiteit
+gezond:w8	de specialist
+gezond:w9	het onderzoek
+gezond:w10	de operatie
+gezond:w11	behandelen
+gezond:w12	genezen
+gezond:w13	misselijk
+gezond:w14	duizelig
+gezond:w15	de stress
+gezond:w16	het gewicht
+gezond:w17	de patiënt
+gezond:w18	de arts
+gezond:w19	ernstig
+gezond:w20	voorzichtig
+gezond:w21	wakker
+gezond:w22	ons
+gezond:w23	de angst
+gezond:w24	de beweging
+werkzoeken:w0	de vacature
+werkzoeken:w1	de sollicitatie
+werkzoeken:w2	solliciteren
+werkzoeken:w3	het cv
+werkzoeken:w4	de ervaring
+werkzoeken:w5	de kandidaat
+werkzoeken:w6	werkloos
+werkzoeken:w7	het interimkantoor
+werkzoeken:w8	het uurrooster
+werkzoeken:w9	voltijds
+werkzoeken:w10	deeltijds
+werkzoeken:w11	het ontslag
+werkzoeken:w12	ontslaan
+werkzoeken:w13	aannemen
+werkzoeken:w14	de functie
+werkzoeken:w15	de kennis
+werkzoeken:w16	de proefperiode
+werkzoeken:w17	opzeggen
+werkzoeken:w18	de job
+werkzoeken:w19	vast
+werkzoeken:w20	het contact
+werkzoeken:w21	het succes
+werkzoeken:w22	de indruk
+werkzoeken:w23	de carrière
+werkzoeken:w24	het aanbod
+geld:w0	de bankrekening
+geld:w1	de overschrijving
+geld:w2	overschrijven
+geld:w3	de bankkaart
+geld:w4	de pincode
+geld:w5	sparen
+geld:w6	lenen
+geld:w7	uitgeven
+geld:w8	de prijs
+geld:w9	het budget
+geld:w10	de schuld
+geld:w11	de belasting
+geld:w12	het salaris
+geld:w13	verdienen
+geld:w14	rijk
+geld:w15	terugbetalen
+geld:w16	de munt
+geld:w17	het wisselgeld
+geld:w18	het kasticket
+geld:w19	de betaling
+geld:w20	het miljoen
+geld:w21	geheim
+geld:w22	schuldig
+geld:w23	duizend
+geld:w24	verkopen
+geld:w25	het totaal
+geld:w26	het procent
+geld:w27	de interest
+geld:w28	de herinnering
+geld:w29	het bedrag
+project:w0	opleveren
+project:w1	de versie
+project:w2	de aanpassing
+project:w3	aanpassen
+project:w4	de wijziging
+project:w5	goedkeuren
+project:w6	nakijken
+project:w7	uitrollen
+project:w8	de gebruiker
+project:w9	de toegang
+project:w10	de beveiliging
+project:w11	het wachtwoord
+project:w12	de storing
+project:w13	de panne
+project:w14	herstarten
+project:w15	de prioriteit
+project:w16	het risico
+project:w17	de schatting
+project:w18	schatten
+project:w19	redden
+project:w20	het systeem
+project:w21	controleren
+project:w22	verantwoordelijk
+project:w23	het dossier
+project:w24	de veiligheid
+gemeente:w0	de identiteitskaart
+gemeente:w1	het formulier
+gemeente:w2	invullen
+gemeente:w3	aanvragen
+gemeente:w4	de aanvraag
+gemeente:w5	de handtekening
+gemeente:w6	het adres
+gemeente:w7	de geboortedatum
+gemeente:w8	de nationaliteit
+gemeente:w9	het attest
+gemeente:w10	het document
+gemeente:w11	de kopie
+gemeente:w12	inschrijven
+gemeente:w13	het rijbewijs
+gemeente:w14	geldig
+gemeente:w15	verlopen
+gemeente:w16	vernieuwen
+gemeente:w17	het uittreksel
+gemeente:w18	het nummer
+gemeente:w19	de dienst
+gemeente:w20	de verklaring
+gemeente:w21	de beurt
+gemeente:w22	de toestemming
+gemeente:w23	de burgemeester
+gemeente:w24	volledig
+koken:w0	het recept
+koken:w1	de pan
+koken:w2	de pot
+koken:w3	snijden
+koken:w4	bakken
+koken:w5	mengen
+koken:w6	schillen
+koken:w7	opwarmen
+koken:w8	het fornuis
+koken:w9	het gram
+koken:w10	de kilo
+koken:w11	de liter
+koken:w12	het witloof
+koken:w13	de prei
+koken:w14	de spruitjes
+koken:w15	het stoofvlees
+koken:w16	de waterzooi
+koken:w17	de stoemp
+koken:w18	de mosselen
+koken:w19	de garnalen
+koken:w20	de wafel
+koken:w21	de speculoos
+koken:w22	de mayonaise
+koken:w23	het pak
+koken:w24	de trek
+koken:w25	het gerecht
+koken:w26	het deeg
+koken:w27	de knoflook
+koken:w28	proeven
+koken:w29	de room
+overleg:w0	het voorstel
+overleg:w1	voorstellen
+overleg:w2	de beslissing
+overleg:w3	het akkoord
+overleg:w4	eens
+overleg:w5	het argument
+overleg:w6	het voordeel
+overleg:w7	het nadeel
+overleg:w8	overtuigen
+overleg:w9	het compromis
+overleg:w10	het besluit
+overleg:w11	de conclusie
+overleg:w12	samenvatten
+overleg:w13	vergelijken
+overleg:w14	het advies
+overleg:w15	de aandacht
+overleg:w16	het doel
+overleg:w17	het resultaat
+overleg:w18	het gelijk
+overleg:w19	prima
+overleg:w20	duidelijk
+overleg:w21	regelen
+overleg:w22	leiden
+overleg:w23	logisch
+overleg:w24	bepalen
+auto:w0	tanken
+auto:w1	de benzine
+auto:w2	de diesel
+auto:w3	het tankstation
+auto:w4	parkeren
+auto:w5	de snelheid
+auto:w6	de flitspaal
+auto:w7	de boete
+auto:w8	de autosnelweg
+auto:w9	de afrit
+auto:w10	de oprit
+auto:w11	de wegenwerken
+auto:w12	de omleiding
+auto:w13	het verkeer
+auto:w14	de pech
+auto:w15	de motor
+auto:w16	het stuur
+auto:w17	de rem
+auto:w18	remmen
+auto:w19	inhalen
+auto:w20	de voorrang
+auto:w21	oost
+auto:w22	west
+auto:w23	noord
+auto:w24	zuid
+auto:w25	veilig
+auto:w26	de baan
+auto:w27	de controle
+auto:w28	het gevaar
+auto:w29	onderweg
+auto:w30	de band
+sport:w0	de fitness
+sport:w1	de training
+sport:w2	trainen
+sport:w3	de wedstrijd
+sport:w4	winnen
+sport:w5	scoren
+sport:w6	de supporter
+sport:w7	het wielrennen
+sport:w8	de koers
+sport:w9	de renner
+sport:w10	het doelpunt
+sport:w11	de scheidsrechter
+sport:w12	de speler
+sport:w13	de club
+sport:w14	het lid
+sport:w15	het tennis
+sport:w16	turnen
+sport:w17	schieten
+sport:w18	het plezier
+sport:w19	komaan
+sport:w20	de favoriet
+sport:w21	de bal
+sport:w22	verslaan
+sport:w23	de coach
+sport:w24	het stadion
+klachten:w0	de klacht
+klachten:w1	klagen
+klachten:w2	defect
+klachten:w3	terugbrengen
+klachten:w4	de garantie
+klachten:w5	de bestelling
+klachten:w6	de levering
+klachten:w7	leveren
+klachten:w8	terugsturen
+klachten:w9	de webshop
+klachten:w10	de klantendienst
+klachten:w11	de schade
+klachten:w12	de verzekering
+klachten:w13	de diefstal
+klachten:w14	stelen
+klachten:w15	de inbraak
+klachten:w16	kwijt
+klachten:w17	de aangifte
+klachten:w18	de dief
+klachten:w19	de agent
+klachten:w20	de advocaat
+klachten:w21	het ongeluk
+klachten:w22	het bewijs
+klachten:w23	het slachtoffer
+klachten:w24	vreselijk
+klachten:w25	de kleren
+klachten:w26	bezorgen
+klachten:w27	vervangen
+klachten:w28	de vergissing
+klachten:w29	ontvangen
+afval:w0	het afval
+afval:w1	de vuilniszak
+afval:w2	de vuilbak
+afval:w3	sorteren
+afval:w4	recycleren
+afval:w5	de ophaling
+afval:w6	het papier
+afval:w7	het karton
+afval:w8	het plastic
+afval:w9	het blik
+afval:w10	het milieu
+afval:w11	het klimaat
+afval:w12	de energie
+afval:w13	de elektriciteit
+afval:w14	het gas
+afval:w15	besparen
+afval:w16	de meter
+afval:w17	men
+afval:w18	de container
+afval:w19	de stroom
+nieuws:w0	het nieuws
+nieuws:w1	de krant
+nieuws:w2	het journaal
+nieuws:w3	het artikel
+nieuws:w4	het programma
+nieuws:w5	de radio
+nieuws:w6	de reclame
+nieuws:w7	het internet
+nieuws:w8	de website
+nieuws:w9	de app
+nieuws:w10	de verkiezingen
+nieuws:w11	stemmen
+nieuws:w12	de politiek
+nieuws:w13	de regering
+nieuws:w14	de minister
+nieuws:w15	de koning
+nieuws:w16	de wet
+nieuws:w17	de oorlog
+nieuws:w18	de president
+nieuws:w19	de camera
+nieuws:w20	de macht
+nieuws:w21	ontdekken
+nieuws:w22	de geschiedenis
+nieuws:w23	de vrede
+nieuws:w24	het beeld
+nieuws:w25	de video
+nieuws:w26	het verhaal
+nieuws:w27	het publiek
+nieuws:w28	de pers
+nieuws:w29	de zender

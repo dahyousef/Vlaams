@@ -47,7 +47,10 @@ function runs(html, rootLang) {
 const count = (s, sub) => s.split(sub).length - 1;
 
 /* Ce qu'une fonction des tables fr et en reçoit dans un test : un nombre par argument, pris
-   dans `nums` ; paceNote, comme à l'écran, un rythme fait du premier et du dernier. */
-const argsOf = (k, f, nums) => k === 'paceNote' ? [{ mins: nums[0], cap: nums[nums.length - 1] }] : nums.slice(0, f.length);
+   dans `nums` ; paceNote, comme à l'écran, un rythme fait du premier et du dernier ; pathTitle,
+   le premier pour le nombre d'unités et les niveaux du cours, A1 seul s'il vaut 1, A1 et A2 au-delà (D59). */
+const argsOf = (k, f, nums) => k === 'paceNote' ? [{ mins: nums[0], cap: nums[nums.length - 1] }]
+  : k === 'pathTitle' ? [nums[0], ['A1', 'A2'].slice(0, nums[0])]
+  : nums.slice(0, f.length);
 
 module.exports = { text, joined, runs, count, argsOf };

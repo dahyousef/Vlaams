@@ -73,7 +73,7 @@ NL.state.open().then(() => {
   });
 
   const T = NL.tables;
-  /* Ce que chaque fonction reçoit, test/lib/langs.js le dit : un nombre par argument, paceNote un rythme. */
+  /* Ce que chaque fonction reçoit, test/lib/langs.js le dit : un nombre par argument, paceNote un rythme, pathTitle des niveaux. */
   const NUMS = [3, 7, 12];
   const show = (t, k) => {
     const v = t[k];

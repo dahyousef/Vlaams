@@ -14,15 +14,8 @@ const fs = require('fs'), path = require('path');
 const browser = require('./lib/browser');
 const ROOT = process.argv[2] || path.join(__dirname, '..');
 
-/* Noms absents du Wiktionnaire, vérifiés à la main. La raison est obligatoire :
-   sans elle, cette liste redevient l'endroit où l'on enterre les erreurs. */
-const VERIFIED = {
-  'nederlands':     ['het', 'nom de langue — toujours het : het Nederlands, het Frans'],
-  'frans':          ['het', 'nom de langue — toujours het'],
-  'koffiekoek':     ['de',  'belgicisme absent du Wiktionnaire ; de koffiekoek (Van Dale)'],
-  'containerpark':  ['het', 'belgicisme ; composé de het park, qui impose le genre'],
-  'match':          ['de',  'belgicisme pour wedstrijd ; de match']
-};
+/* Noms absents du Wiktionnaire, vérifiés à la main : test/lib/dehet.js, que le genre words du kit lit aussi. */
+const { VERIFIED } = require('./lib/dehet');
 
 /* ---------- la table de faits ---------- */
 const TSV = path.join(__dirname, 'data', 'dehet.tsv');
