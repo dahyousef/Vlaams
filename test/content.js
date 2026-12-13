@@ -70,6 +70,18 @@ NL.state.open().then(() => {
   console.log('  orthographe     ' + count + ' formes vérifiées contre ' + S.forms.size + ', ' + unknown.size + ' inconnue(s), ' +
     S.flemish.size + ' flamandes assumées');
 
+  /* Un nombre écrit en un seul mot (1 à 999 000) : l'orthographe le lit, et refuse celui qui est mal écrit. */
+  const NUM_READ = ['negentienhonderdnegentig', 'negentienhonderdvierentachtig', 'achthonderdvijfenzestig', 'driehonderdtwintig',
+    'achttienhonderddertig', 'negenhonderdnegenennegentig', 'honderdeen', 'tweehonderdvijftig', 'twaalfhonderd', 'vijftienhonderd',
+    'tweeduizend', 'tienduizend', 'honderdduizend', 'vijfhonderdduizend', 'duizend', 'vijfentwintig', 'tweeëntwintig', 'drieëndertig',
+    'vijfentwintighonderd', 'tweehonderdvijftigduizend', 'vijfentwintigduizend'];
+  const NUM_REFUSED = ['tweeduizendvijfentwintig', 'duizendnegenhonderd', 'tweeentwintig', 'vierëntwintig', 'eenhonderd', 'tienhonderd',
+    'twintighonderd', 'negentiennegentig', 'elfhonderdduizend', 'eenduizend', 'honderdhonderd', 'negentienhonderdnegentigen'];
+  ok(typeof spelling.numeral === 'function', 'test/lib/spelling.js n’exporte pas numeral : un nombre écrit en un mot n’y est pas lu');
+  NUM_READ.forEach(t => ok(S.known(t), '« ' + t + ' » est un nombre écrit en un mot : l’orthographe doit le connaître'));
+  NUM_REFUSED.forEach(t => ok(!S.known(t), '« ' + t + ' » n’est pas un nombre bien écrit : l’orthographe ne doit pas le connaître'));
+  ok(S.known('miljoen'), '« miljoen » est listé par OpenTaal : le lecteur de nombres ne le lui retire pas');
+
   /* Les tables indexées par le néerlandais (TABLES, src/content/index.js) : chacune est chargée,
      et chacune de ses clés est le néerlandais d'un mot ou d'une phrase du cours, tel que son
      premier listage l'écrit. Sinon la valeur ne se pose sur rien, et rien ne le dit. */

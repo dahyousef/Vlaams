@@ -16,6 +16,7 @@
      S.flemish                   les formes flamandes voulues (une Map forme → raison)
      S.known(t)                  vrai si la forme t est connue
      S.flemishOf(t)              la forme de flemish.tsv que t emploie, ou null
+     spelling.numeral(t)         vrai si t est un nombre écrit en un mot, de 1 à 999 000 (S.known le lit)
 
    flemish.tsv : des lignes de commentaire (« # … »), puis une ligne par forme, triée par unités de
    code, une fois chacune : la forme, une tabulation, la raison. readFlemish refuse le reste. */
@@ -32,6 +33,25 @@ function named(s, NL) {
   const D = NL.content.DEFAULTS, names = new Set([].concat(...Object.keys(D).map(k => tokens(D[k]))));
   return /\{/.test(s) || String(s).toLowerCase().split(/[^a-zà-ÿ]+/).some(t => names.has(t));
 }
+
+/* Un nombre écrit en un seul mot, de 1 à 999 000 : OpenTaal n'en liste qu'une partie (quelques
+   centaines), le lecteur lit les autres. Il lit « negentienhonderdvierentachtig », « achthonderdvijfenzestig »,
+   « tweehonderdvijftigduizend » ; il refuse la faute : « tweeentwintig » (« ën » après twee et drie),
+   « eenhonderd », « tienhonderd », « twintighonderd », « eenduizend », « elfhonderdduizend », et ce
+   qui suit « duizend » (« tweeduizendvijfentwintig » s'écrit en deux mots). « miljoen » n'est pas lu :
+   OpenTaal le liste. */
+const NUM_TENS = 'twintig|dertig|veertig|vijftig|zestig|zeventig|tachtig|negentig';
+const NUM_TEEN = 'tien|elf|twaalf|dertien|veertien|vijftien|zestien|zeventien|achttien|negentien';
+const NUM_UNIT = 'twee|drie|vier|vijf|zes|zeven|acht|negen';                                // 2 à 9
+const NUM_SMALL = 'een|' + NUM_UNIT + '|' + NUM_TEEN + '|' + NUM_TENS;
+const NUM_JOIN = '(?:(?:een|vier|vijf|zes|zeven|acht|negen)en|(?:twee|drie)ën)(?:' + NUM_TENS + ')';   // vijfentwintig, tweeëntwintig
+const NUM_UNDER100 = '(?:' + NUM_SMALL + '|' + NUM_JOIN + ')';
+const NUM_HEAD = '(?:' + NUM_UNIT + '|elf|twaalf|dertien|veertien|vijftien|zestien|zeventien|achttien|negentien|' + NUM_JOIN + ')';   // jamais een, tien, ni un dizaine seule
+const NUM_HUNDREDS = '(?:' + NUM_HEAD + ')?honderd(?:' + NUM_UNDER100 + ')?';
+const NUM_THOUSANDS_HEAD = '(?:(?:' + NUM_UNIT + ')?honderd(?:' + NUM_UNDER100 + ')?|(?:' + NUM_SMALL.replace(/^een\|/, '') + '|' + NUM_JOIN + '))';   // pas « een » seul, pas au-delà de 999
+const ONE = new RegExp('^(?:' + NUM_UNDER100 + '|' + NUM_HUNDREDS + ')$');
+const THOUSANDS = new RegExp('^(?:' + NUM_THOUSANDS_HEAD + ')?duizend$');
+const numeral = t => ONE.test(t) || THOUSANDS.test(t);
 
 function readFlemish(file) {
   const out = new Map();
@@ -55,9 +75,9 @@ function open(root, NL) {
   /* Le prénom, la commune et l'employeur par défaut ne sont pas du néerlandais. */
   const names = new Set(Object.keys(NL.content.DEFAULTS).map(k => NL.content.DEFAULTS[k].toLowerCase()));
   const flemishOf = t => (flemish.has(stem(t)) ? stem(t) : null);
-  const known = t => forms.has(t) || names.has(t) || forms.has(stem(t)) || flemish.has(stem(t)) ||
+  const known = t => forms.has(t) || names.has(t) || numeral(t) || forms.has(stem(t)) || flemish.has(stem(t)) ||
     (t.indexOf('-') >= 0 && t.split('-').every(p => p.length < 2 || forms.has(p)));   // java-ontwikkelaar
   return { forms, flemish, known, flemishOf };
 }
 
-module.exports = { tokens, stem, named, readFlemish, open };
+module.exports = { tokens, stem, named, numeral, readFlemish, open };
