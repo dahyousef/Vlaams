@@ -65,6 +65,9 @@ const runIn = (dir, script, args) => {
 /* grammar.a2.js vidé par l'écrivain du genre grammar-a2 : ses règles veulent des unités du lexique A2, que beforeA2 vide. */
 const emptyGrammarA2 = dir => fs.writeFileSync(path.join(dir, 'src', 'content', 'grammar.a2.js'),
   require(path.join(dir, 'tools', 'content', 'kinds', 'grammar-a2')).patterns([]).map(l => l + '\n').join(''));
+/* scenarios.a2.js vidé par l'écrivain du genre scenarios-a2 : le cours d'une copie reste celui des conversations d'A1. */
+const emptyScenariosA2 = dir => fs.writeFileSync(path.join(dir, 'src', 'content', 'scenarios.a2.js'),
+  require(path.join(dir, 'tools', 'content', 'kinds', 'scenarios-a2')).scenarios([]).map(l => l + '\n').join(''));
 /* Le lexique A2 (lexicon.a2.js) vidé par l'écrivain du genre words-a2, et les lignes de ses unités ôtées de ids.tsv :
    les cas qui veulent le cours d'avant la tranche (14 unités, ou chaque unité dès la 13 sans règle ni phrase) gardent
    leur sens une fois que Merge a rempli ce lexique. Chaque fichier garde ses fins de ligne. */
@@ -1973,6 +1976,7 @@ module.exports = {
     [['lexicon.a1c.js', K.lexicon([])], ['lexicon.a2.js', require(path.join(WD, 'tools', 'content', 'kinds', 'words-a2')).lexicon([])], ['grammar.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'grammar')).patterns([])],
       ['grammar.a2.js', require(path.join(WD, 'tools', 'content', 'kinds', 'grammar-a2')).patterns([])],
       ['scenarios.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'scenarios')).scenarios([])],
+      ['scenarios.a2.js', require(path.join(WD, 'tools', 'content', 'kinds', 'scenarios-a2')).scenarios([])],
       ['phrases.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'phrases')).file([])]].forEach(([file, empty]) => {
       const real = text(path.join(ROOT, 'src', 'content', file)).replace(/\r\n/g, '\n');
       ok(real.startsWith(headOf(empty)), 'l\'en-tête de src/content/' + file + ' est celui que son genre écrit (HEADER)');
@@ -2973,8 +2977,8 @@ module.exports = {
     const { oneLine } = require('../lib/text');
     /* Le fichier est chargé par la page (SRC de build.sh) et par test/smoke.js, qui a sa propre liste, juste après
        scenarios.js : oublié de l'une d'elles, il reste vert tant qu'il est vide. */
-    same(/'src\/content\/scenarios\.js',\s*'src\/content\/scenarios\.a1c\.js',\s*'src\/content\/index\.js'/.test(text(path.join(ROOT, 'test', 'smoke.js'))), true,
-      'la liste de test/smoke.js nomme scenarios.a1c.js entre scenarios.js et index.js');
+    same(/'src\/content\/scenarios\.js',\s*'src\/content\/scenarios\.a1c\.js',/.test(text(path.join(ROOT, 'test', 'smoke.js'))), true,
+      'la liste de test/smoke.js nomme scenarios.a1c.js juste après scenarios.js');
     const srcLines = text(path.join(ROOT, 'build.sh')).split(/\r?\n/);
     same(srcLines.indexOf('src/content/scenarios.a1c.js') - srcLines.indexOf('src/content/scenarios.js'), 1, 'le SRC de build.sh nomme scenarios.a1c.js juste après scenarios.js');
     const SD = path.join(TMP, 'conversations');
@@ -2983,6 +2987,7 @@ module.exports = {
     const KS = require(path.join(SD, 'tools', 'content', 'kinds', 'scenarios')), KWS = require(path.join(SD, 'tools', 'content', 'kinds', 'words'));
     const A1C = path.join(SD, 'src', 'content', 'scenarios.a1c.js'), emptyFile = KS.scenarios([]).map(l => l + '\n').join('');
     fs.writeFileSync(A1C, emptyFile);
+    emptyScenariosA2(SD);
     const CS = course(SD), NLS = CS.NL;
 
     /* Les 4 conversations : leurs ids (rangés dans scenariosDone), leur unité, leur voie (s-afspraak sous leven, D21). */
@@ -3103,6 +3108,21 @@ module.exports = {
     same([wrongS(r => { r.title = p('Sur une terrasse de {stad}', 'On a terrace in {stad}'); }), wrongS(r => { r.blurb = p('Commander et payer à {stad}. Six échanges.', 'Ordering and paying in {stad}. Six exchanges.'); })],
       [[MINE('fr'), MINE('en')], []], 'un {jeton} dans title est refusé : l\'écran le montre en HTML ; blurb et place le gardent');
     same([wrongS(r => { r.steps[0].me = 1; }).length, wrongS(r => { r.steps.push({ them: r.steps[0].them, you: r.steps[1].you }); }).length], [1, 1], 'une clé en trop dans une étape est refusée');
+    /* Les gardes de test/content.js §6 que Check reprend : une conversation tutoie l'apprenant (#135), et l'anglais d'une
+       réplique ou d'un choix en u porte l'étiquette de registre que son français dit. */
+    const VOUS = w => w + ': vouvoie the learner (« vous », « votre », « vos », « dites », « faites » or an imperative in -ez): the conversations say « tu » (#135)';
+    same([wrongS(r => { r.blurb.fr = 'Commandez et payez, du début à la fin. Six échanges.'; }), wrongS(r => { r.outro.fr = 'Vous avez commandé et payé. Sur une terrasse, la politesse tient en un mot.'; }),
+      wrongS(r => { r.steps[1].you.ask.fr = 'Commande un café et demandez ce qu’on conseille à manger.'; }), wrongS(r => { r.steps[1].you.choices[1].note.fr = 'Votre « alstublieft » ouvre toute commande.'; }),
+      wrongS(r => { r.steps[1].you.choices[1].note = p('« Alstublieft » (s’il vous plaît) ouvre toute commande.', '“Alstublieft” (please) opens any order.'); })],
+      [[VOUS('blurb.fr')], [VOUS('outro.fr')], [VOUS('steps[1].you.ask.fr')], [VOUS('steps[1].you.choices[1].note.fr')], []],
+      'le tutoiement : un « vous », un « votre » ou un impératif en -ez dans le français adressé à l\'apprenant est refusé, la traduction d\'un « alstublieft » passe');
+    const U = (fr, en) => wrongS(r => { r.steps[0].them.nl = 'Goeiemiddag! Wat kunt u doen?'; r.steps[0].them.be = 'Goeiemiddag! Wat kunt u doen?'; r.steps[0].them.fr = fr; r.steps[0].them.en = en; });
+    const LABEL = l => ['steps[0].them.en: « Goeiemiddag! Wat kunt u doen? » says u and its English carries a register label: the label must be « ' + l + ' »'];
+    same([U('Bonjour ! Que peux-tu faire ?', 'Good afternoon! What can you do? (formal)'), U('Bonjour ! Que pouvez-vous faire ?', 'Good afternoon! What can you do? (informal, Flemish u)'),
+      U('Bonjour ! Que peux-tu faire ?', 'Good afternoon! What can you do? (informal, Flemish u)'), U('Bonjour ! Que pouvez-vous faire ?', 'Good afternoon! What can you do? (formal)'),
+      U('Bonjour ! Que pouvez-vous faire ?', 'Good afternoon! What can you do?')],
+      [LABEL('(informal, Flemish u)'), LABEL('(formal)'), [], [], []],
+      'l\'étiquette de registre : un « you » étiqueté à l\'inverse de ce que le français dit est refusé, l\'étiquette juste ou aucune passe');
 
     /* Un id que le cours a déjà : refusé par Split, qui nomme l'entrée de CONVERSATIONS et le scénario du cours. */
     KS.CONVERSATIONS.push({ id: 's-bakker', unit: 'cafe', n: 21, track: 'leven', place: 'x', situation: 'y' });
@@ -3162,6 +3182,124 @@ module.exports = {
       'l\'outil de lecture montre la conversation d\'une ligne');
     same(readingS.list(SD, E2SS).lines.filter(l => /^ {2}- row: /.test(l)).length, 1, 'la liste du contrôle du contenu la montre entière : chaque conversation est lue entière');
     console.log('  scenarios      ' + KS.CONVERSATIONS.length + ' conversations ; chaque règle, Merge de bout en bout, relancée, second Split');
+  }
+
+  /* ==================================================== le genre scenarios-a2 */
+  {
+    /* tools/content/kinds/scenarios-a2.js dans une copie à lui : le cours y est celui du dépôt (les dix conversations
+       d'A1, quatre écrites par le genre scenarios), scenarios.a2.js vidé par l'écrivain du genre. Le genre est le
+       frère de scenarios, par la même usine : ses gardes, ses refus et son fichier sont ceux de l'usine. */
+    const { oneLine } = require('../lib/text');
+    const GS = path.join(TMP, 'conversations-a2');
+    copyKit(ROOT, GS);
+    emptyScenariosA2(GS);
+    const runGs = (script, args) => runIn(GS, script, args);
+    const K1 = require(path.join(GS, 'tools', 'content', 'kinds', 'scenarios')), KA = require(path.join(GS, 'tools', 'content', 'kinds', 'scenarios-a2'));
+    const CB = course(GS), ctxB = { repo: GS, course: () => CB };
+    const A1F = path.join(GS, 'src', 'content', 'scenarios.a1c.js'), A2F = path.join(GS, 'src', 'content', 'scenarios.a2.js');
+    const emptyA2 = KA.scenarios([]).map(l => l + '\n').join('');
+
+    /* Le câblage : la page charge scenarios.a2.js juste après scenarios.a1c.js, avant index.js ; test/smoke.js a sa propre liste. */
+    const lines = text(path.join(ROOT, 'build.sh')).split(/\r?\n/).map(l => l.trim());
+    same([lines.indexOf('src/content/scenarios.a2.js') - lines.indexOf('src/content/scenarios.a1c.js'), lines.indexOf('src/content/index.js') - lines.indexOf('src/content/scenarios.a2.js')], [1, 1],
+      'le SRC de build.sh nomme scenarios.a2.js juste après scenarios.a1c.js, avant index.js');
+    same(/'src\/content\/scenarios\.a1c\.js',\s*'src\/content\/scenarios\.a2\.js',\s*'src\/content\/index\.js'/.test(text(path.join(ROOT, 'test', 'smoke.js'))), true,
+      'la liste de test/smoke.js nomme scenarios.a2.js entre scenarios.a1c.js et index.js');
+
+    /* Le fichier livré à l'octet : les quatre conversations du cours, relues puis réécrites par l'usine, redonnent scenarios.a1c.js. */
+    const rowOfS = s => ({ icon: s.icon, title: s.title, place: s.place, blurb: s.blurb, outro: s.outro, steps: s.steps.map(st => st.them ? st : { you: {
+      ask: st.you.ask, hint: st.you.hint === undefined ? null : st.you.hint,
+      choices: st.you.choices.map(c => ({ nl: c.nl, fr: c.fr, en: c.en, reply: c.reply === undefined ? null : c.reply, note: c.note === undefined ? null : c.note })) } }) });
+    const rebuilt = K1.scenarios(K1.CONVERSATIONS.map(c => ({ c, row: rowOfS(CB.RAW.scenarios.find(s => s.id === c.id)) }))).map(l => l + '\n').join('');
+    ok(rebuilt === text(path.join(ROOT, 'src', 'content', 'scenarios.a1c.js')).replace(/\r\n/g, '\n'),
+      'l\'usine écrit scenarios.a1c.js à l\'octet, depuis les quatre conversations du cours : ' + rebuilt.length + ' signes');
+
+    /* Les 4 conversations : ids, unités, voies ; chacune une situation, son unité du cours avec son numéro, et un id que le cours n'a pas. */
+    same(KA.CONVERSATIONS.map(c => [c.id, c.unit, c.n, c.track].join(' ')), ['s-huisbaas huren 43 leven', 's-garage auto 52 leven', 's-klacht klachten 54 leven', 's-overleg overleg 51 werk'],
+      'quatre conversations d\'A2, leurs ids, leurs unités et leur voie');
+    ok(KA.CONVERSATIONS.every(c => oneLine(c.place) && oneLine(c.situation) && c.situation.length > 200 && CB.units.some(u => u.id === c.unit && u.n === c.n) && !CB.RAW.scenarios.some(s => s.id === c.id)),
+      'chaque conversation a son lieu, une situation, une unité du cours avec son numéro, et un id que le cours n\'a pas');
+    same([CB.RAW.scenarios.length, K1.CONVERSATIONS.length, CB.RAW.scenarios.every(s => s.level === 'A1')], [10, 4, true], 'le fichier vide ne pousse rien : dix conversations, toutes A1');
+
+    /* Split : un lot par conversation d'A2 ; celui de scenarios ne coupe plus rien (le cours a ses quatre). */
+    const KAD = path.join(GS, 'drafts', 'scenarios-a2');
+    same(runGs('split.js', [GS, KAD]), { code: 0, lines: ['s-huisbaas 1', 's-garage 1', 's-klacht 1', 's-overleg 1'] }, 'Split de scenarios-a2 coupe un lot par conversation, une ligne par lot');
+    same(runGs('split.js', [GS, path.join(GS, 'drafts', 'scenarios')]), { code: 0, lines: [] }, 'Split de scenarios ne coupe rien : le cours a ses quatre');
+    const rowB = (dir, id) => JSON.parse(text(path.join(dir, id, 'input.json'))).find(r => r.id === id);
+    same(rowB(KAD, 's-overleg'), { id: 's-overleg', stamp: kit.stamp(KA, KA.sourceOf(CB, 's-overleg'), CB.NL), copies: [], unit: 'overleg', n: 51, track: 'werk', setting: KA.CONVERSATIONS[3].place, situation: KA.CONVERSATIONS[3].situation },
+      'une ligne d\'entrée : son unité, sa voie, son lieu et sa situation');
+
+    /* Check : une conversation juste passe, et les gardes de l'usine valent pour ce genre. */
+    const p = (fr, en) => ({ fr, en });
+    const HUIS = {
+      icon: '\u{1F527}', title: p('Le chauffage est en panne', 'The heating is broken'), place: p('{stad}, au téléphone, un soir de semaine', '{stad}, on the phone, a weekday evening'),
+      blurb: p('Signaler une panne au propriétaire et convenir du jour de la réparation. Trois échanges.', 'Report a breakdown to the landlord and agree the day of the repair. Three exchanges.'),
+      steps: [
+        { them: { nl: 'Goedenavond, met de verhuurder. Wat kan ik voor u doen?', fr: 'Bonsoir, ici le propriétaire. Que puis-je faire pour vous ?', en: 'Good evening, this is the landlord. What can I do for you?', be: 'Goedenavond, met de verhuurder. Wat kan ik voor u doen?' } },
+        { you: { ask: p('Dis ton nom et signale ce qui ne va pas.', 'Give your name and say what is wrong.'), choices: [
+          { nl: 'Goedenavond, met {naam}. De verwarming werkt niet meer.', fr: 'Bonsoir, ici {naam}. Le chauffage ne marche plus.', en: 'Good evening, this is {naam}. The heating no longer works.', reply: null, note: null },
+          { nl: 'Goedenavond, met {naam}. Er zit een lek in de badkamer.', fr: 'Bonsoir, ici {naam}. Il y a une fuite dans la salle de bains.', en: 'Good evening, this is {naam}. There is a leak in the bathroom.', reply: null,
+            note: p('Un lek « zit » dans quelque chose : le verbe dit la position.', 'A leak “zit” in something: the verb says the position.') }
+        ], hint: p('Commence par ton nom, puis dis le problème en une phrase.', 'Start with your name, then say the problem in one sentence.') } },
+        { them: { nl: 'Dat is vervelend. Sinds wanneer is dat, en is het erg?', fr: 'C’est ennuyeux. Depuis quand, et est-ce grave ?', en: 'That is annoying. Since when is that, and is it bad?', be: 'Dat is vervelend. Sinds wanneer is dat, en is het erg?' } },
+        { you: { ask: p('Dis depuis quand et demande la réparation.', 'Say since when and ask for the repair.'), choices: [
+          { nl: 'Sinds gisteren, en het is erg koud. Kunt u een herstelling regelen?', fr: 'Depuis hier, et il fait très froid. Pouvez-vous organiser une réparation ?', en: 'Since yesterday, and it is very cold. Can you arrange a repair?', reply: null, note: null },
+          { nl: 'Sinds twee dagen. Kunt u de loodgieter sturen?', fr: 'Depuis deux jours. Pouvez-vous envoyer le plombier ?', en: 'Since two days. Can you send the plumber?', reply: null, note: null }
+        ], hint: null } },
+        { them: { nl: 'Ik bel de loodgieter. Past donderdag om acht uur?', fr: 'J’appelle le plombier. Jeudi à huit heures, ça vous va ?', en: 'I will call the plumber. Does Thursday at eight o’clock suit you?', be: 'Ik bel de loodgieter. Past donderdag om acht uur?' } },
+        { you: { ask: p('Accepte, ou propose un autre jour.', 'Accept, or suggest another day.'), choices: [
+          { nl: 'Ja, donderdag om acht uur past goed. Dank u wel.', fr: 'Oui, jeudi à huit heures me convient. Merci beaucoup.', en: 'Yes, Thursday at eight o’clock suits me. Thank you.',
+            reply: { nl: 'Goed, tot donderdag dan.', fr: 'Bien, à jeudi alors.', en: 'Good, see you Thursday then.', be: 'Goed, tot donderdag dan.' }, note: null },
+          { nl: 'Nee, ik werk dan. Kan het vrijdag?', fr: 'Non, je travaille à ce moment-là. Ça peut être vendredi ?', en: 'No, I am working then. Could it be Friday?', reply: null, note: null }
+        ], hint: null } }
+      ],
+      outro: p('Tu as signalé la panne et fixé le jour. Au téléphone, des phrases courtes suffisent.', 'You reported the breakdown and fixed the day. On the phone, short sentences are enough.')
+    };
+    const clone = o => JSON.parse(JSON.stringify(o));
+    const atB = row => KA.check(Object.assign({ id: 's-huisbaas' }, row), rowB(KAD, 's-huisbaas'), ctxB);
+    same(atB(HUIS), [], 'une conversation d\'A2 juste passe');
+    const VOUS = w => w + ': vouvoie the learner (« vous », « votre », « vos », « dites », « faites » or an imperative in -ez): the conversations say « tu » (#135)';
+    same(atB(Object.assign(clone(HUIS), { blurb: p('Commandez et payez. Trois échanges.', 'Order and pay. Three exchanges.') })), [VOUS('blurb.fr')],
+      'les gardes de l\'usine valent pour scenarios-a2 : un « vous » dans le français est refusé');
+
+    /* Un id que le cours a déjà : refusé par Split, qui nomme le fichier qui le tient (scenarios.a1c.js ou scenarios.js), et un id deux fois. */
+    const kfile = path.join(GS, 'tools', 'content', 'kinds', 'scenarios-a2.js'), kold = text(kfile);
+    const refuse = (from, to) => {
+      fs.writeFileSync(kfile, kold.replace('id: \'' + from + '\'', 'id: \'' + to + '\''));
+      try { return runGs('split.js', [GS, path.join(GS, 'refus', 'scenarios-a2')]); } finally { fs.writeFileSync(kfile, kold); }
+    };
+    const FAIL = tail => ({ code: 1, lines: ['fail scenarios-a2 -: the kind\'s split threw: ' + tail] });
+    same(refuse('s-huisbaas', 's-cafe'), FAIL('CONVERSATIONS id « s-cafe » is the id of the course\'s scenario « s-cafe » (Having a drink), written by src/content/scenarios.a1c.js: a conversation never repeats an existing scenario\'s id'),
+      'Split refuse l\'id d\'une conversation de scenarios.a1c.js, et nomme le fichier');
+    same(refuse('s-huisbaas', 's-trein'), FAIL('CONVERSATIONS id « s-trein » is the id of the course\'s scenario « s-trein » (The train to Brussels), written by src/content/scenarios.js: a conversation never repeats an existing scenario\'s id'),
+      'Split refuse l\'id d\'une conversation de scenarios.js, et nomme le fichier');
+    ok(!fs.existsSync(path.join(GS, 'refus', 'scenarios-a2')), 'refusée, Split n\'a rien écrit');
+    same(refuse('s-garage', 's-huisbaas'), FAIL('CONVERSATIONS names « s-huisbaas » twice'), 'Split refuse deux entrées de même id');
+
+    /* De bout en bout : write([]) laisse le fichier vide, puis une ligne nommée à Split, rédigée et relue, check.js, Merge, le fichier récrit,
+       Merge relancée à l'identique, scenarios.a1c.js intact, et un fichier qui tient une conversation sans ligne prise refusé. */
+    same(KA.write([], ctxB), ['ok scenarios.a2.js 0 scenarios'], 'write([]) dit zéro conversation');
+    ok(text(A2F) === emptyA2, 'et laisse le fichier tel que livré');
+    const E2B = path.join(GS, 'bout-en-bout', 'drafts', 'scenarios-a2');
+    same(runGs('split.js', [GS, E2B, 's-huisbaas']), { code: 0, lines: ['s-huisbaas 1'] }, 'Split nommé coupe une conversation');
+    const dirB = path.join(E2B, 's-huisbaas'), inpB = JSON.parse(text(path.join(dirB, 'input.json')));
+    put(dirB, 'draft.json', inpB.map(r => Object.assign({ id: r.id, stamp: r.stamp }, HUIS)));
+    put(dirB, 'review.json', inpB.map(r => ({ id: r.id, verdict: 'keep' })));
+    same(runGs('check.js', [dirB]).code, 0, 'le lot, rédigé et relu, passe');
+    const a1Before = text(A1F);
+    const mergedB = runGs('merge.js', [GS, E2B]);
+    same(mergedB, { code: 0, lines: ['ok scenarios-a2 1 taken, 0 dropped', 'ok scenarios.a2.js 1 scenarios'] }, 'Merge écrit le fichier, et le dit');
+    const afterB = text(A2F);
+    ok(afterB.indexOf('  S({\n    id: \'s-huisbaas\', track: \'leven\', level: \'A2\', icon: \'\\u{1F527}\',') > 0 && !/\bunit\s*:/.test(afterB), 'le fichier écrit la conversation au niveau A2, sans clé unit (D22)');
+    ok(text(A1F) === a1Before, 'scenarios.a1c.js n\'a pas bougé');
+    const CN = course(GS);
+    same([CN.RAW.scenarios.length, CN.RAW.scenarios[10].id, CN.RAW.scenarios[10].level, CN.RAW.scenarios[10].track], [11, 's-huisbaas', 'A2', 'leven'], 'le cours relu a onze conversations, la nouvelle en dernier, au niveau A2');
+    same(runGs('merge.js', [GS, E2B]), mergedB, 'relancée, Merge dit la même chose');
+    ok(text(A2F) === afterB, 'le fichier est le même octet pour octet');
+    throws(() => KA.write([], { repo: GS, course: () => CN }), /^scenarios\.a2\.js holds the conversation s-huisbaas, and no taken row writes it: Merge rewrites the file whole$/,
+      'Merge refuse de récrire un fichier dont une conversation n\'a plus de ligne prise');
+    fs.writeFileSync(A2F, emptyA2);
+    console.log('  scenarios-a2   ' + KA.CONVERSATIONS.length + ' conversations ; l\'usine à l\'octet, les gardes, les refus d\'id, Merge de bout en bout, relancée');
   }
 
   /* ==================================================== 9. l'outil de lecture

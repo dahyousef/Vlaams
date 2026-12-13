@@ -11,7 +11,7 @@ const spelling = require('./lib/spelling');
 const sequence = require('./lib/sequence');
 const { raw, owed, at, owedTables, has } = require('./lib/prose');
 const tree = require('./lib/tree');
-const { oneLine, sig, hasU, uTag, citesKunde, wrongKunde } = require('./lib/text');
+const { oneLine, sig, hasU, uTag, vouvoie, citesKunde, wrongKunde } = require('./lib/text');
 const ROOT = process.argv[2] || path.join(__dirname, '..');
 
 let fails = 0, checks = 0;
@@ -546,13 +546,7 @@ NL.state.open().then(() => {
      en -ez. Ce qui rend le u d'un néerlandophone garde « vous » : une parenthèse qui traduit une citation en u ou
      en « alstublieft », que la garde ôte avant de lire, comme « rendez-vous », qui est un nom. Les répliques et les
      choix ne sont pas lus : ce sont les mots des personnages. */
-  { const EZ_OK = ['chez', 'assez', 'nez'];
-    const vouvoie = fr => {
-      const s = String(fr).replace(/rendez-vous/gi, '')
-        .replace(/«([^«»]*)»\s*\(([^()]*)\)/g, (m, nl) => hasU(nl) || /alstublieft/i.test(nl) ? '' : m);
-      return /(^|[^a-zà-ÿ])(vous|votre|vos|dites|faites)(?![a-zà-ÿ])/i.test(s) ||
-        (s.match(/[a-zà-ÿ]+ez(?![a-zà-ÿ])/gi) || []).some(w => EZ_OK.indexOf(w.toLowerCase()) < 0);
-    };
+  {
     [['Commandez une boisson.', 'un impératif en -ez'], ['Vous payez.', '« vous »'], ['Donne votre nom.', '« votre »'],
       ['Range vos affaires.', '« vos »'], ['Dites merci.', '« dites »'], ['Faites-le.', '« faites »'], ['Écoutez.', 'un impératif en -ez']]
       .forEach(c => ok(vouvoie(c[0]), 'vouvoie : la garde doit voir ' + c[1] + ' dans « ' + c[0] + ' »'));
