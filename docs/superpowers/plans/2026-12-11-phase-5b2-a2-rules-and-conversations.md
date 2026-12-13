@@ -57,7 +57,7 @@ learner pass in Edge closes the plan before the draft pull request into `phase-5
   touches a reset, `base`, `ENGINE_EPOCH` or sync.
 - Decisions not reopened: D9–D20 (`docs/superpowers/plans/decisions-2026-10-25.md`), D21–D33 (plans 4b to 4d),
   D34–D41 (`docs/superpowers/plans/2026-12-01-phase-5-design-sitting.md`).
-- The tickets `{T-a2-rules}` (tasks 2, 3, 5–10) and `{T-kit-guards}` (tasks 1, 4). Each task names its own.
+- The tickets #180 (tasks 2, 3, 5–10) and #181 (tasks 1, 4). Each task names its own.
 
 ## The maintainer's decisions
 
@@ -258,12 +258,11 @@ with the task headings.
   scenarios-a2 (4 batches); `one-session.md` keeps at most six batch controllers in flight across both.
 - **Readers on Opus for both fan-outs** (D53): `grammar-a2` and `scenarios-a2`. Each row is read whole by its
   batch's reader, never by its drafter.
-- **Tickets.** Two, filed on the maintainer's word: `{T-a2-rules}` « A2's rules and conversations: the grammar-a2
-  and scenarios-a2 kinds, 29 rules and 4 conversations drafted and merged » and `{T-kit-guards}` « Guards before
-  A2's rules are drafted: a number written in one word, a Dutch word the course's prose writes bare, « hoe lang »
-  in two words, a rule's register label and its digits in both languages ». #12
-  holds 100 sub-issues, GitHub's cap: each ticket has no parent, and its body's first line is `Part of #12`. Task
-  11 carries no ticket.
+- **Tickets.** Two, filed on the maintainer's word on 13 December 2026: #180 « A2's rules and conversations: the
+  grammar-a2 and scenarios-a2 kinds, 29 rules and 4 conversations drafted and merged » and #181 « Guards before A2's
+  rules are drafted: a number written in one word, a Dutch word the course's prose writes bare, « hoe lang » in two
+  words, a rule's register label and its digits in both languages ». #12 holds 100 sub-issues, GitHub's cap: each
+  ticket has no parent, and its body's first line is `Part of #12`. Task 11 carries no ticket.
 - **No external data.** Neither A2 kind's Split, Check or Merge reads `.cache/`, and the suites that test the
   kit's sources build their own files: the set-up fetches nothing.
 - **The learner pass** needs its package (`npm ci --ignore-scripts` in `tools/learner-pass/`) and Edge, which this
@@ -384,16 +383,16 @@ Public repository:
 ## Run order
 
 ```
-1. The spelling guard reads a number written in one word — mechanical — {T-kit-guards} — waits none
-2. The grammar factory, and A2's rules in the kind grammar-a2; an empty grammar.a2.js — mechanical — {T-a2-rules} — waits 1
-3. The scenarios factory, and A2's conversations in the kind scenarios-a2; an empty scenarios.a2.js — mechanical — {T-a2-rules} — waits 2
-4. Both Checks refuse a Dutch word that older prose writes bare, and « hoe lang » in two words — mechanical — {T-kit-guards} — waits 3
-5. The reference row: time, manner, place — mechanical — {T-a2-rules} — waits none
-6. FAN grammar-a2 — fan-out — {T-a2-rules} — waits 1, 2, 4
-7. FAN scenarios-a2 — fan-out — {T-a2-rules} — waits 3, 4
-8. Merge grammar-a2, and AHEAD_BUDGET pinned — mechanical — {T-a2-rules} — waits 5, 6
-9. Merge scenarios-a2 — mechanical — {T-a2-rules} — waits 7, 8
-10. The learner pass over 51 rules and 14 conversations; the docs — mechanical — {T-a2-rules} — waits 9
+1. The spelling guard reads a number written in one word — mechanical — #181 — waits none
+2. The grammar factory, and A2's rules in the kind grammar-a2; an empty grammar.a2.js — mechanical — #180 — waits 1
+3. The scenarios factory, and A2's conversations in the kind scenarios-a2; an empty scenarios.a2.js — mechanical — #180 — waits 2
+4. Both Checks refuse a Dutch word that older prose writes bare, and « hoe lang » in two words — mechanical — #181 — waits 3
+5. The reference row: time, manner, place — mechanical — #180 — waits none
+6. FAN grammar-a2 — fan-out — #180 — waits 1, 2, 4
+7. FAN scenarios-a2 — fan-out — #180 — waits 3, 4
+8. Merge grammar-a2, and AHEAD_BUDGET pinned — mechanical — #180 — waits 5, 6
+9. Merge scenarios-a2 — mechanical — #180 — waits 7, 8
+10. The learner pass over 51 rules and 14 conversations; the docs — mechanical — #180 — waits 9
 11. GATE: the learner pass in Edge, the reading page, the budgets — gate — none — waits 1, 2, 3, 4, 5, 8, 9, 10
 ```
 
@@ -549,7 +548,7 @@ a step gives a figure, it is a rule the run's rows satisfy, and a figure marked 
 ### Task 1: The spelling guard reads a number written in one word
 
 Class: mechanical
-Ticket: {T-kit-guards}
+Ticket: #181
 Promises: none
 Why: D46 asks for a test, before the rules are drafted, that the guard accepts long numbers; D64 (A) chooses to teach the guard rather than keep the drills to the numbers OpenTaal lists. Today `known` refuses *negentienhonderdvierentachtig*, *achthonderdvijfenzestig* (the panel's own example) and five more, so a drafter's good year would be refused in its batch and, in the end, by the suite. The refusals that matter are the misspelt forms: the reader must not turn the guard into one that accepts a slip. It leaves: `test/lib/spelling.js` exports `numeral(t)`, which reads a Dutch number written in one word (1 to 999 000), and `S.known(t)` accepts a form it reads; `test/content.js` tests the guard both ways, on 21 forms it must read and 12 it must refuse, and fails on today's guard; `TESTING.md` says it; the sequence guard and `src/` are untouched.
 
@@ -584,14 +583,14 @@ Notes:
 - [ ] **Step 3: See it green.** `node test/content.js .` prints no `FAIL` line, its `orthographe` line is `  orthographe     11869 formes vérifiées contre 409487, 0 inconnue(s), 12 flamandes assumées` and its last line is `19487 contrôles, CONTENU CONFORME`. If the `orthographe` line moves, stop: the reader read a form of the course that OpenTaal refused.
 - [ ] **Step 4: Run the suites that load the guard.** `node test/tools/fanout.js .` (about three minutes: 169 s measured, with `hooks.js` and other jobs running beside it; background, into a file): last line `873 contrôles, KIT CONFORME`. `node test/hooks.js .`: last line `ALL CHECKS PASSED`. `node test/lang.js .` also requires the guard; it calls `tokens`, `named` and `open`, none of which changed in behaviour: the verifier's full suite runs it, not this step.
 - [ ] **Step 5: `TESTING.md`.** In the `content.js` row, right after `L'orthographe contre 410 000 formes néerlandaises, `, insert `qu'elle lise un nombre écrit en un seul mot (`numeral`, `test/lib/spelling.js` : de 1 à 999 000, des formes lues et des formes refusées ; le garde de séquence ne le lit pas : il ne connaît un nombre que si une unité l'écrit ou si c'est le trou de l'exercice), `, so that the row stays one list (« …, qu'elle lise …, que chaque exercice promis … »). Background, not part of the inserted text: checked against `sequence.firstUnits` (`test/lib/sequence.js`): a form is known when a word or a phrase of a unit writes it, or when it is the gap of a drill of a rule the unit lists.
-- [ ] **Step 6: Commit.** `git add test/content.js test/lib/spelling.js TESTING.md` and commit with the message `test(kit): the spelling guard reads a number written in one word, and refuses a misspelt one; numeral(t) in test/lib/spelling.js, tested both ways (#{T-kit-guards})`, and nothing else.
+- [ ] **Step 6: Commit.** `git add test/content.js test/lib/spelling.js TESTING.md` and commit with the message `test(kit): the spelling guard reads a number written in one word, and refuses a misspelt one; numeral(t) in test/lib/spelling.js, tested both ways (#181)`, and nothing else.
 
 Done when: step 3 and step 4's lines are as quoted, `git diff --stat` of the commit names `test/content.js`, `test/lib/spelling.js` and `TESTING.md` and nothing else (no file under `src/`, no `index.html`, `build.sh` unchanged: no build is needed), and the sequence guard's file is not in the diff.
 
 ### Task 2: The grammar factory, and A2's rules in the kind grammar-a2; an empty grammar.a2.js
 
 Class: mechanical
-Ticket: {T-a2-rules}
+Ticket: #180
 Promises: none
 Why: D44 and D46 put A2's rules through the same kit as A1's, which means a second kind, not a copy of `grammar.js`'s 350 lines. D47 fixes the 29 rules and their instructions (`teach`). `g-deze-die` drills `hetzelfde`, which no lexicon teaches, so the kind needs `gaps`: a drafter who leaves it out is refused in its batch, not by the suite. Before it exists, task 6 has nothing to Split. It leaves: `tools/content/lib/grammar.js` is the grammar factory, `kind({ rules, file, fixed, lexicon, head })`; `kinds/grammar.js` is a thin refactor of it that writes `src/content/grammar.a1c.js` byte for byte as before; the new kind `grammar-a2` carries A2's 29 rules (21 units), refuses a row whose id `grammar.js` or `grammar.a1c.js` already writes, naming the file, and honours `gaps` (`g-deze-die`: `hetzelfde`); `src/content/grammar.a2.js` ships empty (what the kind's `write([])` writes) and is loaded after `grammar.a1c.js`; `test/tools/fanout.js` tests all of it, each test seen red first.
 
@@ -741,14 +740,14 @@ module.exports = require('../lib/grammar').kind({
 
 - [ ] **Step 5: Run the rest, and commit.**
   `sh build.sh` (last line starts `built (local only)`; `git status --short` lists only this task's files), `node test/content.js .` (ends `contrôles, CONTENU CONFORME`, no `ÉCHEC`), `node test/smoke.js .` (four to eleven minutes; ends `ALL CHECKS PASSED`). Then:
-  `git add tools/content/lib/grammar.js tools/content/kinds/grammar.js tools/content/kinds/grammar-a2.js src/content/grammar.a2.js build.sh test/smoke.js test/tools/fanout.js index.html artifact.html`, and `git commit -m "feat(kit): the grammar factory, and A2's 29 rules in the kind grammar-a2, with an empty grammar.a2.js (#{T-a2-rules})"`.
+  `git add tools/content/lib/grammar.js tools/content/kinds/grammar.js tools/content/kinds/grammar-a2.js src/content/grammar.a2.js build.sh test/smoke.js test/tools/fanout.js index.html artifact.html`, and `git commit -m "feat(kit): the grammar factory, and A2's 29 rules in the kind grammar-a2, with an empty grammar.a2.js (#180)"`.
 
 Done when: the kind `grammar-a2` Splits 21 batches of 29 rows and `grammar` none; a row for `g-deze-die` without a drill whose gap is `hetzelfde` is refused with `the rule must drill « hetzelfde »: none of the 5 drills has it as its gap`; a row reusing an id of `grammar.js` or `grammar.a1c.js` is refused naming the file (`… is already the id of a pattern of src/content/<file>: an id is fixed once shipped`); `grammar.a1c.js` is written exactly as before (the byte-for-byte test is green); `fanout.js`, `smoke.js` and `content.js` are green and the commit exists.
 
 ### Task 3: The scenarios factory, and A2's conversations in the kind scenarios-a2; an empty scenarios.a2.js
 
 Class: mechanical
-Ticket: {T-a2-rules}
+Ticket: #180
 Promises: none
 Why: D44 and D48 put A2's conversations through the kit A1's went through, which means a second kind, not a copy of a 270-line module. Task 7 drafts the four rows against this kind's Split and Check, and task 9 merges them. It leaves: `scenarios.a1c.js` is written byte for byte as before (a test holds it); `scenarios-a2` carries D48's four at level `A2`; Split and Merge refuse a reused id naming the file; Check refuses a vouvoiement and a wrong register label; `scenarios.a2.js` ships empty after `scenarios.a1c.js`.
 
@@ -869,14 +868,14 @@ const HUIS = {
 
 - [ ] **Step 6: Run the rest, show a fresh learner the conversation, and commit.**
   `sh build.sh` (last line `built (local only) index.html (…), artifact.html (…)`; a second `sh build.sh` changes neither page), `node test/content.js .` (`19520 contrôles, CONTENU CONFORME`), `node test/smoke.js .` (`ALL CHECKS PASSED`; about four minutes, background, into a file). Then, on a copy of the worktree under `<WS>/tmp` (never the worktree itself, whose `scenarios.a2.js` ships empty) with `HUIS` merged by the real tools, open the page with `browser.open` (stub voices, claude.ai location), play `s-huisbaas` with the taps `{ step: 'next' }`, `{ choice: '0' }`, `{ self: '1' }`, `{ act: 'accept' }` to `scn-done`; it prints `praten lists it true ; lists 11 conversations`, `played to the end true`, `scenariosDone after ["s-huisbaas"]`: D22 and D48's « open from the start ».
-  Commit only the eleven files (`git add artifact.html index.html build.sh src/content/scenarios.a2.js test/content.js test/lib/text.js test/smoke.js test/tools/fanout.js tools/content/kinds/scenarios.js tools/content/kinds/scenarios-a2.js tools/content/lib/scenarios.js`), with the message `feat(kit): the scenarios factory, and A2's 4 conversations in the kind scenarios-a2, with an empty scenarios.a2.js (#{T-a2-rules})`.
+  Commit only the eleven files (`git add artifact.html index.html build.sh src/content/scenarios.a2.js test/content.js test/lib/text.js test/smoke.js test/tools/fanout.js tools/content/kinds/scenarios.js tools/content/kinds/scenarios-a2.js tools/content/lib/scenarios.js`), with the message `feat(kit): the scenarios factory, and A2's 4 conversations in the kind scenarios-a2, with an empty scenarios.a2.js (#180)`.
 
 Done when: the kind `scenarios-a2` Splits 4 batches of one row and `scenarios` none; a conversation reusing an id of `scenarios.js` or `scenarios.a1c.js` is refused naming the file; Check refuses a « vous » in a conversation's French and a wrong register label; `scenarios.a1c.js` is written exactly as before, and a test says so; `fanout.js` (`<k3> contrôles, KIT CONFORME`), `content.js` (`19520 contrôles, CONTENU CONFORME`) and `smoke.js` are green, the build is `built (local only) …` and stable, and the commit exists.
 
 ### Task 4: Both Checks refuse a Dutch word that older prose writes bare, and « hoe lang » in two words
 
 Class: mechanical
-Ticket: {T-kit-guards}
+Ticket: #181
 Promises: none
 Why: `test/lang.js` 6d.4 fails when a word the course holds as Dutch is written bare in French and in English elsewhere; 6d.3 fails when a `QUOTE_OK` word becomes Dutch; `test/content.js` (the loop that reads every line of `src/content/*.js`) fails on « hoe lang ». The words, examples, phrases and open Checks refuse these before Merge; the two factories did not, so a bad row is found a full suite after its batch. Task 3 gave the scenarios factory the register and digit guards; the grammar factory (task 2) lacks them. Measured on the copy (tasks 1 to 3 applied), each merged by the kind's `write` into a clone: *service* (rule drill 3, conversation choice) fails `node test/lang.js .` on 6d.4 (`34331` and `34374 contrôles, 1 ÉCHEC(S)`), *merk* on 6d.3 (`34330 contrôles, 2 ÉCHEC(S)`), `Hoe lang is dat al zo?` fails `node test/content.js .` (`19543 contrôles, 1 ÉCHEC(S)`). The two grammar faults, drill 3 `Hebt u tijd?` with English `Do you have time? (formal)` and `title.fr` with ` 2` added, each give Check `[]` and, merged, `node test/content.js .` prints `FAIL: patterns[22].drills[2] « Hebt u tijd? » : « Do you have time? (formal) » doit porter « (informal, Flemish u) »` and `FAIL: les chiffres ou les {jetons} diffèrent entre fr et en : patterns[22].title …`, each ending `19544 contrôles, 1 ÉCHEC(S)`. It leaves: a row of `grammar-a2` or of `scenarios-a2` that is right but for one of two things is refused by Check in its batch, with the field named; and a rule of `grammar-a2` is also refused for two things `test/content.js` §6 refuses and its Check did not: a register label that does not match its « u » (in the rule's own sentence and in each drill), and digits or `{tokens}` that differ between fr and en in `title`, `rule` or `explain`. (1) A Dutch word that the course's older French or English prose writes unmarked (*service*, *sprint*, *correct*, *urgent*, *restaurant*…), or a word of `QUOTE_OK` that the row would make Dutch of the course; the refusal names the word and the prose that writes it bare. (2) « hoe lang » written in two words in any text the row's Merge writes into the file, in any language (the course writes the duration « hoelang », #128). No row of A1 and no word the course teaches is refused; no file under `src/` changes.
 
@@ -936,14 +935,14 @@ Notes:
 
 - [ ] **Step 8: Run green.** `node test/tools/fanout.js .` ends `<k4> contrôles, KIT CONFORME`, `k4` the count Step 4 kept (Steps 6 and 7 add no check: the same `k3` plus the 22 checks of Steps 2 and 3); `node test/content.js .` ends `19520 contrôles, CONTENU CONFORME`. If a line you did not write fails, an older test writes a word of `bareOf`: do not weaken the guard; change that row's word and say so in the commit message.
 
-- [ ] **Step 9: Commit.** `git add tools/content/lib/grammar.js tools/content/lib/scenarios.js test/lib/text.js test/content.js test/tools/fanout.js`; `git commit -m "feat(kit): both Checks refuse a Dutch word that older prose writes bare, or that QUOTE_OK excuses, and « hoe lang » in two words; the grammar factory's Check (A1's kind and grammar-a2 alike) refuses a wrong register label and fr/en digit drift, before Merge (#{T-kit-guards})"` with no other line.
+- [ ] **Step 9: Commit.** `git add tools/content/lib/grammar.js tools/content/lib/scenarios.js test/lib/text.js test/content.js test/tools/fanout.js`; `git commit -m "feat(kit): both Checks refuse a Dutch word that older prose writes bare, or that QUOTE_OK excuses, and « hoe lang » in two words; the grammar factory's Check (A1's kind and grammar-a2 alike) refuses a wrong register label and fr/en digit drift, before Merge (#181)"` with no other line.
 
 Done when: `node test/tools/fanout.js .` ends `<k4> contrôles, KIT CONFORME`, `node test/content.js .` ends `19520 contrôles, CONTENU CONFORME`, the fourteen new refusals were seen failing before Steps 6 and 7, and `git status` is clean after the commit.
 
 ### Task 5: The reference row: time, manner, place
 
 Class: mechanical
-Ticket: {T-a2-rules}
+Ticket: #180
 Promises: none
 Why: D46 turns time–manner–place into one row of the reference sheet, not a rule. The panel's example is this sentence; the three words it adds (`met`, `de`, `trein`) are taught in units 6, 1 and 7, long before the sheet is read. It leaves: the grammar sheet's word-order group says where the manner goes (D46, D63, reading A): its first row becomes `Ik ga morgen met de trein naar Brussel.`, glossed `sujet - verbe - temps - manière - lieu` / `subject - verb - time - manner - place`, and the group stays four rows. No rule is added for it.
 
@@ -973,14 +972,14 @@ Notes:
 - [ ] **Step 3: Change the row.** In `src/content/reference.js`, replace the first row of the word-order group with `S('Ik ga morgen met de trein naar Brussel.', { fr: 'sujet - verbe - temps - manière - lieu', en: 'subject - verb - time - manner - place' }),`. The other three rows stay as they are.
 - [ ] **Step 4: Build.** `sh build.sh`, with no `SUPABASE_URL` and no `SUPABASE_ANON_KEY` in the shell. Expected: the last line starts `built (local only)`. `git diff --stat` shows `index.html | 2 +-`, `artifact.html | 2 +-`, `src/content/reference.js | 2 +-` and `test/content.js` with added lines only (12 on the proof's copy).
 - [ ] **Step 5: Run the suites.** `node test/content.js .` prints no `FAIL` line and ends `N+5 contrôles, CONTENU CONFORME` (on the base: `19457 contrôles, CONTENU CONFORME`); `node test/smoke.js .` ends `ALL CHECKS PASSED`; `node test/screens.js .` ends `M checks, SCREENS OK` (M unchanged; on the base: `1102 checks, SCREENS OK`). Do not run `test/lang.js` here.
-- [ ] **Step 6: Commit** `src/content/reference.js`, `test/content.js`, `index.html` and `artifact.html` with `feat(content): the word-order row of the grammar sheet names the manner between the time and the place (#{T-a2-rules})`, and nothing else.
+- [ ] **Step 6: Commit** `src/content/reference.js`, `test/content.js`, `index.html` and `artifact.html` with `feat(content): the word-order row of the grammar sheet names the manner between the time and the place (#180)`, and nothing else.
 
 Done when: `node test/content.js .` is green with the new block, red without the `reference.js` change; the three suites above end with their lines; `index.html` and `artifact.html` are committed with the change; the group has four rows.
 
 ### Task 6: FAN grammar-a2
 
 Class: fan-out
-Ticket: {T-a2-rules}
+Ticket: #180
 Kind: grammar-a2
 Drafting after: 1, 2, 4
 Split: node tools/content/split.js . "<WS>/drafts/grammar-a2"
@@ -1032,7 +1031,7 @@ Fan-out: task 6 — kind grammar-a2 — after 1, 2, 4 — Split: node tools/cont
 ### Task 7: FAN scenarios-a2
 
 Class: fan-out
-Ticket: {T-a2-rules}
+Ticket: #180
 Kind: scenarios-a2
 Drafting after: 3, 4
 Split: node tools/content/split.js . "<WS>/drafts/scenarios-a2"
@@ -1136,7 +1135,7 @@ Fan-out: task 7 — kind scenarios-a2 — after 3, 4 — Split: node tools/conte
 ### Task 8: Merge grammar-a2, and AHEAD_BUDGET pinned
 
 Class: mechanical
-Ticket: {T-a2-rules}
+Ticket: #180
 Merges: grammar-a2
 Promises: none
 Why: D44 and D46 (the 29 rules go to `src/content/grammar.a2.js`), D52 (`AHEAD_BUDGET` moves at the Merge that teaches, to the count it measures, pinned both ways; `UNEXPLAINED_BUDGET` stays 0, `HOLLOW_BUDGET` 3, `TEXTLESS_BUDGET` 22). No design in it: Merge, build, the counts that move, the suites, one commit.
@@ -1198,14 +1197,14 @@ Notes:
   - `test/pace.js`: `GROOT_ITEMS = 1950` stays; the grown course is 1950 or more (`1,795 + t` plus copies up to one unit's items), the comment lines 19 to 23 (« environ 1 800 ») stay true. Run `node test/pace.js . 300 one groot`: it ends `12 vérifications, AUCUN PROBLÈME`, with `arriéré maximum <M>` at most `floor(0.75 × <T>)` and `tout rencontré le jour` at most 255, `<T>` the second number of `produits au jour 300 … / <T>` (with the seven hand rules: `1321`, `217`, `1689 / 1959`, cap 1 469). Then `node test/pace.js .`: `10 vérifications, AUCUN PROBLÈME`. **Insert text** in the comment « Mesuré sur 200 jours … » of `test/pace.js` (the anchor line `d'A2, compté au commit f5dd19d,` occurs once: `grep -c` says 1): right after that text, before `et montait à 1 349`, insert `puis à <M> sur <T> (plafond <floor(0.75 × T)>) avec les règles d'A2 du plan 5b2,`. That anchor line is the one that carries the grown total (with the seven hand rules: `puis à 1 321 sur 1 959 (plafond 1 469) avec les règles d'A2 du plan 5b2,`). Nothing else of the comment changes.
   - `node test/lang.js .` once, in the background into a file: it ends `… contrôles, LANGUE CONFORME` (its count measured; the walk grows with the rules on units 35 to 55, and with the seven hand rules it ended `34384`); it took about 12 minutes with the seven hand rules.
   - `test/data/ids.tsv`: unchanged (the Merge wrote no id).
-- [ ] **Step 7: Commit.** `git add src/content/grammar.a2.js index.html artifact.html test/content.js test/pace.js`, never `git add -A`; message `feat(content): Merge grammar-a2, and AHEAD_BUDGET pinned both ways (#{T-a2-rules})`, the body naming `AHEAD_BUDGET <N>` and the sentences that joined. `git status` then shows no tracked change.
+- [ ] **Step 7: Commit.** `git add src/content/grammar.a2.js index.html artifact.html test/content.js test/pace.js`, never `git add -A`; message `feat(content): Merge grammar-a2, and AHEAD_BUDGET pinned both ways (#180)`, the body naming `AHEAD_BUDGET <N>` and the sentences that joined. `git status` then shows no tracked change.
 
 Done when: `node test/content.js .` ends `CONTENU CONFORME` with the four budget lines of Step 4; the second Merge changed nothing; `hetzelfde 35`; `engine`, `screens`, `smoke`, `lang`, both `pace` runs and `learner-pass` pass, `fanout` ends `KIT CONFORME` at the count it ended with before; and the full suite, which the task controller's verifier runs before the commit, is green. The report lists the sentences that joined `AHEAD_BUDGET` (or says none joined, with the pairs), and the task controller's `OPEN:` line carries `AHEAD_BUDGET <N>`. After the verifier's pass, the task controller writes `suite length task 8: <s> s` in its ledger entry: the difference in seconds of `stat -c %Y "<WS>/tmp/verify.sh" "<WS>/tmp/suite.txt"`, run right after that pass, before any later verifier rewrites them (task 10 reads it).
 
 ### Task 9: Merge scenarios-a2
 
 Class: mechanical
-Ticket: {T-a2-rules}
+Ticket: #180
 Merges: scenarios-a2
 Promises: none
 Why: D44 and D48 (the four conversations go to `src/content/scenarios.a2.js`), D22 (open from the start: no `unit`, no filter; Review Focus 3, a learner who has played the ten the day the four land), D52 and call 9 (a conversation is not an item: `UNEXPLAINED_BUDGET` 0, `HOLLOW_BUDGET` 3, `AHEAD_BUDGET` and `TEXTLESS_BUDGET` do not move).
@@ -1282,14 +1281,14 @@ Notes:
   - `node test/tools/check-files.js .`: `diff` of its output with `files-before.txt` shows the `sentences.tsv` and `prose.tsv` lines and the last line only: `glosses + sentences + prose = <n1> ; owed() liste <n1 + 9> endroits (<gl> de gloses, 9 d’alias)`, `<gl>` and the `9` equal to the saved line, `<n1>` above the saved `<n0>` (stand-in 6802 → 6884).
 - [ ] **Step 7: The reading page.** `node tools/content/reading.js . "<WS>"` (writes nothing, exit 0) prints, for the kind, `## scenarios-a2`, `4 rows: 4 taken, 0 dropped. Listed: 0 ruled, 4 read whole, 0 sampled of 0 others.`, and under each of the four `course-written; kept by the first reader` and a `row:` line.
 - [ ] **Step 8: `test/lang.js`, once, in the background.** `node test/lang.js . > "<WS>/tmp/lang-9.txt" 2>&1`, nothing else running (about 12 minutes). Expected last line `<c> contrôles, LANGUE CONFORME`, `<c>` above the count task 8's run printed (section 7 walks the 14 conversations to `scn-done` in both languages, and 6d reads their prose; the writer's stand-in run printed 34599 after 34384). A `FAIL` line names a row: stop and return `needs ruling` with the line and the row's `id`; this task edits no row.
-- [ ] **Step 9: Commit.** `git add src/content/scenarios.a2.js index.html artifact.html test/screens.js test/tools/fanout.js`, never `git add -A`; message `feat(content): Merge scenarios-a2, open from the start; the kit suite's fixtures read the course before A2's conversations (#{T-a2-rules})`, no other line. `git status` then shows no tracked change, and a second `sh build.sh` leaves both pages unchanged.
+- [ ] **Step 9: Commit.** `git add src/content/scenarios.a2.js index.html artifact.html test/screens.js test/tools/fanout.js`, never `git add -A`; message `feat(content): Merge scenarios-a2, open from the start; the kit suite's fixtures read the course before A2's conversations (#180)`, no other line. `git status` then shows no tracked change, and a second `sh build.sh` leaves both pages unchanged.
 
 Done when: `node test/screens.js .` ends `SCREENS OK` with the Review Focus 3 case seen red before Merge; the second Merge changed no byte; `content` ends `CONTENU CONFORME` with every other line of its output equal to the saved one; `smoke` prints `scenarios       <n + 4>` and passes; `journey` plays 14 conversations; `fanout` ends `<k0 + 2> contrôles, KIT CONFORME` after its two assertions were seen red on the old code; `engine`, `learner-pass`, `lang` pass; and the full suite, which the task controller's verifier runs before the commit, is green. The report gives the measured `steps` and `listen clips`. After the verifier's pass, the task controller writes `suite length task 9: <s> s` in its ledger entry: the difference in seconds of `stat -c %Y "<WS>/tmp/verify.sh" "<WS>/tmp/suite.txt"`, run right after that pass, before any later verifier rewrites them (task 10 reads it).
 
 ### Task 10: The learner pass over 51 rules and 14 conversations; the docs
 
 Class: mechanical
-Ticket: {T-a2-rules}
+Ticket: #180
 Promises: none
 Why: D44, D46, D48, calls 5 and 10. The learner pass reads the chips and the conversations from the course, so 29 more rules and four more conversations should need nothing: the task shows it, and fixes with a red test whatever it finds. The docs still quote the course as 1 795 items with no A2 grammar and no A2 conversation, and omit the guards both Checks gained; the suite-length sentence changes only on a measured move.
 
@@ -1345,7 +1344,7 @@ Notes:
   - The sentence that gives the third exception of `AHEAD_BUDGET` (`de 136 à 150, avec les mots d'A2 (plan 5b1, D52)`): `grep -n "AHEAD_BUDGET = " test/content.js` gives `<A>`. At 150, nothing. Above 150: `150 phrases d'exemple (`AHEAD_BUDGET`)` becomes `<A> phrases d'exemple (`AHEAD_BUDGET`)`, `Le premier a fait trois exceptions` becomes `Le premier a fait quatre exceptions`, and after `avec les mots d'A2 (plan 5b1, D52), qui en empruntent d'autres.` add ` Il est monté une quatrième fois, de 150 à <A>, avec les règles d'A2 (plan 5b2, D52), dont les exercices en empruntent aussi.` Below 150: return `needs ruling`.
   - Check, not edit: `grep -c "qu'elle lise un nombre écrit en un seul mot (`numeral`" TESTING.md` prints `1` (task 1).
   Then `grep -n "1 795\|les quatre conversations du\|17 lignes\|ni grammaire" TESTING.md` prints nothing, and `grep -c "1 952" TESTING.md` prints `1` (the pace paragraph's « avant elles »).
-- [ ] **Step 7: Run and commit.** `node test/hooks.js .` ends `ALL CHECKS PASSED`; `node test/tools/learner-pass.js .` ends `24 checks, LEARNER PASS TOOLS OK`. `test/lang.js` reads neither doc and `test/content.js` names them in one comment (`grep -l "TESTING.md\|CLAUDE.md" test/*.js` also lists `test/hooks.js`, which reads `CLAUDE.md` and is run above): neither of the two is run. `git add CLAUDE.md TESTING.md test/tools/learner-pass.js`, plus, only if Step 4 or Step 1 changed them, `test/hooks.js docs/agents/plan-runs/run-controller.md docs/agents/plan-runs/one-session.md docs/agents/plan-runs/task-controller.md` or `tools/learner-pass/rules.js tools/learner-pass/corners.js`; never `git add -A`. Message, one line: `docs: the Merge-written files gain grammar.a2.js and scenarios.a2.js, TESTING.md counts A2's rules and conversations and the guards both Checks gained, and its stale item counts (#{T-a2-rules})`.
+- [ ] **Step 7: Run and commit.** `node test/hooks.js .` ends `ALL CHECKS PASSED`; `node test/tools/learner-pass.js .` ends `24 checks, LEARNER PASS TOOLS OK`. `test/lang.js` reads neither doc and `test/content.js` names them in one comment (`grep -l "TESTING.md\|CLAUDE.md" test/*.js` also lists `test/hooks.js`, which reads `CLAUDE.md` and is run above): neither of the two is run. `git add CLAUDE.md TESTING.md test/tools/learner-pass.js`, plus, only if Step 4 or Step 1 changed them, `test/hooks.js docs/agents/plan-runs/run-controller.md docs/agents/plan-runs/one-session.md docs/agents/plan-runs/task-controller.md` or `tools/learner-pass/rules.js tools/learner-pass/corners.js`; never `git add -A`. Message, one line: `docs: the Merge-written files gain grammar.a2.js and scenarios.a2.js, TESTING.md counts A2's rules and conversations and the guards both Checks gained, and its stale item counts (#180)`.
 
 Done when: every check of Step 1 holds; Step 2 prints two equal non-zero numbers; `node test/hooks.js .` ends `ALL CHECKS PASSED` and `node test/tools/learner-pass.js .` `24 checks, LEARNER PASS TOOLS OK`; the `grep` of Step 6 prints nothing; the report names the suite length (`<L>`, and whether the sentence moved) and `<items>`, `<T>`, `<A>`. After the verifier's pass, the task controller writes `suite length task 10: <s> s` in its ledger entry: the difference in seconds of `stat -c %Y "<WS>/tmp/verify.sh" "<WS>/tmp/suite.txt"`, run right after that pass, before any later verifier rewrites them.
 
@@ -1399,7 +1398,7 @@ Then: a Rulings line for the gate (its question, the answer, « (on the maintain
   4. A fix that changes `src/` (the Merge-written files are `src/`): Show again whole into `<WS>/tmp/gate-11-closing.md` (the run file's `Learner pass:` line), then `-closing-2.md`, each answered the same way, until one prints no `PROBLEM:` or `fail ` line and every closing line. A fault that survives its second fix needs a decision.
   The Rulings line lists each fault, its verdict and the commit that fixed it.
 - **A decision no document holds** (a register point whose wording is in doubt, a change to `src/core/`, a stored field, the scheduler, a change to an A1 rule or conversation, whose files D44 keeps): not guessed. The run controller writes the question in the Rulings line, tells the maintainer with a push notification and carries on: the gate is `done`, the fault named in the Rulings line and in the final report, and in the pull request body (written, not created, as below).
-- **The draft pull request, last,** once the gate is `done` and the closing review has run (and the Show again into `<WS>/tmp/gate-11-closing.md`, if a closing task or a fix changed `src/`). The run controller checks `git status --short` is empty and `git push origin HEAD:phase-5b2` is up to date; one plain subagent (`sonnet`, description `task 11`) writes `<WS>/tmp/pr-5b2.md` from the ledger and the last Show: four lines on what the plan did (the spelling guard that reads a number in one word; the two kinds `grammar-a2` and `scenarios-a2` from their factories, with the guards both Checks gained; 29 rules on units 35 to 55; four conversations, open from the start), the counts as printed, the Rulings it holds, and that the 33 rows are the maintainer's to read, with the seven register points, kept outside the repository; the last line `Closes {T-a2-rules}, {T-kit-guards}`. No local path, no attribution line of any kind. **The run controller does not run `gh pr create` before the maintainer's yes** for this one draft pull request. The header's « Branches » is not a standing yes: in plan 5b1's run the draft pull request was opened only after the maintainer answered « Yes » to « Shall I open the draft pull request now? ». The run controller sends a push notification (« gate 11 done; draft pull request `phase-5b2` into `phase-5b` waits for your yes ») and keeps the gate `done`. Its final report names the paths `<WS>/tmp/gate-11.md` (its `## reading` is the reading list: the 33 rows are read there, D15) and `<WS>/tmp/pr-5b2.md`, and `<WS>/tmp/gate-11-closing.md` (and `-closing-2.md`) when a Show ran again after a fix that changed `src/`; it lists, from the ledger's Rulings, every ruling that touched one of the seven register points, each with its rule's id. Only after the yes: `gh pr create --repo dahyousef/Vlaams --draft --base phase-5b --head phase-5b2 --title "Phase 5b2: A2's rules and conversations (#12)" --body-file "<WS>/tmp/pr-5b2.md"`, then `gh pr view --json baseRefName,isDraft` must say `phase-5b` and `true`. It never opens a pull request into `main`, never marks one ready, never merges, and never pushes to `phase-5b` or `main`: those are the maintainer's.
+- **The draft pull request, last,** once the gate is `done` and the closing review has run (and the Show again into `<WS>/tmp/gate-11-closing.md`, if a closing task or a fix changed `src/`). The run controller checks `git status --short` is empty and `git push origin HEAD:phase-5b2` is up to date; one plain subagent (`sonnet`, description `task 11`) writes `<WS>/tmp/pr-5b2.md` from the ledger and the last Show: four lines on what the plan did (the spelling guard that reads a number in one word; the two kinds `grammar-a2` and `scenarios-a2` from their factories, with the guards both Checks gained; 29 rules on units 35 to 55; four conversations, open from the start), the counts as printed, the Rulings it holds, and that the 33 rows are the maintainer's to read, with the seven register points, kept outside the repository; the last line `Closes #180, #181`. No local path, no attribution line of any kind. **The run controller does not run `gh pr create` before the maintainer's yes** for this one draft pull request. The header's « Branches » is not a standing yes: in plan 5b1's run the draft pull request was opened only after the maintainer answered « Yes » to « Shall I open the draft pull request now? ». The run controller sends a push notification (« gate 11 done; draft pull request `phase-5b2` into `phase-5b` waits for your yes ») and keeps the gate `done`. Its final report names the paths `<WS>/tmp/gate-11.md` (its `## reading` is the reading list: the 33 rows are read there, D15) and `<WS>/tmp/pr-5b2.md`, and `<WS>/tmp/gate-11-closing.md` (and `-closing-2.md`) when a Show ran again after a fix that changed `src/`; it lists, from the ledger's Rulings, every ruling that touched one of the seven register points, each with its rule's id. Only after the yes: `gh pr create --repo dahyousef/Vlaams --draft --base phase-5b --head phase-5b2 --title "Phase 5b2: A2's rules and conversations (#12)" --body-file "<WS>/tmp/pr-5b2.md"`, then `gh pr view --json baseRefName,isDraft` must say `phase-5b` and `true`. It never opens a pull request into `main`, never marks one ready, never merges, and never pushes to `phase-5b` or `main`: those are the maintainer's.
 
 **The proof.** On a copy of `2742045` with `task-1` to `task-5`, `task-8`, `task-9` and `task-10` applied by `am -3` (stand-ins: seven hand rules, four hand conversations, so 29 rules, 14 conversations, 1,802 items; the run has 51, 14 and 1,824), the Show above ran whole in Edge, in the background into a file: exit 0, 622 s and 626 s (the second beside another pass), no `PROBLEM:` line, no `fail ` line. `## build`: one `built (local only) …` line, nothing under it. The four closing lines printed. `## corners`: 14 `CONVERSATION <id>` blocks, 32 `  pass ` lines and 32 `  finished after` lines. `## sweep`: `TAPPABLE PER SCREEN (390) {"vandaag":12,"leerpad":41,…}`. `## rules`: `RULES 29 (34 chips on the leerpad; the course lists 29 rules on 34 unit cards)` and 29 `  RULE <id>` lines, all ending ` ok`. `## reading`: `7 rows: 7 taken, 0 dropped. Listed: 0 ruled, 7 read whole, 0 sampled of 0 others.` and `4 rows: 4 taken, 0 dropped.` with the same `Listed:` form. `## budgets`: `CONTENU — 1802 éléments`, `explications 0 / 1802`, `séquence 150 / 1518 (budget 150)`, `exercices … 3 échelon(s) de secours`, `textes 34 / 56 unités, 2958 mots` and `19837 contrôles, CONTENU CONFORME`. Not proved: the real 29 rules and their sheets at 390 px, a `PROBLEM:` line or a `fail ` line (none occurred, so the fix loop and the pull request were not run), the `gh` lines (nothing on GitHub), the ledger's Batches comparison.
 
