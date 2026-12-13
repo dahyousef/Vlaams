@@ -43,12 +43,14 @@ function named(s, NL) {
 const NUM_TENS = 'twintig|dertig|veertig|vijftig|zestig|zeventig|tachtig|negentig';
 const NUM_TEEN = 'tien|elf|twaalf|dertien|veertien|vijftien|zestien|zeventien|achttien|negentien';
 const NUM_UNIT = 'twee|drie|vier|vijf|zes|zeven|acht|negen';                                // 2 à 9
-const NUM_SMALL = 'een|' + NUM_UNIT + '|' + NUM_TEEN + '|' + NUM_TENS;
+const NUM_SMALL_NO_EEN = NUM_UNIT + '|' + NUM_TEEN + '|' + NUM_TENS;                          // tout sauf « een »
+const NUM_SMALL = 'een|' + NUM_SMALL_NO_EEN;
 const NUM_JOIN = '(?:(?:een|vier|vijf|zes|zeven|acht|negen)en|(?:twee|drie)ën)(?:' + NUM_TENS + ')';   // vijfentwintig, tweeëntwintig
 const NUM_UNDER100 = '(?:' + NUM_SMALL + '|' + NUM_JOIN + ')';
 const NUM_HEAD = '(?:' + NUM_UNIT + '|elf|twaalf|dertien|veertien|vijftien|zestien|zeventien|achttien|negentien|' + NUM_JOIN + ')';   // jamais een, tien, ni un dizaine seule
-const NUM_HUNDREDS = '(?:' + NUM_HEAD + ')?honderd(?:' + NUM_UNDER100 + ')?';
-const NUM_THOUSANDS_HEAD = '(?:(?:' + NUM_UNIT + ')?honderd(?:' + NUM_UNDER100 + ')?|(?:' + NUM_SMALL.replace(/^een\|/, '') + '|' + NUM_JOIN + '))';   // pas « een » seul, pas au-delà de 999
+const NUM_HONDERD_TAIL = 'honderd(?:' + NUM_UNDER100 + ')?';                                  // « honderd », « honderdvijf »
+const NUM_HUNDREDS = '(?:' + NUM_HEAD + ')?' + NUM_HONDERD_TAIL;
+const NUM_THOUSANDS_HEAD = '(?:(?:' + NUM_UNIT + ')?' + NUM_HONDERD_TAIL + '|' + NUM_SMALL_NO_EEN + '|' + NUM_JOIN + ')';   // pas « een » seul, pas au-delà de 999
 const ONE = new RegExp('^(?:' + NUM_UNDER100 + '|' + NUM_HUNDREDS + ')$');
 const THOUSANDS = new RegExp('^(?:' + NUM_THOUSANDS_HEAD + ')?duizend$');
 const numeral = t => ONE.test(t) || THOUSANDS.test(t);
