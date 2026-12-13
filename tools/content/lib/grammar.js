@@ -304,11 +304,11 @@ function write(K, taken, ctx) {
   const rules = K.rules.filter(r => taken.some(x => x.id === r.id));
   const problems = against(K, T, rules);
   if (problems.length) throw new Error(problems.join('; '));
-  const seen = new Map(), twice = [];
+  const mine = new Map(), twice = [];
   taken.forEach(x => [x.row.nl].concat(x.row.drills.map(d => d.nl)).forEach(s => {
     const k = U.norm(s);
-    if (seen.has(k) && seen.get(k) !== x.id) twice.push(x.id + ' and ' + seen.get(k) + ' both write « ' + s + ' »');
-    else seen.set(k, x.id);
+    if (mine.has(k) && mine.get(k) !== x.id) twice.push(x.id + ' and ' + mine.get(k) + ' both write « ' + s + ' »');
+    else mine.set(k, x.id);
   }));
   if (twice.length) throw new Error(twice.join('; ') + ': one sentence, one rule');
   T.C.RAW.patterns.filter(p => K.rules.some(r => r.id === p.id) && !T.shipped.has(p.id) && !taken.some(x => x.id === p.id)).forEach(p => {

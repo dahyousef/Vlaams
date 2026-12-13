@@ -2704,11 +2704,11 @@ module.exports = {
     same(K.RULES.filter(r => r.gaps).map(r => r.id + ':' + r.gaps.join()), ['g-deze-die:hetzelfde'], 'seule g-deze-die nomme gaps : hetzelfde');
     same(K.TILES, { min: 3, max: 8 }, 'une phrase de gap compte de 3 à 8 tuiles, comme pour grammar');
     same(K.readWhole(), 'course-written', 'toutes les lignes vont sur la liste du mainteneur');
-    const NLA = CA.NL;
-    same([kit.stamp(kit.loadKind(GA, 'grammar'), K1.sourceOf(CA, 'g-niet-geen'), NLA), kit.stamp(kit.loadKind(GA, 'grammar'), K1.sourceOf(CA, 'g-niet-geen'), NLA) === kit.stamp(kit.loadKind(GA, 'grammar'), Object.assign({}, K1.sourceOf(CA, 'g-niet-geen'), { gaps: ['x'] }), NLA)],
+    const NLA = CA.NL, KG = kit.loadKind(GA, 'grammar'), SG = K1.sourceOf(CA, 'g-niet-geen');
+    same([kit.stamp(KG, SG, NLA), kit.stamp(KG, SG, NLA) === kit.stamp(KG, Object.assign({}, SG, { gaps: ['x'] }), NLA)],
       ['7183ea6d', true], 'l\'empreinte de g-niet-geen est celle d\'avant l\'usine, et gaps n\'y entre pas');
     ok(kit.stamp(kit.loadKind(GA, 'grammar-a2'), K.sourceOf(CA, 'g-deze-die'), NLA) !== kit.stamp(kit.loadKind(GA, 'grammar-a2'), Object.assign({}, K.sourceOf(CA, 'g-deze-die'), { gaps: ['x'] }), NLA), 'gaps entre dans l\'empreinte de grammar-a2');
-    same([CA.RAW.patterns.length, CA.units.filter(u => u.n >= 35).every(u => (u.grammar || []).length === 0)], [CA.RAW.patterns.length, true], 'le fichier vide ne change rien au cours : aucune unité 35 à 56 ne liste de règle d\'A2');
+    same([CR.RAW.patterns.length, CA.units.filter(u => u.n >= 35).every(u => (u.grammar || []).length === 0)], [CR.RAW.patterns.length, true], 'le fichier vide ne change rien au cours : aucune unité 35 à 56 ne liste de règle d\'A2');
 
     /* Split : un lot par unité de RULES, une ligne par règle ; grammar, dont les 13 règles sont fondues, n'en coupe aucune. */
     const DA = path.join(GA, 'drafts', 'grammar-a2');
