@@ -62,6 +62,9 @@ const runIn = (dir, script, args) => {
   const r = spawnSync(process.execPath, [path.join(dir, 'tools', 'content', script)].concat(args), { encoding: 'utf8' });
   return { code: r.status, lines: (r.stdout || '').split(/\r?\n/).filter(Boolean) };
 };
+/* grammar.a2.js vidé par l'écrivain du genre grammar-a2 : ses règles veulent des unités du lexique A2, que beforeA2 vide. */
+const emptyGrammarA2 = dir => fs.writeFileSync(path.join(dir, 'src', 'content', 'grammar.a2.js'),
+  require(path.join(dir, 'tools', 'content', 'kinds', 'grammar-a2')).patterns([]).map(l => l + '\n').join(''));
 /* Le lexique A2 (lexicon.a2.js) vidé par l'écrivain du genre words-a2, et les lignes de ses unités ôtées de ids.tsv :
    les cas qui veulent le cours d'avant la tranche (14 unités, ou chaque unité dès la 13 sans règle ni phrase) gardent
    leur sens une fois que Merge a rempli ce lexique. Chaque fichier garde ses fins de ligne. */
@@ -69,6 +72,7 @@ const beforeA2 = dir => {
   const K = require(path.join(dir, 'tools', 'content', 'kinds', 'words-a2')), ids = path.join(dir, 'test', 'data', 'ids.tsv');
   const own = new Set(K.UNITS.map(u => u.id)), was = text(ids), eol = /\r\n/.test(was) ? '\r\n' : '\n';
   fs.writeFileSync(path.join(dir, 'src', 'content', 'lexicon.a2.js'), K.lexicon([]).map(l => l + '\n').join(''));
+  emptyGrammarA2(dir);
   fs.writeFileSync(ids, was.split(/\r?\n/).filter(l => l && !own.has(l.split(':')[0])).map(l => l + eol).join(''));
 };
 /* Et grammar.a1c.js vidé par l'écrivain du genre grammar : ses règles veulent des unités du lexique, que le lexique vidé n'a plus. */
@@ -1967,6 +1971,7 @@ module.exports = {
        écraserait l'autre, à la prochaine fusion, et aucune autre vérification ne le voit. */
     const headOf = lines => lines.slice(0, lines.indexOf('') >= 0 ? lines.indexOf('') : lines.length - 1).join('\n') + '\n';
     [['lexicon.a1c.js', K.lexicon([])], ['lexicon.a2.js', require(path.join(WD, 'tools', 'content', 'kinds', 'words-a2')).lexicon([])], ['grammar.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'grammar')).patterns([])],
+      ['grammar.a2.js', require(path.join(WD, 'tools', 'content', 'kinds', 'grammar-a2')).patterns([])],
       ['scenarios.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'scenarios')).scenarios([])],
       ['phrases.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'phrases')).file([])]].forEach(([file, empty]) => {
       const real = text(path.join(ROOT, 'src', 'content', file)).replace(/\r\n/g, '\n');
@@ -2658,6 +2663,141 @@ module.exports = {
     fs.writeFileSync(GFILE, empty);
     console.log('  grammar        ' + K.RULES.length + ' règles, ' + new Set(K.RULES.map(r => r.unit)).size + ' unités ; chaque garde, la boucle de chargement, Merge de bout en bout, relancée, second Split');
   }
+
+  /* ==================================================== le genre grammar-a2 */
+  {
+    /* tools/content/kinds/grammar-a2.js dans un dépôt à lui sous la copie : le cours y est celui du dépôt (le lexique
+       d'A2 reste, les 13 règles d'A1 aussi), grammar.a2.js vidé par l'écrivain du genre. Sa source est une règle de
+       RULES, nommée par son id ; Split coupe les 29 en 21 lots, un par unité. */
+    const GA = path.join(TMP, 'regles-a2');
+    copyKit(ROOT, GA);
+    emptyGrammarA2(GA);
+    const runGa = (script, args) => runIn(GA, script, args);
+    const copyGa = name => copyKit(GA, path.join(TMP, name));
+    const K = require(path.join(GA, 'tools', 'content', 'kinds', 'grammar-a2')), K1 = require(path.join(GA, 'tools', 'content', 'kinds', 'grammar'));
+    const CA = course(GA), ctxA = { repo: GA, course: () => CA };
+
+    /* Le câblage : la page charge grammar.a2.js après lexicon.a2.js et grammar.a1c.js, avant index.js ; test/smoke.js a sa
+       propre liste. Un fichier absent de l'une d'elles ne charge rien, et rien ne le dit. */
+    const src = text(path.join(ROOT, 'build.sh')).split(/\r?\n/).map(l => l.trim()), pos = f => src.indexOf('src/content/' + f);
+    ok(pos('lexicon.a2.js') >= 0 && pos('grammar.a1c.js') >= 0 && pos('grammar.a2.js') > pos('lexicon.a2.js') && pos('grammar.a2.js') > pos('grammar.a1c.js') && pos('grammar.a2.js') < pos('index.js'),
+      'le SRC de build.sh charge grammar.a2.js après lexicon.a2.js et grammar.a1c.js, avant index.js');
+    const smk = text(path.join(ROOT, 'test', 'smoke.js')), sp = f => smk.indexOf('\'src/content/' + f + '\'');
+    ok(sp('lexicon.a2.js') >= 0 && sp('grammar.a1c.js') >= 0 && sp('grammar.a2.js') > sp('lexicon.a2.js') && sp('grammar.a2.js') > sp('grammar.a1c.js') && sp('grammar.a2.js') < sp('index.js'),
+      'la liste de test/smoke.js nomme grammar.a2.js au même endroit');
+
+    /* Le fichier livré à l'octet : les 13 règles du cours, relues puis réécrites par l'usine, redonnent grammar.a1c.js. */
+    const CR = course(ROOT), shippedA1 = text(path.join(ROOT, 'src', 'content', 'grammar.a1c.js')).replace(/\r\n/g, '\n');
+    const rowsA1 = K1.RULES.map(r => { const p = CR.RAW.patterns.find(x => x.id === r.id); return { rule: r, level: p.level, row: { title: p.title, rule: p.rule, nl: p.nl, fr: p.fr, en: p.en, explain: p.explain, drills: p.drills.map(d => ({ nl: d.nl, fr: d.fr, en: d.en, gap: d.gap })) } }; });
+    ok(K1.patterns(rowsA1).map(l => l + '\n').join('') === shippedA1, 'grammar écrit grammar.a1c.js à l\'octet : les 13 règles livrées, réécrites, redonnent le fichier');
+
+    /* Les 29 règles : leurs ids dans l'ordre du plan, 21 unités (deux au plus chacune, de la 35 à la 55), et g-deze-die seule
+       nomme gaps. L'empreinte d'une règle de grammar ne bouge pas (gaps n'y entre que pour un genre qui en nomme). */
+    same(K.RULES.map(r => r.id + '@' + r.unit), ['g-deze-die@woordjes', 'g-scheidbaar-ge@gaanworden', 'g-mijn-hand@lichaam', 'g-verleden-zwak@tijdstip', 'g-geleden@tijdstip', 'g-vergrotend@karakter',
+      'g-verleden-sterk@praten', 'g-indirecte-vraag@praten', 'g-toen-als@liefde', 'g-vast-voorzetsel@liefde', 'g-betrekkelijk@dingen', 'g-zou@huren', 'g-staan-liggen@huren', 'g-nadat-na@verbinden',
+      'g-wederkerend@gezond', 'g-te-infinitief@werkzoeken', 'g-jaartal@geld', 'g-samenstelling@geld', 'g-zullen@project', 'g-om-te@gemeente', 'g-aan-het@koken', 'g-er-twee@koken',
+      'g-er-voorzetsel@overleg', 'g-mag-niet@auto', 'g-laten@auto', 'g-overtreffend@sport', 'g-passief@klachten', 'g-hem-het@klachten', 'g-men-je@afval'], 'les 29 règles d\'A2, leurs ids et leurs unités');
+    const perUnit = {};
+    K.RULES.forEach(r => { perUnit[r.unit] = (perUnit[r.unit] || 0) + 1; });
+    same([Object.keys(perUnit).length, Math.max.apply(null, Object.values(perUnit))], [21, 2], '21 unités, deux règles au plus chacune');
+    ok(K.RULES.every(r => CA.units.find(u => u.id === r.unit).n === r.n && r.n >= 35 && r.n <= 55 && require('../lib/text').oneLine(r.teach) && r.teach.length > 100), 'chaque règle a le numéro de son unité, de la 35 à la 55, et une instruction sur une ligne');
+    same(K.RULES.filter(r => r.gaps).map(r => r.id + ':' + r.gaps.join()), ['g-deze-die:hetzelfde'], 'seule g-deze-die nomme gaps : hetzelfde');
+    same(K.TILES, { min: 3, max: 8 }, 'une phrase de gap compte de 3 à 8 tuiles, comme pour grammar');
+    same(K.readWhole(), 'course-written', 'toutes les lignes vont sur la liste du mainteneur');
+    const NLA = CA.NL;
+    same([kit.stamp(kit.loadKind(GA, 'grammar'), K1.sourceOf(CA, 'g-niet-geen'), NLA), kit.stamp(kit.loadKind(GA, 'grammar'), K1.sourceOf(CA, 'g-niet-geen'), NLA) === kit.stamp(kit.loadKind(GA, 'grammar'), Object.assign({}, K1.sourceOf(CA, 'g-niet-geen'), { gaps: ['x'] }), NLA)],
+      ['7183ea6d', true], 'l\'empreinte de g-niet-geen est celle d\'avant l\'usine, et gaps n\'y entre pas');
+    ok(kit.stamp(kit.loadKind(GA, 'grammar-a2'), K.sourceOf(CA, 'g-deze-die'), NLA) !== kit.stamp(kit.loadKind(GA, 'grammar-a2'), Object.assign({}, K.sourceOf(CA, 'g-deze-die'), { gaps: ['x'] }), NLA), 'gaps entre dans l\'empreinte de grammar-a2');
+    same([CA.RAW.patterns.length, CA.units.filter(u => u.n >= 35).every(u => (u.grammar || []).length === 0)], [CA.RAW.patterns.length, true], 'le fichier vide ne change rien au cours : aucune unité 35 à 56 ne liste de règle d\'A2');
+
+    /* Split : un lot par unité de RULES, une ligne par règle ; grammar, dont les 13 règles sont fondues, n'en coupe aucune. */
+    const DA = path.join(GA, 'drafts', 'grammar-a2');
+    same(runGa('split.js', [GA, DA]), { code: 0, lines: ['woordjes 1', 'gaanworden 1', 'lichaam 1', 'tijdstip 2', 'karakter 1', 'praten 2', 'liefde 2', 'dingen 1', 'huren 2', 'verbinden 1', 'gezond 1',
+      'werkzoeken 1', 'geld 2', 'project 1', 'gemeente 1', 'koken 2', 'overleg 1', 'auto 2', 'sport 1', 'klachten 2', 'afval 1'] }, 'Split coupe 21 lots et 29 lignes');
+    same(runGa('split.js', [GA, path.join(GA, 'drafts', 'grammar')]), { code: 0, lines: [] }, 'Split de grammar ne coupe rien : ses 13 règles sont fondues');
+    const inputsOf = dir => [].concat(...fs.readdirSync(dir, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => JSON.parse(text(path.join(dir, e.name, 'input.json')))));
+    const rowsA2 = inputsOf(DA);
+    same([rowsA2.length, rowsA2.filter(r => 'gaps' in r).map(r => r.id + ':' + r.gaps.join())], [29, ['g-deze-die:hetzelfde']], 'la ligne de g-deze-die porte gaps : hetzelfde, les 28 autres n\'ont pas de clé gaps');
+    const INA = rowsA2.find(r => r.id === 'g-deze-die');
+
+    /* Check : une ligne juste passe ; gaps oblige un exercice au trou nommé, et un id de grammar ne l'est pas. */
+    const D = (nl, fr, en, gap) => ({ nl, fr, en, gap });
+    const GOOD = {
+      id: 'g-deze-die',
+      title: { fr: '<span class="nl">deze</span> et <span class="nl">die</span>', en: '<span class="nl">deze</span> and <span class="nl">die</span>' },
+      rule: { fr: 'Proche : « deze » ; loin : « die » ; pour « het » : « dit », « dat ».', en: 'Near: “deze”; far: “die”; for “het”: “dit”, “dat”.' },
+      nl: 'Deze stoel is te duur.', fr: 'Cette chaise est trop chère.', en: 'This chair is too expensive.',
+      explain: {
+        fr: 'Devant un mot en <i class="nl">de</i> ou un pluriel, <i class="nl">deze</i> montre ce qui est proche et <i class="nl">die</i> ce qui est loin : <span class="ex">Deze stoel is te duur</span>. Pour une chose, on dit <i class="nl">hetzelfde</i> devant un mot en <i class="nl">het</i>.',
+        en: 'Before a <i class="nl">de</i>-word or a plural, <i class="nl">deze</i> points to what is near and <i class="nl">die</i> to what is far: <span class="ex">Deze stoel is te duur</span>. Before a <i class="nl">het</i>-word, say <i class="nl">hetzelfde</i>.'
+      },
+      drills: [D('Dit is hetzelfde huis.', 'C’est la même maison.', 'This is the same house.', 'hetzelfde'), D('Deze stoel is mooi.', 'Cette chaise est belle.', 'This chair is beautiful.', 'Deze'),
+        D('Die tafel is te groot.', 'Cette table est trop grande.', 'That table is too big.', 'Die'), D('Deze mensen werken hier.', 'Ces gens travaillent ici.', 'These people work here.', 'Deze'),
+        D('Die man is mijn collega.', 'Cet homme est mon collègue.', 'That man is my colleague.', 'Die')]
+    };
+    const chk = more => K.check(Object.assign({}, GOOD, more), INA, ctxA);
+    const drillsWith = (k, d) => GOOD.drills.map((x, i) => i === k ? Object.assign({}, x, d) : x);
+    const MUST = 'the rule must drill « hetzelfde »: none of the 5 drills has it as its gap';
+    same(chk({}), [], 'une ligne juste passe');
+    same(chk({ drills: drillsWith(0, D('Dit is mijn huis.', 'C’est ma maison.', 'This is my house.', 'Dit')) }), [MUST], 'gaps : aucun exercice n\'a hetzelfde pour trou, la règle est refusée');
+    same(chk({ drills: drillsWith(0, D('Hetzelfde is mooi.', 'La même chose est belle.', 'The same is beautiful.', 'Hetzelfde')) }), [], 'hetzelfde en tête de phrase, avec sa majuscule, est le trou : accepté');
+    same(chk({ drills: drillsWith(0, D('Dit is hetzelfde huis.', 'C’est la même maison.', 'This is the same house.', 'Dit')) }),
+      ['drill 1 « Dit is hetzelfde huis. » uses forms the course never teaches: hetzelfde', MUST], 'hetzelfde dans une phrase dont il n\'est pas le trou ne suffit pas : le cours ne l\'enseigne pas');
+    same(K1.check(Object.assign({}, GOOD, { id: 'g-niet-geen' }), { id: 'g-niet-geen', unit: 'vragen', n: 13 }, ctxA).filter(w => /must drill/.test(w)), [], 'une règle de grammar, sans gaps, n\'est jamais refusée pour cela');
+
+    /* Un id que grammar.js ou grammar.a1c.js écrit déjà, et une unité que le cours n'a pas : chaque cas est une copie dont on change le genre. */
+    const rewrite = (dir, file, from, to) => {
+      const f = path.join(dir, file), t = text(f);
+      ok(t.indexOf(from) >= 0, 'le texte à changer est dans ' + file + ' : ' + from);
+      fs.writeFileSync(f, t.replace(from, to));
+    };
+    const KIND = path.join('tools', 'content', 'kinds', 'grammar-a2.js');
+    const reuse = (name, to) => { const d = copyGa(name); rewrite(d, KIND, "id: 'g-deze-die', unit: 'woordjes'", to); return runIn(d, 'split.js', [d, path.join(d, 'drafts', 'grammar-a2')]); };
+    const THREW = 'fail grammar-a2 -: the kind\'s split threw: ';
+    same(reuse('regles-a2-a1c', "id: 'g-niet-geen', unit: 'woordjes'"), { code: 1, lines: [THREW + 'rule g-niet-geen is already the id of a pattern of src/content/grammar.a1c.js: an id is fixed once shipped'] },
+      'Split refuse un id que grammar.a1c.js écrit déjà, en nommant le fichier');
+    same(reuse('regles-a2-main', "id: 'g-v2', unit: 'woordjes'"), { code: 1, lines: [THREW + 'rule g-v2 is already the id of a pattern of src/content/grammar.js: an id is fixed once shipped'] },
+      'Split refuse un id que grammar.js écrit déjà, en nommant le fichier');
+    same(reuse('regles-a2-unite', "id: 'g-deze-die', unit: 'zzz'"), { code: 1, lines: [THREW + 'rule g-deze-die is listed on the unit « zzz », which is not a unit of the course'] },
+      'Split refuse une unité que le cours n\'a pas, en la nommant');
+
+    /* La boucle de chargement : la règle dans une unité absente lève une erreur qui nomme le fichier, la règle et l'unité ;
+       avec l'unité, la règle est ajoutée aux patterns, au niveau A2, et rangée dans la liste de son unité. */
+    const withRule = unit => K.patterns([{ rule: { id: 'g-deze-die', unit }, row: GOOD, level: 'A2' }]).map(l => l + '\n').join('');
+    const load = (code, units) => {
+      const NLs = { content: { units, patterns: [] }, gloss: { pair: g => ({ fr: g.fr, en: g.en }) } };
+      new Function('NL', code)(NLs);
+      return NLs.content;
+    };
+    throws(() => load(withRule('zzz'), [{ id: 'woordjes' }]), /^grammar\.a2\.js : la règle g-deze-die veut l’unité « zzz », que le cours n’a pas \(lexicon\.a2\.js se charge avant\)$/, 'le chargement lève une erreur qui nomme le fichier, la règle et l\'unité');
+    const loaded = load(withRule('woordjes'), [{ id: 'woordjes', grammar: [] }]);
+    same([loaded.patterns.length, loaded.patterns[0].id, loaded.patterns[0].level, loaded.units[0].grammar], [1, 'g-deze-die', 'A2', ['g-deze-die']], 'avec son unité, la règle est ajoutée aux patterns, au niveau A2, et rangée dans la liste de l\'unité');
+
+    /* De bout en bout, une règle : write([]) laisse le fichier livré ; rédigée et relue, check.js, Merge, le fichier récrit et chargé,
+       Merge relancée, un second Split ; write refuse une règle fondue que nulle ligne prise n'écrit. */
+    const GFILE = path.join(GA, 'src', 'content', 'grammar.a2.js'), empty = text(GFILE);
+    same([K.write([], ctxA), text(GFILE) === empty], [['ok grammar.a2.js 0 rules in 0 units'], true], 'write([]) laisse grammar.a2.js tel que livré');
+    const E2E = path.join(GA, 'bout-en-bout', 'grammar-a2');
+    same(runGa('split.js', [GA, E2E, 'g-deze-die']), { code: 0, lines: ['woordjes 1'] }, 'Split nommé coupe une règle');
+    const dir = path.join(E2E, 'woordjes'), inp = JSON.parse(text(path.join(dir, 'input.json')));
+    put(dir, 'draft.json', inp.map(r => Object.assign({}, GOOD, { id: r.id, stamp: r.stamp })));
+    put(dir, 'review.json', inp.map(r => ({ id: r.id, verdict: 'keep' })));
+    same(runGa('check.js', [dir]).code, 0, 'le lot woordjes, rédigé et relu, passe check.js');
+    same(runGa('merge.js', [GA, E2E]), { code: 0, lines: ['ok grammar-a2 1 taken, 0 dropped', 'ok grammar.a2.js 1 rules in 1 units'] }, 'Merge écrit la règle');
+    const merged = text(GFILE);
+    ok(merged !== empty && merged.indexOf('id: \'g-deze-die\', unit: \'woordjes\', level: \'A2\'') > 0 && merged.indexOf('[\'g-deze-die\', \'woordjes\']') > 0, 'grammar.a2.js tient la règle, au niveau A2, et la liste de son unité');
+    const CM = course(GA);
+    same([CM.RAW.patterns.length - CA.RAW.patterns.length, CM.units.find(u => u.id === 'woordjes').grammar, CM.RAW.patterns.find(p => p.id === 'g-deze-die').drills.map(d => d.gap)],
+      [1, ['g-deze-die'], ['hetzelfde', 'Deze', 'Die', 'Deze', 'Die']], 'la page chargée a la règle, rangée dans son unité, ses cinq trous');
+    same(runGa('merge.js', [GA, E2E]), { code: 0, lines: ['ok grammar-a2 1 taken, 0 dropped', 'ok grammar.a2.js 1 rules in 1 units'] }, 'Merge relancée écrit la même chose');
+    ok(text(GFILE) === merged, 'Merge relancée laisse le fichier à l\'identique');
+    const after = runGa('split.js', [GA, path.join(GA, 'apres', 'grammar-a2')]);
+    same([after.code, after.lines.length, after.lines.some(l => /^woordjes /.test(l))], [0, 20, false], 'un second Split ne coupe plus la règle fondue');
+    throws(() => K.write([{ id: 'g-scheidbaar-ge', row: GOOD }], { repo: GA, course: () => CM }), /^grammar\.a2\.js holds the rule g-deze-die, and no taken row writes it: Merge rewrites the file whole$/, 'Merge refuse une règle fondue que nulle ligne prise n\'écrit');
+    fs.writeFileSync(GFILE, empty);
+    console.log('  grammar-a2     ' + K.RULES.length + ' règles, ' + new Set(K.RULES.map(r => r.unit)).size + ' unités ; l\'usine de grammar à l\'octet, gaps, id fixé, boucle de chargement, Merge de bout en bout');
+  }
+
 
   /* ==================================================== le genre phrases */
   {
