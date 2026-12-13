@@ -3045,7 +3045,7 @@ module.exports = {
       [['title.en: is a text on one line with no space at either end'], ['blurb: is { fr, en } and nothing else'], ['outro: fr and en hold different digits or {…} tokens']],
       'un sens manque ou est mal écrit, dans une langue ou l\'autre, et mêmes chiffres des deux côtés');
     same([wrongS(r => { r.steps.pop(); r.steps.pop(); }), wrongS(r => { r.steps.splice(1, 0, clone(r.steps[0])); }), wrongS(r => { r.steps.shift(); })],
-      [['steps: holds 3 to 4 steps of yours (you), like the six conversations of the course: 2 here'],
+      [['steps: holds 3 to 4 steps of yours (you), like the conversations of the course: 2 here'],
         ['steps[1]: two steps of theirs in a row: the learner answers in between'], ['steps[0]: the first step is theirs (them): the other speaks first']],
       'les bornes des six : étapes de l\'autre, étapes à toi, la première est à l\'autre, jamais deux à la suite');
     const two = wrongS(r => { r.steps.splice(2); });
@@ -3057,7 +3057,7 @@ module.exports = {
     same([wrongS(r => { r.steps[1].you.choices.pop(); }), wrongS(r => { r.steps[1].you.choices.push(clone(r.steps[1].you.choices[0]), clone(r.steps[1].you.choices[0])); r.steps[1].you.choices[2].nl = 'Een thee alstublieft.'; r.steps[1].you.choices[3].nl = 'Een bier alstublieft.'; }),
       wrongS(r => { r.steps[1].you.choices[1].nl = r.steps[1].you.choices[0].nl; }), wrongS(r => { delete r.steps[1].you.choices[0].reply; }), wrongS(r => { r.steps[1].you.choices[0].reply.be = ''; }),
       wrongS(r => { r.steps[1].you.hint = { fr: 'Un mot.' }; })],
-      [['steps[1].you.choices: holds 2 or 3 choices, like the six conversations of the course'], ['steps[1].you.choices: holds 2 or 3 choices, like the six conversations of the course'],
+      [['steps[1].you.choices: holds 2 or 3 choices, like the conversations of the course'], ['steps[1].you.choices: holds 2 or 3 choices, like the conversations of the course'],
         ['steps[1].you.choices[1]: says what another choice of the step says'], ['steps[1].you.choices[0]: is { nl, fr, en, reply, note } and nothing else: reply and note are null when absent'],
         ['steps[1].you.choices[0].reply.be: is a text on one line with no space at either end'], ['steps[1].you.hint: is { fr, en } and nothing else']],
       'un choix : deux ou trois par étape, des néerlandais distincts, reply et note null quand ils manquent, la réponse porte son be');
@@ -3112,16 +3112,17 @@ module.exports = {
        réplique ou d'un choix en u porte l'étiquette de registre que son français dit. */
     const VOUS = w => w + ': vouvoie the learner (« vous », « votre », « vos », « dites », « faites » or an imperative in -ez): the conversations say « tu » (#135)';
     same([wrongS(r => { r.blurb.fr = 'Commandez et payez, du début à la fin. Six échanges.'; }), wrongS(r => { r.outro.fr = 'Vous avez commandé et payé. Sur une terrasse, la politesse tient en un mot.'; }),
-      wrongS(r => { r.steps[1].you.ask.fr = 'Commande un café et demandez ce qu’on conseille à manger.'; }), wrongS(r => { r.steps[1].you.choices[1].note.fr = 'Votre « alstublieft » ouvre toute commande.'; }),
+      wrongS(r => { r.steps[1].you.ask.fr = 'Commande un café et demandez ce qu’on conseille à manger.'; }), wrongS(r => { r.steps[1].you.hint.fr = 'Dites simplement alstublieft.'; }), wrongS(r => { r.steps[1].you.choices[1].note.fr = 'Votre « alstublieft » ouvre toute commande.'; }),
       wrongS(r => { r.steps[1].you.choices[1].note = p('« Alstublieft » (s’il vous plaît) ouvre toute commande.', '“Alstublieft” (please) opens any order.'); })],
-      [[VOUS('blurb.fr')], [VOUS('outro.fr')], [VOUS('steps[1].you.ask.fr')], [VOUS('steps[1].you.choices[1].note.fr')], []],
+      [[VOUS('blurb.fr')], [VOUS('outro.fr')], [VOUS('steps[1].you.ask.fr')], [VOUS('steps[1].you.hint.fr')], [VOUS('steps[1].you.choices[1].note.fr')], []],
       'le tutoiement : un « vous », un « votre » ou un impératif en -ez dans le français adressé à l\'apprenant est refusé, la traduction d\'un « alstublieft » passe');
     const U = (fr, en) => wrongS(r => { r.steps[0].them.nl = 'Goeiemiddag! Wat kunt u doen?'; r.steps[0].them.be = 'Goeiemiddag! Wat kunt u doen?'; r.steps[0].them.fr = fr; r.steps[0].them.en = en; });
     const LABEL = l => ['steps[0].them.en: « Goeiemiddag! Wat kunt u doen? » says u and its English carries a register label: the label must be « ' + l + ' »'];
     same([U('Bonjour ! Que peux-tu faire ?', 'Good afternoon! What can you do? (formal)'), U('Bonjour ! Que pouvez-vous faire ?', 'Good afternoon! What can you do? (informal, Flemish u)'),
       U('Bonjour ! Que peux-tu faire ?', 'Good afternoon! What can you do? (informal, Flemish u)'), U('Bonjour ! Que pouvez-vous faire ?', 'Good afternoon! What can you do? (formal)'),
-      U('Bonjour ! Que pouvez-vous faire ?', 'Good afternoon! What can you do?')],
-      [LABEL('(informal, Flemish u)'), LABEL('(formal)'), [], [], []],
+      U('Bonjour ! Que pouvez-vous faire ?', 'Good afternoon! What can you do?'),
+      wrongS(r => { Object.assign(r.steps[1].you.choices[0], { nl: 'Kunt u mij helpen?', fr: 'Pouvez-vous m’aider ?', en: 'Can you help me? (informal, Flemish u)' }); })],
+      [LABEL('(informal, Flemish u)'), LABEL('(formal)'), [], [], [], ['steps[1].you.choices[0].en: « Kunt u mij helpen? » says u and its English carries a register label: the label must be « (formal) »']],
       'l\'étiquette de registre : un « you » étiqueté à l\'inverse de ce que le français dit est refusé, l\'étiquette juste ou aucune passe');
 
     /* Un id que le cours a déjà : refusé par Split, qui nomme l'entrée de CONVERSATIONS et le scénario du cours. */

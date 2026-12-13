@@ -83,7 +83,7 @@ function tools(ctx) {
 
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const keysOf = (v, want) => isObj(v) && Object.keys(v).sort().join() === want.slice().sort().join();
-/* Les bornes des six conversations du cours, mesurées : 2 à 4 étapes « them », 3 ou 4 « you », 2 ou
+/* Les bornes des conversations du cours, mesurées : 2 à 4 étapes « them », 3 ou 4 « you », 2 ou
    3 choix par étape « you ». */
 const THEM = [2, 4], YOU = [3, 4], CHOICES = [2, 3], LANGS = ['fr', 'en'];
 const within = (n, r) => n >= r[0] && n <= r[1];
@@ -134,8 +134,8 @@ function check(row, input, ctx) {
   if (!Array.isArray(row.steps)) say('steps', 'is a list');
   else {
     const them = row.steps.filter(s => isObj(s) && 'them' in s).length, you = row.steps.filter(s => isObj(s) && 'you' in s).length;
-    if (!within(them, THEM)) say('steps', 'holds ' + THEM[0] + ' to ' + THEM[1] + ' steps of theirs (them), like the six conversations of the course: ' + them + ' here');
-    if (!within(you, YOU)) say('steps', 'holds ' + YOU[0] + ' to ' + YOU[1] + ' steps of yours (you), like the six conversations of the course: ' + you + ' here');
+    if (!within(them, THEM)) say('steps', 'holds ' + THEM[0] + ' to ' + THEM[1] + ' steps of theirs (them), like the conversations of the course: ' + them + ' here');
+    if (!within(you, YOU)) say('steps', 'holds ' + YOU[0] + ' to ' + YOU[1] + ' steps of yours (you), like the conversations of the course: ' + you + ' here');
     row.steps.forEach((st, i) => {
       const at = 'steps[' + i + ']';
       if (!isObj(st) || Object.keys(st).length !== 1 || (!('them' in st) && !('you' in st))) return say(at, 'is { them: … } or { you: … } and nothing else');
@@ -146,7 +146,7 @@ function check(row, input, ctx) {
       if (!keysOf(y, ['ask', 'choices', 'hint'])) return say(w, 'is { ask, choices, hint } and nothing else');
       pair(w + '.ask', y.ask, 'ask');
       if (y.hint !== null) pair(w + '.hint', y.hint, 'hint');
-      if (!Array.isArray(y.choices) || !within(y.choices.length, CHOICES)) return say(w + '.choices', 'holds ' + CHOICES[0] + ' or ' + CHOICES[1] + ' choices, like the six conversations of the course');
+      if (!Array.isArray(y.choices) || !within(y.choices.length, CHOICES)) return say(w + '.choices', 'holds ' + CHOICES[0] + ' or ' + CHOICES[1] + ' choices, like the conversations of the course');
       const seenNl = new Set();
       y.choices.forEach((c, k) => {
         const cw = w + '.choices[' + k + ']';
