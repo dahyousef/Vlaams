@@ -8,7 +8,7 @@ const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', '
 const dehetTable = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dehet'));
 const { courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
 const { bareOf } = require('./bare');
-const { literal: lit, pair } = require('./table');
+const { literal: lit, pair, icon } = require('./table');
 const { oneLine, sig } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 
 function kind(o) {
@@ -272,7 +272,6 @@ function kind(o) {
   /* Le texte du lexique : l'en-tête, puis chaque unité de UNITS qui a des mots pris, dans l'ordre, ses
      mots dans l'ordre des slots. Les chaînes s'écrivent entre apostrophes droites, échappées ; l'icône
      en séquence \u{…}, comme les lexiques écrits à la main. */
-  const icon = s => '\'' + Array.from(s).map(c => '\\u{' + c.codePointAt(0).toString(16).toUpperCase() + '}').join('') + '\'';
   const HEADER = [
     ...o.head,
     'NL.content = NL.content || {};',

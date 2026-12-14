@@ -41,6 +41,7 @@ const { oneLine, sig, quotes, strayQuotes, wrongKunde } = require(path.join(__di
 const { has } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'prose'));
 const { SHARED_OK } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
 const { bareOf, wordRefusal, hoeLang, hoeLangRefusal } = require('./bare');
+const { keysOf } = require('./table');
 
 /* Ce que l'empreinte couvre : ce que le rédacteur lit et ce que Merge écrit. Merge écrit la
    note, donc la relancer après un succès refuse comme périmée chaque ligne dont elle a changé
@@ -169,8 +170,7 @@ const ownForms = (row, input) => [input.nl, input.be || ''].concat(input.also, A
 /* Les raisons qu'une note ne passe pas. */
 function checkNote(row, input, ctx) {
   const n = row.note;
-  if (!n || typeof n !== 'object' || Array.isArray(n) || Object.keys(n).sort().join() !== 'en,fr' ||
-    LANGS.some(l => typeof n[l] !== 'string' || !n[l].trim() || n[l] !== n[l].trim())) {
+  if (!keysOf(n, LANGS) || LANGS.some(l => typeof n[l] !== 'string' || !n[l].trim() || n[l] !== n[l].trim())) {
     return ['note is { "fr": …, "en": … }, each a text with no space at either end'];
   }
   const T = tools(ctx), U = T.NL.util, G = T.NL.gloss, why = [];

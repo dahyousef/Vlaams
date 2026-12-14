@@ -18,7 +18,7 @@
    relancée, elle récrit le même fichier. Les lignes imprimées sont en anglais, comme celles du kit. */
 const fs = require('fs'), path = require('path');
 const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'spelling'));
-const { literal: lit, pair, idsIn, isObj, keysOf } = require('./table');
+const { literal: lit, pair, icon, idsIn, isObj, keysOf } = require('./table');
 const { oneLine, sig, quotes, strayQuotes, hasU, uTag, vouvoie } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 const { dutchWords, courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
 const { names, foreignQuotes, bareDutch, htmlTokens } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
@@ -195,7 +195,6 @@ function check(row, input, ctx) {
 /* Le texte du fichier : l'en-tête, puis chaque conversation de CONVERSATIONS qui a une ligne prise, dans
    l'ordre. Les chaînes s'écrivent entre apostrophes droites, échappées ; l'icône en séquence \u{…}, comme
    le fichier écrit à la main. */
-const icon = s => '\'' + Array.from(s).map(c => '\\u{' + c.codePointAt(0).toString(16).toUpperCase() + '}').join('') + '\'';
 function scenarios(K, list) {
   const lines = K.head.slice();
   list.forEach(({ c, row }) => {

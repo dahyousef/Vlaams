@@ -121,7 +121,7 @@ function split(C, ctx) {
    écrit, leurs traductions liées, et les règles. */
 function check(row, input, ctx) {
   const out = [], list = row.sentences;
-  if (!Array.isArray(list) || list.length > 2 || list.some(d => !d || typeof d !== 'object' || Array.isArray(d))) return ['sentences is a list of 0 to 2 sentences'];
+  if (!Array.isArray(list) || list.length > 2 || list.some(d => !table.isObj(d))) return ['sentences is a list of 0 to 2 sentences'];
   if (!list.length && !oneLine(row.skip)) out.push('a row with no sentence says why in skip, on one line with no space at either end');
   if (list.length && 'skip' in row) out.push('skip is for a row with no sentence');
   if (!list.length) return out;

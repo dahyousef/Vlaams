@@ -24,6 +24,7 @@ const { tokenFreeWords, courseWords } = require('../../../test/lib/dutch');
 const { oneLine, quotes, strayQuotes } = require('../../../test/lib/text');
 const { SHARED_OK } = require('../../../test/lib/quoted');
 const { bareOf, bareRefusals, hoeLang } = require('../lib/bare');
+const { isObj, keysOf } = require('../lib/table');
 const fs = require('fs'), path = require('path');
 
 /* Les phrases, trois par unité, dont le cadre se généralise (« Mag ik… », « Hoeveel… »,
@@ -84,8 +85,7 @@ const batchOf = (ui, n) => { const lo = 6 * Math.floor(ui / 6); return 'units-' 
 const KEYS = ['what', 'rx', 'any', 'min', 'miss'];
 const MIN = [3, 12];
 
-const pair = v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).sort().join() === 'en,fr' &&
-  ['fr', 'en'].every(l => oneLine(v[l]));
+const pair = v => keysOf(v, ['fr', 'en']) && ['fr', 'en'].every(l => oneLine(v[l]));
 
 /* Ce que Check lit du cours, une fois par cours : l'index de chaque unité, les mots enseignés
    jusqu'à chacune, la première unité de chaque forme (test/lib/sequence.js), l'orthographe
@@ -170,7 +170,7 @@ function check(row, input, ctx) {
   if (out.length) return out;
   row.need.forEach((n, i) => {
     const at = 'need ' + (i + 1);
-    if (!n || typeof n !== 'object' || Array.isArray(n)) { out.push(at + ' is an object'); return; }
+    if (!isObj(n)) { out.push(at + ' is an object'); return; }
     Object.keys(n).filter(k => KEYS.indexOf(k) < 0).forEach(k => out.push(at + ': unknown field ' + k));
     if (!pair(n.what)) out.push(at + ': what is { "fr": …, "en": … }, each one line with no space at either end');
     if (!oneLine(n.miss)) out.push(at + ': miss is one line of Dutch with no space at either end');

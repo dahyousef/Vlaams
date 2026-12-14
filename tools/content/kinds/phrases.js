@@ -27,7 +27,7 @@ const fs = require('fs'), path = require('path');
 const tatoeba = require('../tatoeba');
 const examples = require('./examples');
 const { UNITS } = require('./words');
-const { literal: lit, pair } = require('../lib/table');
+const { literal: lit, pair, isObj, keysOf } = require('../lib/table');
 const { bareOf, proseBare, hoeLang, hoeLangRefusal } = require('../lib/bare');
 const sequence = require('../../../test/lib/sequence');
 const spelling = require('../../../test/lib/spelling');
@@ -152,7 +152,7 @@ function split(C, ctx) {
    cours, ni de la ligne, ni d'une autre ligne vue dans ce passage), et l'apostrophe « ’ » d'un côté écrit. */
 function check(row, input, ctx) {
   const out = [], list = row.phrases;
-  if (!Array.isArray(list) || list.length !== PHRASES || list.some(d => !d || typeof d !== 'object' || Array.isArray(d))) {
+  if (!Array.isArray(list) || list.length !== PHRASES || list.some(d => !isObj(d))) {
     return ['phrases is a list of ' + PHRASES + ' phrases, not ' + (Array.isArray(list) ? list.length : typeof list)];
   }
   if ('edited' in row && !oneLine(row.edited)) out.push('edited is a reason on one line with no space at either end');
@@ -163,7 +163,7 @@ function check(row, input, ctx) {
   const others = [].concat(...[...tl.drafted].filter(([id]) => id !== row.id).map(([, items]) => items));
   list.forEach((d, j) => {
     const at = 'phrase ' + (j + 1);
-    if (Object.keys(d).slice().sort().join() !== FIELDS.slice().sort().join()) { out.push(at + ' has the fields ' + FIELDS.join(', ') + ', not ' + Object.keys(d).join(', ')); return; }
+    if (!keysOf(d, FIELDS)) { out.push(at + ' has the fields ' + FIELDS.join(', ') + ', not ' + Object.keys(d).join(', ')); return; }
     if (![d.nl, d.en, d.fr].every(oneLine)) { out.push(at + ': nl, en and fr are each a string on one line with no space at either end'); return; }
     const s = T.nld.get(d.src);
     if (!(input.candidates || []).some(c => c.id === d.src) || !s) { out.push(at + ': src ' + d.src + ' is not one of the row\'s candidates'); return; }
