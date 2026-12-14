@@ -2712,7 +2712,7 @@ module.exports = {
     same([kit.stamp(KG, SG, NLA), kit.stamp(KG, SG, NLA) === kit.stamp(KG, Object.assign({}, SG, { gaps: ['x'] }), NLA)],
       ['7183ea6d', true], 'l\'empreinte de g-niet-geen est celle d\'avant l\'usine, et gaps n\'y entre pas');
     ok(kit.stamp(kit.loadKind(GA, 'grammar-a2'), K.sourceOf(CA, 'g-deze-die'), NLA) !== kit.stamp(kit.loadKind(GA, 'grammar-a2'), Object.assign({}, K.sourceOf(CA, 'g-deze-die'), { gaps: ['x'] }), NLA), 'gaps entre dans l\'empreinte de grammar-a2');
-    same([CA.RAW.patterns.length, CA.units.filter(u => u.n >= 35).every(u => (u.grammar || []).length === 0)], [CR.RAW.patterns.length, true], 'le fichier vide ne change rien au cours : aucune unité 35 à 56 ne liste de règle d\'A2');
+    same([CA.RAW.patterns.length, CA.units.filter(u => u.n >= 35).every(u => (u.grammar || []).length === 0)], [CR.RAW.patterns.length - CR.units.filter(u => u.n >= 35).reduce((n, u) => n + (u.grammar || []).length, 0), true], 'le fichier vide ne change rien au cours : aucune unité 35 à 56 ne liste de règle d\'A2');
 
     /* Split : un lot par unité de RULES, une ligne par règle ; grammar, dont les 13 règles sont fondues, n'en coupe aucune. */
     const DA = path.join(GA, 'drafts', 'grammar-a2');

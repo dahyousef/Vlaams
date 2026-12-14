@@ -267,7 +267,7 @@ NL.state.open().then(() => {
      apprenant à une séance par jour. Mesuré sur 200 jours, 85 % de bonnes réponses : 654 sur
      1 048 (plafond 786) et 731 sur 1 172 (plafond 879) depuis qu'elle le suit (c'est l'ancienne taille de groot ; à
      300 jours, avec la séance qui suit l'arriéré, groot monte à 1 317 sur 1 952 (plafond 1 464) depuis les mots
-     d'A2, compté au commit f5dd19d, et montait à 1 349 sur 1 988 (plafond 1 491) avant eux) ; 857 et 993
+     d'A2, compté au commit f5dd19d, puis à 1 337 sur 1 981 (plafond 1 485) avec les règles d'A2 du plan 5b2, et montait à 1 349 sur 1 988 (plafond 1 491) avant eux) ; 857 et 993
      quand elle avait 22 places fixes, mesurés sur 1 035 et 1 192 éléments. Ces pics bougent
      de quelques dizaines dès que le contenu change : c'est le plafond qui est exigé.
      Ce plafond ne juge qu'un cours rencontré à temps. Sur 1 398 éléments, tout est rencontré le

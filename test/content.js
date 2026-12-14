@@ -225,9 +225,14 @@ NL.state.open().then(() => {
      enseigné, plus tard que des phrases qui l'ont. */
   /* Les mots de words-a2 (plan 5b1) l'ont fait monter de 136 à 150 : des phrases écrites à la main dans les unités 1 à 34
      employaient déjà des mots que les unités 35 à 56 enseignent. Rien n'a été emprunté en avant. */
-  const AHEAD_BUDGET = 150;
+  /* Les règles de grammar.a2.js (plan 5b2) l'ont fait monter de 150 à 170 : le trou d'une règle enseigne sa forme à l'unité
+     qui la liste, et vingt phrases écrites à la main dans les unités 1 à 34 l'écrivaient déjà : « staat », « zit »,
+     « hangt » et « leg » (g-staan-liggen, à huren) pour dix-huit d'entre elles, « beste » (g-overtreffend, à sport)
+     et « bedoelt » (g-indirecte-vraag, à praten) pour les deux autres ; sept phrases déjà comptées gagnent une forme
+     (« wordt », g-passief, à klachten ; « staat » et « leg »). Aucune règle n'a rien emprunté. */
+  const AHEAD_BUDGET = 170;
   ok(ahead <= AHEAD_BUDGET, ahead + ' phrases d’exemple empruntent du vocabulaire à une unité ultérieure, budget ' + AHEAD_BUDGET +
-    ' — baisser le budget quand on en corrige, jamais le lever (ses seules hausses, de 61 à 129 puis à 136 puis à 150, comptaient des emprunts qui existaient déjà : les unités 13–34 et les règles de grammar.a1c.js les ont révélés)');
+    ' — baisser le budget quand on en corrige, jamais le lever (ses seules hausses, de 61 à 129 puis à 136 puis à 150 puis à 170, comptaient des emprunts qui existaient déjà : les unités 13–34 et les règles de grammar.a1c.js les ont révélés)');
   ok(ahead >= AHEAD_BUDGET, 'seulement ' + ahead + ' phrases empruntent en avant : baisser AHEAD_BUDGET à ' + ahead + ' pour verrouiller le gain');
   console.log('  séquence        ' + ahead + ' / ' + sentences + ' phrases empruntent en avant (budget ' + AHEAD_BUDGET + ')');
 
