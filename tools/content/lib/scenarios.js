@@ -19,9 +19,10 @@
 const fs = require('fs'), path = require('path');
 const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'spelling'));
 const { literal: lit } = require('./table');
-const { oneLine, sig, quotes, strayQuotes, hasU, uTag, vouvoie } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
+const { oneLine, sig, quotes, strayQuotes, hasU, uTag, vouvoie, hoeLang } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 const { dutchWords, courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
-const { names, foreignQuotes, bareDutch, htmlTokens } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
+const { names, foreignQuotes, bareDutch, htmlTokens, QUOTE_OK } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
+const { bareOf } = require('../kinds/examples');
 
 const TOKENS = ['naam', 'stad', 'bedrijf'];
 
@@ -75,8 +76,8 @@ function split(K, C, ctx) {
 const memo = new WeakMap();
 function tools(ctx) {
   if (!memo.has(ctx)) {
-    const NL = ctx.course().NL;
-    memo.set(ctx, { NL, S: spelling.open(ctx.repo, NL), dutch: dutchWords(NL), named: names(NL) });
+    const C = ctx.course(), NL = C.NL;
+    memo.set(ctx, { NL, S: spelling.open(ctx.repo, NL), dutch: dutchWords(NL), named: names(NL), bare: bareOf(C, ctx.repo) });
   }
   return memo.get(ctx);
 }
@@ -100,13 +101,23 @@ function check(row, input, ctx) {
      et pas d'autre {jeton} que ceux du cours. */
   const text = (where, s, l) => {
     if (!oneLine(s)) return say(where, 'is a text on one line with no space at either end'), false;
+    if (hoeLang(s)) why.push(where + ' writes « hoe lang »: the course writes the duration « hoelang » (#128)');
     const stray = l === 'nl' ? '' : strayQuotes(s, l, ['"']);
     if (stray) say(where, stray);
     else if (l !== 'nl') { const q = quotes(s, l); if (q.why) say(where, q.why); }
     if (l === 'nl' && /["«»“”]/.test(s)) say(where, 'writes no quotation mark');
     if ((l === 'nl' || l === 'fr') && /'/.test(s)) say(where, 'writes a straight apostrophe « \' »: write « ’ »');
     (s.match(/\{[^}]*\}/g) || []).forEach(t => { if (TOKENS.indexOf(t.slice(1, -1)) < 0) say(where, 'the token ' + t + ' is not one of {naam}, {stad}, {bedrijf}'); });
-    if (l === 'nl') { spelling.tokens(s).filter(t => !S.known(t)).forEach(t => bad.add(t)); courseWords(s).forEach(w => mine.add(w)); }
+    if (l === 'nl') {
+      spelling.tokens(s).filter(t => !S.known(t)).forEach(t => bad.add(t)); courseWords(s).forEach(w => mine.add(w));
+      /* Ce que test/lang.js 6d.3 et 6d.4 refuseraient à Merge : un mot de QUOTE_OK ou un mot que la prose plus ancienne
+         écrit nu, qui deviendrait du néerlandais du cours. Un mot que le cours enseigne déjà n'est pas refusé. */
+      new Set(courseWords(s)).forEach(w => {
+        if (T.bare.dutch.has(w)) return;
+        if (QUOTE_OK[w]) say(where, '« ' + w + ' » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)');
+        else if (T.bare.bare.has(w)) say(where, '« ' + w + ' » would become Dutch of the course, and ' + T.bare.bare.get(w) + ' writes it bare in French and in English (test/lang.js 6d.4)');
+      });
+    }
     return true;
   };
   /* { fr, en } : les deux sens, avec les mêmes chiffres et les mêmes {jetons}. f est le champ, que 6d lit. */

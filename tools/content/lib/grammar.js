@@ -21,10 +21,11 @@ const fs = require('fs'), path = require('path');
 const sequence = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'sequence'));
 const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'spelling'));
 const { literal: lit } = require('./table');
-const { oneLine, sig, untoken, strayQuotes } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
+const { oneLine, sig, untoken, strayQuotes, hasU, uTag, hoeLang } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 const { dutchWords, courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
 const { joined } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'langs'));
-const { names, foreignQuotes, bareDutch, htmlTokens } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
+const { names, foreignQuotes, bareDutch, htmlTokens, QUOTE_OK } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
+const { bareOf } = require('../kinds/examples');
 const { tokens } = spelling;
 
 const FIELDS = ['title', 'rule', 'nl', 'fr', 'en', 'explain', 'drills'];
@@ -199,6 +200,27 @@ function check(K, row, input, ctx) {
     if (r.bare.length) why.push(f + ': ' + list(r.bare) + ' is Dutch of the course, written bare in fr and in en: ' +
       (f === 'rule' ? 'quote it « … »' : 'put it in <i class="nl"> or <span class="ex">'));
   });
+  /* Ce que test/lang.js 6d.4 et 6d.3 refuseraient à Merge pour le néerlandais de la ligne : un mot que la prose plus
+     ancienne du cours écrit nu en français et en anglais (il deviendrait du néerlandais du cours), et un mot de
+     QUOTE_OK (test/lib/quoted.js) qui le deviendrait. Un mot que le cours enseigne déjà (B.dutch) n'est pas refusé. */
+  const B = bareOf(T.C, ctx.repo);
+  sentences.forEach(([at, nl]) => U.uniq(courseWords(nl)).filter(w => !B.dutch.has(w)).forEach(w => {
+    if (QUOTE_OK[w]) why.push(at + ': « ' + w + ' » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)');
+    else if (B.bare.has(w)) why.push(at + ': « ' + w + ' » would become Dutch of the course, and ' + B.bare.get(w) + ' writes it bare in French and in English (test/lang.js 6d.4)');
+  }));
+  /* « hoe lang » : le cours écrit la durée « hoelang » (#128), et test/content.js refuse deux mots, dans toute langue. */
+  [['nl', row.nl], ['fr', row.fr], ['en', row.en]].concat(
+    ['title', 'rule', 'explain'].map(f => LANGS.map(l => [f + '.' + l, row[f][l]])).reduce((a, b) => a.concat(b), []),
+    [].concat(...row.drills.map((d, j) => DRILL_FIELDS.map(f => ['drill ' + (j + 1) + '.' + f, d[f]])))
+  ).forEach(([f, s]) => { if (hoeLang(s)) why.push(f + ' writes « hoe lang »: the course writes the duration « hoelang » (#128)'); });
+
+  /* Ce que test/content.js §6 refuserait à Merge : l'étiquette de registre de l'anglais d'un « u » (celle du français :
+     « (informal, Flemish u) » quand il tutoie, « (formal) » sinon), et les chiffres ou {jetons} de title, rule et explain. */
+  sentences.forEach(([at, nl, fr, en]) => {
+    if (hasU(nl) && /\((formal|informal)/.test(en) && en.indexOf(uTag(fr)) < 0) why.push(at + '.en: « ' + nl + ' » says u and its English carries a register label: the label must be « ' + uTag(fr) + ' »');
+  });
+  ['title', 'rule', 'explain'].forEach(f => { if (sig(row[f].fr) !== sig(row[f].en)) why.push(f + ': fr and en hold different digits or {…} tokens'); });
+
   const other = iTags(row.explain.en).map(i => i.text);
   iTags(row.explain.fr).forEach(i => {
     if (other.indexOf(i.text) >= 0 && !/^<i\s[^>]*class="nl"/.test(i.tag)) why.push('explain.fr: « ' + i.text + ' » is Dutch in <i>: give it class="nl"');

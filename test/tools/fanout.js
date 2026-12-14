@@ -2749,6 +2749,32 @@ module.exports = {
       ['drill 1 « Dit is hetzelfde huis. » uses forms the course never teaches: hetzelfde', MUST], 'hetzelfde dans une phrase dont il n\'est pas le trou ne suffit pas : le cours ne l\'enseigne pas');
     same(K1.check(Object.assign({}, GOOD, { id: 'g-niet-geen' }), { id: 'g-niet-geen', unit: 'vragen', n: 13 }, ctxA).filter(w => /must drill/.test(w)), [], 'une règle de grammar, sans gaps, n\'est jamais refusée pour cela');
 
+    /* Un mot néerlandais que la prose plus ancienne écrit nu (6d.4), un mot de QUOTE_OK qui deviendrait du cours (6d.3), « hoe lang » en
+       deux mots, un u dont l'étiquette ne va pas, des chiffres qui diffèrent : refusés par Check, dans leur lot, le champ nommé. */
+    const BARE = (at, w, where) => at + ': « ' + w + ' » would become Dutch of the course, and ' + where + ' writes it bare in French and in English (test/lang.js 6d.4)';
+    const SERVICE = 'byDutch.notes["de panne"]';
+    const HOE = where => where + ' writes « hoe lang »: the course writes the duration « hoelang » (#128)';
+    const REG = (at, nl, tag) => at + '.en: « ' + nl + ' » says u and its English carries a register label: the label must be « ' + tag + ' »';
+    const QO = at => at + ': « merk » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)';
+    const chkA = chk, drillA = drillsWith;
+    const SVC = D('Die service is mooi.', 'Ce service est beau.', 'That service is beautiful.', 'service');
+    same(chkA({ drills: drillA(2, SVC) }), [BARE('drill 3', 'service', SERVICE)], 'un trou que la prose écrit nu (service) : refusé, le mot et le champ nommés');
+    same(chkA({ nl: SVC.nl, fr: SVC.fr, en: SVC.en, drills: drillA(2, SVC) }), [BARE('nl', 'service', SERVICE), BARE('drill 3', 'service', SERVICE)], 'le même mot dans l\'exemple de la règle : une ligne par champ');
+    same(chkA({ drills: drillA(2, D('Die merk is mooi.', 'Cette marque est belle.', 'That brand is beautiful.', 'merk')) }), [QO('drill 3')], 'un mot de QUOTE_OK (merk) qui deviendrait du cours : refusé, 6d.3 nommé');
+    same(chkA({ drills: drillA(2, D('Die film is mooi.', 'Ce film est beau.', 'That film is beautiful.', 'film')) }), [], 'un mot de SHARED_OK (film) n\'est pas refusé');
+    same(chkA({ drills: drillA(2, D('Die tafel is mooi.', 'Cette table est belle.', 'That table is beautiful.', 'tafel')) }), [], 'un mot que le cours enseigne (tafel) n\'est pas refusé');
+    same(rowsA1.map(x => K1.check(x.row, { id: x.rule.id, unit: x.rule.unit, n: x.rule.n }, ctxA).filter(w => /6d\.[34]|hoe lang|register label|different digits/.test(w))), rowsA1.map(() => []),
+      'les 13 règles d\'A1 ne sont refusées par aucune de ces gardes');
+    const HL = D('Hoe lang is dat al zo?', 'Depuis quand est-ce ainsi ?', 'How long has that been so?', 'lang');
+    same(chkA({ drills: drillA(2, HL) }), [HOE('drill 3.nl')], '« hoe lang » en deux mots dans un exercice : refusé');
+    same(chkA({ drills: drillA(2, Object.assign({}, HL, { fr: 'Depuis combien de temps (hoe lang) ?' })) }), [HOE('drill 3.nl'), HOE('drill 3.fr')], '« hoe lang » dans le français aussi : une ligne par champ');
+    same(chkA({ drills: drillA(2, Object.assign({}, HL, { nl: 'Hoelang is dat al zo?', gap: 'Hoelang' })) }), [], '« hoelang » en un mot n\'est pas refusé');
+    const dU = D('Hebt u tijd?', 'Tu as le temps ?', 'Do you have time? (formal)', 'tijd');
+    same(chkA({ drills: drillA(2, dU) }), [REG('drill 3', 'Hebt u tijd?', '(informal, Flemish u)')], 'un u tutoyé dont l\'anglais dit « (formal) » : refusé, le champ nommé');
+    same(chkA({ nl: dU.nl, fr: dU.fr, en: dU.en }), [REG('nl', 'Hebt u tijd?', '(informal, Flemish u)')], 'le même u dans l\'exemple de la règle');
+    same(chkA({ drills: drillA(2, Object.assign({}, dU, { en: 'Do you have time? (informal, Flemish u)' })) }), [], 'le bon libellé n\'est pas refusé');
+    same(chkA({ title: { fr: GOOD.title.fr + ' 2', en: GOOD.title.en } }), ['title: fr and en hold different digits or {…} tokens'], 'des chiffres qui diffèrent entre fr et en dans title : refusé');
+
     /* Un id que grammar.js ou grammar.a1c.js écrit déjà, et une unité que le cours n'a pas : chaque cas est une copie dont on change le genre. */
     const rewrite = (dir, file, from, to) => {
       const f = path.join(dir, file), t = text(f);
@@ -3262,6 +3288,28 @@ module.exports = {
     const VOUS = w => w + ': vouvoie the learner (« vous », « votre », « vos », « dites », « faites » or an imperative in -ez): the conversations say « tu » (#135)';
     same(atB(Object.assign(clone(HUIS), { blurb: p('Commandez et payez. Trois échanges.', 'Order and pay. Three exchanges.') })), [VOUS('blurb.fr')],
       'les gardes de l\'usine valent pour scenarios-a2 : un « vous » dans le français est refusé');
+
+    /* Un mot néerlandais que la prose plus ancienne écrit nu (6d.4), un mot de QUOTE_OK qui deviendrait du cours (6d.3), « hoe lang » en deux mots. */
+    const withS = f => { const r = clone(HUIS); r.id = 's-huisbaas'; f(r); return r; };
+    const chkS = row => KA.check(row, rowB(KAD, 's-huisbaas'), ctxB);
+    const BARES = (where, w, at) => where + ': « ' + w + ' » would become Dutch of the course, and ' + at + ' writes it bare in French and in English (test/lang.js 6d.4)';
+    const HOES = where => where + ' writes « hoe lang »: the course writes the duration « hoelang » (#128)';
+    const SVCS = 'byDutch.notes["de panne"]';
+    const nlS = (r, i, t) => { r.steps[i].them.nl = t; r.steps[i].them.be = t; };
+    same(chkS(withS(r => { r.steps[1].you.choices[0] = { nl: 'Goedenavond, met {naam}. De service werkt niet meer.', fr: 'Bonsoir, ici {naam}. Le service ne marche plus.', en: 'Good evening, this is {naam}. The service no longer works.', reply: null, note: null }; })),
+      [BARES('steps[1].you.choices[0].nl', 'service', SVCS)], 'un mot que la prose écrit nu (service) dans un choix : refusé, le champ nommé');
+    same(chkS(withS(r => nlS(r, 0, 'Goedenavond, met de service. Wat kan ik voor u doen?'))),
+      [BARES('steps[0].them.nl', 'service', SVCS), BARES('steps[0].them.be', 'service', SVCS)], 'dans une réplique : nl, puis be');
+    same(chkS(withS(r => { r.steps[5].you.choices[0].reply.nl = 'Goed, tot de service dan.'; r.steps[5].you.choices[0].reply.be = 'Goed, tot de service dan.'; })),
+      [BARES('steps[5].you.choices[0].reply.nl', 'service', SVCS), BARES('steps[5].you.choices[0].reply.be', 'service', SVCS)], 'dans une réponse : nl, puis be');
+    same(chkS(withS(r => { r.steps[1].you.choices[0].nl = 'Goedenavond, met {naam}. Het merk werkt niet meer.'; })),
+      ['steps[1].you.choices[0].nl: « merk » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)'], 'un mot de QUOTE_OK (merk) : refusé, 6d.3 nommé');
+    same(chkS(withS(r => { r.steps[1].you.choices[0].nl = 'Goedenavond, met Tom. De film werkt niet meer.'; })), [], 'un nom et un mot de SHARED_OK ne sont pas refusés');
+    same(K1.CONVERSATIONS.map(c => K1.check(Object.assign({ id: c.id }, rowOfS(CB.RAW.scenarios.find(s => s.id === c.id))), { id: c.id }, ctxB).filter(w => /6d\.[34]|hoe lang/.test(w))), [[], [], [], []],
+      'les quatre conversations d\'A1 ne sont refusées par aucune de ces gardes');
+    same(chkS(withS(r => nlS(r, 2, 'Hoe lang is dat al zo, en is het erg?'))), [HOES('steps[2].them.nl'), HOES('steps[2].them.be')], '« hoe lang » en deux mots dans une réplique : nl, puis be');
+    same(chkS(withS(r => { r.steps[1].you.choices[0].en = 'Good evening, this is {naam}. The heating no longer works (hoe lang).'; })), [HOES('steps[1].you.choices[0].en')], '« hoe lang » dans l\'anglais aussi');
+    same(chkS(withS(r => nlS(r, 2, 'Hoelang is dat al zo, en is het erg?'))), [], '« hoelang » en un mot n\'est pas refusé');
 
     /* Un id que le cours a déjà : refusé par Split, qui nomme le fichier qui le tient (scenarios.a1c.js ou scenarios.js), et un id deux fois. */
     const kfile = path.join(GS, 'tools', 'content', 'kinds', 'scenarios-a2.js'), kold = text(kfile);

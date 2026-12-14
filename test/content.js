@@ -11,7 +11,7 @@ const spelling = require('./lib/spelling');
 const sequence = require('./lib/sequence');
 const { raw, owed, at, owedTables, has } = require('./lib/prose');
 const tree = require('./lib/tree');
-const { oneLine, sig, hasU, uTag, vouvoie, citesKunde, wrongKunde } = require('./lib/text');
+const { oneLine, sig, hoeLang, hasU, uTag, vouvoie, citesKunde, wrongKunde } = require('./lib/text');
 const ROOT = process.argv[2] || path.join(__dirname, '..');
 
 let fails = 0, checks = 0;
@@ -237,7 +237,7 @@ NL.state.open().then(() => {
   const CONTENT = path.join(ROOT, 'src', 'content');
   fs.readdirSync(CONTENT).filter(f => /\.js$/.test(f)).forEach(f =>
     fs.readFileSync(path.join(CONTENT, f), 'utf8').split(/\r?\n/).forEach((line, i) =>
-      ok(!/\bhoe\s+lang\b/i.test(line), 'src/content/' + f + ':' + (i + 1) + ' écrit « hoe lang » : la durée s’écrit « hoelang »')));
+      ok(!hoeLang(line), 'src/content/' + f + ':' + (i + 1) + ' écrit « hoe lang » : la durée s’écrit « hoelang »')));
 
   /* Les phrases sourcées, src/content/sourced.js : tirées de Tatoeba (src, le numéro de la
      phrase) ou écrites pour le cours (src 'gen'), rangées sous le néerlandais du mot tel que son

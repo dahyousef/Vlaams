@@ -1,11 +1,12 @@
 /* Ce que le kit de contenu (tools/content/) et test/content.js lisent d'un texte, écrit une
    fois : une forme sur une ligne, ses chiffres et ses {jetons}, ses citations.
 
-     const { QUOTES, oneLine, sig, untoken, quotes, strayQuotes, hasU, uTag, vouvoie, citesKunde, wrongKunde } = require('./lib/text');
+     const { QUOTES, oneLine, sig, hoeLang, untoken, quotes, strayQuotes, hasU, uTag, vouvoie, citesKunde, wrongKunde } = require('./lib/text');
      QUOTES          les guillemets de chaque langue : fr « », en “ ”
      oneLine(s)      vrai pour une chaîne non vide, sans blanc autour, sans \r ni \n
      sig(s)          les chiffres et les {jetons} d'un texte, triés : deux textes qui disent la
                      même chose, en fr et en en, ont la même
+     hoeLang(s)      vrai quand un texte écrit « hoe lang » en deux mots : le cours écrit la durée « hoelang » (#128)
      untoken(s)      le texte, chaque {jeton} remplacé par un blanc
      quotes(s, l)    les citations d'un texte de langue l : { quoted, outside, why }, voir plus bas
      hasU(nl)        vrai si le néerlandais dit u ou uw (en Flandre, u est aussi le tutoiement)
@@ -26,6 +27,7 @@
 const QUOTES = { en: ['“', '”'], fr: ['«', '»'] };
 const oneLine = s => typeof s === 'string' && s !== '' && s === s.trim() && !/[\r\n]/.test(s);
 const sig = s => (String(s).match(/\d+|\{[a-z]+\}/g) || []).sort().join('|');
+const hoeLang = s => /\bhoe\s+lang\b/i.test(s);
 const untoken = s => String(s).replace(/\{[a-z]+\}/g, ' ');
 
 /* Un texte et ses citations entre les guillemets de sa langue. quoted : les passages cités,
@@ -80,4 +82,4 @@ const says = (q, w) => new RegExp('(^|[^a-zà-ÿ])' + w + '(?![a-zà-ÿ])', 'i')
 const citesKunde = s => cited(s).some(x => says(x, 'kunde'));
 const wrongKunde = s => { const q = cited(s); return citesKunde(s) && q.some(hasU) && !q.some(x => says(x, 'kunt ge')); };
 
-module.exports = { QUOTES, oneLine, sig, untoken, quotes, strayQuotes, hasU, uTag, vouvoie, citesKunde, wrongKunde };
+module.exports = { QUOTES, oneLine, sig, hoeLang, untoken, quotes, strayQuotes, hasU, uTag, vouvoie, citesKunde, wrongKunde };
