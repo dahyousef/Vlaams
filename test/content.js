@@ -451,6 +451,16 @@ NL.state.open().then(() => {
   Object.keys(batches).forEach(b => batches[b].filter(r => !r.ok).forEach(r => left.push(b + ' ' + r.where)));
   ok(left.length === 0, 'rien n’est dû : ' + left.length + ' anglais manquent   [' + left.slice(0, 3).join(', ') + ']');
   console.log('  anglais dû     ' + left.length + ' (rien n’est dû)');
+  /* La fiche de grammaire : la 1re ligne du groupe de l'ordre des mots nomme la manière entre le temps
+     et le lieu (D46, D63), et le groupe garde quatre lignes. */
+  const grammatica = NL.content.sheets.filter(c => c.id === 'grammatica')[0];
+  const ordre = grammatica ? grammatica.groups.filter(g => g.h.en === 'Word order')[0] : null;
+  ok(!!ordre, 'ordre des mots : le groupe « Word order » de la fiche grammatica est absent');
+  const ligne = ordre ? ordre.rows[0] : {};
+  ok(ligne.nl === 'Ik ga morgen met de trein naar Brussel.', 'ordre des mots, 1re ligne : nl attendu « Ik ga morgen met de trein naar Brussel. », lu « ' + ligne.nl + ' »');
+  ok(ligne.fr === 'sujet - verbe - temps - manière - lieu', 'ordre des mots, 1re ligne : fr attendu « sujet - verbe - temps - manière - lieu », lu « ' + ligne.fr + ' »');
+  ok(ligne.en === 'subject - verb - time - manner - place', 'ordre des mots, 1re ligne : en attendu « subject - verb - time - manner - place », lu « ' + ligne.en + ' »');
+  ok(ordre && ordre.rows.length === 4, 'ordre des mots : quatre lignes attendues, lu ' + (ordre ? ordre.rows.length : 'aucune'));
   /* La séance de contrôle relit chaque endroit par son `where` (test/tools/check-files.js) : chacun
      désigne quelque chose, et un chemin qui ne désigne rien s'arrête au lieu de donner une ligne vide. */
   const lost = [];
