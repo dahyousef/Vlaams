@@ -68,15 +68,26 @@ const emptyGrammarA2 = dir => fs.writeFileSync(path.join(dir, 'src', 'content', 
 /* scenarios.a2.js vidé par l'écrivain du genre scenarios-a2 : le cours d'une copie reste celui des conversations d'A1. */
 const emptyScenariosA2 = dir => fs.writeFileSync(path.join(dir, 'src', 'content', 'scenarios.a2.js'),
   require(path.join(dir, 'tools', 'content', 'kinds', 'scenarios-a2')).scenarios([]).map(l => l + '\n').join(''));
-/* Le lexique A2 (lexicon.a2.js) vidé par l'écrivain du genre words-a2, et les lignes de ses unités ôtées de ids.tsv :
-   les cas qui veulent le cours d'avant la tranche (14 unités, ou chaque unité dès la 13 sans règle ni phrase) gardent
-   leur sens une fois que Merge a rempli ce lexique. Chaque fichier garde ses fins de ligne. */
+/* Ce que plusieurs genres attendent, écrit une fois. Les refus : un mot néerlandais que la prose plus ancienne écrit nu
+   (6d.4 de test/lang.js ; SERVICE, la note de « de panne », écrit « service » nu), « merk », le mot de QUOTE_OK qui
+   deviendrait du cours (6d.3), « hoe lang » en deux mots (#128), une conversation qui vouvoie l'apprenant (#135). Et
+   l'épingle des sections qui lisent le cours d'avant les conversations d'A2 : il en a dix. */
+const PROSE_BARE = (field, w, prose) => field + ': « ' + w + ' » would become Dutch of the course, and ' + prose + ' writes it bare in French and in English (test/lang.js 6d.4)';
+const SERVICE = 'byDutch.notes["de panne"]';
+const QO = field => field + ': « merk » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)';
+const HOE = field => field + ' writes « hoe lang »: the course writes the duration « hoelang » (#128)';
+const VOUS = field => field + ': vouvoie the learner (« vous », « votre », « vos », « dites », « faites » or an imperative in -ez): the conversations say « tu » (#135)';
+const pinA1Scenarios = C => same(C.RAW.scenarios.length, 10, 'le cours de cette section est celui d’avant les conversations d’A2');
+/* Le lexique A2 (lexicon.a2.js), grammar.a2.js et scenarios.a2.js vidés par les écrivains des genres words-a2,
+   grammar-a2 et scenarios-a2, et les lignes des unités de words-a2 ôtées de ids.tsv : les cas qui veulent le cours
+   d'avant la tranche (14 unités, ou chaque unité dès la 13 sans règle ni phrase) gardent leur sens une fois que Merge
+   a rempli ces fichiers, et ceux qui lisent des conversations lisent le cours d'avant celles d'A2, dont les mots ne
+   changent pas ce qu'ils refusent. Chaque fichier garde ses fins de ligne. */
 const beforeA2 = dir => {
   const K = require(path.join(dir, 'tools', 'content', 'kinds', 'words-a2')), ids = path.join(dir, 'test', 'data', 'ids.tsv');
   const own = new Set(K.UNITS.map(u => u.id)), was = text(ids), eol = /\r\n/.test(was) ? '\r\n' : '\n';
   fs.writeFileSync(path.join(dir, 'src', 'content', 'lexicon.a2.js'), K.lexicon([]).map(l => l + '\n').join(''));
   emptyGrammarA2(dir);
-  /* Et les conversations d'A2 : les cas lisent le cours d'avant elles, dont les mots ne changent pas ce qu'ils refusent. */
   emptyScenariosA2(dir);
   fs.writeFileSync(ids, was.split(/\r?\n/).filter(l => l && !own.has(l.split(':')[0])).map(l => l + eol).join(''));
 };
@@ -106,7 +117,7 @@ const beforePhrases = dir => {
 /* Le cours d'une copie de fixture tel qu'il était avant la tranche des unités 13 à 34 : le lexique vidé par
    l'écrivain du genre words sans ligne, et les lignes de ces unités ôtées de ids.tsv. Le kit se teste sur
    ses propres exemples, pas sur le cours que la fusion change ; les nombres attendus ne bougent pas avec lui.
-   Le lexique d'A2 se vide par beforeGrammar et beforePhrases, qui appellent chacun beforeA2. */
+   Le lexique d'A2, grammar.a2.js et scenarios.a2.js se vident par beforeGrammar et beforePhrases, qui appellent chacun beforeA2. */
 const beforeWords = dir => {
   beforeGrammar(dir);
   beforePhrases(dir);
@@ -1789,9 +1800,9 @@ module.exports = {
     [['fr', 'en'].map(l => 'note.' + l + ' quotes « kunde » beside a « u » and not « kunt ge »: « kunde » is « kunt ge » run together, not « kunt u »'), []],
     'une note qui cite « kunde » et « kunt u » cite aussi « kunt ge », comme test/content.js le veut');
     /* La note : « hoe lang » (#128), l'apostrophe droite, un mot d'une lettre nu (6d.4, hors SHARED_OK). */
-    const hoe = r => r.filter(x => /hoe lang/.test(x)), HOE = ' writes « hoe lang »: the course writes the duration « hoelang » (#128)';
+    const hoe = r => r.filter(x => /hoe lang/.test(x));
     same(hoe(why('« Hoe laat » demande l’heure, « hoe lang » la durée.', '“Hoe laat” asks the time, “hoe lang” the duration.')),
-      ['note.fr' + HOE, 'note.en' + HOE], 'une note n\'écrit pas « hoe lang »');
+      [HOE('note.fr'), HOE('note.en')], 'une note n\'écrit pas « hoe lang »');
     same(why('Le « hè » final cherche l\'accord, comme « toch ».', GOOD[1]), ['note.fr writes a straight apostrophe « \' »: write « ’ », as notes.js does'],
       'une note écrit l\'apostrophe typographique');
     same(why('En Flandre, « ge » remplace u.', 'In Flanders, “ge” replaces u.').filter(x => /Dutch of the course/.test(x)),
@@ -1875,7 +1886,7 @@ module.exports = {
     /* « hoe lang » ; un « on dit aussi » qui est le leurre d'un autre élément ; un leurre à jeton, lu rempli (g-present). */
     const DUUR = 'Hoe lang ben ik aan het leren, hè.', HEI = NLE.content.byDutch.decoys[HALLO][0];
     same([hoe(rule('overleven:p0', { decoys: [DUUR, DECOYS['overleven:p0'][1]] })), hoe(rule('overleven:p0', { also: [DUUR] }))],
-      [['decoy « ' + DUUR + ' »' + HOE], ['also « ' + DUUR + ' »' + HOE]], 'ni un leurre ni un « on dit aussi » n\'écrit « hoe lang »');
+      [[HOE('decoy « ' + DUUR + ' »')], [HOE('also « ' + DUUR + ' »')]], 'ni un leurre ni un « on dit aussi » n\'écrit « hoe lang »');
     same(rule('overleven:w7', { also: [HEI] }).filter(x => /decoy of/.test(x)),
       ['also « ' + HEI + ' » is a decoy of overleven:w0 in decoys.js: the suite refuses a decoy the course accepts'], 'un « on dit aussi » n\'est le leurre d\'aucun élément');
     same(rule('overleven:p0', { decoys: ['Ik werk bij {bedrijf}.', DECOYS['overleven:p0'][1]] }).filter(x => /accepts/.test(x)),
@@ -2478,7 +2489,7 @@ module.exports = {
     const copyGr = name => copyKit(GR, path.join(TMP, name));
     const K = require(path.join(GR, 'tools', 'content', 'kinds', 'grammar'));
     const CG = course(GR), ctxG = { repo: GR, course: () => CG };
-    same(CG.RAW.scenarios.length, 10, 'le cours de cette section est celui d’avant les conversations d’A2');
+    pinA1Scenarios(CG);
 
     /* Le câblage : la page charge grammar.a1c.js après lexicon.a1c.js (dont les unités gardent grammar: [])
        et grammar.js, avant index.js ; test/smoke.js a sa propre liste. Un fichier absent de l'une d'elles
@@ -2685,7 +2696,7 @@ module.exports = {
     const copyGa = name => copyKit(GA, path.join(TMP, name));
     const K = require(path.join(GA, 'tools', 'content', 'kinds', 'grammar-a2')), K1 = require(path.join(GA, 'tools', 'content', 'kinds', 'grammar'));
     const CA = course(GA), ctxA = { repo: GA, course: () => CA };
-    same(CA.RAW.scenarios.length, 10, 'le cours de cette section est celui d’avant les conversations d’A2');
+    pinA1Scenarios(CA);
 
     /* Le câblage : la page charge grammar.a2.js après lexicon.a2.js et grammar.a1c.js, avant index.js ; test/smoke.js a sa
        propre liste. Un fichier absent de l'une d'elles ne charge rien, et rien ne le dit. */
@@ -2757,15 +2768,11 @@ module.exports = {
 
     /* Un mot néerlandais que la prose plus ancienne écrit nu (6d.4), un mot de QUOTE_OK qui deviendrait du cours (6d.3), « hoe lang » en
        deux mots, un u dont l'étiquette ne va pas, des chiffres qui diffèrent : refusés par Check, dans leur lot, le champ nommé. */
-    const BARE = (at, w, where) => at + ': « ' + w + ' » would become Dutch of the course, and ' + where + ' writes it bare in French and in English (test/lang.js 6d.4)';
-    const SERVICE = 'byDutch.notes["de panne"]';
-    const HOE = where => where + ' writes « hoe lang »: the course writes the duration « hoelang » (#128)';
     const REG = (at, nl, tag) => at + '.en: « ' + nl + ' » says u and its English carries a register label: the label must be « ' + tag + ' »';
-    const QO = at => at + ': « merk » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)';
     const chkA = chk, drillA = drillsWith;
     const SVC = D('Die service is mooi.', 'Ce service est beau.', 'That service is beautiful.', 'service');
-    same(chkA({ drills: drillA(2, SVC) }), [BARE('drill 3', 'service', SERVICE)], 'un trou que la prose écrit nu (service) : refusé, le mot et le champ nommés');
-    same(chkA({ nl: SVC.nl, fr: SVC.fr, en: SVC.en, drills: drillA(2, SVC) }), [BARE('nl', 'service', SERVICE), BARE('drill 3', 'service', SERVICE)], 'le même mot dans l\'exemple de la règle : une ligne par champ');
+    same(chkA({ drills: drillA(2, SVC) }), [PROSE_BARE('drill 3', 'service', SERVICE)], 'un trou que la prose écrit nu (service) : refusé, le mot et le champ nommés');
+    same(chkA({ nl: SVC.nl, fr: SVC.fr, en: SVC.en, drills: drillA(2, SVC) }), [PROSE_BARE('nl', 'service', SERVICE), PROSE_BARE('drill 3', 'service', SERVICE)], 'le même mot dans l\'exemple de la règle : une ligne par champ');
     same(chkA({ drills: drillA(2, D('Die merk is mooi.', 'Cette marque est belle.', 'That brand is beautiful.', 'merk')) }), [QO('drill 3')], 'un mot de QUOTE_OK (merk) qui deviendrait du cours : refusé, 6d.3 nommé');
     same(chkA({ drills: drillA(2, D('Die film is mooi.', 'Ce film est beau.', 'That film is beautiful.', 'film')) }), [], 'un mot de SHARED_OK (film) n\'est pas refusé');
     same(chkA({ drills: drillA(2, D('Die tafel is mooi.', 'Cette table est belle.', 'That table is beautiful.', 'tafel')) }), [], 'un mot que le cours enseigne (tafel) n\'est pas refusé');
@@ -3154,7 +3161,6 @@ module.exports = {
     same([wrongS(r => { r.steps[0].me = 1; }).length, wrongS(r => { r.steps.push({ them: r.steps[0].them, you: r.steps[1].you }); }).length], [1, 1], 'une clé en trop dans une étape est refusée');
     /* Les gardes de test/content.js §6 que Check reprend : une conversation tutoie l'apprenant (#135), et l'anglais d'une
        réplique ou d'un choix en u porte l'étiquette de registre que son français dit. */
-    const VOUS = w => w + ': vouvoie the learner (« vous », « votre », « vos », « dites », « faites » or an imperative in -ez): the conversations say « tu » (#135)';
     same([wrongS(r => { r.blurb.fr = 'Commandez et payez, du début à la fin. Six échanges.'; }), wrongS(r => { r.outro.fr = 'Vous avez commandé et payé. Sur une terrasse, la politesse tient en un mot.'; }),
       wrongS(r => { r.steps[1].you.ask.fr = 'Commande un café et demandez ce qu’on conseille à manger.'; }), wrongS(r => { r.steps[1].you.hint.fr = 'Dites simplement alstublieft.'; }), wrongS(r => { r.steps[1].you.choices[1].note.fr = 'Votre « alstublieft » ouvre toute commande.'; }),
       wrongS(r => { r.steps[1].you.choices[1].note = p('« Alstublieft » (s’il vous plaît) ouvre toute commande.', '“Alstublieft” (please) opens any order.'); })],
@@ -3303,30 +3309,26 @@ module.exports = {
     const clone = o => JSON.parse(JSON.stringify(o));
     const atB = row => KA.check(Object.assign({ id: 's-huisbaas' }, row), rowB(KAD, 's-huisbaas'), ctxB);
     same(atB(HUIS), [], 'une conversation d\'A2 juste passe');
-    const VOUS = w => w + ': vouvoie the learner (« vous », « votre », « vos », « dites », « faites » or an imperative in -ez): the conversations say « tu » (#135)';
     same(atB(Object.assign(clone(HUIS), { blurb: p('Commandez et payez. Trois échanges.', 'Order and pay. Three exchanges.') })), [VOUS('blurb.fr')],
       'les gardes de l\'usine valent pour scenarios-a2 : un « vous » dans le français est refusé');
 
     /* Un mot néerlandais que la prose plus ancienne écrit nu (6d.4), un mot de QUOTE_OK qui deviendrait du cours (6d.3), « hoe lang » en deux mots. */
     const withS = f => { const r = clone(HUIS); r.id = 's-huisbaas'; f(r); return r; };
     const chkS = row => KA.check(row, rowB(KAD, 's-huisbaas'), ctxB);
-    const BARES = (where, w, at) => where + ': « ' + w + ' » would become Dutch of the course, and ' + at + ' writes it bare in French and in English (test/lang.js 6d.4)';
-    const HOES = where => where + ' writes « hoe lang »: the course writes the duration « hoelang » (#128)';
-    const SVCS = 'byDutch.notes["de panne"]';
     const nlS = (r, i, t) => { r.steps[i].them.nl = t; r.steps[i].them.be = t; };
     same(chkS(withS(r => { r.steps[1].you.choices[0] = { nl: 'Goedenavond, met {naam}. De service werkt niet meer.', fr: 'Bonsoir, ici {naam}. Le service ne marche plus.', en: 'Good evening, this is {naam}. The service no longer works.', reply: null, note: null }; })),
-      [BARES('steps[1].you.choices[0].nl', 'service', SVCS)], 'un mot que la prose écrit nu (service) dans un choix : refusé, le champ nommé');
+      [PROSE_BARE('steps[1].you.choices[0].nl', 'service', SERVICE)], 'un mot que la prose écrit nu (service) dans un choix : refusé, le champ nommé');
     same(chkS(withS(r => nlS(r, 0, 'Goedenavond, met de service. Wat kan ik voor u doen?'))),
-      [BARES('steps[0].them.nl', 'service', SVCS), BARES('steps[0].them.be', 'service', SVCS)], 'dans une réplique : nl, puis be');
+      [PROSE_BARE('steps[0].them.nl', 'service', SERVICE), PROSE_BARE('steps[0].them.be', 'service', SERVICE)], 'dans une réplique : nl, puis be');
     same(chkS(withS(r => { r.steps[5].you.choices[0].reply.nl = 'Goed, tot de service dan.'; r.steps[5].you.choices[0].reply.be = 'Goed, tot de service dan.'; })),
-      [BARES('steps[5].you.choices[0].reply.nl', 'service', SVCS), BARES('steps[5].you.choices[0].reply.be', 'service', SVCS)], 'dans une réponse : nl, puis be');
+      [PROSE_BARE('steps[5].you.choices[0].reply.nl', 'service', SERVICE), PROSE_BARE('steps[5].you.choices[0].reply.be', 'service', SERVICE)], 'dans une réponse : nl, puis be');
     same(chkS(withS(r => { r.steps[1].you.choices[0].nl = 'Goedenavond, met {naam}. Het merk werkt niet meer.'; })),
-      ['steps[1].you.choices[0].nl: « merk » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)'], 'un mot de QUOTE_OK (merk) : refusé, 6d.3 nommé');
+      [QO('steps[1].you.choices[0].nl')], 'un mot de QUOTE_OK (merk) : refusé, 6d.3 nommé');
     same(chkS(withS(r => { r.steps[1].you.choices[0].nl = 'Goedenavond, met Tom. De film werkt niet meer.'; })), [], 'un nom et un mot de SHARED_OK ne sont pas refusés');
     same(K1.CONVERSATIONS.map(c => K1.check(Object.assign({ id: c.id }, rowOfS(CB.RAW.scenarios.find(s => s.id === c.id))), { id: c.id }, ctxB).filter(w => /6d\.[34]|hoe lang/.test(w))), [[], [], [], []],
       'les quatre conversations d\'A1 ne sont refusées par aucune de ces gardes');
-    same(chkS(withS(r => nlS(r, 2, 'Hoe lang is dat al zo, en is het erg?'))), [HOES('steps[2].them.nl'), HOES('steps[2].them.be')], '« hoe lang » en deux mots dans une réplique : nl, puis be');
-    same(chkS(withS(r => { r.steps[1].you.choices[0].en = 'Good evening, this is {naam}. The heating no longer works (hoe lang).'; })), [HOES('steps[1].you.choices[0].en')], '« hoe lang » dans l\'anglais aussi');
+    same(chkS(withS(r => nlS(r, 2, 'Hoe lang is dat al zo, en is het erg?'))), [HOE('steps[2].them.nl'), HOE('steps[2].them.be')], '« hoe lang » en deux mots dans une réplique : nl, puis be');
+    same(chkS(withS(r => { r.steps[1].you.choices[0].en = 'Good evening, this is {naam}. The heating no longer works (hoe lang).'; })), [HOE('steps[1].you.choices[0].en')], '« hoe lang » dans l\'anglais aussi');
     same(chkS(withS(r => nlS(r, 2, 'Hoelang is dat al zo, en is het erg?'))), [], '« hoelang » en un mot n\'est pas refusé');
 
     /* Un id que le cours a déjà : refusé par Split, qui nomme le fichier qui le tient (scenarios.a1c.js ou scenarios.js), et un id deux fois. */
