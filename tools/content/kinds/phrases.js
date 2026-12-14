@@ -27,7 +27,8 @@ const fs = require('fs'), path = require('path');
 const tatoeba = require('../tatoeba');
 const examples = require('./examples');
 const { UNITS } = require('./words');
-const { literal: lit } = require('../lib/table');
+const { literal: lit, pair } = require('../lib/table');
+const { bareOf, proseBare, hoeLang, hoeLangRefusal } = require('../lib/bare');
 const sequence = require('../../../test/lib/sequence');
 const spelling = require('../../../test/lib/spelling');
 const { tokens } = spelling;
@@ -46,7 +47,7 @@ const CREDITS = 'unit	nld	nld_owner	eng	eng_owner	fra	fra_owner	adapted';
 
 /* Le cours lu pour les lignes, une fois par chargement : l'ordre des unités, la première unité de chaque
    forme, l'orthographe, le néerlandais déjà pris (les éléments, leurs phrases d'exemple, les règles et
-   leurs exercices), ce que test/lang.js 6d.4 refuserait (examples.bareOf), l'extrait quand on le
+   leurs exercices), ce que test/lang.js 6d.4 refuserait (bareOf, lib/bare.js), l'extrait quand on le
    demande, et les phrases des lignes que Check a déjà vues dans ce passage (drafted, par id de ligne :
    kit.js fait un ctx par lot, et une reprise ou un change remplace la ligne qu'il reprend). */
 const memo = new WeakMap();
@@ -64,7 +65,7 @@ function tools(ctx) {
     let T = null;
     memo.set(ctx, {
       C, NL, order: C.units.map(u => u.id), first: sequence.firstUnits(C.RAW), S: spelling.open(ctx.repo, NL), taken,
-      bare: examples.bareOf(C, ctx.repo), drafted: new Map(),
+      bare: bareOf(C), drafted: new Map(),
       extract: () => T || (T = tatoeba.load(ctx.repo))
     });
   }
@@ -98,11 +99,11 @@ function rules(nl, ui, T, at) {
   const unknown = U.uniq(tokens(nl).filter(t => !T.S.known(t)));
   if (unknown.length) out.push(at + ': ' + list(unknown) + ' not a form OpenTaal or flemish.tsv knows');
   if (spelling.named(nl, T.NL)) out.push(at + ' names no one by default and holds no {…} token');
-  if (/\bhoe\s+lang\b/i.test(nl)) out.push(at + ' writes « hoe lang »: the course writes the duration « hoelang » (#128)');
+  if (hoeLang(nl)) out.push(hoeLangRefusal(at));
   const had = T.taken.get(U.norm(nl));
   if (had && had.self !== T.order[ui]) out.push(at + ' « ' + nl + ' » is already ' + had.what);
   courseWords(nl).filter(w => !T.bare.dutch.has(w) && T.bare.bare.has(w)).forEach(w =>
-    out.push(at + ': « ' + w + ' » would become Dutch of the course, and ' + T.bare.bare.get(w) + ' writes it bare in French and in English (test/lang.js 6d.4)'));
+    out.push(at + ': ' + proseBare(T.bare, w)));
   return out;
 }
 
@@ -200,7 +201,6 @@ function check(row, input, ctx) {
 /* Le texte du fichier : l'en-tête, puis chaque unité et ses cinq phrases, dans l'ordre de UNITS. U range les
    phrases dans l'unité au chargement et lève une erreur, avec l'id de l'unité, quand elle manque : sinon des
    phrases qu'aucune unité ne liste ne sont jamais construites, et rien ne le dit. */
-const pair = g => '{ fr: ' + lit(g.fr) + ', en: ' + lit(g.en) + ' }';
 const HEADER = [
   '/* Phrases des unités 13 à 34, prises dans Tatoeba (docs/attribution/tatoeba-phrases.tsv les crédite).',
   '   Même forme que les phrases de lexicon.a1.js, plus src, le numéro de la phrase de Tatoeba.',

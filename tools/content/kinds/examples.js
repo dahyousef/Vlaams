@@ -16,16 +16,15 @@
    seconde Merge ne doit pas trouver ses propres lignes périmées.
 
    Le genre examples-gen (tools/content/kinds/examples-gen.js) reprend d'ici RULES, cut, MAX et
-   stamp ; le genre phrases (phrases.js), cut et bareOf. Ce que Check imprime est en anglais, comme
-   le reste du kit. */
+   stamp ; le genre phrases (phrases.js), cut. Le néerlandais que la prose du cours écrit nu, et ce que
+   Check en refuse, sont dans lib/bare.js. Ce que Check imprime est en anglais, comme le reste du kit. */
 const fs = require('fs'), path = require('path');
 const tatoeba = require('../tatoeba');
 const table = require('../lib/table');
+const { bareOf, proseBare, hoeLang, hoeLangRefusal } = require('../lib/bare');
 const sequence = require('../../../test/lib/sequence');
 const spelling = require('../../../test/lib/spelling');
-const tree = require('../../../test/lib/tree');
-const { dutchWords, courseWords } = require('../../../test/lib/dutch');
-const { QUOTED_FIELDS, HTML_FIELDS, QUOTE_OK, names, bareDutch } = require('../../../test/lib/quoted');
+const { courseWords } = require('../../../test/lib/dutch');
 const { tokens } = spelling;
 const { oneLine, sig } = require('../../../test/lib/text');
 
@@ -47,44 +46,13 @@ const extractOf = (C, repo) => {
   return v.T || (v.T = tatoeba.load(repo));
 };
 
-/* Le néerlandais du cours que la prose du cours écrit nu, en français et en anglais (test/lang.js 6d.4) :
-   dutch, les mots du cours, et bare, chaque mot que 6d.4 lirait comme du néerlandais laissé nu, une fois
-   qu'il en serait, avec le premier champ qui l'écrit. Une phrase qui l'ajouterait au cours ferait échouer 6d.4 à Merge. */
-function bareOf(C, repo) {
-  const v = seen(C, repo);
-  if (v.bare) return v.bare;
-  const NL = C.NL, dutch = dutchWords(NL), named = names(NL), bare = new Map();
-  tree.visitCourse(NL.content, (x, key, where) => {
-    if (!x || typeof x !== 'object' || typeof x.fr !== 'string' || typeof x.en !== 'string') return;
-    if (QUOTED_FIELDS.indexOf(key) < 0 && HTML_FIELDS.indexOf(key) < 0) return;
-    bareDutch(NL, { has: () => true }, named, key, NL.content.fill(x.fr), NL.content.fill(x.en)).bare.forEach(w => {
-      if (!dutch.has(w) && !bare.has(w)) bare.set(w, where);
-    });
-  });
-  v.bare = { dutch, bare };
-  return v.bare;
-}
-
-/* Ce que test/lang.js 6d.3 et 6d.4 refuseraient à Merge pour des mots de néerlandais (B = bareOf) : un mot de QUOTE_OK qui
-   deviendrait du cours, un mot que la prose plus ancienne écrit nu. Un mot que le cours enseigne déjà (B.dutch) n'est pas refusé.
-   Rend les textes, sans le champ qui les précède. */
-function bareRefusals(B, words) {
-  const out = [];
-  new Set(words).forEach(w => {
-    if (B.dutch.has(w)) return;
-    if (QUOTE_OK[w]) out.push('« ' + w + ' » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)');
-    else if (B.bare.has(w)) out.push('« ' + w + ' » would become Dutch of the course, and ' + B.bare.get(w) + ' writes it bare in French and in English (test/lang.js 6d.4)');
-  });
-  return out;
-}
-
 /* Les règles d'une phrase pour un mot, à l'unité du mot : ce que test/content.js tient des
    phrases sourcées, et ce que le classement de Tatoeba demande. « at » nomme la phrase. */
 function RULES(d, at, src, C, repo) {
   const U = C.NL.util, v = seen(C, repo), out = [];
   const ui = v.order.indexOf(src.unit), own = sequence.forms(src, C.NL);
   const ts = U.tiles(d.nl), gap = tokens(d.gap);
-  if (/\bhoe\s+lang\b/i.test(d.nl)) out.push(at + ' writes « hoe lang »: the course writes the duration « hoelang » (#128)');
+  if (hoeLang(d.nl)) out.push(hoeLangRefusal(at));
   /* L'article devant le nom du mot : test/dehet.js 2 ne lit que lui, et sûr seulement quand le nom est un seul mot. */
   const noun = U.bare(src.nl).toLowerCase();
   if (src.art && noun.indexOf(' ') < 0) {
@@ -95,10 +63,8 @@ function RULES(d, at, src, C, repo) {
       }
     });
   }
-  const B = bareOf(C, repo);
-  courseWords(d.nl).filter(w => !B.dutch.has(w) && B.bare.has(w)).forEach(w => {
-    out.push(at + ': « ' + w + ' » would become Dutch of the course, and ' + B.bare.get(w) + ' writes it bare in French and in English (test/lang.js 6d.4)');
-  });
+  const B = bareOf(C);
+  courseWords(d.nl).filter(w => !B.dutch.has(w) && B.bare.has(w)).forEach(w => out.push(at + ': ' + proseBare(B, w)));
   if (ts.length < 4 || ts.length > 8) out.push(at + ' has ' + ts.length + ' tiles: 4 to 8');
   const cloze = C.NL.ex.get('cloze').build(Object.assign({}, src, { drills: [d] }));
   const lone = U.tiles(d.gap).length === 1 && U.tiles(U.bare(src.nl)).map(t => t.toLowerCase()).indexOf(d.gap.toLowerCase()) >= 0;
@@ -234,5 +200,5 @@ module.exports = {
     const list = row.sentences || [];
     return list.some(d => d.enSrc === null || d.frSrc === null) ? 'written translation' : list.some(d => 'edited' in d) ? 'edited translation' : '';
   },
-  MAX, CREDITS, RULES, cut, bareOf, bareRefusals
+  MAX, CREDITS, RULES, cut
 };

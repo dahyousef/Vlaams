@@ -20,12 +20,12 @@
 const fs = require('fs'), path = require('path');
 const sequence = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'sequence'));
 const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'spelling'));
-const { literal: lit } = require('./table');
-const { oneLine, sig, untoken, strayQuotes, hasU, uTag, hoeLang } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
+const { literal: lit, pair, idsIn, keysOf } = require('./table');
+const { oneLine, sig, untoken, strayQuotes, hasU, uTag } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 const { dutchWords, courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
 const { joined } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'langs'));
 const { names, foreignQuotes, bareDutch, htmlTokens } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
-const { bareOf, bareRefusals } = require('../kinds/examples');
+const { bareOf, bareRefusals, hoeLang, hoeLangRefusal } = require('./bare');
 const { tokens } = spelling;
 
 const FIELDS = ['title', 'rule', 'nl', 'fr', 'en', 'explain', 'drills'];
@@ -50,7 +50,7 @@ const EXPLAIN_TAGS = ['<b>', '</b>', '<i>', '<i class="nl">', '</i>', '<span cla
 function tools(K, ctx) {
   if (!K.memo.has(ctx)) {
     const C = ctx.course();
-    const fixed = new Map(K.fixed.map(f => [f, new Set(Array.from(fs.readFileSync(path.join(ctx.repo, 'src', 'content', f), 'utf8').matchAll(/\bid:\s*'([^']+)'/g), m => m[1]))]));
+    const fixed = new Map(K.fixed.map(f => [f, idsIn(path.join(ctx.repo, 'src', 'content', f))]));
     K.memo.set(ctx, {
       C, NL: C.NL,
       order: C.units.map(u => u.id),
@@ -107,7 +107,7 @@ function split(K, C, ctx) {
 }
 
 const gloss = (v, f, why) => {
-  if (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).sort().join() !== 'en,fr') { why.push(f + ' is { fr, en }'); return false; }
+  if (!keysOf(v, LANGS)) { why.push(f + ' is { fr, en }'); return false; }
   return LANGS.every(l => oneLine(v[l]) || (why.push(f + '.' + l + ' is a text on one line with no space at either end'), false));
 };
 
@@ -141,7 +141,7 @@ function check(K, row, input, ctx) {
   ['nl', 'fr', 'en'].forEach(f => { if (!oneLine(row[f])) why.push(f + ' is a text on one line with no space at either end'); });
   if (!Array.isArray(row.drills) || row.drills.length !== DRILLS) why.push('drills is a list of ' + DRILLS + ' sentences, not ' + (Array.isArray(row.drills) ? row.drills.length : typeof row.drills));
   else row.drills.forEach((d, j) => {
-    if (!d || typeof d !== 'object' || Array.isArray(d) || Object.keys(d).sort().join() !== DRILL_FIELDS.slice().sort().join()) why.push('drill ' + (j + 1) + ' has the fields ' + DRILL_FIELDS.join(', '));
+    if (!keysOf(d, DRILL_FIELDS)) why.push('drill ' + (j + 1) + ' has the fields ' + DRILL_FIELDS.join(', '));
     else DRILL_FIELDS.forEach(f => { if (!oneLine(d[f])) why.push('drill ' + (j + 1) + ': ' + f + ' is a text on one line with no space at either end'); });
   });
   if (why.length) return why;
@@ -203,13 +203,13 @@ function check(K, row, input, ctx) {
   /* Ce que test/lang.js 6d.4 et 6d.3 refuseraient à Merge pour le néerlandais de la ligne : un mot que la prose plus
      ancienne du cours écrit nu en français et en anglais (il deviendrait du néerlandais du cours), et un mot de
      QUOTE_OK (test/lib/quoted.js) qui le deviendrait. Un mot que le cours enseigne déjà (B.dutch) n'est pas refusé. */
-  const B = bareOf(T.C, ctx.repo);
+  const B = bareOf(T.C);
   sentences.forEach(([at, nl]) => bareRefusals(B, U.uniq(courseWords(nl))).forEach(m => why.push(at + ': ' + m)));
   /* « hoe lang » : le cours écrit la durée « hoelang » (#128), et test/content.js refuse deux mots, dans toute langue. */
   [['nl', row.nl], ['fr', row.fr], ['en', row.en]].concat(
     ['title', 'rule', 'explain'].map(f => LANGS.map(l => [f + '.' + l, row[f][l]])).reduce((a, b) => a.concat(b), []),
     [].concat(...row.drills.map((d, j) => DRILL_FIELDS.map(f => ['drill ' + (j + 1) + '.' + f, d[f]])))
-  ).forEach(([f, s]) => { if (hoeLang(s)) why.push(f + ' writes « hoe lang »: the course writes the duration « hoelang » (#128)'); });
+  ).forEach(([f, s]) => { if (hoeLang(s)) why.push(hoeLangRefusal(f)); });
 
   /* Ce que test/content.js §6 refuserait à Merge : l'étiquette de registre de l'anglais d'un « u » (celle du français :
      « (informal, Flemish u) » quand il tutoie, « (formal) » sinon), et les chiffres ou {jetons} de title, rule et explain. */
@@ -283,7 +283,6 @@ function otherRows(kindDir, self) {
 /* Le texte du fichier : l'en-tête, les patterns dans l'ordre de rules, puis la boucle qui range chaque
    règle dans l'unité qui la liste. Une unité absente la fait échouer au chargement, avec l'id de la
    règle : sinon un pattern qu'aucune unité ne liste n'est jamais construit, et rien ne le dit. */
-const pair = g => '{ fr: ' + lit(g.fr) + ', en: ' + lit(g.en) + ' }';
 const FIXED_LINES = [
   'NL.content = NL.content || {};',
   'NL.content.patterns = NL.content.patterns || [];',

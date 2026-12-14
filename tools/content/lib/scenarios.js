@@ -18,11 +18,11 @@
    relancée, elle récrit le même fichier. Les lignes imprimées sont en anglais, comme celles du kit. */
 const fs = require('fs'), path = require('path');
 const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'spelling'));
-const { literal: lit } = require('./table');
-const { oneLine, sig, quotes, strayQuotes, hasU, uTag, vouvoie, hoeLang } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
+const { literal: lit, pair, idsIn, isObj, keysOf } = require('./table');
+const { oneLine, sig, quotes, strayQuotes, hasU, uTag, vouvoie } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 const { dutchWords, courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
 const { names, foreignQuotes, bareDutch, htmlTokens } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
-const { bareOf, bareRefusals } = require('../kinds/examples');
+const { bareOf, bareRefusals, hoeLang, hoeLangRefusal } = require('./bare');
 
 const TOKENS = ['naam', 'stad', 'bedrijf'];
 
@@ -43,7 +43,7 @@ const own = (K, repo) => {
 /* Le fichier de K.fixed qui écrit l'id, trouvé à ses lignes id: '…' ; '' quand K.fixed n'en a pas ou n'en trouve pas. */
 const holder = (K, repo, id) => {
   const f = K.fixed.find(x => fs.existsSync(path.join(repo, 'src', 'content', x)) &&
-    Array.from(fs.readFileSync(path.join(repo, 'src', 'content', x), 'utf8').matchAll(/\bid:\s*'([^']+)'/g), m => m[1]).indexOf(id) >= 0);
+    idsIn(path.join(repo, 'src', 'content', x)).has(id));
   return f ? ', written by src/content/' + f : '';
 };
 function refuseRepeats(K, C, repo) {
@@ -77,13 +77,11 @@ const memo = new WeakMap();
 function tools(ctx) {
   if (!memo.has(ctx)) {
     const C = ctx.course(), NL = C.NL;
-    memo.set(ctx, { NL, S: spelling.open(ctx.repo, NL), dutch: dutchWords(NL), named: names(NL), bare: bareOf(C, ctx.repo) });
+    memo.set(ctx, { NL, S: spelling.open(ctx.repo, NL), dutch: dutchWords(NL), named: names(NL), bare: bareOf(C) });
   }
   return memo.get(ctx);
 }
 
-const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
-const keysOf = (v, want) => isObj(v) && Object.keys(v).sort().join() === want.slice().sort().join();
 /* Les bornes des conversations du cours, mesurées : 2 à 4 étapes « them », 3 ou 4 « you », 2 ou
    3 choix par étape « you ». */
 const THEM = [2, 4], YOU = [3, 4], CHOICES = [2, 3], LANGS = ['fr', 'en'];
@@ -101,7 +99,7 @@ function check(row, input, ctx) {
      et pas d'autre {jeton} que ceux du cours. */
   const text = (where, s, l) => {
     if (!oneLine(s)) return say(where, 'is a text on one line with no space at either end'), false;
-    if (hoeLang(s)) why.push(where + ' writes « hoe lang »: the course writes the duration « hoelang » (#128)');
+    if (hoeLang(s)) why.push(hoeLangRefusal(where));
     const stray = l === 'nl' ? '' : strayQuotes(s, l, ['"']);
     if (stray) say(where, stray);
     else if (l !== 'nl') { const q = quotes(s, l); if (q.why) say(where, q.why); }
@@ -117,7 +115,7 @@ function check(row, input, ctx) {
     return true;
   };
   /* { fr, en } : les deux sens, avec les mêmes chiffres et les mêmes {jetons}. f est le champ, que 6d lit. */
-  const pair = (where, v, f) => {
+  const gloss = (where, v, f) => {
     if (!keysOf(v, ['fr', 'en'])) return say(where, 'is { fr, en } and nothing else');
     const a = text(where + '.fr', v.fr, 'fr'), b = text(where + '.en', v.en, 'en');
     if (a && b && sig(v.fr) !== sig(v.en)) say(where, 'fr and en hold different digits or {…} tokens');
@@ -137,7 +135,7 @@ function check(row, input, ctx) {
   };
 
   if (typeof row.icon !== 'string' || !/^[^\x00-\x7f]+$/.test(row.icon) || Array.from(row.icon).length > 2) say('icon', 'is one or two non-ASCII characters, a pictogram');
-  ['title', 'place', 'blurb', 'outro'].forEach(f => pair(f, row[f], f));
+  ['title', 'place', 'blurb', 'outro'].forEach(f => gloss(f, row[f], f));
   if (!Array.isArray(row.steps)) say('steps', 'is a list');
   else {
     const them = row.steps.filter(s => isObj(s) && 'them' in s).length, you = row.steps.filter(s => isObj(s) && 'you' in s).length;
@@ -151,8 +149,8 @@ function check(row, input, ctx) {
       if (st.them) return line(at + '.them', st.them, ['be']);
       const y = st.you, w = at + '.you';
       if (!keysOf(y, ['ask', 'choices', 'hint'])) return say(w, 'is { ask, choices, hint } and nothing else');
-      pair(w + '.ask', y.ask, 'ask');
-      if (y.hint !== null) pair(w + '.hint', y.hint, 'hint');
+      gloss(w + '.ask', y.ask, 'ask');
+      if (y.hint !== null) gloss(w + '.hint', y.hint, 'hint');
       if (!Array.isArray(y.choices) || !within(y.choices.length, CHOICES)) return say(w + '.choices', 'holds ' + CHOICES[0] + ' or ' + CHOICES[1] + ' choices, like the conversations of the course');
       const seenNl = new Set();
       y.choices.forEach((c, k) => {
@@ -162,7 +160,7 @@ function check(row, input, ctx) {
         if (oneLine(c.nl) && seenNl.has(c.nl)) say(cw, 'says what another choice of the step says');
         seenNl.add(c.nl);
         if (c.reply !== null) line(cw + '.reply', c.reply, ['be']);
-        if (c.note !== null) pair(cw + '.note', c.note, 'note');
+        if (c.note !== null) gloss(cw + '.note', c.note, 'note');
       });
     });
   }
@@ -197,33 +195,32 @@ function check(row, input, ctx) {
 /* Le texte du fichier : l'en-tête, puis chaque conversation de CONVERSATIONS qui a une ligne prise, dans
    l'ordre. Les chaînes s'écrivent entre apostrophes droites, échappées ; l'icône en séquence \u{…}, comme
    le fichier écrit à la main. */
-const pairLit = g => '{ fr: ' + lit(g.fr) + ', en: ' + lit(g.en) + ' }';
 const icon = s => '\'' + Array.from(s).map(c => '\\u{' + c.codePointAt(0).toString(16).toUpperCase() + '}').join('') + '\'';
 function scenarios(K, list) {
   const lines = K.head.slice();
   list.forEach(({ c, row }) => {
     lines.push('', '  S({',
       '    id: ' + lit(c.id) + ', track: ' + lit(c.track) + ', level: \'' + K.level + '\', icon: ' + icon(row.icon) + ',',
-      '    title: ' + pairLit(row.title) + ', place: ' + pairLit(row.place) + ',',
-      '    blurb: ' + pairLit(row.blurb) + ',',
+      '    title: ' + pair(row.title) + ', place: ' + pair(row.place) + ',',
+      '    blurb: ' + pair(row.blurb) + ',',
       '    steps: [');
     row.steps.forEach((st, i) => {
       const comma = i < row.steps.length - 1 ? ',' : '';
       if (st.them) {
-        lines.push('      T(' + lit(st.them.nl) + ', ' + pairLit(st.them) + ', ' + lit(st.them.be) + ')' + comma);
+        lines.push('      T(' + lit(st.them.nl) + ', ' + pair(st.them) + ', ' + lit(st.them.be) + ')' + comma);
         return;
       }
       const y = st.you;
-      lines.push('      Y(' + pairLit(y.ask) + ', [');
+      lines.push('      Y(' + pair(y.ask) + ', [');
       y.choices.forEach((ch, k) => {
-        const args = [lit(ch.nl), pairLit(ch)];
+        const args = [lit(ch.nl), pair(ch)];
         if (ch.reply !== null || ch.note !== null) args.push(ch.reply === null ? 'null' : '{ nl: ' + lit(ch.reply.nl) + ', fr: ' + lit(ch.reply.fr) + ', en: ' + lit(ch.reply.en) + ', be: ' + lit(ch.reply.be) + ' }');
-        if (ch.note !== null) args.push(pairLit(ch.note));
+        if (ch.note !== null) args.push(pair(ch.note));
         lines.push('        C(' + args.join(', ') + ')' + (k < y.choices.length - 1 ? ',' : ''));
       });
-      lines.push('      ]' + (y.hint !== null ? ', ' + pairLit(y.hint) : '') + ')' + comma);
+      lines.push('      ]' + (y.hint !== null ? ', ' + pair(y.hint) : '') + ')' + comma);
     });
-    lines.push('    ],', '    outro: ' + pairLit(row.outro), '  });');
+    lines.push('    ],', '    outro: ' + pair(row.outro), '  });');
   });
   lines.push('})();');
   return lines;

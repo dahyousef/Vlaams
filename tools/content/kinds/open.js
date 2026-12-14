@@ -22,8 +22,8 @@ const spelling = require('../../../test/lib/spelling');
    accents) : celui-ci sert à compter les mots d'une réponse, celui-là à lire le néerlandais cité. */
 const { tokenFreeWords, courseWords } = require('../../../test/lib/dutch');
 const { oneLine, quotes, strayQuotes } = require('../../../test/lib/text');
-const { QUOTE_OK, SHARED_OK } = require('../../../test/lib/quoted');
-const { bareOf } = require('./examples');
+const { SHARED_OK } = require('../../../test/lib/quoted');
+const { bareOf, bareRefusals, hoeLang } = require('../lib/bare');
 const fs = require('fs'), path = require('path');
 
 /* Les phrases, trois par unité, dont le cadre se généralise (« Mag ik… », « Hoeveel… »,
@@ -100,7 +100,7 @@ function facts(C, repo) {
   });
   const D = C.NL.content.DEFAULTS;
   const f = {
-    index: new Map(units.map((u, ui) => [u.id, ui])), taught, B: bareOf(C, repo),
+    index: new Map(units.map((u, ui) => [u.id, ui])), taught, B: bareOf(C),
     first: sequence.firstUnits(C.RAW), S: spelling.open(repo, C.NL),
     names: new Set([].concat(...Object.keys(D).map(k => tokenFreeWords(D[k]))))
   };
@@ -222,15 +222,11 @@ function check(row, input, ctx) {
   strings.forEach(s => tokenFreeWords(s).filter(w => F.names.has(w)).forEach(w => out.push('« ' + w + ' » is a default name: a task holds no name of a learner, a town or a company')));
 
   /* « hoe lang » : le cours écrit la durée « hoelang » (#128), et test/content.js refuse deux mots. */
-  const HOE = /\bhoe\s+lang\b/i;
   const fields = [['ask', [row.ask.fr, row.ask.en]], ['model', [row.model]]].concat(row.need.map((n, i) =>
     ['need ' + (i + 1), [n.what.fr, n.what.en, n.miss, n.rx || ''].concat(n.any || [])]));
-  fields.forEach(([at, ss]) => { if (ss.some(s => HOE.test(s))) out.push(at + ' writes « hoe lang »: the course writes the duration « hoelang » (#128), and test/content.js refuses it'); });
+  fields.forEach(([at, ss]) => { if (ss.some(s => hoeLang(s))) out.push(at + ' writes « hoe lang »: the course writes the duration « hoelang » (#128), and test/content.js refuses it'); });
   /* Ce que le modèle ajoute au cours : Merge le rend néerlandais du cours, que test/lang.js lit en 6d. */
-  U.uniq(courseWords(row.model)).filter(w => !F.B.dutch.has(w)).forEach(w => {
-    if (QUOTE_OK[w]) out.push('the model: « ' + w + ' » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)');
-    else if (F.B.bare.has(w)) out.push('the model: « ' + w + ' » would become Dutch of the course, and ' + F.B.bare.get(w) + ' writes it bare in French and in English (test/lang.js 6d.4)');
-  });
+  bareRefusals(F.B, courseWords(row.model)).forEach(m => out.push('the model: ' + m));
 
   /* Les guillemets. */
   const taught = new Set(F.taught[ui]), dutch = new Map([...F.B.dutch].map(w => [w, '']));
