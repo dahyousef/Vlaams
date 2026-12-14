@@ -101,13 +101,15 @@ the maintainer answers, runs in sittings.
   The same rule: a word changes through its rows, by Merging its unit again from the
   workspace that drafted them, and never to another Dutch word. With that workspace gone it
   has no path yet (`docs/agents/plan-runs/design-sitting.md`).
-  The `grammar` kind's Merge (`tools/content/kinds/grammar.js`) also writes a file whole,
-  `src/content/grammar.a1c.js`: the 13 rules that `grammar.js` lacks, from its `RULES` and the
-  accepted rows; the page lists each on its unit at load. A rule changes through its row, and its id
-  never changes.
-  The `scenarios` kind's Merge (`tools/content/kinds/scenarios.js`) likewise writes
-  `src/content/scenarios.a1c.js` whole, from its `CONVERSATIONS` and the accepted rows: a conversation
-  changes through its rows, never by hand.
+  The Merges of the `grammar` and `grammar-a2` kinds (`tools/content/kinds/grammar.js`, `grammar-a2.js`, both built
+  by `tools/content/lib/grammar.js`) also each write a file whole: `src/content/grammar.a1c.js`, the 13 rules
+  that `src/content/grammar.js` lacks, and `src/content/grammar.a2.js`, the 29 rules of units 35 to 55, from the
+  kind's `RULES` and the accepted rows; the page lists each on its unit at load. A rule changes through its row,
+  and its id never changes.
+  The Merges of the `scenarios` and `scenarios-a2` kinds (`tools/content/kinds/scenarios.js`, `scenarios-a2.js`,
+  both built by `tools/content/lib/scenarios.js`) likewise write `src/content/scenarios.a1c.js` and
+  `src/content/scenarios.a2.js` whole, from the kind's `CONVERSATIONS` and the accepted rows: A2's four
+  conversations, open from the start like the rest. A conversation changes through its rows, never by hand.
   The `phrases` kind's Merge (`tools/content/kinds/phrases.js`) writes `src/content/phrases.a1c.js`
   whole: the five Tatoeba phrases of each unit 13 to 34, which the page pushes onto its unit at load;
   it appends their ids to `test/data/ids.tsv` and rewrites `docs/attribution/tatoeba-phrases.tsv`

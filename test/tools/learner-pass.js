@@ -110,8 +110,8 @@ function fakeConversation(spec, stuck) {
   ok(rules.judgeSheet('g-x', Object.assign({}, good, { cardOver: 30 }), { rows: 3 }).length === 1, 'a sheet that scrolls sideways is a fault');
   ok(rules.judgeSheet('g-x', Object.assign({}, good, { wide: ['B.nl long'] }), { rows: 3 }).length === 1, 'an element sticking out of the sheet is a fault');
   const src = fs.readFileSync(path.join(ROOT, 'tools', 'learner-pass', 'rules.js'), 'utf8');
-  ok(/querySelectorAll\('\[data-act="gram"\]'\)/.test(src) && /NL\.content\.units\.forEach/.test(src) && !/g-v2|g-present|g-dehet/.test(src),
-    'rules.js reads the chips from the page and the expected count from the content, and names no rule');
+  ok(/querySelectorAll\('\[data-act="gram"\]'\)/.test(src) && /NL\.content\.units\.forEach/.test(src) && !/unitOpen/.test(src) && !/g-v2|g-present|g-dehet/.test(src),
+    'rules.js reads the chips from the page and the expected count from every unit of the content, open or not, and names no rule');
 
   const sweep = fs.readFileSync(path.join(ROOT, 'tools', 'learner-pass', 'sweep.js'), 'utf8');
   ok(/const n = await p\.evaluate\([^\n]*\.length, \[CAND, SKIP\]\);/.test(sweep) && /for \(let i = 0; i < n; i\+\+\)/.test(sweep) && !/Math\.(min|max)\(/.test(sweep),
