@@ -2774,6 +2774,18 @@ module.exports = {
     same(chkA({ nl: dU.nl, fr: dU.fr, en: dU.en }), [REG('nl', 'Hebt u tijd?', '(informal, Flemish u)')], 'le même u dans l\'exemple de la règle');
     same(chkA({ drills: drillA(2, Object.assign({}, dU, { en: 'Do you have time? (informal, Flemish u)' })) }), [], 'le bon libellé n\'est pas refusé');
     same(chkA({ title: { fr: GOOD.title.fr + ' 2', en: GOOD.title.en } }), ['title: fr and en hold different digits or {…} tokens'], 'des chiffres qui diffèrent entre fr et en dans title : refusé');
+    /* Chaque champ que les gardes lisent a son propre test : « hoe lang » dans title, rule, explain (fr et en) et dans le trou d'un exercice,
+       des chiffres qui diffèrent dans title, rule et explain. */
+    const HOEONLY = r => r.filter(x => /writes « hoe lang »/.test(x));
+    ['title', 'rule', 'explain'].forEach(f => ['fr', 'en'].forEach(l => {
+      const v = Object.assign({}, GOOD[f]); v[l] += ' hoe lang';
+      same(HOEONLY(chkA({ [f]: v })), [HOE(f + '.' + l)], '« hoe lang » dans ' + f + '.' + l + ' : refusé, le champ nommé');
+    }));
+    same(HOEONLY(chkA({ drills: drillA(2, Object.assign({}, HL, { nl: 'Hoelang is dat al zo?', gap: 'hoe lang' })) })), [HOE('drill 3.gap')], '« hoe lang » dans le trou de l’exercice : refusé');
+    ['title', 'rule', 'explain'].forEach(f => {
+      const v = { fr: GOOD[f].fr + ' 2', en: GOOD[f].en };
+      same(chkA({ [f]: v }).filter(x => /different digits/.test(x)), [f + ': fr and en hold different digits or {…} tokens'], 'des chiffres qui diffèrent entre fr et en dans ' + f + ' : refusé');
+    });
 
     /* Un id que grammar.js ou grammar.a1c.js écrit déjà, et une unité que le cours n'a pas : chaque cas est une copie dont on change le genre. */
     const rewrite = (dir, file, from, to) => {

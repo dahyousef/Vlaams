@@ -25,7 +25,7 @@ const sequence = require('../../../test/lib/sequence');
 const spelling = require('../../../test/lib/spelling');
 const tree = require('../../../test/lib/tree');
 const { dutchWords, courseWords } = require('../../../test/lib/dutch');
-const { QUOTED_FIELDS, HTML_FIELDS, names, bareDutch } = require('../../../test/lib/quoted');
+const { QUOTED_FIELDS, HTML_FIELDS, QUOTE_OK, names, bareDutch } = require('../../../test/lib/quoted');
 const { tokens } = spelling;
 const { oneLine, sig } = require('../../../test/lib/text');
 
@@ -63,6 +63,19 @@ function bareOf(C, repo) {
   });
   v.bare = { dutch, bare };
   return v.bare;
+}
+
+/* Ce que test/lang.js 6d.3 et 6d.4 refuseraient à Merge pour des mots de néerlandais (B = bareOf) : un mot de QUOTE_OK qui
+   deviendrait du cours, un mot que la prose plus ancienne écrit nu. Un mot que le cours enseigne déjà (B.dutch) n'est pas refusé.
+   Rend les textes, sans le champ qui les précède. */
+function bareRefusals(B, words) {
+  const out = [];
+  new Set(words).forEach(w => {
+    if (B.dutch.has(w)) return;
+    if (QUOTE_OK[w]) out.push('« ' + w + ' » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)');
+    else if (B.bare.has(w)) out.push('« ' + w + ' » would become Dutch of the course, and ' + B.bare.get(w) + ' writes it bare in French and in English (test/lang.js 6d.4)');
+  });
+  return out;
 }
 
 /* Les règles d'une phrase pour un mot, à l'unité du mot : ce que test/content.js tient des
@@ -221,5 +234,5 @@ module.exports = {
     const list = row.sentences || [];
     return list.some(d => d.enSrc === null || d.frSrc === null) ? 'written translation' : list.some(d => 'edited' in d) ? 'edited translation' : '';
   },
-  MAX, CREDITS, RULES, cut, bareOf
+  MAX, CREDITS, RULES, cut, bareOf, bareRefusals
 };

@@ -24,8 +24,8 @@ const { literal: lit } = require('./table');
 const { oneLine, sig, untoken, strayQuotes, hasU, uTag, hoeLang } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 const { dutchWords, courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
 const { joined } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'langs'));
-const { names, foreignQuotes, bareDutch, htmlTokens, QUOTE_OK } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
-const { bareOf } = require('../kinds/examples');
+const { names, foreignQuotes, bareDutch, htmlTokens } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
+const { bareOf, bareRefusals } = require('../kinds/examples');
 const { tokens } = spelling;
 
 const FIELDS = ['title', 'rule', 'nl', 'fr', 'en', 'explain', 'drills'];
@@ -204,10 +204,7 @@ function check(K, row, input, ctx) {
      ancienne du cours écrit nu en français et en anglais (il deviendrait du néerlandais du cours), et un mot de
      QUOTE_OK (test/lib/quoted.js) qui le deviendrait. Un mot que le cours enseigne déjà (B.dutch) n'est pas refusé. */
   const B = bareOf(T.C, ctx.repo);
-  sentences.forEach(([at, nl]) => U.uniq(courseWords(nl)).filter(w => !B.dutch.has(w)).forEach(w => {
-    if (QUOTE_OK[w]) why.push(at + ': « ' + w + ' » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)');
-    else if (B.bare.has(w)) why.push(at + ': « ' + w + ' » would become Dutch of the course, and ' + B.bare.get(w) + ' writes it bare in French and in English (test/lang.js 6d.4)');
-  }));
+  sentences.forEach(([at, nl]) => bareRefusals(B, U.uniq(courseWords(nl))).forEach(m => why.push(at + ': ' + m)));
   /* « hoe lang » : le cours écrit la durée « hoelang » (#128), et test/content.js refuse deux mots, dans toute langue. */
   [['nl', row.nl], ['fr', row.fr], ['en', row.en]].concat(
     ['title', 'rule', 'explain'].map(f => LANGS.map(l => [f + '.' + l, row[f][l]])).reduce((a, b) => a.concat(b), []),

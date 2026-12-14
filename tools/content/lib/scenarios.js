@@ -21,8 +21,8 @@ const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', '
 const { literal: lit } = require('./table');
 const { oneLine, sig, quotes, strayQuotes, hasU, uTag, vouvoie, hoeLang } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 const { dutchWords, courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
-const { names, foreignQuotes, bareDutch, htmlTokens, QUOTE_OK } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
-const { bareOf } = require('../kinds/examples');
+const { names, foreignQuotes, bareDutch, htmlTokens } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
+const { bareOf, bareRefusals } = require('../kinds/examples');
 
 const TOKENS = ['naam', 'stad', 'bedrijf'];
 
@@ -112,11 +112,7 @@ function check(row, input, ctx) {
       spelling.tokens(s).filter(t => !S.known(t)).forEach(t => bad.add(t)); courseWords(s).forEach(w => mine.add(w));
       /* Ce que test/lang.js 6d.3 et 6d.4 refuseraient à Merge : un mot de QUOTE_OK ou un mot que la prose plus ancienne
          écrit nu, qui deviendrait du néerlandais du cours. Un mot que le cours enseigne déjà n'est pas refusé. */
-      new Set(courseWords(s)).forEach(w => {
-        if (T.bare.dutch.has(w)) return;
-        if (QUOTE_OK[w]) say(where, '« ' + w + ' » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)');
-        else if (T.bare.bare.has(w)) say(where, '« ' + w + ' » would become Dutch of the course, and ' + T.bare.bare.get(w) + ' writes it bare in French and in English (test/lang.js 6d.4)');
-      });
+      bareRefusals(T.bare, courseWords(s)).forEach(m => say(where, m));
     }
     return true;
   };
