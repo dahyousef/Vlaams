@@ -76,6 +76,8 @@ const beforeA2 = dir => {
   const own = new Set(K.UNITS.map(u => u.id)), was = text(ids), eol = /\r\n/.test(was) ? '\r\n' : '\n';
   fs.writeFileSync(path.join(dir, 'src', 'content', 'lexicon.a2.js'), K.lexicon([]).map(l => l + '\n').join(''));
   emptyGrammarA2(dir);
+  /* Et les conversations d'A2 : les cas lisent le cours d'avant elles, dont les mots ne changent pas ce qu'ils refusent. */
+  emptyScenariosA2(dir);
   fs.writeFileSync(ids, was.split(/\r?\n/).filter(l => l && !own.has(l.split(':')[0])).map(l => l + eol).join(''));
 };
 /* Et grammar.a1c.js vidé par l'écrivain du genre grammar : ses règles veulent des unités du lexique, que le lexique vidé n'a plus. */
@@ -2476,6 +2478,7 @@ module.exports = {
     const copyGr = name => copyKit(GR, path.join(TMP, name));
     const K = require(path.join(GR, 'tools', 'content', 'kinds', 'grammar'));
     const CG = course(GR), ctxG = { repo: GR, course: () => CG };
+    same(CG.RAW.scenarios.length, 10, 'le cours de cette section est celui d’avant les conversations d’A2');
 
     /* Le câblage : la page charge grammar.a1c.js après lexicon.a1c.js (dont les unités gardent grammar: [])
        et grammar.js, avant index.js ; test/smoke.js a sa propre liste. Un fichier absent de l'une d'elles
@@ -2676,10 +2679,13 @@ module.exports = {
     const GA = path.join(TMP, 'regles-a2');
     copyKit(ROOT, GA);
     emptyGrammarA2(GA);
+    /* Les cas de cette section lisent le cours d'avant les conversations d'A2. */
+    emptyScenariosA2(GA);
     const runGa = (script, args) => runIn(GA, script, args);
     const copyGa = name => copyKit(GA, path.join(TMP, name));
     const K = require(path.join(GA, 'tools', 'content', 'kinds', 'grammar-a2')), K1 = require(path.join(GA, 'tools', 'content', 'kinds', 'grammar'));
     const CA = course(GA), ctxA = { repo: GA, course: () => CA };
+    same(CA.RAW.scenarios.length, 10, 'le cours de cette section est celui d’avant les conversations d’A2');
 
     /* Le câblage : la page charge grammar.a2.js après lexicon.a2.js et grammar.a1c.js, avant index.js ; test/smoke.js a sa
        propre liste. Un fichier absent de l'une d'elles ne charge rien, et rien ne le dit. */
