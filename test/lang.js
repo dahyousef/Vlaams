@@ -11,15 +11,16 @@ const spelling = require('./lib/spelling');
 const { text, joined, runs, count, argsOf } = require('./lib/langs');
 const { fakeSupabase } = require('./lib/supabase');
 const { dueReviews, budgetAnew } = require('./lib/seed');
+const { meter } = require('./lib/silence');
 const ROOT = process.argv[2] || path.join(__dirname, '..');
 let fails = 0, checks = 0;
 /* #177. `docs/agents/plan-runs/wait-suite.sh` prend un long silence du fichier de la suite pour une suite pendue.
-   Ce contrôle est le plus long de la suite : il écrit donc au fil de ses parcours (progress), et mesure lui-même son
-   plus long silence. Tout ce qu'il écrit passe par say() ou progress(), pour qu'une ligne ne coupe pas l'autre. */
-let lastWrite = Date.now(), longestSilence = 0, midLine = false;
-const wrote = () => { const now = Date.now(); longestSilence = Math.max(longestSilence, now - lastWrite); lastWrite = now; };
-const say = s => { wrote(); process.stdout.write((midLine ? '\n' : '') + s + '\n'); midLine = false; };
-const progress = (s, last) => { wrote(); process.stdout.write(s + (last ? '\n' : '')); midLine = !last; };
+   Ce contrôle est le plus long de la suite : il écrit donc au fil de ses parcours (progress), et test/lib/silence.js
+   mesure son plus long silence. Tout ce qu'il écrit passe par say() ou progress(), pour qu'une ligne ne coupe pas l'autre. */
+const silence = meter(ROOT);
+let midLine = false;
+const say = s => { silence.wrote(); process.stdout.write((midLine ? '\n' : '') + s + '\n'); midLine = false; };
+const progress = (s, last) => { silence.wrote(); process.stdout.write(s + (last ? '\n' : '')); midLine = !last; };
 const ok = (c, m) => { checks++; if (!c) { say('  FAIL: ' + m); fails++; } };
 
 function pairUp(C) {
@@ -1407,12 +1408,9 @@ Promise.all([plain.NL.state.open(), paired.NL.state.open()]).then(() => {
       const L6 = boot();
       return L6.NL.state.open().then(() => langAttrCheck(L6)).then(() => anchorCheck(L6)).then(() => addFormCheck(L6)).then(heardCheck).then(interfaceCheck).then(displayChecks).then(quoteChecks);
     }).then(() => {
-      /* La moitié de la borne : un silence qui l'atteint laisse le prochain contenu déclencher l'alarme à tort. */
-      const bound = Number((fs.readFileSync(path.join(ROOT, 'docs/agents/plan-runs/wait-suite.sh'), 'utf8').match(/SILENCE="[^"]*:-([0-9]+)/) || [])[1]);
-      wrote();
-      const silent = Math.round(longestSilence / 1000);
+      const { silent, bound, within } = silence.measure();
       say('  silence         ' + silent + ' s au plus sans rien écrire ; wait-suite.sh en attend ' + bound);
-      ok(bound > 0 && silent < bound / 2, 'ce contrôle reste ' + silent + ' s sans rien écrire, plus de la moitié des ' + bound + ' s que wait-suite.sh prend pour une suite pendue');
+      ok(within, 'ce contrôle reste ' + silent + ' s sans rien écrire, plus de la moitié des ' + bound + ' s que wait-suite.sh prend pour une suite pendue');
       say('\n' + checks + ' contrôles, ' + (fails === 0 ? 'LANGUE CONFORME' : fails + ' ÉCHEC(S)'));
       process.exit(fails ? 1 : 0);
     });
