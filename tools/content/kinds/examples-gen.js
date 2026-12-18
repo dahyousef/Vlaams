@@ -15,6 +15,7 @@
 const fs = require('fs'), path = require('path');
 const examples = require('./examples');
 const { JE } = require('../tatoeba');
+const { keysOf } = require('../lib/table');
 const { tokens } = require('../../../test/lib/spelling');
 const { oneLine } = require('../../../test/lib/text');
 
@@ -44,7 +45,7 @@ function split(C, ctx) {
 /* Check : la phrase, ses quatre champs, les règles, ge ou gij, l'apostrophe typographique et une seule phrase. */
 function check(row, input, ctx) {
   const d = row.sentence;
-  if (!d || typeof d !== 'object' || Array.isArray(d) || Object.keys(d).sort().join() !== FIELDS.slice().sort().join()) {
+  if (!keysOf(d, FIELDS)) {
     return ['sentence has the fields ' + FIELDS.join(', ')];
   }
   if (!FIELDS.every(k => oneLine(d[k]))) return ['sentence: nl, gap, en and fr are each a string on one line with no space at either end'];

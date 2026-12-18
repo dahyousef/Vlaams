@@ -7,8 +7,8 @@ const kaikki = require('../kaikki');
 const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'spelling'));
 const dehetTable = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dehet'));
 const { courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
-const { bareOf } = require('../kinds/examples');
-const { literal: lit } = require('./table');
+const { bareOf } = require('./bare');
+const { literal: lit, pair, icon } = require('./table');
 const { oneLine, sig } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 
 function kind(o) {
@@ -255,8 +255,8 @@ function kind(o) {
     /* Un lieu libre n'écrit pas un mot que la prose du cours écrit déjà nu en français et en anglais : test/lang.js 6d.4
        lit tout le néerlandais du cours, et le mot y ferait rougir cette prose à Merge. Un mot fixé n'est jamais refusé ici. */
     if (!input.sample) {
-      /* Le néerlandais que la prose du cours écrit nu (kinds/examples.js bareOf), lu une fois par contexte. */
-      const P = T.prose || (T.prose = bareOf(T.C, ctx.repo));
+      /* Le néerlandais que la prose du cours écrit nu (bareOf, lib/bare.js), lu une fois par cours. */
+      const P = bareOf(T.C);
       U.uniq(courseWords(row.nl)).filter(w => !P.dutch.has(w) && P.bare.has(w)).forEach(w => {
         why.push('« ' + w + ' » is written bare in French and in English by the course\'s prose (' + P.bare.get(w) + '): test/lang.js 6d.4 would fail once the word is in the course; choose another word');
       });
@@ -272,8 +272,6 @@ function kind(o) {
   /* Le texte du lexique : l'en-tête, puis chaque unité de UNITS qui a des mots pris, dans l'ordre, ses
      mots dans l'ordre des slots. Les chaînes s'écrivent entre apostrophes droites, échappées ; l'icône
      en séquence \u{…}, comme les lexiques écrits à la main. */
-  const pair = g => '{ fr: ' + lit(g.fr) + ', en: ' + lit(g.en) + ' }';
-  const icon = s => '\'' + Array.from(s).map(c => '\\u{' + c.codePointAt(0).toString(16).toUpperCase() + '}').join('') + '\'';
   const HEADER = [
     ...o.head,
     'NL.content = NL.content || {};',

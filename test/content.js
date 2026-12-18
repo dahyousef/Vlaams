@@ -11,7 +11,7 @@ const spelling = require('./lib/spelling');
 const sequence = require('./lib/sequence');
 const { raw, owed, at, owedTables, has } = require('./lib/prose');
 const tree = require('./lib/tree');
-const { oneLine, sig, hasU, uTag, citesKunde, wrongKunde } = require('./lib/text');
+const { oneLine, sig, hoeLang, hasU, uTag, vouvoie, citesKunde, wrongKunde } = require('./lib/text');
 const ROOT = process.argv[2] || path.join(__dirname, '..');
 
 let fails = 0, checks = 0;
@@ -69,6 +69,18 @@ NL.state.open().then(() => {
   ok(count > 3000, 'only ' + count + ' tokens were checked: the content did not load');
   console.log('  orthographe     ' + count + ' formes vérifiées contre ' + S.forms.size + ', ' + unknown.size + ' inconnue(s), ' +
     S.flemish.size + ' flamandes assumées');
+
+  /* Un nombre écrit en un seul mot (1 à 999 000) : l'orthographe le lit, et refuse celui qui est mal écrit. */
+  const NUM_READ = ['negentienhonderdnegentig', 'negentienhonderdvierentachtig', 'achthonderdvijfenzestig', 'driehonderdtwintig',
+    'achttienhonderddertig', 'negenhonderdnegenennegentig', 'honderdeen', 'tweehonderdvijftig', 'twaalfhonderd', 'vijftienhonderd',
+    'tweeduizend', 'tienduizend', 'honderdduizend', 'vijfhonderdduizend', 'duizend', 'vijfentwintig', 'tweeëntwintig', 'drieëndertig',
+    'vijfentwintighonderd', 'tweehonderdvijftigduizend', 'vijfentwintigduizend'];
+  const NUM_REFUSED = ['tweeduizendvijfentwintig', 'duizendnegenhonderd', 'tweeentwintig', 'vierëntwintig', 'eenhonderd', 'tienhonderd',
+    'twintighonderd', 'negentiennegentig', 'elfhonderdduizend', 'eenduizend', 'honderdhonderd', 'negentienhonderdnegentigen'];
+  ok(typeof spelling.numeral === 'function', 'test/lib/spelling.js n’exporte pas numeral : un nombre écrit en un mot n’y est pas lu');
+  NUM_READ.forEach(t => ok(S.known(t), '« ' + t + ' » est un nombre écrit en un mot : l’orthographe doit le connaître'));
+  NUM_REFUSED.forEach(t => ok(!S.known(t), '« ' + t + ' » n’est pas un nombre bien écrit : l’orthographe ne doit pas le connaître'));
+  ok(S.known('miljoen'), '« miljoen » est listé par OpenTaal : le lecteur de nombres ne le lui retire pas');
 
   /* Les tables indexées par le néerlandais (TABLES, src/content/index.js) : chacune est chargée,
      et chacune de ses clés est le néerlandais d'un mot ou d'une phrase du cours, tel que son
@@ -213,9 +225,24 @@ NL.state.open().then(() => {
      enseigné, plus tard que des phrases qui l'ont. */
   /* Les mots de words-a2 (plan 5b1) l'ont fait monter de 136 à 150 : des phrases écrites à la main dans les unités 1 à 34
      employaient déjà des mots que les unités 35 à 56 enseignent. Rien n'a été emprunté en avant. */
-  const AHEAD_BUDGET = 150;
+  /* Les règles de grammar.a2.js (plan 5b2) l'ont fait monter de 150 à 170 : le trou d'une règle enseigne sa forme à l'unité
+     qui la liste, et vingt phrases écrites à la main dans les unités 1 à 34 l'écrivaient déjà. Les voici, chacune sous
+     son unité, rangées par la règle dont elle écrit la forme :
+     g-staan-liggen (à huren), dix-huit phrases.
+       « staat » : thuis « Mijn huis staat in een rustige straat. » ; onderweg « Mijn fiets staat buiten. »,
+       « De auto staat in de garage. », « Er staat file richting Brussel. », « De bakker staat rechts. » ; werkbasis
+       « Dat staat niet in de planning. », « De code staat op de server. », « Het verslag staat in de mail. » ; winkel
+       « Aan de kassa staat een lange rij. », « Die kleur staat u goed. » ; weekend « Er staat veel wind vandaag. ».
+       « zit » : werkbasis « Onze klant zit in Antwerpen. », « Ik zit in een vergadering. », « Er zit een fout in de code. »,
+       « Het probleem zit in de databank. » ; doen « Ik zit in de auto. ».
+       « hangt » : thuis « De sleutel van de garage hangt daar. ». « leg » : doen « Waarom leg je het hier? ».
+     g-overtreffend (à sport), une phrase : « beste », bakker « De frieten hier zijn de beste. ».
+     g-indirecte-vraag (à praten), une phrase : « bedoelt », kunnen « Is dat wat je bedoelt? ».
+     Sept phrases déjà comptées gagnent une forme (« wordt », g-passief, à klachten ; « staat » et « leg »). Aucune règle
+     n'a rien emprunté. */
+  const AHEAD_BUDGET = 170;
   ok(ahead <= AHEAD_BUDGET, ahead + ' phrases d’exemple empruntent du vocabulaire à une unité ultérieure, budget ' + AHEAD_BUDGET +
-    ' — baisser le budget quand on en corrige, jamais le lever (ses seules hausses, de 61 à 129 puis à 136 puis à 150, comptaient des emprunts qui existaient déjà : les unités 13–34 et les règles de grammar.a1c.js les ont révélés)');
+    ' — baisser le budget quand on en corrige, jamais le lever (ses seules hausses comptaient des emprunts qui existaient déjà, que d’autres écritures ont révélés : les unités 13–34 de 61 à 129, les règles de grammar.a1c.js de 129 à 136, les mots de words-a2 de 136 à 150, les règles de grammar.a2.js de 150 à 170)');
   ok(ahead >= AHEAD_BUDGET, 'seulement ' + ahead + ' phrases empruntent en avant : baisser AHEAD_BUDGET à ' + ahead + ' pour verrouiller le gain');
   console.log('  séquence        ' + ahead + ' / ' + sentences + ' phrases empruntent en avant (budget ' + AHEAD_BUDGET + ')');
 
@@ -225,7 +252,7 @@ NL.state.open().then(() => {
   const CONTENT = path.join(ROOT, 'src', 'content');
   fs.readdirSync(CONTENT).filter(f => /\.js$/.test(f)).forEach(f =>
     fs.readFileSync(path.join(CONTENT, f), 'utf8').split(/\r?\n/).forEach((line, i) =>
-      ok(!/\bhoe\s+lang\b/i.test(line), 'src/content/' + f + ':' + (i + 1) + ' écrit « hoe lang » : la durée s’écrit « hoelang »')));
+      ok(!hoeLang(line), 'src/content/' + f + ':' + (i + 1) + ' écrit « hoe lang » : la durée s’écrit « hoelang »')));
 
   /* Les phrases sourcées, src/content/sourced.js : tirées de Tatoeba (src, le numéro de la
      phrase) ou écrites pour le cours (src 'gen'), rangées sous le néerlandais du mot tel que son
@@ -439,6 +466,16 @@ NL.state.open().then(() => {
   Object.keys(batches).forEach(b => batches[b].filter(r => !r.ok).forEach(r => left.push(b + ' ' + r.where)));
   ok(left.length === 0, 'rien n’est dû : ' + left.length + ' anglais manquent   [' + left.slice(0, 3).join(', ') + ']');
   console.log('  anglais dû     ' + left.length + ' (rien n’est dû)');
+  /* La fiche de grammaire : la 1re ligne du groupe de l'ordre des mots nomme la manière entre le temps
+     et le lieu (D46, D63), et le groupe garde quatre lignes. */
+  const grammatica = NL.content.sheets.filter(c => c.id === 'grammatica')[0];
+  const ordre = grammatica ? grammatica.groups.filter(g => g.h.en === 'Word order')[0] : null;
+  ok(!!ordre, 'ordre des mots : le groupe « Word order » de la fiche grammatica est absent');
+  const ligne = ordre ? ordre.rows[0] : {};
+  ok(ligne.nl === 'Ik ga morgen met de trein naar Brussel.', 'ordre des mots, 1re ligne : nl attendu « Ik ga morgen met de trein naar Brussel. », lu « ' + ligne.nl + ' »');
+  ok(ligne.fr === 'sujet - verbe - temps - manière - lieu', 'ordre des mots, 1re ligne : fr attendu « sujet - verbe - temps - manière - lieu », lu « ' + ligne.fr + ' »');
+  ok(ligne.en === 'subject - verb - time - manner - place', 'ordre des mots, 1re ligne : en attendu « subject - verb - time - manner - place », lu « ' + ligne.en + ' »');
+  ok(ordre && ordre.rows.length === 4, 'ordre des mots : quatre lignes attendues, lu ' + (ordre ? ordre.rows.length : 'aucune'));
   /* La séance de contrôle relit chaque endroit par son `where` (test/tools/check-files.js) : chacun
      désigne quelque chose, et un chemin qui ne désigne rien s'arrête au lieu de donner une ligne vide. */
   const lost = [];
@@ -534,13 +571,7 @@ NL.state.open().then(() => {
      en -ez. Ce qui rend le u d'un néerlandophone garde « vous » : une parenthèse qui traduit une citation en u ou
      en « alstublieft », que la garde ôte avant de lire, comme « rendez-vous », qui est un nom. Les répliques et les
      choix ne sont pas lus : ce sont les mots des personnages. */
-  { const EZ_OK = ['chez', 'assez', 'nez'];
-    const vouvoie = fr => {
-      const s = String(fr).replace(/rendez-vous/gi, '')
-        .replace(/«([^«»]*)»\s*\(([^()]*)\)/g, (m, nl) => hasU(nl) || /alstublieft/i.test(nl) ? '' : m);
-      return /(^|[^a-zà-ÿ])(vous|votre|vos|dites|faites)(?![a-zà-ÿ])/i.test(s) ||
-        (s.match(/[a-zà-ÿ]+ez(?![a-zà-ÿ])/gi) || []).some(w => EZ_OK.indexOf(w.toLowerCase()) < 0);
-    };
+  {
     [['Commandez une boisson.', 'un impératif en -ez'], ['Vous payez.', '« vous »'], ['Donne votre nom.', '« votre »'],
       ['Range vos affaires.', '« vos »'], ['Dites merci.', '« dites »'], ['Faites-le.', '« faites »'], ['Écoutez.', 'un impératif en -ez']]
       .forEach(c => ok(vouvoie(c[0]), 'vouvoie : la garde doit voir ' + c[1] + ' dans « ' + c[0] + ' »'));

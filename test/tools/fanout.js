@@ -62,13 +62,33 @@ const runIn = (dir, script, args) => {
   const r = spawnSync(process.execPath, [path.join(dir, 'tools', 'content', script)].concat(args), { encoding: 'utf8' });
   return { code: r.status, lines: (r.stdout || '').split(/\r?\n/).filter(Boolean) };
 };
-/* Le lexique A2 (lexicon.a2.js) vidé par l'écrivain du genre words-a2, et les lignes de ses unités ôtées de ids.tsv :
-   les cas qui veulent le cours d'avant la tranche (14 unités, ou chaque unité dès la 13 sans règle ni phrase) gardent
-   leur sens une fois que Merge a rempli ce lexique. Chaque fichier garde ses fins de ligne. */
+/* grammar.a2.js vidé par l'écrivain du genre grammar-a2 : ses règles veulent des unités du lexique A2, que beforeA2 vide. */
+const emptyGrammarA2 = dir => fs.writeFileSync(path.join(dir, 'src', 'content', 'grammar.a2.js'),
+  require(path.join(dir, 'tools', 'content', 'kinds', 'grammar-a2')).patterns([]).map(l => l + '\n').join(''));
+/* scenarios.a2.js vidé par l'écrivain du genre scenarios-a2 : le cours d'une copie reste celui des conversations d'A1. */
+const emptyScenariosA2 = dir => fs.writeFileSync(path.join(dir, 'src', 'content', 'scenarios.a2.js'),
+  require(path.join(dir, 'tools', 'content', 'kinds', 'scenarios-a2')).scenarios([]).map(l => l + '\n').join(''));
+/* Ce que plusieurs genres attendent, écrit une fois. Les refus : un mot néerlandais que la prose plus ancienne écrit nu
+   (6d.4 de test/lang.js ; SERVICE, la note de « de panne », écrit « service » nu), « merk », le mot de QUOTE_OK qui
+   deviendrait du cours (6d.3), « hoe lang » en deux mots (#128), une conversation qui vouvoie l'apprenant (#135). Et
+   l'épingle des sections qui lisent le cours d'avant les conversations d'A2 : il en a dix. */
+const PROSE_BARE = (field, w, prose) => field + ': « ' + w + ' » would become Dutch of the course, and ' + prose + ' writes it bare in French and in English (test/lang.js 6d.4)';
+const SERVICE = 'byDutch.notes["de panne"]';
+const QO = field => field + ': « merk » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)';
+const HOE = field => field + ' writes « hoe lang »: the course writes the duration « hoelang » (#128)';
+const VOUS = field => field + ': vouvoie the learner (« vous », « votre », « vos », « dites », « faites » or an imperative in -ez): the conversations say « tu » (#135)';
+const pinA1Scenarios = C => same(C.RAW.scenarios.length, 10, 'le cours de cette section est celui d’avant les conversations d’A2');
+/* Le lexique A2 (lexicon.a2.js), grammar.a2.js et scenarios.a2.js vidés par les écrivains des genres words-a2,
+   grammar-a2 et scenarios-a2, et les lignes des unités de words-a2 ôtées de ids.tsv : les cas qui veulent le cours
+   d'avant la tranche (14 unités, ou chaque unité dès la 13 sans règle ni phrase) gardent leur sens une fois que Merge
+   a rempli ces fichiers, et ceux qui lisent des conversations lisent le cours d'avant celles d'A2, dont les mots ne
+   changent pas ce qu'ils refusent. Chaque fichier garde ses fins de ligne. */
 const beforeA2 = dir => {
   const K = require(path.join(dir, 'tools', 'content', 'kinds', 'words-a2')), ids = path.join(dir, 'test', 'data', 'ids.tsv');
   const own = new Set(K.UNITS.map(u => u.id)), was = text(ids), eol = /\r\n/.test(was) ? '\r\n' : '\n';
   fs.writeFileSync(path.join(dir, 'src', 'content', 'lexicon.a2.js'), K.lexicon([]).map(l => l + '\n').join(''));
+  emptyGrammarA2(dir);
+  emptyScenariosA2(dir);
   fs.writeFileSync(ids, was.split(/\r?\n/).filter(l => l && !own.has(l.split(':')[0])).map(l => l + eol).join(''));
 };
 /* Et grammar.a1c.js vidé par l'écrivain du genre grammar : ses règles veulent des unités du lexique, que le lexique vidé n'a plus. */
@@ -97,7 +117,7 @@ const beforePhrases = dir => {
 /* Le cours d'une copie de fixture tel qu'il était avant la tranche des unités 13 à 34 : le lexique vidé par
    l'écrivain du genre words sans ligne, et les lignes de ces unités ôtées de ids.tsv. Le kit se teste sur
    ses propres exemples, pas sur le cours que la fusion change ; les nombres attendus ne bougent pas avec lui.
-   Le lexique d'A2 se vide par beforeGrammar et beforePhrases, qui appellent chacun beforeA2. */
+   Le lexique d'A2, grammar.a2.js et scenarios.a2.js se vident par beforeGrammar et beforePhrases, qui appellent chacun beforeA2. */
 const beforeWords = dir => {
   beforeGrammar(dir);
   beforePhrases(dir);
@@ -1780,9 +1800,9 @@ module.exports = {
     [['fr', 'en'].map(l => 'note.' + l + ' quotes « kunde » beside a « u » and not « kunt ge »: « kunde » is « kunt ge » run together, not « kunt u »'), []],
     'une note qui cite « kunde » et « kunt u » cite aussi « kunt ge », comme test/content.js le veut');
     /* La note : « hoe lang » (#128), l'apostrophe droite, un mot d'une lettre nu (6d.4, hors SHARED_OK). */
-    const hoe = r => r.filter(x => /hoe lang/.test(x)), HOE = ' writes « hoe lang »: the course writes the duration « hoelang » (#128)';
+    const hoe = r => r.filter(x => /hoe lang/.test(x));
     same(hoe(why('« Hoe laat » demande l’heure, « hoe lang » la durée.', '“Hoe laat” asks the time, “hoe lang” the duration.')),
-      ['note.fr' + HOE, 'note.en' + HOE], 'une note n\'écrit pas « hoe lang »');
+      [HOE('note.fr'), HOE('note.en')], 'une note n\'écrit pas « hoe lang »');
     same(why('Le « hè » final cherche l\'accord, comme « toch ».', GOOD[1]), ['note.fr writes a straight apostrophe « \' »: write « ’ », as notes.js does'],
       'une note écrit l\'apostrophe typographique');
     same(why('En Flandre, « ge » remplace u.', 'In Flanders, “ge” replaces u.').filter(x => /Dutch of the course/.test(x)),
@@ -1866,7 +1886,7 @@ module.exports = {
     /* « hoe lang » ; un « on dit aussi » qui est le leurre d'un autre élément ; un leurre à jeton, lu rempli (g-present). */
     const DUUR = 'Hoe lang ben ik aan het leren, hè.', HEI = NLE.content.byDutch.decoys[HALLO][0];
     same([hoe(rule('overleven:p0', { decoys: [DUUR, DECOYS['overleven:p0'][1]] })), hoe(rule('overleven:p0', { also: [DUUR] }))],
-      [['decoy « ' + DUUR + ' »' + HOE], ['also « ' + DUUR + ' »' + HOE]], 'ni un leurre ni un « on dit aussi » n\'écrit « hoe lang »');
+      [[HOE('decoy « ' + DUUR + ' »')], [HOE('also « ' + DUUR + ' »')]], 'ni un leurre ni un « on dit aussi » n\'écrit « hoe lang »');
     same(rule('overleven:w7', { also: [HEI] }).filter(x => /decoy of/.test(x)),
       ['also « ' + HEI + ' » is a decoy of overleven:w0 in decoys.js: the suite refuses a decoy the course accepts'], 'un « on dit aussi » n\'est le leurre d\'aucun élément');
     same(rule('overleven:p0', { decoys: ['Ik werk bij {bedrijf}.', DECOYS['overleven:p0'][1]] }).filter(x => /accepts/.test(x)),
@@ -1967,7 +1987,9 @@ module.exports = {
        écraserait l'autre, à la prochaine fusion, et aucune autre vérification ne le voit. */
     const headOf = lines => lines.slice(0, lines.indexOf('') >= 0 ? lines.indexOf('') : lines.length - 1).join('\n') + '\n';
     [['lexicon.a1c.js', K.lexicon([])], ['lexicon.a2.js', require(path.join(WD, 'tools', 'content', 'kinds', 'words-a2')).lexicon([])], ['grammar.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'grammar')).patterns([])],
+      ['grammar.a2.js', require(path.join(WD, 'tools', 'content', 'kinds', 'grammar-a2')).patterns([])],
       ['scenarios.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'scenarios')).scenarios([])],
+      ['scenarios.a2.js', require(path.join(WD, 'tools', 'content', 'kinds', 'scenarios-a2')).scenarios([])],
       ['phrases.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'phrases')).file([])]].forEach(([file, empty]) => {
       const real = text(path.join(ROOT, 'src', 'content', file)).replace(/\r\n/g, '\n');
       ok(real.startsWith(headOf(empty)), 'l\'en-tête de src/content/' + file + ' est celui que son genre écrit (HEADER)');
@@ -2467,6 +2489,7 @@ module.exports = {
     const copyGr = name => copyKit(GR, path.join(TMP, name));
     const K = require(path.join(GR, 'tools', 'content', 'kinds', 'grammar'));
     const CG = course(GR), ctxG = { repo: GR, course: () => CG };
+    pinA1Scenarios(CG);
 
     /* Le câblage : la page charge grammar.a1c.js après lexicon.a1c.js (dont les unités gardent grammar: [])
        et grammar.js, avant index.js ; test/smoke.js a sa propre liste. Un fichier absent de l'une d'elles
@@ -2659,6 +2682,178 @@ module.exports = {
     console.log('  grammar        ' + K.RULES.length + ' règles, ' + new Set(K.RULES.map(r => r.unit)).size + ' unités ; chaque garde, la boucle de chargement, Merge de bout en bout, relancée, second Split');
   }
 
+  /* ==================================================== le genre grammar-a2 */
+  {
+    /* tools/content/kinds/grammar-a2.js dans un dépôt à lui sous la copie : le cours y est celui du dépôt (le lexique
+       d'A2 reste, les 13 règles d'A1 aussi), grammar.a2.js vidé par l'écrivain du genre. Sa source est une règle de
+       RULES, nommée par son id ; Split coupe les 29 en 21 lots, un par unité. */
+    const GA = path.join(TMP, 'regles-a2');
+    copyKit(ROOT, GA);
+    emptyGrammarA2(GA);
+    /* Les cas de cette section lisent le cours d'avant les conversations d'A2. */
+    emptyScenariosA2(GA);
+    const runGa = (script, args) => runIn(GA, script, args);
+    const copyGa = name => copyKit(GA, path.join(TMP, name));
+    const K = require(path.join(GA, 'tools', 'content', 'kinds', 'grammar-a2')), K1 = require(path.join(GA, 'tools', 'content', 'kinds', 'grammar'));
+    const CA = course(GA), ctxA = { repo: GA, course: () => CA };
+    pinA1Scenarios(CA);
+
+    /* Le câblage : la page charge grammar.a2.js après lexicon.a2.js et grammar.a1c.js, avant index.js ; test/smoke.js a sa
+       propre liste. Un fichier absent de l'une d'elles ne charge rien, et rien ne le dit. */
+    const src = text(path.join(ROOT, 'build.sh')).split(/\r?\n/).map(l => l.trim()), pos = f => src.indexOf('src/content/' + f);
+    ok(pos('lexicon.a2.js') >= 0 && pos('grammar.a1c.js') >= 0 && pos('grammar.a2.js') > pos('lexicon.a2.js') && pos('grammar.a2.js') > pos('grammar.a1c.js') && pos('grammar.a2.js') < pos('index.js'),
+      'le SRC de build.sh charge grammar.a2.js après lexicon.a2.js et grammar.a1c.js, avant index.js');
+    const smk = text(path.join(ROOT, 'test', 'smoke.js')), sp = f => smk.indexOf('\'src/content/' + f + '\'');
+    ok(sp('lexicon.a2.js') >= 0 && sp('grammar.a1c.js') >= 0 && sp('grammar.a2.js') > sp('lexicon.a2.js') && sp('grammar.a2.js') > sp('grammar.a1c.js') && sp('grammar.a2.js') < sp('index.js'),
+      'la liste de test/smoke.js nomme grammar.a2.js au même endroit');
+
+    /* Le fichier livré à l'octet : les 13 règles du cours, relues puis réécrites par l'usine, redonnent grammar.a1c.js. */
+    const CR = course(ROOT), shippedA1 = text(path.join(ROOT, 'src', 'content', 'grammar.a1c.js')).replace(/\r\n/g, '\n');
+    const rowsA1 = K1.RULES.map(r => { const p = CR.RAW.patterns.find(x => x.id === r.id); return { rule: r, level: p.level, row: { title: p.title, rule: p.rule, nl: p.nl, fr: p.fr, en: p.en, explain: p.explain, drills: p.drills.map(d => ({ nl: d.nl, fr: d.fr, en: d.en, gap: d.gap })) } }; });
+    ok(K1.patterns(rowsA1).map(l => l + '\n').join('') === shippedA1, 'grammar écrit grammar.a1c.js à l\'octet : les 13 règles livrées, réécrites, redonnent le fichier');
+
+    /* Les 29 règles : leurs ids dans l'ordre du plan, 21 unités (deux au plus chacune, de la 35 à la 55), et g-deze-die seule
+       nomme gaps. L'empreinte d'une règle de grammar ne bouge pas (gaps n'y entre que pour un genre qui en nomme). */
+    same(K.RULES.map(r => r.id + '@' + r.unit), ['g-deze-die@woordjes', 'g-scheidbaar-ge@gaanworden', 'g-mijn-hand@lichaam', 'g-verleden-zwak@tijdstip', 'g-geleden@tijdstip', 'g-vergrotend@karakter',
+      'g-verleden-sterk@praten', 'g-indirecte-vraag@praten', 'g-toen-als@liefde', 'g-vast-voorzetsel@liefde', 'g-betrekkelijk@dingen', 'g-zou@huren', 'g-staan-liggen@huren', 'g-nadat-na@verbinden',
+      'g-wederkerend@gezond', 'g-te-infinitief@werkzoeken', 'g-jaartal@geld', 'g-samenstelling@geld', 'g-zullen@project', 'g-om-te@gemeente', 'g-aan-het@koken', 'g-er-twee@koken',
+      'g-er-voorzetsel@overleg', 'g-mag-niet@auto', 'g-laten@auto', 'g-overtreffend@sport', 'g-passief@klachten', 'g-hem-het@klachten', 'g-men-je@afval'], 'les 29 règles d\'A2, leurs ids et leurs unités');
+    const perUnit = {};
+    K.RULES.forEach(r => { perUnit[r.unit] = (perUnit[r.unit] || 0) + 1; });
+    same([Object.keys(perUnit).length, Math.max.apply(null, Object.values(perUnit))], [21, 2], '21 unités, deux règles au plus chacune');
+    ok(K.RULES.every(r => CA.units.find(u => u.id === r.unit).n === r.n && r.n >= 35 && r.n <= 55 && require('../lib/text').oneLine(r.teach) && r.teach.length > 100), 'chaque règle a le numéro de son unité, de la 35 à la 55, et une instruction sur une ligne');
+    same(K.RULES.filter(r => r.gaps).map(r => r.id + ':' + r.gaps.join()), ['g-deze-die:hetzelfde'], 'seule g-deze-die nomme gaps : hetzelfde');
+    same(K.TILES, { min: 3, max: 8 }, 'une phrase de gap compte de 3 à 8 tuiles, comme pour grammar');
+    same(K.readWhole(), 'course-written', 'toutes les lignes vont sur la liste du mainteneur');
+    const NLA = CA.NL, KG = kit.loadKind(GA, 'grammar'), SG = K1.sourceOf(CA, 'g-niet-geen');
+    same([kit.stamp(KG, SG, NLA), kit.stamp(KG, SG, NLA) === kit.stamp(KG, Object.assign({}, SG, { gaps: ['x'] }), NLA)],
+      ['7183ea6d', true], 'l\'empreinte de g-niet-geen est celle d\'avant l\'usine, et gaps n\'y entre pas');
+    ok(kit.stamp(kit.loadKind(GA, 'grammar-a2'), K.sourceOf(CA, 'g-deze-die'), NLA) !== kit.stamp(kit.loadKind(GA, 'grammar-a2'), Object.assign({}, K.sourceOf(CA, 'g-deze-die'), { gaps: ['x'] }), NLA), 'gaps entre dans l\'empreinte de grammar-a2');
+    same([CA.RAW.patterns.length, CA.units.filter(u => u.n >= 35).every(u => (u.grammar || []).length === 0)], [CR.RAW.patterns.length - CR.units.filter(u => u.n >= 35).reduce((n, u) => n + (u.grammar || []).length, 0), true], 'le fichier vide ne change rien au cours : aucune unité 35 à 56 ne liste de règle d\'A2');
+
+    /* Split : un lot par unité de RULES, une ligne par règle ; grammar, dont les 13 règles sont fondues, n'en coupe aucune. */
+    const DA = path.join(GA, 'drafts', 'grammar-a2');
+    same(runGa('split.js', [GA, DA]), { code: 0, lines: ['woordjes 1', 'gaanworden 1', 'lichaam 1', 'tijdstip 2', 'karakter 1', 'praten 2', 'liefde 2', 'dingen 1', 'huren 2', 'verbinden 1', 'gezond 1',
+      'werkzoeken 1', 'geld 2', 'project 1', 'gemeente 1', 'koken 2', 'overleg 1', 'auto 2', 'sport 1', 'klachten 2', 'afval 1'] }, 'Split coupe 21 lots et 29 lignes');
+    same(runGa('split.js', [GA, path.join(GA, 'drafts', 'grammar')]), { code: 0, lines: [] }, 'Split de grammar ne coupe rien : ses 13 règles sont fondues');
+    const inputsOf = dir => [].concat(...fs.readdirSync(dir, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => JSON.parse(text(path.join(dir, e.name, 'input.json')))));
+    const rowsA2 = inputsOf(DA);
+    same([rowsA2.length, rowsA2.filter(r => 'gaps' in r).map(r => r.id + ':' + r.gaps.join())], [29, ['g-deze-die:hetzelfde']], 'la ligne de g-deze-die porte gaps : hetzelfde, les 28 autres n\'ont pas de clé gaps');
+    const INA = rowsA2.find(r => r.id === 'g-deze-die');
+
+    /* Check : une ligne juste passe ; gaps oblige un exercice au trou nommé, et un id de grammar ne l'est pas. */
+    const D = (nl, fr, en, gap) => ({ nl, fr, en, gap });
+    const GOOD = {
+      id: 'g-deze-die',
+      title: { fr: '<span class="nl">deze</span> et <span class="nl">die</span>', en: '<span class="nl">deze</span> and <span class="nl">die</span>' },
+      rule: { fr: 'Proche : « deze » ; loin : « die » ; pour « het » : « dit », « dat ».', en: 'Near: “deze”; far: “die”; for “het”: “dit”, “dat”.' },
+      nl: 'Deze stoel is te duur.', fr: 'Cette chaise est trop chère.', en: 'This chair is too expensive.',
+      explain: {
+        fr: 'Devant un mot en <i class="nl">de</i> ou un pluriel, <i class="nl">deze</i> montre ce qui est proche et <i class="nl">die</i> ce qui est loin : <span class="ex">Deze stoel is te duur</span>. Pour une chose, on dit <i class="nl">hetzelfde</i> devant un mot en <i class="nl">het</i>.',
+        en: 'Before a <i class="nl">de</i>-word or a plural, <i class="nl">deze</i> points to what is near and <i class="nl">die</i> to what is far: <span class="ex">Deze stoel is te duur</span>. Before a <i class="nl">het</i>-word, say <i class="nl">hetzelfde</i>.'
+      },
+      drills: [D('Dit is hetzelfde huis.', 'C’est la même maison.', 'This is the same house.', 'hetzelfde'), D('Deze stoel is mooi.', 'Cette chaise est belle.', 'This chair is beautiful.', 'Deze'),
+        D('Die tafel is te groot.', 'Cette table est trop grande.', 'That table is too big.', 'Die'), D('Deze mensen werken hier.', 'Ces gens travaillent ici.', 'These people work here.', 'Deze'),
+        D('Die man is mijn collega.', 'Cet homme est mon collègue.', 'That man is my colleague.', 'Die')]
+    };
+    const chk = more => K.check(Object.assign({}, GOOD, more), INA, ctxA);
+    const drillsWith = (k, d) => GOOD.drills.map((x, i) => i === k ? Object.assign({}, x, d) : x);
+    const MUST = 'the rule must drill « hetzelfde »: none of the 5 drills has it as its gap';
+    same(chk({}), [], 'une ligne juste passe');
+    same(chk({ drills: drillsWith(0, D('Dit is mijn huis.', 'C’est ma maison.', 'This is my house.', 'Dit')) }), [MUST], 'gaps : aucun exercice n\'a hetzelfde pour trou, la règle est refusée');
+    same(chk({ drills: drillsWith(0, D('Hetzelfde is mooi.', 'La même chose est belle.', 'The same is beautiful.', 'Hetzelfde')) }), [], 'hetzelfde en tête de phrase, avec sa majuscule, est le trou : accepté');
+    same(chk({ drills: drillsWith(0, D('Dit is hetzelfde huis.', 'C’est la même maison.', 'This is the same house.', 'Dit')) }),
+      ['drill 1 « Dit is hetzelfde huis. » uses forms the course never teaches: hetzelfde', MUST], 'hetzelfde dans une phrase dont il n\'est pas le trou ne suffit pas : le cours ne l\'enseigne pas');
+    same(K1.check(Object.assign({}, GOOD, { id: 'g-niet-geen' }), { id: 'g-niet-geen', unit: 'vragen', n: 13 }, ctxA).filter(w => /must drill/.test(w)), [], 'une règle de grammar, sans gaps, n\'est jamais refusée pour cela');
+
+    /* Un mot néerlandais que la prose plus ancienne écrit nu (6d.4), un mot de QUOTE_OK qui deviendrait du cours (6d.3), « hoe lang » en
+       deux mots, un u dont l'étiquette ne va pas, des chiffres qui diffèrent : refusés par Check, dans leur lot, le champ nommé. */
+    const REG = (at, nl, tag) => at + '.en: « ' + nl + ' » says u and its English carries a register label: the label must be « ' + tag + ' »';
+    const chkA = chk, drillA = drillsWith;
+    const SVC = D('Die service is mooi.', 'Ce service est beau.', 'That service is beautiful.', 'service');
+    same(chkA({ drills: drillA(2, SVC) }), [PROSE_BARE('drill 3', 'service', SERVICE)], 'un trou que la prose écrit nu (service) : refusé, le mot et le champ nommés');
+    same(chkA({ nl: SVC.nl, fr: SVC.fr, en: SVC.en, drills: drillA(2, SVC) }), [PROSE_BARE('nl', 'service', SERVICE), PROSE_BARE('drill 3', 'service', SERVICE)], 'le même mot dans l\'exemple de la règle : une ligne par champ');
+    same(chkA({ drills: drillA(2, D('Die merk is mooi.', 'Cette marque est belle.', 'That brand is beautiful.', 'merk')) }), [QO('drill 3')], 'un mot de QUOTE_OK (merk) qui deviendrait du cours : refusé, 6d.3 nommé');
+    same(chkA({ drills: drillA(2, D('Die film is mooi.', 'Ce film est beau.', 'That film is beautiful.', 'film')) }), [], 'un mot de SHARED_OK (film) n\'est pas refusé');
+    same(chkA({ drills: drillA(2, D('Die tafel is mooi.', 'Cette table est belle.', 'That table is beautiful.', 'tafel')) }), [], 'un mot que le cours enseigne (tafel) n\'est pas refusé');
+    same(rowsA1.map(x => K1.check(x.row, { id: x.rule.id, unit: x.rule.unit, n: x.rule.n }, ctxA).filter(w => /6d\.[34]|hoe lang|register label|different digits/.test(w))), rowsA1.map(() => []),
+      'les 13 règles d\'A1 ne sont refusées par aucune de ces gardes');
+    const HL = D('Hoe lang is dat al zo?', 'Depuis quand est-ce ainsi ?', 'How long has that been so?', 'lang');
+    same(chkA({ drills: drillA(2, HL) }), [HOE('drill 3.nl')], '« hoe lang » en deux mots dans un exercice : refusé');
+    same(chkA({ drills: drillA(2, Object.assign({}, HL, { fr: 'Depuis combien de temps (hoe lang) ?' })) }), [HOE('drill 3.nl'), HOE('drill 3.fr')], '« hoe lang » dans le français aussi : une ligne par champ');
+    same(chkA({ drills: drillA(2, Object.assign({}, HL, { nl: 'Hoelang is dat al zo?', gap: 'Hoelang' })) }), [], '« hoelang » en un mot n\'est pas refusé');
+    const dU = D('Hebt u tijd?', 'Tu as le temps ?', 'Do you have time? (formal)', 'tijd');
+    same(chkA({ drills: drillA(2, dU) }), [REG('drill 3', 'Hebt u tijd?', '(informal, Flemish u)')], 'un u tutoyé dont l\'anglais dit « (formal) » : refusé, le champ nommé');
+    same(chkA({ nl: dU.nl, fr: dU.fr, en: dU.en }), [REG('nl', 'Hebt u tijd?', '(informal, Flemish u)')], 'le même u dans l\'exemple de la règle');
+    same(chkA({ drills: drillA(2, Object.assign({}, dU, { en: 'Do you have time? (informal, Flemish u)' })) }), [], 'le bon libellé n\'est pas refusé');
+    same(chkA({ title: { fr: GOOD.title.fr + ' 2', en: GOOD.title.en } }), ['title: fr and en hold different digits or {…} tokens'], 'des chiffres qui diffèrent entre fr et en dans title : refusé');
+    /* Chaque champ que les gardes lisent a son propre test : « hoe lang » dans title, rule, explain (fr et en) et dans le trou d'un exercice,
+       des chiffres qui diffèrent dans title, rule et explain. */
+    const HOEONLY = r => r.filter(x => /writes « hoe lang »/.test(x));
+    ['title', 'rule', 'explain'].forEach(f => ['fr', 'en'].forEach(l => {
+      const v = Object.assign({}, GOOD[f]); v[l] += ' hoe lang';
+      same(HOEONLY(chkA({ [f]: v })), [HOE(f + '.' + l)], '« hoe lang » dans ' + f + '.' + l + ' : refusé, le champ nommé');
+    }));
+    same(HOEONLY(chkA({ drills: drillA(2, Object.assign({}, HL, { nl: 'Hoelang is dat al zo?', gap: 'hoe lang' })) })), [HOE('drill 3.gap')], '« hoe lang » dans le trou de l’exercice : refusé');
+    ['title', 'rule', 'explain'].forEach(f => {
+      const v = { fr: GOOD[f].fr + ' 2', en: GOOD[f].en };
+      same(chkA({ [f]: v }).filter(x => /different digits/.test(x)), [f + ': fr and en hold different digits or {…} tokens'], 'des chiffres qui diffèrent entre fr et en dans ' + f + ' : refusé');
+    });
+
+    /* Un id que grammar.js ou grammar.a1c.js écrit déjà, et une unité que le cours n'a pas : chaque cas est une copie dont on change le genre. */
+    const rewrite = (dir, file, from, to) => {
+      const f = path.join(dir, file), t = text(f);
+      ok(t.indexOf(from) >= 0, 'le texte à changer est dans ' + file + ' : ' + from);
+      fs.writeFileSync(f, t.replace(from, to));
+    };
+    const KIND = path.join('tools', 'content', 'kinds', 'grammar-a2.js');
+    const reuse = (name, to) => { const d = copyGa(name); rewrite(d, KIND, "id: 'g-deze-die', unit: 'woordjes'", to); return runIn(d, 'split.js', [d, path.join(d, 'drafts', 'grammar-a2')]); };
+    const THREW = 'fail grammar-a2 -: the kind\'s split threw: ';
+    same(reuse('regles-a2-a1c', "id: 'g-niet-geen', unit: 'woordjes'"), { code: 1, lines: [THREW + 'rule g-niet-geen is already the id of a pattern of src/content/grammar.a1c.js: an id is fixed once shipped'] },
+      'Split refuse un id que grammar.a1c.js écrit déjà, en nommant le fichier');
+    same(reuse('regles-a2-main', "id: 'g-v2', unit: 'woordjes'"), { code: 1, lines: [THREW + 'rule g-v2 is already the id of a pattern of src/content/grammar.js: an id is fixed once shipped'] },
+      'Split refuse un id que grammar.js écrit déjà, en nommant le fichier');
+    same(reuse('regles-a2-unite', "id: 'g-deze-die', unit: 'zzz'"), { code: 1, lines: [THREW + 'rule g-deze-die is listed on the unit « zzz », which is not a unit of the course'] },
+      'Split refuse une unité que le cours n\'a pas, en la nommant');
+
+    /* La boucle de chargement : la règle dans une unité absente lève une erreur qui nomme le fichier, la règle et l'unité ;
+       avec l'unité, la règle est ajoutée aux patterns, au niveau A2, et rangée dans la liste de son unité. */
+    const withRule = unit => K.patterns([{ rule: { id: 'g-deze-die', unit }, row: GOOD, level: 'A2' }]).map(l => l + '\n').join('');
+    const load = (code, units) => {
+      const NLs = { content: { units, patterns: [] }, gloss: { pair: g => ({ fr: g.fr, en: g.en }) } };
+      new Function('NL', code)(NLs);
+      return NLs.content;
+    };
+    throws(() => load(withRule('zzz'), [{ id: 'woordjes' }]), /^grammar\.a2\.js : la règle g-deze-die veut l’unité « zzz », que le cours n’a pas \(lexicon\.a2\.js se charge avant\)$/, 'le chargement lève une erreur qui nomme le fichier, la règle et l\'unité');
+    const loaded = load(withRule('woordjes'), [{ id: 'woordjes', grammar: [] }]);
+    same([loaded.patterns.length, loaded.patterns[0].id, loaded.patterns[0].level, loaded.units[0].grammar], [1, 'g-deze-die', 'A2', ['g-deze-die']], 'avec son unité, la règle est ajoutée aux patterns, au niveau A2, et rangée dans la liste de l\'unité');
+
+    /* De bout en bout, une règle : write([]) laisse le fichier livré ; rédigée et relue, check.js, Merge, le fichier récrit et chargé,
+       Merge relancée, un second Split ; write refuse une règle fondue que nulle ligne prise n'écrit. */
+    const GFILE = path.join(GA, 'src', 'content', 'grammar.a2.js'), empty = text(GFILE);
+    same([K.write([], ctxA), text(GFILE) === empty], [['ok grammar.a2.js 0 rules in 0 units'], true], 'write([]) laisse grammar.a2.js tel que livré');
+    const E2E = path.join(GA, 'bout-en-bout', 'grammar-a2');
+    same(runGa('split.js', [GA, E2E, 'g-deze-die']), { code: 0, lines: ['woordjes 1'] }, 'Split nommé coupe une règle');
+    const dir = path.join(E2E, 'woordjes'), inp = JSON.parse(text(path.join(dir, 'input.json')));
+    put(dir, 'draft.json', inp.map(r => Object.assign({}, GOOD, { id: r.id, stamp: r.stamp })));
+    put(dir, 'review.json', inp.map(r => ({ id: r.id, verdict: 'keep' })));
+    same(runGa('check.js', [dir]).code, 0, 'le lot woordjes, rédigé et relu, passe check.js');
+    same(runGa('merge.js', [GA, E2E]), { code: 0, lines: ['ok grammar-a2 1 taken, 0 dropped', 'ok grammar.a2.js 1 rules in 1 units'] }, 'Merge écrit la règle');
+    const merged = text(GFILE);
+    ok(merged !== empty && merged.indexOf('id: \'g-deze-die\', unit: \'woordjes\', level: \'A2\'') > 0 && merged.indexOf('[\'g-deze-die\', \'woordjes\']') > 0, 'grammar.a2.js tient la règle, au niveau A2, et la liste de son unité');
+    const CM = course(GA);
+    same([CM.RAW.patterns.length - CA.RAW.patterns.length, CM.units.find(u => u.id === 'woordjes').grammar, CM.RAW.patterns.find(p => p.id === 'g-deze-die').drills.map(d => d.gap)],
+      [1, ['g-deze-die'], ['hetzelfde', 'Deze', 'Die', 'Deze', 'Die']], 'la page chargée a la règle, rangée dans son unité, ses cinq trous');
+    same(runGa('merge.js', [GA, E2E]), { code: 0, lines: ['ok grammar-a2 1 taken, 0 dropped', 'ok grammar.a2.js 1 rules in 1 units'] }, 'Merge relancée écrit la même chose');
+    ok(text(GFILE) === merged, 'Merge relancée laisse le fichier à l\'identique');
+    const after = runGa('split.js', [GA, path.join(GA, 'apres', 'grammar-a2')]);
+    same([after.code, after.lines.length, after.lines.some(l => /^woordjes /.test(l))], [0, 20, false], 'un second Split ne coupe plus la règle fondue');
+    throws(() => K.write([{ id: 'g-scheidbaar-ge', row: GOOD }], { repo: GA, course: () => CM }), /^grammar\.a2\.js holds the rule g-deze-die, and no taken row writes it: Merge rewrites the file whole$/, 'Merge refuse une règle fondue que nulle ligne prise n\'écrit');
+    fs.writeFileSync(GFILE, empty);
+    console.log('  grammar-a2     ' + K.RULES.length + ' règles, ' + new Set(K.RULES.map(r => r.unit)).size + ' unités ; l\'usine de grammar à l\'octet, gaps, id fixé, boucle de chargement, Merge de bout en bout');
+  }
+
+
   /* ==================================================== le genre phrases */
   {
     /* tools/content/kinds/phrases.js dans un dépôt à lui sous la copie, avec test/data (l'orthographe) et
@@ -2833,8 +3028,8 @@ module.exports = {
     const { oneLine } = require('../lib/text');
     /* Le fichier est chargé par la page (SRC de build.sh) et par test/smoke.js, qui a sa propre liste, juste après
        scenarios.js : oublié de l'une d'elles, il reste vert tant qu'il est vide. */
-    same(/'src\/content\/scenarios\.js',\s*'src\/content\/scenarios\.a1c\.js',\s*'src\/content\/index\.js'/.test(text(path.join(ROOT, 'test', 'smoke.js'))), true,
-      'la liste de test/smoke.js nomme scenarios.a1c.js entre scenarios.js et index.js');
+    same(/'src\/content\/scenarios\.js',\s*'src\/content\/scenarios\.a1c\.js',/.test(text(path.join(ROOT, 'test', 'smoke.js'))), true,
+      'la liste de test/smoke.js nomme scenarios.a1c.js juste après scenarios.js');
     const srcLines = text(path.join(ROOT, 'build.sh')).split(/\r?\n/);
     same(srcLines.indexOf('src/content/scenarios.a1c.js') - srcLines.indexOf('src/content/scenarios.js'), 1, 'le SRC de build.sh nomme scenarios.a1c.js juste après scenarios.js');
     const SD = path.join(TMP, 'conversations');
@@ -2843,6 +3038,7 @@ module.exports = {
     const KS = require(path.join(SD, 'tools', 'content', 'kinds', 'scenarios')), KWS = require(path.join(SD, 'tools', 'content', 'kinds', 'words'));
     const A1C = path.join(SD, 'src', 'content', 'scenarios.a1c.js'), emptyFile = KS.scenarios([]).map(l => l + '\n').join('');
     fs.writeFileSync(A1C, emptyFile);
+    emptyScenariosA2(SD);
     const CS = course(SD), NLS = CS.NL;
 
     /* Les 4 conversations : leurs ids (rangés dans scenariosDone), leur unité, leur voie (s-afspraak sous leven, D21). */
@@ -2900,7 +3096,7 @@ module.exports = {
       [['title.en: is a text on one line with no space at either end'], ['blurb: is { fr, en } and nothing else'], ['outro: fr and en hold different digits or {…} tokens']],
       'un sens manque ou est mal écrit, dans une langue ou l\'autre, et mêmes chiffres des deux côtés');
     same([wrongS(r => { r.steps.pop(); r.steps.pop(); }), wrongS(r => { r.steps.splice(1, 0, clone(r.steps[0])); }), wrongS(r => { r.steps.shift(); })],
-      [['steps: holds 3 to 4 steps of yours (you), like the six conversations of the course: 2 here'],
+      [['steps: holds 3 to 4 steps of yours (you), like the conversations of the course: 2 here'],
         ['steps[1]: two steps of theirs in a row: the learner answers in between'], ['steps[0]: the first step is theirs (them): the other speaks first']],
       'les bornes des six : étapes de l\'autre, étapes à toi, la première est à l\'autre, jamais deux à la suite');
     const two = wrongS(r => { r.steps.splice(2); });
@@ -2912,7 +3108,7 @@ module.exports = {
     same([wrongS(r => { r.steps[1].you.choices.pop(); }), wrongS(r => { r.steps[1].you.choices.push(clone(r.steps[1].you.choices[0]), clone(r.steps[1].you.choices[0])); r.steps[1].you.choices[2].nl = 'Een thee alstublieft.'; r.steps[1].you.choices[3].nl = 'Een bier alstublieft.'; }),
       wrongS(r => { r.steps[1].you.choices[1].nl = r.steps[1].you.choices[0].nl; }), wrongS(r => { delete r.steps[1].you.choices[0].reply; }), wrongS(r => { r.steps[1].you.choices[0].reply.be = ''; }),
       wrongS(r => { r.steps[1].you.hint = { fr: 'Un mot.' }; })],
-      [['steps[1].you.choices: holds 2 or 3 choices, like the six conversations of the course'], ['steps[1].you.choices: holds 2 or 3 choices, like the six conversations of the course'],
+      [['steps[1].you.choices: holds 2 or 3 choices, like the conversations of the course'], ['steps[1].you.choices: holds 2 or 3 choices, like the conversations of the course'],
         ['steps[1].you.choices[1]: says what another choice of the step says'], ['steps[1].you.choices[0]: is { nl, fr, en, reply, note } and nothing else: reply and note are null when absent'],
         ['steps[1].you.choices[0].reply.be: is a text on one line with no space at either end'], ['steps[1].you.hint: is { fr, en } and nothing else']],
       'un choix : deux ou trois par étape, des néerlandais distincts, reply et note null quand ils manquent, la réponse porte son be');
@@ -2963,6 +3159,21 @@ module.exports = {
     same([wrongS(r => { r.title = p('Sur une terrasse de {stad}', 'On a terrace in {stad}'); }), wrongS(r => { r.blurb = p('Commander et payer à {stad}. Six échanges.', 'Ordering and paying in {stad}. Six exchanges.'); })],
       [[MINE('fr'), MINE('en')], []], 'un {jeton} dans title est refusé : l\'écran le montre en HTML ; blurb et place le gardent');
     same([wrongS(r => { r.steps[0].me = 1; }).length, wrongS(r => { r.steps.push({ them: r.steps[0].them, you: r.steps[1].you }); }).length], [1, 1], 'une clé en trop dans une étape est refusée');
+    /* Les gardes de test/content.js §6 que Check reprend : une conversation tutoie l'apprenant (#135), et l'anglais d'une
+       réplique ou d'un choix en u porte l'étiquette de registre que son français dit. */
+    same([wrongS(r => { r.blurb.fr = 'Commandez et payez, du début à la fin. Six échanges.'; }), wrongS(r => { r.outro.fr = 'Vous avez commandé et payé. Sur une terrasse, la politesse tient en un mot.'; }),
+      wrongS(r => { r.steps[1].you.ask.fr = 'Commande un café et demandez ce qu’on conseille à manger.'; }), wrongS(r => { r.steps[1].you.hint.fr = 'Dites simplement alstublieft.'; }), wrongS(r => { r.steps[1].you.choices[1].note.fr = 'Votre « alstublieft » ouvre toute commande.'; }),
+      wrongS(r => { r.steps[1].you.choices[1].note = p('« Alstublieft » (s’il vous plaît) ouvre toute commande.', '“Alstublieft” (please) opens any order.'); })],
+      [[VOUS('blurb.fr')], [VOUS('outro.fr')], [VOUS('steps[1].you.ask.fr')], [VOUS('steps[1].you.hint.fr')], [VOUS('steps[1].you.choices[1].note.fr')], []],
+      'le tutoiement : un « vous », un « votre » ou un impératif en -ez dans le français adressé à l\'apprenant est refusé, la traduction d\'un « alstublieft » passe');
+    const U = (fr, en) => wrongS(r => { r.steps[0].them.nl = 'Goeiemiddag! Wat kunt u doen?'; r.steps[0].them.be = 'Goeiemiddag! Wat kunt u doen?'; r.steps[0].them.fr = fr; r.steps[0].them.en = en; });
+    const LABEL = l => ['steps[0].them.en: « Goeiemiddag! Wat kunt u doen? » says u and its English carries a register label: the label must be « ' + l + ' »'];
+    same([U('Bonjour ! Que peux-tu faire ?', 'Good afternoon! What can you do? (formal)'), U('Bonjour ! Que pouvez-vous faire ?', 'Good afternoon! What can you do? (informal, Flemish u)'),
+      U('Bonjour ! Que peux-tu faire ?', 'Good afternoon! What can you do? (informal, Flemish u)'), U('Bonjour ! Que pouvez-vous faire ?', 'Good afternoon! What can you do? (formal)'),
+      U('Bonjour ! Que pouvez-vous faire ?', 'Good afternoon! What can you do?'),
+      wrongS(r => { Object.assign(r.steps[1].you.choices[0], { nl: 'Kunt u mij helpen?', fr: 'Pouvez-vous m’aider ?', en: 'Can you help me? (informal, Flemish u)' }); })],
+      [LABEL('(informal, Flemish u)'), LABEL('(formal)'), [], [], [], ['steps[1].you.choices[0].en: « Kunt u mij helpen? » says u and its English carries a register label: the label must be « (formal) »']],
+      'l\'étiquette de registre : un « you » étiqueté à l\'inverse de ce que le français dit est refusé, l\'étiquette juste ou aucune passe');
 
     /* Un id que le cours a déjà : refusé par Split, qui nomme l'entrée de CONVERSATIONS et le scénario du cours. */
     KS.CONVERSATIONS.push({ id: 's-bakker', unit: 'cafe', n: 21, track: 'leven', place: 'x', situation: 'y' });
@@ -3022,6 +3233,142 @@ module.exports = {
       'l\'outil de lecture montre la conversation d\'une ligne');
     same(readingS.list(SD, E2SS).lines.filter(l => /^ {2}- row: /.test(l)).length, 1, 'la liste du contrôle du contenu la montre entière : chaque conversation est lue entière');
     console.log('  scenarios      ' + KS.CONVERSATIONS.length + ' conversations ; chaque règle, Merge de bout en bout, relancée, second Split');
+  }
+
+  /* ==================================================== le genre scenarios-a2 */
+  {
+    /* tools/content/kinds/scenarios-a2.js dans une copie à lui : le cours y est celui du dépôt (les dix conversations
+       d'A1, quatre écrites par le genre scenarios), scenarios.a2.js vidé par l'écrivain du genre. Le genre est le
+       frère de scenarios, par la même usine : ses gardes, ses refus et son fichier sont ceux de l'usine. */
+    const { oneLine } = require('../lib/text');
+    const GS = path.join(TMP, 'conversations-a2');
+    copyKit(ROOT, GS);
+    emptyScenariosA2(GS);
+    const runGs = (script, args) => runIn(GS, script, args);
+    const K1 = require(path.join(GS, 'tools', 'content', 'kinds', 'scenarios')), KA = require(path.join(GS, 'tools', 'content', 'kinds', 'scenarios-a2'));
+    const CB = course(GS), ctxB = { repo: GS, course: () => CB };
+    const A1F = path.join(GS, 'src', 'content', 'scenarios.a1c.js'), A2F = path.join(GS, 'src', 'content', 'scenarios.a2.js');
+    const emptyA2 = KA.scenarios([]).map(l => l + '\n').join('');
+
+    /* Le câblage : la page charge scenarios.a2.js juste après scenarios.a1c.js, avant index.js ; test/smoke.js a sa propre liste. */
+    const lines = text(path.join(ROOT, 'build.sh')).split(/\r?\n/).map(l => l.trim());
+    same([lines.indexOf('src/content/scenarios.a2.js') - lines.indexOf('src/content/scenarios.a1c.js'), lines.indexOf('src/content/index.js') - lines.indexOf('src/content/scenarios.a2.js')], [1, 1],
+      'le SRC de build.sh nomme scenarios.a2.js juste après scenarios.a1c.js, avant index.js');
+    same(/'src\/content\/scenarios\.a1c\.js',\s*'src\/content\/scenarios\.a2\.js',\s*'src\/content\/index\.js'/.test(text(path.join(ROOT, 'test', 'smoke.js'))), true,
+      'la liste de test/smoke.js nomme scenarios.a2.js entre scenarios.a1c.js et index.js');
+
+    /* Le fichier livré à l'octet : les quatre conversations du cours, relues puis réécrites par l'usine, redonnent scenarios.a1c.js. */
+    const rowOfS = s => ({ icon: s.icon, title: s.title, place: s.place, blurb: s.blurb, outro: s.outro, steps: s.steps.map(st => st.them ? st : { you: {
+      ask: st.you.ask, hint: st.you.hint === undefined ? null : st.you.hint,
+      choices: st.you.choices.map(c => ({ nl: c.nl, fr: c.fr, en: c.en, reply: c.reply === undefined ? null : c.reply, note: c.note === undefined ? null : c.note })) } }) });
+    const rebuilt = K1.scenarios(K1.CONVERSATIONS.map(c => ({ c, row: rowOfS(CB.RAW.scenarios.find(s => s.id === c.id)) }))).map(l => l + '\n').join('');
+    ok(rebuilt === text(path.join(ROOT, 'src', 'content', 'scenarios.a1c.js')).replace(/\r\n/g, '\n'),
+      'l\'usine écrit scenarios.a1c.js à l\'octet, depuis les quatre conversations du cours : ' + rebuilt.length + ' signes');
+
+    /* Les 4 conversations : ids, unités, voies ; chacune une situation, son unité du cours avec son numéro, et un id que le cours n'a pas. */
+    same(KA.CONVERSATIONS.map(c => [c.id, c.unit, c.n, c.track].join(' ')), ['s-huisbaas huren 43 leven', 's-garage auto 52 leven', 's-klacht klachten 54 leven', 's-overleg overleg 51 werk'],
+      'quatre conversations d\'A2, leurs ids, leurs unités et leur voie');
+    ok(KA.CONVERSATIONS.every(c => oneLine(c.place) && oneLine(c.situation) && c.situation.length > 200 && CB.units.some(u => u.id === c.unit && u.n === c.n) && !CB.RAW.scenarios.some(s => s.id === c.id)),
+      'chaque conversation a son lieu, une situation, une unité du cours avec son numéro, et un id que le cours n\'a pas');
+    same([CB.RAW.scenarios.length, K1.CONVERSATIONS.length, CB.RAW.scenarios.every(s => s.level === 'A1')], [10, 4, true], 'le fichier vide ne pousse rien : dix conversations, toutes A1');
+
+    /* Split : un lot par conversation d'A2 ; celui de scenarios ne coupe plus rien (le cours a ses quatre). */
+    const KAD = path.join(GS, 'drafts', 'scenarios-a2');
+    same(runGs('split.js', [GS, KAD]), { code: 0, lines: ['s-huisbaas 1', 's-garage 1', 's-klacht 1', 's-overleg 1'] }, 'Split de scenarios-a2 coupe un lot par conversation, une ligne par lot');
+    same(runGs('split.js', [GS, path.join(GS, 'drafts', 'scenarios')]), { code: 0, lines: [] }, 'Split de scenarios ne coupe rien : le cours a ses quatre');
+    const rowB = (dir, id) => JSON.parse(text(path.join(dir, id, 'input.json'))).find(r => r.id === id);
+    same(rowB(KAD, 's-overleg'), { id: 's-overleg', stamp: kit.stamp(KA, KA.sourceOf(CB, 's-overleg'), CB.NL), copies: [], unit: 'overleg', n: 51, track: 'werk', setting: KA.CONVERSATIONS[3].place, situation: KA.CONVERSATIONS[3].situation },
+      'une ligne d\'entrée : son unité, sa voie, son lieu et sa situation');
+
+    /* Check : une conversation juste passe, et les gardes de l'usine valent pour ce genre. */
+    const p = (fr, en) => ({ fr, en });
+    const HUIS = {
+      icon: '\u{1F527}', title: p('Le chauffage est en panne', 'The heating is broken'), place: p('{stad}, au téléphone, un soir de semaine', '{stad}, on the phone, a weekday evening'),
+      blurb: p('Signaler une panne au propriétaire et convenir du jour de la réparation. Trois échanges.', 'Report a breakdown to the landlord and agree the day of the repair. Three exchanges.'),
+      steps: [
+        { them: { nl: 'Goedenavond, met de verhuurder. Wat kan ik voor u doen?', fr: 'Bonsoir, ici le propriétaire. Que puis-je faire pour vous ?', en: 'Good evening, this is the landlord. What can I do for you?', be: 'Goedenavond, met de verhuurder. Wat kan ik voor u doen?' } },
+        { you: { ask: p('Dis ton nom et signale ce qui ne va pas.', 'Give your name and say what is wrong.'), choices: [
+          { nl: 'Goedenavond, met {naam}. De verwarming werkt niet meer.', fr: 'Bonsoir, ici {naam}. Le chauffage ne marche plus.', en: 'Good evening, this is {naam}. The heating no longer works.', reply: null, note: null },
+          { nl: 'Goedenavond, met {naam}. Er zit een lek in de badkamer.', fr: 'Bonsoir, ici {naam}. Il y a une fuite dans la salle de bains.', en: 'Good evening, this is {naam}. There is a leak in the bathroom.', reply: null,
+            note: p('Un lek « zit » dans quelque chose : le verbe dit la position.', 'A leak “zit” in something: the verb says the position.') }
+        ], hint: p('Commence par ton nom, puis dis le problème en une phrase.', 'Start with your name, then say the problem in one sentence.') } },
+        { them: { nl: 'Dat is vervelend. Sinds wanneer is dat, en is het erg?', fr: 'C’est ennuyeux. Depuis quand, et est-ce grave ?', en: 'That is annoying. Since when is that, and is it bad?', be: 'Dat is vervelend. Sinds wanneer is dat, en is het erg?' } },
+        { you: { ask: p('Dis depuis quand et demande la réparation.', 'Say since when and ask for the repair.'), choices: [
+          { nl: 'Sinds gisteren, en het is erg koud. Kunt u een herstelling regelen?', fr: 'Depuis hier, et il fait très froid. Pouvez-vous organiser une réparation ?', en: 'Since yesterday, and it is very cold. Can you arrange a repair?', reply: null, note: null },
+          { nl: 'Sinds twee dagen. Kunt u de loodgieter sturen?', fr: 'Depuis deux jours. Pouvez-vous envoyer le plombier ?', en: 'Since two days. Can you send the plumber?', reply: null, note: null }
+        ], hint: null } },
+        { them: { nl: 'Ik bel de loodgieter. Past donderdag om acht uur?', fr: 'J’appelle le plombier. Jeudi à huit heures, ça vous va ?', en: 'I will call the plumber. Does Thursday at eight o’clock suit you?', be: 'Ik bel de loodgieter. Past donderdag om acht uur?' } },
+        { you: { ask: p('Accepte, ou propose un autre jour.', 'Accept, or suggest another day.'), choices: [
+          { nl: 'Ja, donderdag om acht uur past goed. Dank u wel.', fr: 'Oui, jeudi à huit heures me convient. Merci beaucoup.', en: 'Yes, Thursday at eight o’clock suits me. Thank you.',
+            reply: { nl: 'Goed, tot donderdag dan.', fr: 'Bien, à jeudi alors.', en: 'Good, see you Thursday then.', be: 'Goed, tot donderdag dan.' }, note: null },
+          { nl: 'Nee, ik werk dan. Kan het vrijdag?', fr: 'Non, je travaille à ce moment-là. Ça peut être vendredi ?', en: 'No, I am working then. Could it be Friday?', reply: null, note: null }
+        ], hint: null } }
+      ],
+      outro: p('Tu as signalé la panne et fixé le jour. Au téléphone, des phrases courtes suffisent.', 'You reported the breakdown and fixed the day. On the phone, short sentences are enough.')
+    };
+    const clone = o => JSON.parse(JSON.stringify(o));
+    const atB = row => KA.check(Object.assign({ id: 's-huisbaas' }, row), rowB(KAD, 's-huisbaas'), ctxB);
+    same(atB(HUIS), [], 'une conversation d\'A2 juste passe');
+    same(atB(Object.assign(clone(HUIS), { blurb: p('Commandez et payez. Trois échanges.', 'Order and pay. Three exchanges.') })), [VOUS('blurb.fr')],
+      'les gardes de l\'usine valent pour scenarios-a2 : un « vous » dans le français est refusé');
+
+    /* Un mot néerlandais que la prose plus ancienne écrit nu (6d.4), un mot de QUOTE_OK qui deviendrait du cours (6d.3), « hoe lang » en deux mots. */
+    const withS = f => { const r = clone(HUIS); r.id = 's-huisbaas'; f(r); return r; };
+    const chkS = row => KA.check(row, rowB(KAD, 's-huisbaas'), ctxB);
+    const nlS = (r, i, t) => { r.steps[i].them.nl = t; r.steps[i].them.be = t; };
+    same(chkS(withS(r => { r.steps[1].you.choices[0] = { nl: 'Goedenavond, met {naam}. De service werkt niet meer.', fr: 'Bonsoir, ici {naam}. Le service ne marche plus.', en: 'Good evening, this is {naam}. The service no longer works.', reply: null, note: null }; })),
+      [PROSE_BARE('steps[1].you.choices[0].nl', 'service', SERVICE)], 'un mot que la prose écrit nu (service) dans un choix : refusé, le champ nommé');
+    same(chkS(withS(r => nlS(r, 0, 'Goedenavond, met de service. Wat kan ik voor u doen?'))),
+      [PROSE_BARE('steps[0].them.nl', 'service', SERVICE), PROSE_BARE('steps[0].them.be', 'service', SERVICE)], 'dans une réplique : nl, puis be');
+    same(chkS(withS(r => { r.steps[5].you.choices[0].reply.nl = 'Goed, tot de service dan.'; r.steps[5].you.choices[0].reply.be = 'Goed, tot de service dan.'; })),
+      [PROSE_BARE('steps[5].you.choices[0].reply.nl', 'service', SERVICE), PROSE_BARE('steps[5].you.choices[0].reply.be', 'service', SERVICE)], 'dans une réponse : nl, puis be');
+    same(chkS(withS(r => { r.steps[1].you.choices[0].nl = 'Goedenavond, met {naam}. Het merk werkt niet meer.'; })),
+      [QO('steps[1].you.choices[0].nl')], 'un mot de QUOTE_OK (merk) : refusé, 6d.3 nommé');
+    same(chkS(withS(r => { r.steps[1].you.choices[0].nl = 'Goedenavond, met Tom. De film werkt niet meer.'; })), [], 'un nom et un mot de SHARED_OK ne sont pas refusés');
+    same(K1.CONVERSATIONS.map(c => K1.check(Object.assign({ id: c.id }, rowOfS(CB.RAW.scenarios.find(s => s.id === c.id))), { id: c.id }, ctxB).filter(w => /6d\.[34]|hoe lang/.test(w))), [[], [], [], []],
+      'les quatre conversations d\'A1 ne sont refusées par aucune de ces gardes');
+    same(chkS(withS(r => nlS(r, 2, 'Hoe lang is dat al zo, en is het erg?'))), [HOE('steps[2].them.nl'), HOE('steps[2].them.be')], '« hoe lang » en deux mots dans une réplique : nl, puis be');
+    same(chkS(withS(r => { r.steps[1].you.choices[0].en = 'Good evening, this is {naam}. The heating no longer works (hoe lang).'; })), [HOE('steps[1].you.choices[0].en')], '« hoe lang » dans l\'anglais aussi');
+    same(chkS(withS(r => nlS(r, 2, 'Hoelang is dat al zo, en is het erg?'))), [], '« hoelang » en un mot n\'est pas refusé');
+
+    /* Un id que le cours a déjà : refusé par Split, qui nomme le fichier qui le tient (scenarios.a1c.js ou scenarios.js), et un id deux fois. */
+    const kfile = path.join(GS, 'tools', 'content', 'kinds', 'scenarios-a2.js'), kold = text(kfile);
+    const refuse = (from, to) => {
+      fs.writeFileSync(kfile, kold.replace('id: \'' + from + '\'', 'id: \'' + to + '\''));
+      try { return runGs('split.js', [GS, path.join(GS, 'refus', 'scenarios-a2')]); } finally { fs.writeFileSync(kfile, kold); }
+    };
+    const FAIL = tail => ({ code: 1, lines: ['fail scenarios-a2 -: the kind\'s split threw: ' + tail] });
+    same(refuse('s-huisbaas', 's-cafe'), FAIL('CONVERSATIONS id « s-cafe » is the id of the course\'s scenario « s-cafe » (Having a drink), written by src/content/scenarios.a1c.js: a conversation never repeats an existing scenario\'s id'),
+      'Split refuse l\'id d\'une conversation de scenarios.a1c.js, et nomme le fichier');
+    same(refuse('s-huisbaas', 's-trein'), FAIL('CONVERSATIONS id « s-trein » is the id of the course\'s scenario « s-trein » (The train to Brussels), written by src/content/scenarios.js: a conversation never repeats an existing scenario\'s id'),
+      'Split refuse l\'id d\'une conversation de scenarios.js, et nomme le fichier');
+    ok(!fs.existsSync(path.join(GS, 'refus', 'scenarios-a2')), 'refusée, Split n\'a rien écrit');
+    same(refuse('s-garage', 's-huisbaas'), FAIL('CONVERSATIONS names « s-huisbaas » twice'), 'Split refuse deux entrées de même id');
+
+    /* De bout en bout : write([]) laisse le fichier vide, puis une ligne nommée à Split, rédigée et relue, check.js, Merge, le fichier récrit,
+       Merge relancée à l'identique, scenarios.a1c.js intact, et un fichier qui tient une conversation sans ligne prise refusé. */
+    same(KA.write([], ctxB), ['ok scenarios.a2.js 0 scenarios'], 'write([]) dit zéro conversation');
+    ok(text(A2F) === emptyA2, 'et laisse le fichier tel que livré');
+    const E2B = path.join(GS, 'bout-en-bout', 'drafts', 'scenarios-a2');
+    same(runGs('split.js', [GS, E2B, 's-huisbaas']), { code: 0, lines: ['s-huisbaas 1'] }, 'Split nommé coupe une conversation');
+    const dirB = path.join(E2B, 's-huisbaas'), inpB = JSON.parse(text(path.join(dirB, 'input.json')));
+    put(dirB, 'draft.json', inpB.map(r => Object.assign({ id: r.id, stamp: r.stamp }, HUIS)));
+    put(dirB, 'review.json', inpB.map(r => ({ id: r.id, verdict: 'keep' })));
+    same(runGs('check.js', [dirB]).code, 0, 'le lot, rédigé et relu, passe');
+    const a1Before = text(A1F);
+    const mergedB = runGs('merge.js', [GS, E2B]);
+    same(mergedB, { code: 0, lines: ['ok scenarios-a2 1 taken, 0 dropped', 'ok scenarios.a2.js 1 scenarios'] }, 'Merge écrit le fichier, et le dit');
+    const afterB = text(A2F);
+    ok(afterB.indexOf('  S({\n    id: \'s-huisbaas\', track: \'leven\', level: \'A2\', icon: \'\\u{1F527}\',') > 0 && !/\bunit\s*:/.test(afterB), 'le fichier écrit la conversation au niveau A2, sans clé unit (D22)');
+    ok(text(A1F) === a1Before, 'scenarios.a1c.js n\'a pas bougé');
+    const CN = course(GS);
+    same([CN.RAW.scenarios.length, CN.RAW.scenarios[10].id, CN.RAW.scenarios[10].level, CN.RAW.scenarios[10].track], [11, 's-huisbaas', 'A2', 'leven'], 'le cours relu a onze conversations, la nouvelle en dernier, au niveau A2');
+    same(runGs('merge.js', [GS, E2B]), mergedB, 'relancée, Merge dit la même chose');
+    ok(text(A2F) === afterB, 'le fichier est le même octet pour octet');
+    throws(() => KA.write([], { repo: GS, course: () => CN }), /^scenarios\.a2\.js holds the conversation s-huisbaas, and no taken row writes it: Merge rewrites the file whole$/,
+      'Merge refuse de récrire un fichier dont une conversation n\'a plus de ligne prise');
+    fs.writeFileSync(A2F, emptyA2);
+    console.log('  scenarios-a2   ' + KA.CONVERSATIONS.length + ' conversations ; l\'usine à l\'octet, les gardes, les refus d\'id, Merge de bout en bout, relancée');
   }
 
   /* ==================================================== 9. l'outil de lecture

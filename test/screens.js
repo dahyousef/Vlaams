@@ -401,6 +401,44 @@ NL.state.open().then(async () => {
   }
 
   /* ------------------------------------------------------------------ */
+  console.log('\nLES CONVERSATIONS D’A2 — ouvertes dès le départ (D22)');
+  {
+    /* Une apprenante qui a joué les dix conversations d'A1, frontière à l'unité 34 : les unités 43, 51, 52 et 54 sont
+       fermées, et leurs conversations n'ont pas d'unité. Praten les liste sous leur voie, l'accueil en propose une, et
+       rien ne change dans ses dossiers avant qu'elle en joue une. */
+    const FOUR = { 's-huisbaas': ['leven', 43], 's-garage': ['leven', 52], 's-klacht': ['leven', 54], 's-overleg': ['werk', 51] };
+    fresh();
+    const ten = NL.content.scenarios.map(s => s.id).filter(id => !FOUR[id]);
+    NL.state.setMeta({ reached: 33, scenariosDone: ten }); NL.content.refresh();
+    ok(ten.length === 10, 'the course holds ' + ten.length + ' conversations beside the four of A2, not ten');
+    ok(NL.content.frontier() === 33, 'the frontier is at unit ' + (NL.content.frontier() + 1) + ', not 34');
+    const records = () => JSON.stringify(NL.content.allItems().map(it => NL.state.rec(it.id)));
+    const before = records();
+    const list = NL.screens.praten.render(), work = list.indexOf('<h3 class="sec">' + t.talkWork);
+    Object.keys(FOUR).forEach(id => {
+      const [track, n] = FOUR[id], at = list.indexOf('class="scn-card" data-scn="' + id + '"');
+      ok(!NL.content.unitOpen(NL.content.units[n - 1].id), 'unit ' + n + ' is open at the frontier of unit 34, the check is hollow');
+      ok(NL.content.scenario(id) && !('unit' in NL.content.scenario(id)), id + ' is not a conversation of the course without a unit');
+      ok(at >= 0, 'praten does not list « ' + id + ' » for a learner at unit 34, who has played the ten');
+      ok(at < 0 || (track === 'werk') === (at > work), id + ' is listed under the wrong track');
+    });
+    const home = NL.screens.vandaag.render(), suggested = (home.match(/data-scn="([^"]+)"/) || [])[1];
+    ok(FOUR[suggested], 'the home suggestion is « ' + suggested + ' », not one of the four conversations');
+    ok(NL.content.listenClips().some(c => c.id.indexOf('s-huisbaas:') === 0), 'the listening clips hold no line of « s-huisbaas »');
+    ok(JSON.stringify(NL.state.meta().scenariosDone) === JSON.stringify(ten) && records() === before, 'listing the four changed scenariosDone or a record');
+    let g = 0;
+    NL.ui.go('scenario', 's-garage');
+    while (NL.content.scenario('s-garage') && NL.screens.scenario.render('s-garage').indexOf('scn-done') < 0 && g++ < 60) {
+      const h = NL.screens.scenario.render('s-garage');
+      NL.screens.scenario.click({ dataset: {} }, h.indexOf('data-step="next"') >= 0 ? { step: 'next' } : h.indexOf('data-choice=') >= 0 ? { choice: '0' } : { self: '1' });
+    }
+    ok(NL.screens.scenario.render('s-garage').indexOf('scn-done') >= 0, '« s-garage » does not play to its end for a learner at unit 34');
+    ok(JSON.stringify(NL.state.meta().scenariosDone) === JSON.stringify(ten.concat('s-garage')) && records() === before, 'playing « s-garage » did more than add its id to scenariosDone');
+    console.log('  dix jouées, frontière 34 : ' + Object.keys(FOUR).length + ' conversations d’A2 listées sous leur voie, « ' + suggested + ' » proposée à l’accueil, « s-garage » jouée jusqu’au bout');
+    fresh();
+  }
+
+  /* ------------------------------------------------------------------ */
   console.log('\nLE MICRO A UN NOM — fermé et ouvert');
   {
     /* Le micro n'est qu'une icône, et read() demande un nom à tout bouton sans texte. Mais la page

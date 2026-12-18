@@ -4,13 +4,18 @@
 const browser = require('./lib/browser');
 const { text } = require('./lib/langs');
 const { budgetAnew } = require('./lib/seed');
+const { meter } = require('./lib/silence');
 const ROOT = process.argv[2];
 const VOICE = process.argv[3] || 'nl-BE';
 const BROWSER = process.argv[4] || 'OPR';
 
 let fails = 0, checks = 0;
-const ok = (c, m) => { checks++; if (!c) { console.log('   ✗ ' + m); fails++; } };
-const head = s => console.log('\n' + s);
+/* wait-suite.sh takes a long silence in the suite's file for a hung suite (#177). The journey measures its own longest
+   silence, and fails at half that bound: everything it writes goes through say(). */
+const silence = meter(ROOT);
+const say = s => { silence.wrote(); process.stdout.write(s + '\n'); };
+const ok = (c, m) => { checks++; if (!c) { say('   ✗ ' + m); fails++; } };
+const head = s => say('\n' + s);
 
 const voices = VOICE === 'none' ? [{ name: 'Microsoft Hazel', lang: 'en-GB' }]
   : VOICE === 'nl-NL' ? [{ name: 'Microsoft Frank', lang: 'nl-NL' }, { name: 'Microsoft Hazel', lang: 'en-GB' }]
@@ -23,7 +28,7 @@ const B = browser.open({
   root: ROOT, seed: browser.SEED, ua: browser.UA[BROWSER], voices, media: true, byId: 'stub',
   recogniser: BROWSER !== 'OPR',
   location: { origin: 'https://claude.ai', href: 'https://claude.ai/x' },
-  onTimerError: e => { console.log('   ✗ timer threw: ' + e.message); fails++; }
+  onTimerError: e => { say('   ✗ timer threw: ' + e.message); fails++; }
 });
 const NL = B.NL, U = NL.util, ctx = B.ctx, app = B.app, listeners = B.listeners, spoken = B.spoken;
 
@@ -32,7 +37,7 @@ function tap(screen, data) {
   const S = NL.screens[screen];
   if (!S || !S.click) return;
   try { S.click({ dataset: data }, data); }
-  catch (e) { console.log('   ✗ click ' + screen + ' ' + JSON.stringify(data) + ' threw: ' + e.message); fails++; }
+  catch (e) { say('   ✗ click ' + screen + ' ' + JSON.stringify(data) + ' threw: ' + e.message); fails++; }
 }
 function view(screen, arg) {
   try {
@@ -43,7 +48,7 @@ function view(screen, arg) {
     ok(html.indexOf('NaN') < 0, screen + ' printed NaN');
     ok(!/\d\s?%/.test(text(html)), screen + ' shows a percentage');
     return html;
-  } catch (e) { console.log('   ✗ ' + screen + ' render threw: ' + e.message); fails++; return ''; }
+  } catch (e) { say('   ✗ ' + screen + ' render threw: ' + e.message); fails++; return ''; }
 }
 
 (async () => {
@@ -51,12 +56,12 @@ function view(screen, arg) {
   NL.content.refresh();
   /* app.js has already bound the shell on load — binding again would double every click. */
 
-  console.log('USER JOURNEY — voice ' + VOICE + ', browser ' + NL.speech.browserName());
+  say('USER JOURNEY — voice ' + VOICE + ', browser ' + NL.speech.browserName());
 
   /* ---------------------------------------------------------- 1. voice */
   head('1. Voice and microphone');
   const v = NL.speech.voiceInfo();
-  console.log('   quality=' + v.quality + '  name=' + (v.name || '—') + '  capability=' + NL.speech.capability().id);
+  say('   quality=' + v.quality + '  name=' + (v.name || '—') + '  capability=' + NL.speech.capability().id);
   if (VOICE === 'nl-BE') {
     ok(v.quality === 'be', 'a Flemish voice is installed but the app did not select it');
     ok(v.name && /Belgium/.test(v.name), 'wrong voice chosen: ' + v.name);
@@ -87,13 +92,13 @@ function view(screen, arg) {
   ['vandaag', 'leerpad', 'praten', 'luisteren', 'meer', 'woorden', 'spiek',
    'register', 'klanken', 'dehet', 'doctor', 'fouten'].forEach(s => view(s));
   NL.content.sheets.forEach(sh => view('spiek', sh.id));
-  console.log('   ' + (12 + NL.content.sheets.length) + ' screens drawn');
+  say('   ' + (12 + NL.content.sheets.length) + ' screens drawn');
 
   /* ---------------------------------------------------------- 3. no placement */
   head('3. No placement test');
   ok(!NL.screens.placement, 'the placement screen still exists');
   ok(view('vandaag').indexOf('placement') < 0 && view('meer').indexOf('placement') < 0, 'a screen still leads to the placement test');
-  console.log('   nothing asks the learner to prove what they know before starting');
+  say('   nothing asks the learner to prove what they know before starting');
 
   /* ---------------------------------------------------------- 4. every exercise */
   head('4. Every exercise type, driven to a correct answer');
@@ -107,24 +112,29 @@ function view(screen, arg) {
   let unrepeated = 0;
   for (let round = 0; round < 14; round++) {
     /* Push items up the ladder so later rungs actually appear. */
+    const rung = round % (NL.srs.MAX_STAGE + 1);
     NL.content.allItems().forEach(it => {
       const r = NL.state.rec(it.id);
-      if (r) { r.stage = Math.min(NL.srs.MAX_STAGE, round % (NL.srs.MAX_STAGE + 1)); r.due = 0; NL.state.setRec(r); }
-      else NL.srs.seed(it, round % (NL.srs.MAX_STAGE + 1));
+      if (r) { r.stage = Math.min(NL.srs.MAX_STAGE, rung); r.due = 0; NL.state.setRec(r); }
+      else NL.srs.seed(it, rung);
     });
     NL.state.allRecs().forEach(r => { r.due = 0; NL.state.setRec(r); });
     /* Each round is a day of its own: the day's budget starts again. With everything due, a
        session has forty places, and three of them spent the 120 of one day before the rungs
        that speak were reached. */
     budgetAnew(NL);
-    if (!S.begin('vandaag')) continue;
-    let turns = 0;
+    /* A line a round: on the maintainer's desktop the fourteen rounds once ran past wait-suite.sh's bound with
+       nothing written, and it took the journey for hung. */
+    const roundLine = '   ' + ('round ' + round).padEnd(12) + 'every item due, on rung ' + rung;
+    if (!S.begin('vandaag')) { say(roundLine + ', no session'); continue; }
+    let turns = 0, shown = 0;
     while (turns++ < 40) {
       const c = S.peek();
       if (!c) break;
       seen[c.ex] = (seen[c.ex] || 0) + 1;
+      shown++;
       let html = '';
-      try { html = S.render(); } catch (e) { console.log('   ✗ ' + c.ex + ' render threw: ' + e.message); fails++; break; }
+      try { html = S.render(); } catch (e) { say('   ✗ ' + c.ex + ' render threw: ' + e.message); fails++; break; }
       if (html.indexOf('done-stage') >= 0) break;
       ok(html.indexOf('undefined') < 0, c.ex + ' printed "undefined"');
 
@@ -172,8 +182,9 @@ function view(screen, arg) {
       tap('sessie', { next: '1' });
     }
     S.abandon();
+    say(roundLine + ', ' + shown + ' exercises');
   }
-  Object.keys(seen).sort().forEach(k => console.log('   ' + k.padEnd(12) + seen[k]));
+  Object.keys(seen).sort().forEach(k => say('   ' + k.padEnd(12) + seen[k]));
   ['pick', 'article', 'bank', 'cloze', 'dictation', 'type', 'speak', 'order'].forEach(k =>
     ok(seen[k] > 0, 'exercise type never appeared: ' + k));
   ok(unrepeated > 0, 'no right answer was checked against the panel');
@@ -192,7 +203,7 @@ function view(screen, arg) {
       tap('scenario', { self: '1' }); said++;
     }
     ok(NL.screens.scenario.render(scn.id).indexOf('scn-done') >= 0, scn.id + ' never reached the end');
-    console.log('   ' + scn.id.padEnd(12) + g + ' steps, ' + said + ' spoken turns');
+    say('   ' + scn.id.padEnd(12) + g + ' steps, ' + said + ' spoken turns');
   });
   ok((NL.state.meta().scenariosDone || []).length === NL.content.scenarios.length, 'not every scenario was recorded as done');
 
@@ -210,7 +221,7 @@ function view(screen, arg) {
       tap('luisteren', { act: 'next' });
     }
     ok(NL.screens.luisteren.render().indexOf('done-stage') >= 0, 'listening ' + mode + ' never finished');
-    console.log('   ' + mode.padEnd(12) + g + ' clips');
+    say('   ' + mode.padEnd(12) + g + ' clips');
   });
 
   /* ---------------------------------------------------------- 7. own words */
@@ -228,13 +239,13 @@ function view(screen, arg) {
   NL.screens.woorden.input({ id: 'wsearch', value: '' });
   tap('woorden', { del: mine.id });
   ok(NL.state.customs().length === before, 'deleting a word did nothing');
-  console.log('   add, find, delete all work');
+  say('   add, find, delete all work');
 
   /* ---------------------------------------------------------- 8. settings */
   head('8. Settings');
   const fire = data => {
     const el = { dataset: data, closest: () => ({ dataset: data }) };
-    (listeners.click || []).forEach(f => { try { f({ target: { closest: () => el } }); } catch (e) { console.log('   ✗ settings ' + JSON.stringify(data) + ' threw: ' + e.message); fails++; } });
+    (listeners.click || []).forEach(f => { try { f({ target: { closest: () => el } }); } catch (e) { say('   ✗ settings ' + JSON.stringify(data) + ' threw: ' + e.message); fails++; } });
   };
   NL.ui.openSheet('instellingen');
   ['system', 'light', 'dark'].forEach(th => { fire({ theme: th }); ok(NL.state.meta().theme === th, 'theme ' + th + ' did not stick'); });
@@ -243,7 +254,7 @@ function view(screen, arg) {
   ok((NL.state.meta().showFlemish !== false) !== wasFlemish, 'the Flemish toggle did nothing');
   fire({ toggle: 'showFlemish' });
   fire({ export: '1' });
-  console.log('   theme, toggles and export all respond');
+  say('   theme, toggles and export all respond');
 
   /* Thème Sombre ou Clair : <html data-theme> est un ancêtre de chaque bouton.
      closest('[data-theme]') le trouvait, et chaque clic de réponse devenait un
@@ -261,7 +272,7 @@ function view(screen, arg) {
   ok(beforeSkip.indexOf('data-next=') < 0 && afterSkip.indexOf('data-next=') >= 0, 'with the dark theme on, tapping an answer button does nothing (the click is read as a theme change)');
   S.abandon(); NL.ui.go('vandaag');
   fire({ theme: 'system' });
-  console.log('   dark theme: answer buttons still respond');
+  say('   dark theme: answer buttons still respond');
 
   /* ---------------------------------------------------------- 9. backup */
   head('9. Backup round trip');
@@ -274,7 +285,7 @@ function view(screen, arg) {
   ok(NL.state.meta().xp === xp, 'restore lost XP');
   ok(NL.state.importAll({ app: 'something-else' }) === false, 'import accepted a foreign file');
   ok(NL.state.importAll(null) === false, 'import accepted null');
-  console.log('   ' + n + ' items and ' + xp + ' XP survived a wipe');
+  say('   ' + n + ' items and ' + xp + ' XP survived a wipe');
 
   /* ---------------------------------------------------------- 10. doctor */
   head('10. Audio doctor');
@@ -291,17 +302,17 @@ function view(screen, arg) {
   /* Après un refus, le niveau affiché ne peut plus prétendre que tout marche. */
   ok(NL.speech.capability().id === 'refused', 'speech capability still claims a working microphone after a refusal: ' + NL.speech.capability().id);
   ok(d1.indexOf(NL.t.capabilityRefused) >= 0, 'doctor headline ignores the refused microphone');
-  console.log('   browser=' + NL.speech.browserName() + ', capability=' + NL.speech.capability().id + ', mic refusal explained');
+  say('   browser=' + NL.speech.browserName() + ', capability=' + NL.speech.capability().id + ', mic refusal explained');
 
   /* ---------------------------------------------------------- 11. keyboard */
   head('11. Keyboard');
   S.begin('vandaag');
   ['1', '2', 'Enter', 'r', 'm', 'Backspace', 'Escape'].forEach(k => {
     try { S.key({ key: k, preventDefault() {} }); }
-    catch (e) { console.log('   ✗ key "' + k + '" threw: ' + e.message); fails++; }
+    catch (e) { say('   ✗ key "' + k + '" threw: ' + e.message); fails++; }
   });
   S.abandon();
-  console.log('   no key throws');
+  say('   no key throws');
 
   /* ---------------------------------------------------------- 12. streak */
   head('12. Streak across days');
@@ -317,7 +328,7 @@ function view(screen, arg) {
   const t0 = NL.state.meta().doneToday;
   NL.state.creditDay(3);
   ok(NL.state.meta().doneToday === t0 + 3, 'the daily counter is not counting new items');
-  console.log('   consecutive extends, gap resets, best kept, counter counts items');
+  say('   consecutive extends, gap resets, best kept, counter counts items');
 
   /* ---------------------------------------------------------- 13. promise vs delivery */
   head('13. What the home screen promises is what the session gives');
@@ -327,14 +338,14 @@ function view(screen, arg) {
   const warmup = S.peek() && S.peek().ex === 'match' ? 1 : 0;
   const real = S.peek() ? NL.screens.sessie.render().match(/class="pill">\d+\/(\d+)</) : null;
   const delivered = real ? +real[1] : 0;
-  console.log('   promised ' + plan.tasks + ' exercises (' + plan.due + ' to review, ' + plan.fresh + ' new), session holds ' + (delivered - warmup) + (warmup ? ' after its warm-up' : ''));
+  say('   promised ' + plan.tasks + ' exercises (' + plan.due + ' to review, ' + plan.fresh + ' new), session holds ' + (delivered - warmup) + (warmup ? ' after its warm-up' : ''));
   ok(delivered - warmup === plan.tasks, 'home promises ' + plan.tasks + ' exercises but the session holds ' + (delivered - warmup));
   S.abandon();
 
   /* ---------------------------------------------------------- 14. mic refused mid-scenario */
   head('14. Microphone refused in the middle of a scenario');
   if (noRecogniser) {
-    console.log('   skipped: no recogniser here, speaking already goes through record-and-compare');
+    say('   skipped: no recogniser here, speaking already goes through record-and-compare');
   } else {
     const scn = NL.content.scenarios[0];
     NL.ui.go('scenario', scn.id);
@@ -355,13 +366,13 @@ function view(screen, arg) {
     tap('scenario', { self: '1' });
     const moved = NL.screens.scenario.render(scn.id);
     ok(moved.indexOf(NL.t.micDenied) < 0, 'rating yourself did not move the scenario on');
-    console.log('   refusal explained, self-rating offered, scenario continues');
+    say('   refusal explained, self-rating offered, scenario continues');
   }
 
   /* ---------------------------------------------------------- 15. the recogniser refuses three times */
   head('15. The recogniser refuses three times');
   if (noRecogniser) {
-    console.log('   skipped: no recogniser here, a spoken exercise is already self-rated');
+    say('   skipped: no recogniser here, a spoken exercise is already self-rated');
   } else {
     NL.state.clearAll(); NL.content.refresh();
     /* Everything met and not due, except one word on the rung that asks for it aloud. */
@@ -391,7 +402,7 @@ function view(screen, arg) {
     for (let k = 0; k < 6 && S.peek() && S.peek().items[0].id !== word.id; k++) { tap('sessie', { skip: '1' }); tap('sessie', { next: '1' }); }
     ok(S.peek() && S.peek().items[0].id === word.id && S.peek().ex !== 'speak', 'once said, the item is not asked in writing before the session ends');
     S.abandon();
-    console.log('   three refusals, then « ' + NL.t.micSaidIt + ' » is offered and counts');
+    say('   three refusals, then « ' + NL.t.micSaidIt + ' » is offered and counts');
   }
 
   /* ---------------------------------------------------------- 16. a result never marked final */
@@ -400,7 +411,7 @@ function view(screen, arg) {
      qu'on touche le micro pour finir. */
   head('16. A recogniser that never marks its result final, as Safari on iPhone');
   if (noRecogniser) {
-    console.log('   skipped: no recogniser here');
+    say('   skipped: no recogniser here');
   } else {
     /* Ce que l'écran a noté : un score sur une chaîne vide s'affiche aussi, à zéro. */
     const realScore = NL.speech.score, graded = [];
@@ -442,7 +453,7 @@ function view(screen, arg) {
     scored('conversation', () => NL.screens.scenario.render(scn.id), () => B.tap({ mic: 'start' }), () => B.tap({ mic: 'stop' }), 'iets');
     NL.speech.score = realScore;
     NL.ui.go('vandaag');
-    console.log('   a result never marked final is scored, whether it ends by itself or is stopped');
+    say('   a result never marked final is scored, whether it ends by itself or is stopped');
   }
 
   /* ---------------------------------------------------------- 17. repeat after me, as heard */
@@ -450,7 +461,7 @@ function view(screen, arg) {
      Elle était notée contre la forme standard, et « Da’s vier euro tachtig. » faisait 3 mots sur 5. */
   head('17. Repeat after me: saying the line as shown and heard is right');
   if (noRecogniser) {
-    console.log('   skipped: no recogniser here');
+    say('   skipped: no recogniser here');
   } else {
     const U = NL.util, realClips = NL.content.listenClips;
     const flemish = realClips().filter(c => c.be && U.norm(c.be) !== U.norm(c.nl)).slice(0, 8);
@@ -468,9 +479,12 @@ function view(screen, arg) {
     NL.content.listenClips = realClips;
     ok(lost.length === 0, lost.length + ' Flemish line(s), said exactly as shown, marked wrong: ' + JSON.stringify(lost));
     NL.ui.go('vandaag');
-    console.log('   ' + flemish.length + ' Flemish lines, each said as shown, each counted right');
+    say('   ' + flemish.length + ' Flemish lines, each said as shown, each counted right');
   }
 
-  console.log('\n' + checks + ' checks, ' + (fails === 0 ? 'NO PROBLEMS' : fails + ' PROBLEM(S)'));
+  const { silent, bound, within } = silence.measure();
+  say('\n   silence     ' + silent + ' s at most with nothing written; wait-suite.sh allows ' + bound);
+  ok(within, 'the journey went ' + silent + ' s with nothing written: half or more of the ' + bound + ' s after which wait-suite.sh takes a suite for hung');
+  say('\n' + checks + ' checks, ' + (fails === 0 ? 'NO PROBLEMS' : fails + ' PROBLEM(S)'));
   process.exit(fails ? 1 : 0);
-})().catch(e => { console.log('BOOT FAIL: ' + e.stack); process.exit(1); });
+})().catch(e => { say('BOOT FAIL: ' + e.stack); process.exit(1); });

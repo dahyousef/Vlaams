@@ -388,7 +388,7 @@ NL.content.sheets = [
       },
       {
         h: { fr: 'L’ordre des mots', en: 'Word order' }, rows: [
-          S('Ik ga morgen naar Brussel.', { fr: 'sujet - verbe - temps - lieu', en: 'subject - verb - time - place' }),
+          S('Ik ga morgen met de trein naar Brussel.', { fr: 'sujet - verbe - temps - manière - lieu', en: 'subject - verb - time - manner - place' }),
           S('Morgen ga ik naar Brussel.', { fr: 'le verbe reste deuxième, le sujet passe derrière', en: 'the verb stays second, the subject moves behind it' }),
           S('..., omdat ik moe ben.', { fr: 'subordonnée : le verbe part tout à la fin', en: 'subordinate clause: the verb goes right to the end' }),
           S('Ik sta om zes uur op.', { fr: 'préfixe séparable tout à la fin', en: 'separable prefix goes right to the end' })
