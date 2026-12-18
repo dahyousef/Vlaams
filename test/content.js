@@ -226,13 +226,23 @@ NL.state.open().then(() => {
   /* Les mots de words-a2 (plan 5b1) l'ont fait monter de 136 à 150 : des phrases écrites à la main dans les unités 1 à 34
      employaient déjà des mots que les unités 35 à 56 enseignent. Rien n'a été emprunté en avant. */
   /* Les règles de grammar.a2.js (plan 5b2) l'ont fait monter de 150 à 170 : le trou d'une règle enseigne sa forme à l'unité
-     qui la liste, et vingt phrases écrites à la main dans les unités 1 à 34 l'écrivaient déjà : « staat », « zit »,
-     « hangt » et « leg » (g-staan-liggen, à huren) pour dix-huit d'entre elles, « beste » (g-overtreffend, à sport)
-     et « bedoelt » (g-indirecte-vraag, à praten) pour les deux autres ; sept phrases déjà comptées gagnent une forme
-     (« wordt », g-passief, à klachten ; « staat » et « leg »). Aucune règle n'a rien emprunté. */
+     qui la liste, et vingt phrases écrites à la main dans les unités 1 à 34 l'écrivaient déjà. Les voici, chacune sous
+     son unité, rangées par la règle dont elle écrit la forme :
+     g-staan-liggen (à huren), dix-huit phrases.
+       « staat » : thuis « Mijn huis staat in een rustige straat. » ; onderweg « Mijn fiets staat buiten. »,
+       « De auto staat in de garage. », « Er staat file richting Brussel. », « De bakker staat rechts. » ; werkbasis
+       « Dat staat niet in de planning. », « De code staat op de server. », « Het verslag staat in de mail. » ; winkel
+       « Aan de kassa staat een lange rij. », « Die kleur staat u goed. » ; weekend « Er staat veel wind vandaag. ».
+       « zit » : werkbasis « Onze klant zit in Antwerpen. », « Ik zit in een vergadering. », « Er zit een fout in de code. »,
+       « Het probleem zit in de databank. » ; doen « Ik zit in de auto. ».
+       « hangt » : thuis « De sleutel van de garage hangt daar. ». « leg » : doen « Waarom leg je het hier? ».
+     g-overtreffend (à sport), une phrase : « beste », bakker « De frieten hier zijn de beste. ».
+     g-indirecte-vraag (à praten), une phrase : « bedoelt », kunnen « Is dat wat je bedoelt? ».
+     Sept phrases déjà comptées gagnent une forme (« wordt », g-passief, à klachten ; « staat » et « leg »). Aucune règle
+     n'a rien emprunté. */
   const AHEAD_BUDGET = 170;
   ok(ahead <= AHEAD_BUDGET, ahead + ' phrases d’exemple empruntent du vocabulaire à une unité ultérieure, budget ' + AHEAD_BUDGET +
-    ' — baisser le budget quand on en corrige, jamais le lever (ses seules hausses, de 61 à 129 puis à 136 puis à 150 puis à 170, comptaient des emprunts qui existaient déjà : les unités 13–34 et les règles de grammar.a1c.js les ont révélés)');
+    ' — baisser le budget quand on en corrige, jamais le lever (ses seules hausses comptaient des emprunts qui existaient déjà, que d’autres écritures ont révélés : les unités 13–34 de 61 à 129, les règles de grammar.a1c.js de 129 à 136, les mots de words-a2 de 136 à 150, les règles de grammar.a2.js de 150 à 170)');
   ok(ahead >= AHEAD_BUDGET, 'seulement ' + ahead + ' phrases empruntent en avant : baisser AHEAD_BUDGET à ' + ahead + ' pour verrouiller le gain');
   console.log('  séquence        ' + ahead + ' / ' + sentences + ' phrases empruntent en avant (budget ' + AHEAD_BUDGET + ')');
 

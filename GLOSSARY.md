@@ -178,7 +178,7 @@ filled by a drafter; a unit's target is its number of slots. Not a session's pla
 _Avoid_: place, gap, vacancy
 
 **Conversation**:
-A scripted exchange the learner plays through, one step at a time, in a setting of daily life: the other speaker's lines alternate with the learner's choices. It belongs to a track and to no unit, and the kit's `scenarios` kind drafts it. The code calls it a scenario.
+A scripted exchange the learner plays through, one step at a time, in a setting of daily life: the other speaker's lines alternate with the learner's choices. It belongs to a track and to no unit, and the kit's `scenarios` kind drafts those of A1, its `scenarios-a2` kind those of A2. The code calls it a scenario.
 _Avoid_: dialogue, role-play, scene
 
 **Text**:

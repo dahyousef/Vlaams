@@ -10,7 +10,7 @@
                                     lu dans son SILENCE ; within, silent sous la moitié de bound. La moitié : un
                                     silence qui l'atteint laisse le prochain contenu déclencher l'alarme à tort.
 
-   Chaque suite imprime sa ligne et fait son contrôle dans sa langue : lang.js en français, journey.js en anglais. */
+   Chaque suite imprime sa ligne et fait son contrôle dans sa langue : lang.js et pace.js en français, journey.js en anglais. */
 const fs = require('fs'), path = require('path');
 
 function meter(root) {
