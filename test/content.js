@@ -168,7 +168,8 @@ NL.state.open().then(() => {
   /* Les éléments sans explication sont un compte dû, un budget épinglé dans les deux sens : 0 hors de la
      fenêtre d'un Merge. Le Merge d'un niveau le monte (D52), la tâche qui rédige ses notes le baisse (D55). */
   /* Merge explanations (plan 5b1) : il reste 0 élément(s) sans note. */
-  const UNEXPLAINED_BUDGET = 0;
+  /* Les phrases de phrases.a2.js (plan 5b3) le montent : une phrase de Tatoeba n’a pas de note avant le plan 5b4, et chaque unité fondue en ajoute cinq (110 pour les 22 unités fondues). */
+  const UNEXPLAINED_BUDGET = 110;
   ok(unexplained.length <= UNEXPLAINED_BUDGET, unexplained.length + ' élément(s) sans explication en français et en anglais, budget ' + UNEXPLAINED_BUDGET + ' : ' + unexplained.slice(0, 6).join(', '));
   ok(unexplained.length >= UNEXPLAINED_BUDGET, 'seulement ' + unexplained.length + ' élément(s) sans explication : baisser UNEXPLAINED_BUDGET à ' + unexplained.length + ' pour verrouiller le gain');
   console.log('  explications    ' + unexplained.length + ' / ' + items.length + ' élément(s) sans explication dans les deux langues (budget ' + UNEXPLAINED_BUDGET + ')');
@@ -240,6 +241,7 @@ NL.state.open().then(() => {
      g-indirecte-vraag (à praten), une phrase : « bedoelt », kunnen « Is dat wat je bedoelt? ».
      Sept phrases déjà comptées gagnent une forme (« wordt », g-passief, à klachten ; « staat » et « leg »). Aucune règle
      n'a rien emprunté. */
+  /* Les phrases de phrases.a2.js (plan 5b3) ne le bougent pas : ce compte lit les phrases d’exemple des mots (drills), et Check refuse avant Merge une phrase qui emprunte en avant ou qu’aucune unité n’enseigne. */
   const AHEAD_BUDGET = 170;
   ok(ahead <= AHEAD_BUDGET, ahead + ' phrases d’exemple empruntent du vocabulaire à une unité ultérieure, budget ' + AHEAD_BUDGET +
     ' — baisser le budget quand on en corrige, jamais le lever (ses seules hausses comptaient des emprunts qui existaient déjà, que d’autres écritures ont révélés : les unités 13–34 de 61 à 129, les règles de grammar.a1c.js de 129 à 136, les mots de words-a2 de 136 à 150, les règles de grammar.a2.js de 150 à 170)');
