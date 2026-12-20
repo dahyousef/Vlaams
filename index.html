@@ -5905,6 +5905,25 @@ NL.content.units = NL.content.units || [];
 })();
 </script>
 <script>
+/* Phrases des unités 35 à 56, prises dans Tatoeba (docs/attribution/tatoeba-phrases.a2.tsv les crédite).
+   Même forme que les phrases de lexicon.a1.js, plus src, le numéro de la phrase de Tatoeba.
+   Écrit par la fusion du genre phrases-a2 (tools/content/kinds/phrases-a2.js) depuis ses lignes prises :
+   une correction passe par ses lignes, jamais par ce fichier (CLAUDE.md). Les unités de
+   lexicon.a2.js gardent phrases: [] dans leur fichier ; U range les phrases de chaque unité dans sa
+   liste au chargement, et lève une erreur, avec l’id de l’unité, quand l’unité manque. */
+NL.content = NL.content || {};
+NL.content.units = NL.content.units || [];
+(function () {
+  'use strict';
+  const P = (nl, g, src) => ({ kind: 'phrase', nl, ...NL.gloss.pair(g), src });
+  const U = (id, phrases) => {
+    const u = NL.content.units.find(x => x.id === id);
+    if (!u) throw new Error('phrases.a2.js : les phrases de l’unité « ' + id + ' » n’ont pas leur unité dans le cours (lexicon.a2.js se charge avant)');
+    (u.phrases = u.phrases || []).push(...phrases);
+  };
+})();
+</script>
+<script>
 /* Les formes flamandes : ce qu'on dit vraiment en Brabant flamand, là où le néerlandais
    standard dit autre chose. Produis le nl, comprends le be. Une entrée par mot ou phrase,
    sous son néerlandais tel que le lexique l'écrit, jetons non remplis ; un mot peut avoir

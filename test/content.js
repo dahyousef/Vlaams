@@ -349,25 +349,31 @@ NL.state.open().then(() => {
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log('  sourcées        ' + fromSource + ' phrase(s) sur ' + keys.size + ' mot(s), ' + credited.length + ' de Tatoeba créditée(s)');
 
-  /* Les phrases prises dans Tatoeba, src/content/phrases.a1c.js (plan 4c) : chacune porte src, le numéro de sa
-     phrase, et une ligne de docs/attribution/tatoeba-phrases.tsv la crédite sous son unité ; le fichier ne crédite
-     qu'elles, une fois chacune, et ses lignes ont la forme de celles de tatoeba.tsv (creditFaults), unit pour word. */
+  /* Les phrases prises dans Tatoeba, src/content/phrases.a1c.js (plan 4c) et phrases.a2.js : chacune porte src, le
+     numéro de sa phrase, et une ligne du fichier de crédit de son fichier (docs/attribution/tatoeba-phrases.tsv, et
+     tatoeba-phrases.a2.tsv pour A2) la crédite sous son unité ; chaque fichier ne crédite que les siennes, une fois
+     chacune, et ses lignes ont la forme de celles de tatoeba.tsv (creditFaults), unit pour word. */
   const PCREDITS = 'unit\tnld\tnld_owner\teng\teng_owner\tfra\tfra_owner\tadapted';
-  const pFile = path.join(ROOT, 'docs', 'attribution', 'tatoeba-phrases.tsv');
-  const pRows = fs.existsSync(pFile) ? fs.readFileSync(pFile, 'utf8').split(/\r?\n/).filter(l => l && l[0] !== '#') : [];
-  ok(pRows[0] === PCREDITS, 'docs/attribution/tatoeba-phrases.tsv manque, ou sa première ligne n’est pas « ' + PCREDITS.replace(/\t/g, ' ') + ' »');
-  const pCells = pRows.slice(1).map(l => l.split('\t'));
-  pCells.forEach(c => ok(c.length === 8 && c.every(x => x !== ''), 'docs/attribution/tatoeba-phrases.tsv : « ' + c.join(' ') + ' » n’a pas ses huit colonnes remplies'));
-  const pWrong = creditFaults(pCells);
-  ok(pWrong.length === 0, 'docs/attribution/tatoeba-phrases.tsv : ' + pWrong.join(' ; '));
-  const pCredited = [];
-  RAW.units.filter(u => u.n >= 13 && u.n <= 34).forEach(u => (u.phrases || []).forEach((p, i) => {
-    ok(Number.isInteger(p.src) && p.src > 0, u.id + ':p' + i + ' « ' + p.nl + ' » : src vaut le numéro d’une phrase de Tatoeba, pas ' + JSON.stringify(p.src));
-    pCredited.push(u.id + '\t' + p.src);
-  }));
-  const pInFile = pCells.map(c => c[0] + '\t' + c[1]);
-  pairFaults(pCredited, pInFile, 'docs/attribution/tatoeba-phrases.tsv', 'l’unité', 'src/content/phrases.a1c.js').forEach(m => ok(false, m));
-  console.log('  phrases         ' + pCredited.length + ' phrase(s) de Tatoeba dans les unités, ' + pCells.length + ' créditée(s)');
+  const phraseCredits = (credit, lo, hi, where) => {
+    const pFile = path.join(ROOT, 'docs', 'attribution', credit), name = 'docs/attribution/' + credit;
+    const pRows = fs.existsSync(pFile) ? fs.readFileSync(pFile, 'utf8').split(/\r?\n/).filter(l => l && l[0] !== '#') : [];
+    ok(pRows[0] === PCREDITS, name + ' manque, ou sa première ligne n’est pas « ' + PCREDITS.replace(/\t/g, ' ') + ' »');
+    const cells = pRows.slice(1).map(l => l.split('\t'));
+    cells.forEach(c => ok(c.length === 8 && c.every(x => x !== ''), name + ' : « ' + c.join(' ') + ' » n’a pas ses huit colonnes remplies'));
+    const wrong = creditFaults(cells);
+    ok(wrong.length === 0, name + ' : ' + wrong.join(' ; '));
+    const credited = [];
+    RAW.units.filter(u => u.n >= lo && u.n <= hi).forEach(u => (u.phrases || []).forEach((p, i) => {
+      ok(Number.isInteger(p.src) && p.src > 0, u.id + ':p' + i + ' « ' + p.nl + ' » : src vaut le numéro d’une phrase de Tatoeba, pas ' + JSON.stringify(p.src));
+      credited.push(u.id + '\t' + p.src);
+    }));
+    pairFaults(credited, cells.map(c => c[0] + '\t' + c[1]), name, 'l’unité', where).forEach(m => ok(false, m));
+    return { credited, cells };
+  };
+  const pA1 = phraseCredits('tatoeba-phrases.tsv', 13, 34, 'src/content/phrases.a1c.js');
+  const pA2 = phraseCredits('tatoeba-phrases.a2.tsv', 35, 56, 'src/content/phrases.a2.js');
+  console.log('  phrases         ' + (pA1.credited.length + pA2.credited.length) + ' phrase(s) de Tatoeba dans les unités, ' +
+    (pA1.cells.length + pA2.cells.length) + ' créditée(s) (A1 ' + pA1.credited.length + ', A2 ' + pA2.credited.length + ')');
 
   /* ========================================================== 4. alias */
   /* Un mot ou une phrase listé dans deux unités est un seul élément : build() garde le
