@@ -21,8 +21,9 @@
 const fs = require('fs'), path = require('path');
 const tatoeba = require('../tatoeba');
 const table = require('../lib/table');
-const { bareOf, proseBare, hoeLang, hoeLangRefusal } = require('../lib/bare');
+const { bareOf, bareRefusals, hoeLang, hoeLangRefusal } = require('../lib/bare');
 const sequence = require('../../../test/lib/sequence');
+const { UNITS } = require('./words-a2');
 const spelling = require('../../../test/lib/spelling');
 const { courseWords } = require('../../../test/lib/dutch');
 const { tokens } = spelling;
@@ -64,7 +65,7 @@ function RULES(d, at, src, C, repo) {
     });
   }
   const B = bareOf(C);
-  courseWords(d.nl).filter(w => !B.dutch.has(w) && B.bare.has(w)).forEach(w => out.push(at + ': ' + proseBare(B, w)));
+  bareRefusals(B, courseWords(d.nl)).forEach(m => out.push(at + ': ' + m));
   if (ts.length < 4 || ts.length > 8) out.push(at + ' has ' + ts.length + ' tiles: 4 to 8');
   const cloze = C.NL.ex.get('cloze').build(Object.assign({}, src, { drills: [d] }));
   const lone = U.tiles(d.gap).length === 1 && U.tiles(U.bare(src.nl)).map(t => t.toLowerCase()).indexOf(d.gap.toLowerCase()) >= 0;
@@ -104,11 +105,15 @@ function cut(groups, max) {
   }));
 }
 
+/* Les unités que Split coupe sans id nommé : les 22 de words-a2 (35 à 56). Un id nommé se coupe, de son unité qu'elle soit. */
+const OWN = new Set(UNITS.map(u => u.id));
+
 /* Split : chaque mot sans phrase qui a au moins une candidate, avec ses candidates. */
 function split(C, ctx) {
   const T = extractOf(C, ctx.repo), v = seen(C, ctx.repo), groups = [];
+  const named = new Set(ctx.ids || []);
   C.sources.forEach(s => {
-    if (s.kind !== 'word' || (s.drills && s.drills.length)) return;
+    if (s.kind !== 'word' || (s.drills && s.drills.length) || !(named.has(s.id) || OWN.has(s.unit))) return;
     const candidates = tatoeba.rank(T, s, { NL: C.NL, first: v.first, ui: v.order.indexOf(s.unit), known: v.S.known });
     if (!candidates.length) return;
     if (!groups.length || groups[groups.length - 1].unit !== s.unit) groups.push({ unit: s.unit, rows: [] });

@@ -10,7 +10,7 @@ const fs = require('fs'), path = require('path');
 const tatoeba = require('../tatoeba');
 const examples = require('../kinds/examples');
 const { literal: lit, pair, isObj, keysOf } = require('./table');
-const { bareOf, proseBare, hoeLang, hoeLangRefusal } = require('./bare');
+const { bareOf, bareRefusals, hoeLang, hoeLangRefusal } = require('./bare');
 const sequence = require('../../../test/lib/sequence');
 const spelling = require('../../../test/lib/spelling');
 const { tokens } = spelling;
@@ -86,8 +86,7 @@ function kind(o) {
     if (hoeLang(nl)) out.push(hoeLangRefusal(at));
     const had = T.taken.get(U.norm(nl));
     if (had && had.self !== T.order[ui]) out.push(at + ' « ' + nl + ' » is already ' + had.what);
-    courseWords(nl).filter(w => !T.bare.dutch.has(w) && T.bare.bare.has(w)).forEach(w =>
-      out.push(at + ': ' + proseBare(T.bare, w)));
+    bareRefusals(T.bare, courseWords(nl)).forEach(m => out.push(at + ': ' + m));
     return out;
   }
 

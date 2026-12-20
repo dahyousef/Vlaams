@@ -818,11 +818,11 @@ module.exports = {
     }, 'une ligne d\'entrée : le néerlandais, son genre, son unité, son sens, ses frères de sens et ce que les règles en font');
     same(rowOf('overleven:w2').siblings.map(s => s.nl), ['de dag'], 'les frères de sens d\'une source sont dans sa ligne');
 
-    /* Split sur le cours entier, be.js vidé des formes des 22 unités de UNITS (words.js). Les nombres suivent le cours
+    /* Split sur le cours entier, be.js vidé des formes des 22 unités de UNITS (words-a2.js, 35 à 56). Les nombres suivent le cours
        (les phrases du plan 4c s'y ajoutent) : rien n'est épinglé. */
     const FS = path.join(TMP, 'flamand-split');
     copyKit(ROOT, FS, ['build.sh', 'src', 'test/lib', 'tools']);
-    const OWN = new Set(require(path.join(ROOT, 'tools', 'content', 'kinds', 'words')).UNITS.map(u => u.id));
+    const OWN = new Set(require(path.join(ROOT, 'tools', 'content', 'kinds', 'words-a2')).UNITS.map(u => u.id));
     const clear = {};
     C.sources.filter(s => OWN.has(s.unit)).forEach(s => { clear[s.nl] = null; });
     table.update(path.join(FS, 'src', 'content', 'be.js'), clear);
@@ -830,7 +830,7 @@ module.exports = {
     const lots = cutS.lines.map(l => ({ batch: l.split(' ')[0], rows: JSON.parse(text(path.join(KS, l.split(' ')[0], 'input.json'))) }));
     const unitsOf = b => [...new Set(b.rows.map(r => r.unit))], sizes = lots.map(b => b.rows.length);
     same([cutS.code, [].concat(...lots.map(b => b.rows.map(r => r.id)))], [0, C.sources.filter(s => OWN.has(s.unit)).map(s => s.id)],
-      'Split coupe exactement les mots et les phrases sans forme des 22 unités de UNITS, dans l\'ordre du cours, et rien des unités 1 à 12');
+      'Split coupe exactement les mots et les phrases sans forme des 22 unités de UNITS (35 à 56), dans l\'ordre du cours, et rien des unités d\'avant');
     same(lots.map(b => b.batch), lots.map(b => { const u = unitsOf(b); return u[0] + (u.length > 1 ? '-' + u[u.length - 1] : ''); }),
       'un lot porte le nom de sa première unité, et de sa dernière quand il en a plusieurs');
     ok(lots.every((b, k) => k === 0 || unitsOf(lots[k - 1]).indexOf(unitsOf(b)[0]) < 0), 'un lot tient des unités entières');
@@ -838,6 +838,15 @@ module.exports = {
     ok(lots.every((b, k) => k === 0 || sizes[k - 1] + b.rows.filter(r => r.unit === unitsOf(b)[0]).length > 80),
       'les lots sont serrés : un lot et la première unité du suivant font plus de 80 lignes : ' + JSON.stringify(sizes));
     ok(lots.length > 1 && lots.length < OWN.size, lots.length + ' lots pour ' + OWN.size + ' unités : des unités entières se groupent');
+    /* Sans id nommé, rien des unités 13 à 34 non plus, même sans leurs formes dans be.js ; nommée, une de leurs lignes se coupe, seule. */
+    const A1 = new Set(require(path.join(ROOT, 'tools', 'content', 'kinds', 'words')).UNITS.map(u => u.id)), clearA1 = {};
+    C.sources.filter(s => A1.has(s.unit)).forEach(s => { clearA1[s.nl] = null; });
+    table.update(path.join(FS, 'src', 'content', 'be.js'), clearA1);
+    same(runIn(FS, 'split.js', [FS, path.join(FS, 'sans-a1', 'flemish')]), cutS, 'sans id nommé, Split ne coupe rien des unités 13 à 34, même sans leurs formes dans be.js');
+    const named34 = C.sources.find(s => A1.has(s.unit)), KN = path.join(FS, 'nomme', 'flemish');
+    const cutN = runIn(FS, 'split.js', [FS, KN, named34.id]), lotN = (cutN.lines[0] || '').split(' ')[0];
+    same(cutN, { code: 0, lines: [lotN + ' 1'] }, 'nommée, une ligne d\'une unité de 13 à 34 se coupe');
+    same(JSON.parse(text(path.join(KN, lotN, 'input.json'))).map(r => r.id), [named34.id], 'et ne coupe qu\'elle');
     /* Une unité de plus de 80 lignes fait un lot à elle seule. */
     const grp = (unit, n) => ({ unit, rows: Array.from({ length: n }, (x, k) => ({ id: unit + ':w' + k, unit })) });
     same(K.pack([grp('a', 40), grp('b', 40), grp('c', 1), grp('d', 90), grp('e', 3)], 80).map(b => b.batch + ' ' + b.rows.length),
@@ -871,9 +880,14 @@ module.exports = {
     same(why('onderweg:w0', 'de velo, de fiets', 'wiktionary:fietske'), ['« fietske » has no Belgian or Flemish sense in the pinned Wiktionary extract'],
       'le lemme est dans l\'extrait');
     same(why('onderweg:w0', 'het rijwiel, de fiets', 'wiktionary:velo'), ['be does not use the lemma « velo »'], 'be emploie le lemme');
-    same(why('onderweg:w0', 'het velootje, de fiets', 'wiktionary:velo'), [], 'une forme tirée du lemme a sa raison, même inconnue d\'OpenTaal');
+    same(why('onderweg:w0', 'de velo, het velootje', 'wiktionary:velo'), [], 'une forme tirée du lemme a sa raison, même inconnue d\'OpenTaal');
     same(why('onderweg:w0', 'de velo, het fietske', 'wiktionary:velo'),
       ['« fietske » is not a form OpenTaal knows, and wiktionary:velo does not account for it: correct it, or cite evidence none'], 'une forme inconnue sans raison est nommée');
+    same(why('onderweg:w0', 'de machine, de fiets', 'none'), ['be: « machine » would become Dutch of the course, and units[11].blurb writes it bare in French and in English (test/lang.js 6d.4)'],
+      'une forme que la prose écrit nue en français et en anglais ne devient pas néerlandais (6d.4)');
+    same(why('onderweg:w0', 'de jam, de fiets', 'none'), ['be: « jam » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)'], 'un mot de QUOTE_OK ne devient pas néerlandais (6d.3)');
+    same(why('onderweg:w0', 'de velo hoe lang, de fiets', 'wiktionary:velo'), ['be writes « hoe lang »: the course writes the duration « hoelang » (#128)'], 'be n\'écrit pas « hoe lang »');
+    same(why('onderweg:w0', 'het velootje, de fiets', 'wiktionary:velo'), ['be does not use the lemma « velo »'], 'le lemme est un mot entier de be, pas le début d\'un autre');
     same(why('weekend:p1', PICK['weekend:p1'].be, 'rule:t'), [
       'rule:t gives « ’t Regent weer. », not be',
       '« allez » is not a form OpenTaal knows, and rule:t does not account for it: correct it, or cite evidence none'
@@ -1007,7 +1021,21 @@ module.exports = {
        qui l'écrit, 101, emprunte « engels » à ikengij. « het uur » a ses phrases écrites à la
        main, et 105 ne lui est pas proposée. */
     const KD = path.join(EX, 'drafts', 'examples');
-    same(runEx('split.js', [EX, KD]), { code: 0, lines: ['overleven-tijd 3'] }, 'Split coupe un lot des mots qui ont une candidate');
+    const NAMED = ['overleven:w9', 'ikengij:w24', 'tijd:w3'];
+    same(runEx('split.js', [EX, path.join(EX, 'sans-id', 'examples')]), { code: 0, lines: [] }, 'sans id nommé, Split ne coupe aucun mot des unités d\'avant la 35');
+    {
+      /* Chaque mot a une candidate : Split ne garde que les unités 35 à 56, et les mots nommés. */
+      const tat = require(path.join(EX, 'tools', 'content', 'tatoeba')), rank = tat.rank;
+      const A2 = new Set(require(path.join(EX, 'tools', 'content', 'kinds', 'words-a2')).UNITS.map(u => u.id));
+      const rowsOf = ids => [].concat(...K.split(CE, { repo: EX, ids }).map(b => b.rows.map(r => r.id)));
+      tat.rank = () => [{ id: 1 }];
+      try {
+        same(rowsOf(null), CE.sources.filter(s => s.kind === 'word' && !(s.drills && s.drills.length) && A2.has(s.unit)).map(s => s.id),
+          'sans id nommé, Split coupe les mots sans phrase des unités 35 à 56, dans l\'ordre du cours, et eux seuls');
+        same(rowsOf(['ikengij:w24']).filter(id => !A2.has(CE.byId(id).unit)), ['ikengij:w24'], 'nommé, un mot d\'une unité d\'avant s\'y ajoute, et un seul');
+      } finally { tat.rank = rank; }
+    }
+    same(runEx('split.js', [EX, KD].concat(NAMED)), { code: 0, lines: ['overleven-tijd 3'] }, 'Split coupe un lot des mots qui ont une candidate');
     const BATCH = path.join(KD, 'overleven-tijd');
     const input = JSON.parse(text(path.join(BATCH, 'input.json')));
     same(input.map(r => r.id), ['overleven:w9', 'ikengij:w24', 'tijd:w3'], 'misschien, het Engels et drie ; ni sorry ni het uur');
@@ -1103,6 +1131,7 @@ module.exports = {
       'l\'orthographe, et une forme mal écrite que le cours n\'enseigne donc pas');
     same(rules({ nl: 'Ze spreekt goed Engels met {naam}.', gap: 'Engels' }), ['s names no one by default and holds no {…} token'], 'ni nom ni jeton');
     same(rules({ nl: 'Ze spreekt goed Engels.', gap: 'Engels', en: 'She speaks 2 languages.' }), ['s: en and fr do not hold the same digits'], 'les mêmes chiffres');
+    same(rules({ nl: 'Ze spreekt goed Engels, merk.', gap: 'Engels' }).filter(w => /6d\.3/.test(w)), ['s: « merk » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)'], 'un mot de QUOTE_OK ne devient pas néerlandais (6d.3)');
     same(rules({ nl: 'Hoe lang is het weekend?', gap: 'weekend' }, 'weekend:w7'), ['s writes « hoe lang »: the course writes the duration « hoelang » (#128)'], 'hoe lang s\'écrit hoelang (#128)');
     same(rules({ nl: 'De Engels is goed.', gap: 'Engels' }), ['s: « de engels » contradicts the article « het » of the word (test/dehet.js)'], 'l\'article du mot, pas un autre (test/dehet.js)');
     same(K.RULES({ nl: 'De teams zijn hier.', gap: 'teams', en: 'The teams are here.', fr: 'Les équipes sont ici.' }, 's',
@@ -1164,7 +1193,7 @@ module.exports = {
     const after = text(SOURCED);
     same(runEx('merge.js', [EX, KD]), { code: 0, lines: MERGED }, 'une seconde Merge ne trouve pas ses lignes périmées');
     same(text(SOURCED), after, 'et ne change rien');
-    same(runEx('split.js', [EX, path.join(EX, 'encore', 'examples')]), { code: 0, lines: ['tijd 1'] }, 'Split ne propose plus un mot qui a ses phrases');
+    same(runEx('split.js', [EX, path.join(EX, 'encore', 'examples'), 'tijd:w3']), { code: 0, lines: ['tijd 1'] }, 'Split ne propose plus un mot qui a ses phrases');
 
     /* examples-gen : les mots nommés dans named.txt, une phrase écrite pour chacun, lue deux fois. */
     const G = require(path.join(EX, 'tools', 'content', 'kinds', 'examples-gen'));
@@ -1190,6 +1219,8 @@ module.exports = {
     const gctx = { repo: EX, course: () => course(EX) };
     const gwhy = sentence => G.check(gen('bakker:w19', sentence), gin[1], gctx);
     same(gwhy(gdraft[1].sentence), [], 'une phrase écrite qui suit les règles');
+    same(gwhy({ nl: 'Ik heb dorst, gij ook, merk?', gap: 'dorst', en: 'I am thirsty, are you, mate?', fr: 'J’ai soif, et toi, mec ?' }).filter(w => /6d\.3/.test(w)), ['sentence: « merk » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)'],
+      'un mot de QUOTE_OK ne devient pas néerlandais (6d.3)');
     /* #99 : une règle de grammaire enseigne le trou de ses phrases, à la première unité qui la
        liste. « Zijt », le trou de g-gegij, est vu à ikengij ; « begint », que g-halfuur écrit
        autour de son trou, n'est enseigné nulle part. */
@@ -3119,6 +3150,7 @@ module.exports = {
     const rulesA = nl => K.rules(nl, uiW, K.tools(ctxA), 's');
     same(rulesA('Dat is gewoon zo.'), [], 'une phrase qui suit les règles');
     same(rulesA('Dat is gewoon een ding.'), ['s borrows from a later unit: ding (dingen)'], 'rien d\'une unité ultérieure, et l\'unité qui l\'enseigne est nommée');
+    same(rulesA('Dat is gewoon zo, merk.').filter(w => /6d\.3/.test(w)), ['s: « merk » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)'], 'un mot de QUOTE_OK ne devient pas néerlandais (6d.3)');
     same(rulesA('Kunnen mensen veranderen?').length, 1, 'une phrase qui écrit un mot de gaanworden n\'est pas une candidate de woordjes');
 
     /* Check, raison par raison, sur la ligne de woordjes. */

@@ -15,7 +15,9 @@
    preuve donne. Les lignes imprimées sont en anglais, comme celles du kit. */
 const fs = require('fs'), path = require('path');
 const kaikki = require('../kaikki');
-const { UNITS } = require('./words');
+const { UNITS } = require('./words-a2');
+const { bareOf, bareRefusals, hoeLang, hoeLangRefusal } = require('../lib/bare');
+const { courseWords } = require('../../../test/lib/dutch');
 const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'spelling'));
 const { oneLine } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 
@@ -204,8 +206,9 @@ function tools(ctx) {
 const EVIDENCE = /^(rule:[a-z]+(\+[a-z]+)*|wiktionary:\S(.*\S)?|none)$/;
 const slots = s => (s.match(/\{[a-z]+\}/g) || []).sort().join(' ');
 
-/* Les unités que Split coupe sans id nommé : les 22 de la phase 4 (words.js). Les unités 1 à 12 ont été lues
-   en phase 3, où une réponse null n'est pas stockée (plan 4c, appel 5 des choix de l'auteur). */
+/* Les unités que Split coupe sans id nommé : les 22 unités A2 de words-a2.js (35 à 56), jamais avec celles de la
+   phase 4. Les unités 1 à 12 ont été lues en phase 3, où une réponse null n'est pas stockée (plan 4c, appel 5
+   des choix de l'auteur) ; un id nommé se coupe, de son unité qu'elle soit. */
 const OWN = new Set(UNITS.map(u => u.id));
 const MAX = 80;
 
@@ -293,8 +296,11 @@ function check(row, input, ctx) {
     const lemma = evidence.slice('wiktionary:'.length), B = T.belgian();
     if (B.error) why.push(B.error);
     else if (!B.map.has(lemma)) why.push('« ' + lemma + ' » has no Belgian or Flemish sense in the pinned Wiktionary extract');
-    else if (!spelling.tokens(lemma).every(l => spelling.tokens(be).some(t => t.indexOf(l) === 0))) why.push('be does not use the lemma « ' + lemma + ' »');
+    else if (!spelling.tokens(lemma).every(l => spelling.tokens(be).some(t => spelling.stem(t) === l))) why.push('be does not use the lemma « ' + lemma + ' »');
   }
+
+  bareRefusals(bareOf(ctx.course()), courseWords(be)).forEach(m => why.push('be: ' + m));
+  if (hoeLang(be)) why.push(hoeLangRefusal('be'));
 
   const seen = new Set();
   spelling.tokens(be).forEach(t => {
