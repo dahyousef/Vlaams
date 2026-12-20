@@ -110,10 +110,12 @@ the maintainer answers, runs in sittings.
   both built by `tools/content/lib/scenarios.js`) likewise write `src/content/scenarios.a1c.js` and
   `src/content/scenarios.a2.js` whole, from the kind's `CONVERSATIONS` and the accepted rows: A2's four
   conversations, open from the start like the rest. A conversation changes through its rows, never by hand.
-  The `phrases` kind's Merge (`tools/content/kinds/phrases.js`) writes `src/content/phrases.a1c.js`
-  whole: the five Tatoeba phrases of each unit 13 to 34, which the page pushes onto its unit at load;
-  it appends their ids to `test/data/ids.tsv` and rewrites `docs/attribution/tatoeba-phrases.tsv`
-  whole, one credit line per phrase. A phrase changes through its unit's row, never by hand.
+  The Merges of the `phrases` and `phrases-a2` kinds (`tools/content/kinds/phrases.js`, `phrases-a2.js`, both built by
+  `tools/content/lib/phrases.js`) each write a file whole: `src/content/phrases.a1c.js`, the five Tatoeba phrases of each
+  unit 13 to 34, and `src/content/phrases.a2.js`, those of units 35 to 56, which the page pushes onto its unit at load; each
+  appends the ids of its phrases to `test/data/ids.tsv` and rewrites its credit file whole, one line per phrase:
+  `docs/attribution/tatoeba-phrases.tsv` for A1 and `docs/attribution/tatoeba-phrases.a2.tsv` for A2 (a phrase of A2
+  credited only in A1's file is refused by `test/content.js`). A phrase changes through its unit's row, never by hand.
 
 ## Decisions already taken
 

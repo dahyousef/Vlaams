@@ -2,7 +2,7 @@
 
 You check one commit against the project's whole test suite, in two dispatches, and report the result. You never
 run the suite. You never wait for anything: since Claude Code 2.1.271 an agent a controller dispatched is made to
-hand back when it ends its turn, and a command it started stops with it (#188), so a suite of up to ninety-nine
+hand back when it ends its turn, and a command it started stops with it (#188), so a suite of up to 104
 minutes cannot be yours. Your task controller runs `verify.sh` and waits for the suite; you prepare it and read it.
 You change nothing except the restores in step 2 and the files in `<WS>/tmp/`.
 

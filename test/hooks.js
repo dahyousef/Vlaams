@@ -253,10 +253,11 @@ ok(/`<WS>` out[^.]*absolute path/.test(oneLine('one-session.md')), 'one-session.
 ok(/`UNFINISHED:`/.test(oneLine('closing-review.md')) && /UNFINISHED: /.test(oneLine('closing-review.md')), 'la revue de clôture dit un retour forcé par sa ligne UNFINISHED');
 
 // La durée de la suite, mesurée deux fois sur le bureau du mainteneur (#153) : 53 min 30 s et 45 min 45 s, 40 min 42 s
-// en CI ; plan 5b1 : 94 min 18 s, puis 98 min 34 s une fois tout son contenu fusionné (#177), 90 min 48 s en CI. L'attente après une coupure doit
+// en CI ; plan 5b1 : 94 min 18 s, puis 98 min 34 s une fois tout son contenu fusionné (#177), 90 min 48 s en CI ;
+// plan 5b3 : 103 min 41 s (la plus longue note). L'attente après une coupure doit
 // dépasser la plus longue de dix minutes au moins (le plan suivant ajoute du contenu, et la suite s'allonge avec lui), sinon la
 // suite d'une session fermée réécrit encore <WS>/tmp/suite.txt et les sorties du build quand la suivante commence.
-const LONGEST_SUITE_MIN = 99;
+const LONGEST_SUITE_MIN = 104;
 const WORDS = { thirty: 30, 'thirty-five': 35, forty: 40, 'forty-five': 45, fifty: 50, sixty: 60, seventy: 70, ninety: 90, 'ninety-nine': 99 };
 const waitOf = (text, re) => { const m = text.match(re); return m ? (WORDS[m[1]] || Number(m[1]) || 0) : 0; };
 const rcWait = waitOf(oneLine('run-controller.md'), /After a cut-off, wait ([\w-]+) minutes/);
@@ -265,8 +266,9 @@ console.log('  cut-off wait    ' + rcWait + ' min (run-controller.md), ' + osWai
 ok(rcWait > LONGEST_SUITE_MIN, 'run-controller.md attend après une coupure plus longtemps que la plus longue suite mesurée');
 ok(rcWait - LONGEST_SUITE_MIN >= 10, 'run-controller.md garde dix minutes de marge sur la plus longue suite mesurée');
 ok(osWait === rcWait, 'one-session.md répète l\'attente de run-controller.md');
-const rcLongest = waitOf(oneLine('run-controller.md'), /runs on for up to ([a-z-]+) minutes/), tcLongest = waitOf(tc, /background suite for up to ([a-z-]+) minutes/);
-ok(rcLongest === LONGEST_SUITE_MIN && tcLongest === LONGEST_SUITE_MIN, 'run-controller.md (' + rcLongest + ') et task-controller.md (' + tcLongest + ') donnent la plus longue suite mesurée, ' + LONGEST_SUITE_MIN + ' min');
+const rcLongest = waitOf(oneLine('run-controller.md'), /runs on for up to ([\w-]+) minutes/), tcLongest = waitOf(tc, /background suite for up to ([\w-]+) minutes/);
+const vfLongest = waitOf(oneLine('verifier.md'), /a suite of up to ([\w-]+) minutes cannot be yours/);
+ok(rcLongest === LONGEST_SUITE_MIN && tcLongest === LONGEST_SUITE_MIN && vfLongest === LONGEST_SUITE_MIN, 'run-controller.md (' + rcLongest + '), task-controller.md (' + tcLongest + ') et verifier.md (' + vfLongest + ') donnent la plus longue suite mesurée, ' + LONGEST_SUITE_MIN + ' min');
 ok(!/half an hour/.test(oneLine('run-controller.md')) && !/half an hour/.test(tc), 'le kit ne compte plus la suite en demi-heure');
 const claudeMd = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8').replace(/\s+/g, ' ');
 ok(/The suite takes about a hundred minutes on the maintainer's desktop and about ninety on CI\./.test(claudeMd), 'CLAUDE.md donne la durée mesurée de la suite');
