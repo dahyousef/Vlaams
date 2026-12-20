@@ -1,15 +1,18 @@
 /* Le genre examples (décision 5a) : une ou deux phrases de Tatoeba pour chaque mot du cours qui
-   n'a pas de phrase d'exemple, des unités 35 à 56 (ou nommé par son id), les unités 1 à 34 gardant leurs phrases. Une phrase qui n'a qu'une traduction, anglaise ou française, est gardée :
-   le rédacteur écrit l'autre (D17), et chaque traduction écrite est lue en entier (D15). Split range les candidates de chacun (tools/content/tatoeba.js) et
-   coupe les mots qui en ont en lots d'unités entières ; le rédacteur en prend une ou deux, telles
-   que Tatoeba les écrit (5b), chacune avec une traduction anglaise et une française que Tatoeba
-   lui lie ; Check refait à HEAD les règles du classement ; Merge écrit les phrases dans
-   src/content/sourced.js, sous le néerlandais du mot, et récrit docs/attribution/tatoeba.tsv.
+   n'a pas de phrase d'exemple, des unités 35 à 56 (ou nommé par son id), les unités 1 à 34
+   gardant leurs phrases. Une phrase qui n'a qu'une traduction, anglaise ou française, est
+   gardée : le rédacteur écrit l'autre (D17), et chaque traduction écrite est lue en entier
+   (D15). Split range les candidates de chacun (tools/content/tatoeba.js) et coupe les mots qui
+   en ont en lots d'unités entières ; le rédacteur en prend une ou deux, telles que Tatoeba les
+   écrit (5b), chacune avec une traduction anglaise et une française que Tatoeba lui lie ; Check
+   refait à HEAD les règles du classement ; Merge écrit les phrases dans src/content/sourced.js,
+   sous le néerlandais du mot, et récrit docs/attribution/tatoeba.tsv.
 
    Une ligne écrite : { id, stamp, sentences: [phrase…] }, de 0 à 2 phrases, et skip, la raison
    sur une ligne, quand il n'y en a aucune. Une phrase : { src, nl, gap, en, enSrc, fr, frSrc },
-   enSrc ou frSrc valant null pour la traduction que le rédacteur écrit quand Tatoeba n'en lie pas (jamais
-   les deux), et edited, la raison sur une ligne, quand en ou fr, liée, n'est pas le texte de Tatoeba.
+   enSrc ou frSrc valant null pour la traduction que le rédacteur écrit quand Tatoeba n'en lie
+   pas (jamais les deux), avec l'apostrophe « ’ », jamais l'apostrophe droite, et edited, la
+   raison sur une ligne, quand en ou fr, liée, n'est pas le texte de Tatoeba.
 
    L'empreinte : le sens, l'article et le nombre de phrases écrites à la main
    (src/content/examples.js). Les phrases sourcées n'y sont pas : Merge les écrit, et une
@@ -147,6 +150,7 @@ function check(row, input, ctx) {
     const changed = [], sides = [['en', 'eng'], ['fr', 'fra']];
     const written = sides.filter(([l]) => d[l + 'Src'] === null);
     if (written.length === 2) { out.push(at + ': enSrc and frSrc are both null: a sentence keeps at least one translation Tatoeba links'); return; }
+    written.forEach(([l]) => { if (/'/.test(d[l])) out.push(at + ': a written ' + l + ' writes a straight apostrophe « \' »: write « ’ »'); });
     sides.forEach(([l, k]) => {
       const id = d[l + 'Src'], t = T[k].get(id);
       if (id === null) {
