@@ -79,9 +79,9 @@ start no second suite beside a running one.
   `<WS>/tmp/verifier.txt`: when its first line is `ready <the commit you gave it>`, the verifier is done and you go
   on as if it had returned. Otherwise (`verifying <commit>`, another commit, or no file) it gave no answer: send it
   on with `SendMessage`.
-- Only a line starting `VERIFIER:` is the verifier's result, never the script's output. If the script's notice
-  comes first, wait on. Any other message from the verifier is not a result either: wait on. If it has stopped without
-  that line, read `<WS>/tmp/verifier.txt`: the verifier writes its return there before sending it. When its first line is
+- Only a line starting `VERIFIER:` is the verifier's result, never the script's output. If the script's notice comes
+  first, wait on. Any other message from the verifier is not a result either: wait on. If it has stopped without that
+  line, read `<WS>/tmp/verifier.txt`: the verifier writes its return there before sending it. When its first line is
   `verified <the commit you gave it>`, the `VERIFIER:` line under it is the result, as if returned. Otherwise
   (`verifying <commit>`, `ready <commit>`, another commit, or no file) the verifier gave no result: send it on with
   `SendMessage`.
@@ -122,10 +122,10 @@ start no second suite beside a running one.
 
        read: step 4 of verifier.md on the finished <WS>/tmp/suite.txt, for <commit>. Run file: <WS>/run.md.
 
-   Its `VERIFIER:` line is the result. On `fail`: a fix round (step 6) with the failing
-   lines, unless it says `suite cut off` or `a suite still runs` (« Waiting »), or its failing lines hold
-   `DÉLAI DÉPASSÉ` (the kit's suite ran past its time limit, which says nothing of the commit): dispatch a new `start` and a new wait, once; a second
-   time on the same commit, return `needs ruling` with the line.
+   Its `VERIFIER:` line is the result. On `fail`: a fix round (step 6) with the failing lines, unless it says
+   `suite cut off` or `a suite still runs` (« Waiting »), or its failing lines hold `DÉLAI DÉPASSÉ` (the kit's suite ran
+   past its time limit, which says nothing of the commit): dispatch a new `start` and a new wait, once; a second time on
+   the same commit, return `needs ruling` with the line.
 4. Write the review diff — with a `.sh` file in `<WS>/tmp/`, run with `sh`:
 
        git log --format='%h %s%n%b' BASE..HEAD > "<WS>/reviews/task-<N>.diff"
