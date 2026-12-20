@@ -3118,13 +3118,13 @@ module.exports = {
       'nld\t902\tanna\t1\tIk heb jouw boek.\t1902\t2902',
       'nld\t903\tanna\t1\tDat is precies zo.\t1903\t2903',
       'nld\t904\tanna\t1\tDat is zelfs waar.\t1904\t2904',
-      'nld\t905\tanna\t1\tIk ben net thuis.\t1905\t',
+      'nld\t905\tanna\t1\tHij is net thuis.\t1905\t',
       'nld\t906\tanna\t1\tHet is vooral mooi.\t1906\t2906',
       'nld\t907\tanna\t1\tDat is gewoon een ding.\t1907\t2907',
       'nld\t908\tanna\t1\tKunnen mensen veranderen?\t1908\t2908',
       'nld\t909\tanna\t1\tDe man is gewoon thuis\t1909\t2909',
       'eng\t1901\tbob\tThat is just so.', 'eng\t1902\tbob\tI have your book.', 'eng\t1903\tbob\tThat is exactly so.', 'eng\t1904\tbob\tThat is even true.',
-      'eng\t1905\tbob\tI just got home.', 'eng\t1906\tbob\tIt is mostly beautiful.', 'eng\t1907\tbob\tThat is just a thing.', 'eng\t1908\tbob\tCan people change?', 'eng\t1909\tbob\tThe man is just at home',
+      'eng\t1905\tbob\tHe just got home.', 'eng\t1906\tbob\tIt is mostly beautiful.', 'eng\t1907\tbob\tThat is just a thing.', 'eng\t1908\tbob\tCan people change?', 'eng\t1909\tbob\tThe man is just at home',
       'fra\t2901\tdora\tC’est comme ça.', 'fra\t2902\tdora\tJ’ai ton livre.', 'fra\t2903\tdora\tC’est exactement ça.', 'fra\t2904\tdora\tC’est même vrai.',
       'fra\t2906\tdora\tC’est surtout beau.', 'fra\t2907\tdora\tC’est juste une chose.', 'fra\t2908\tdora\tLes gens peuvent-ils changer ?', 'fra\t2909\tdora\tL’homme est simplement chez lui'].join('\n') + '\n');
 
@@ -3137,10 +3137,11 @@ module.exports = {
     const WO = ain[0];
     same([Object.keys(WO), WO.unit, WO.n, WO.stamp === kit.stamp(kit.loadKind(PA, 'phrases-a2'), K.sourceOf(CA, 'woordjes'), CA.NL)], [['id', 'stamp', 'copies', 'unit', 'n', 'name', 'words', 'candidates'], 'woordjes', 35, true],
       'une ligne d\'entrée : l\'unité, son numéro, l\'empreinte de la source');
+    ok(WO.candidates.some(c => c.id === 905), 'fixture 905 « Hij is net thuis. » n\'est plus candidate de woordjes : le cours l\'écrit désormais (src/content) ; en prendre une autre que le cours n\'a pas, ni l\'extrait de Tatoeba, ni les brouillons');
     same(WO.candidates.map(c => c.id), [903, 901, 904, 906, 902, 905],
       'les candidates : les deux traductions d\'abord, puis l\'anglais seul (905) ; dans chaque classe, le plus de mots de l\'unité (903 et 901 en écrivent deux), puis sans jouw (902 après 906), de langue maternelle (903 avant 901), moins de tuiles, l\'id');
     same(WO.candidates.some(c => c.id === 909), false, '909 (« De man is gewoon thuis », sans point final) ne fait pas partie des candidates : Check la refuserait, son néerlandais devant être celui de Tatoeba');
-    same(WO.candidates[5], { id: 905, nl: 'Ik ben net thuis.', owner: 'anna', en: [{ id: 1905, text: 'I just got home.', owner: 'bob' }], fr: [], tiles: 4, words: ['thuis', 'net'] }, 'une candidate à une seule traduction : l\'autre liste vide');
+    same(WO.candidates[5], { id: 905, nl: 'Hij is net thuis.', owner: 'anna', en: [{ id: 1905, text: 'He just got home.', owner: 'bob' }], fr: [], tiles: 4, words: ['thuis', 'net'] }, 'une candidate à une seule traduction : l\'autre liste vide');
     const IN2 = JSON.parse(text(path.join(DA, 'liefde-werkzoeken', 'input.json')));
     same([ain[1].candidates.map(c => c.id), IN2.find(r => r.id === 'dingen').candidates.map(c => c.id)], [[908], [907]], '908 reste à gaanworden seule ; dingen garde 907, qui écrit « ding »');
     same(runPa('split.js', [PA, path.join(PA, 'refus', 'phrases-a2'), 'vragen']).code, 1, 'Split nommé refuse une unité d\'A1 : vragen n\'est pas une unité du genre');
@@ -3154,7 +3155,7 @@ module.exports = {
     same(rulesA('Kunnen mensen veranderen?').length, 1, 'une phrase qui écrit un mot de gaanworden n\'est pas une candidate de woordjes');
 
     /* Check, raison par raison, sur la ligne de woordjes. */
-    const cand = id => WO.candidates.find(c => c.id === id);
+    const cand = id => WO.candidates.find(c => c.id === id) || { nl: '', en: [], fr: [] };
     const take = (id, more) => Object.assign({ src: id, nl: cand(id).nl, en: cand(id).en.length ? cand(id).en[0].text : '', enSrc: cand(id).en.length ? cand(id).en[0].id : null,
       fr: cand(id).fr.length ? cand(id).fr[0].text : '', frSrc: cand(id).fr.length ? cand(id).fr[0].id : null }, more);
     const GOODA = [take(903), take(901), take(904), take(905, { fr: 'Je viens d’arriver.' }), take(906, { en: 'It is especially beautiful.' })];
@@ -3194,7 +3195,7 @@ module.exports = {
     const after = same5.map(bytes);
     same(after.map((b, i) => b.equals(before[i])), [false, false, false, true, true], 'Merge change phrases.a2.js, ids.tsv et le crédit d\'A2, et laisse les deux fichiers d\'A1 à l\'octet près');
     const mergedA = text(PAFILE);
-    ok(mergedA.indexOf('  U(\'woordjes\', [') > 0 && mergedA.indexOf('P(\'Ik ben net thuis.\', { fr: \'Je viens d’arriver.\', en: \'I just got home.\' }, 905)') > 0, 'phrases.a2.js tient l\'unité et ses phrases, avec leur numéro');
+    ok(mergedA.indexOf('  U(\'woordjes\', [') > 0 && mergedA.indexOf('P(\'Hij is net thuis.\', { fr: \'Je viens d’arriver.\', en: \'He just got home.\' }, 905)') > 0, 'phrases.a2.js tient l\'unité et ses phrases, avec leur numéro');
     const CMA = course(PA), wo = CMA.units.find(u => u.id === 'woordjes');
     same([wo.phrases.length, wo.phrases.map(p => p.nl), CMA.byId('woordjes:p0').nl, CMA.byId('woordjes:p4').en], [5, GOODA.map(d => d.nl), 'Dat is precies zo.', 'It is especially beautiful.'], 'la page chargée a les cinq phrases de woordjes, à leurs ids');
     const ieolA = /\r\n/.test(before[1].toString()) ? '\r\n' : '\n';
