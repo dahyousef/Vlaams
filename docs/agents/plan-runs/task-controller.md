@@ -52,7 +52,7 @@ worktree root, which left the tree unclean for the next one.
 | Role | Model | Its instructions |
 |---|---|---|
 | Implementer | `sonnet` | `docs/agents/plan-runs/run-notes.md`, then the brief |
-| Verifier | `haiku` | `docs/agents/plan-runs/verifier.md` |
+| Verifier | `haiku` | `docs/agents/plan-runs/verifier.md`, dispatched twice (step 3) |
 | Reviewer | `sonnet` for `mechanical`, `opus` for `engine` | `docs/agents/plan-runs/reviewer.md` |
 | Re-reviewer | `haiku` for `mechanical`, `sonnet` for `engine` | `reviewer.md`, section Re-review |
 
@@ -65,37 +65,42 @@ how you wait, and its notice wakes you. End it with one line naming what you wai
 form: your final return ends your run, so it is the one thing you never do while an agent of yours runs. Do not
 poll, sleep or use Monitor.
 
-The verifier needs one thing more. It goes idle on its own background suite for up to ninety-nine minutes, and in phase
-4a a controller with nothing of its own running was then woken and forced to hand back (the cause is inferred from
-the timing, not proved). So every time you dispatch the verifier, right after it, from the worktree, run
+The suite is the one wait past the ten minutes a foreground command may run: it runs on as a background suite for up
+to ninety-nine minutes, and an agent cannot wait for it (#188: a command an agent started stops when its turn ends).
+So you run it, and the verifier is dispatched twice (step 3). Run both from the worktree, each with
+`run_in_background`: `sh "<WS>/tmp/verify.sh"`, which the verifier wrote, and
 
     sh docs/agents/plan-runs/wait-suite.sh "<WS>/tmp/suite.txt"
 
-with `run_in_background`. It is one wait: it exits when the suite ends and prints `FINISHED`. Start it once for
-each verifier, and start no second suite beside a running one.
+It is one wait: the script exits when the suite ends and prints `FINISHED`. Start them once for each `start`, and
+start no second suite beside a running one.
 
+- `ready <commit>` is the answer to `start`, never a verdict. If the verifier has stopped without it, read
+  `<WS>/tmp/verifier.txt`: when its first line is `ready <the commit you gave it>`, the verifier is done and you go
+  on as if it had returned. Otherwise (`verifying <commit>`, another commit, or no file) it gave no answer: send it
+  on with `SendMessage`.
 - Only a line starting `VERIFIER:` is the verifier's result, never the script's output. If the script's notice
-  comes first, wait on. Any other message from the verifier, « suite started » or a notice that it waits on its own
-  background work, is not a result either: wait on. If it has stopped without that line, read
-  `<WS>/tmp/verifier.txt`: the verifier writes its return there before sending it. When its first line is
+  comes first, wait on. Any other message from the verifier is not a result either: wait on. If it has stopped without
+  that line, read `<WS>/tmp/verifier.txt`: the verifier writes its return there before sending it. When its first line is
   `verified <the commit you gave it>`, the `VERIFIER:` line under it is the result, as if returned. Otherwise
-  (`verifying <commit>`, another commit, or no file) the verifier gave no result: send it on with `SendMessage`.
+  (`verifying <commit>`, `ready <commit>`, another commit, or no file) the verifier gave no result: send it on with
+  `SendMessage`.
 - A suite past fifteen minutes in all is no stop: the script counts silence, not time. `STALE` means no suite has
   ended since the script started and nothing has written to the file for fifteen minutes. Its line ends by saying
   which case it is:
-  - `no suite runs`: the suite was cut off, and its verifier has no line to give. Stop that verifier with
-    `TaskStop` if it is still there, then dispatch a new one with a new wait. `VERIFIER: fail — suite cut off` means
-    the same. Neither is a fix round, and both count as a cut-off. A second cut-off on the same commit: return
-    `needs ruling` with the line.
-  - `a suite still runs`: stop the verifier with `TaskStop` and return `needs ruling` with the `STALE` line. Stopping
+  - `no suite runs`: the suite was cut off, and no verifier has a line to give: stop its shell and the wait with
+    `TaskStop` if they are still there, then dispatch a new verifier with a new wait, a new `start`.
+    `VERIFIER: fail — suite cut off` means the same. Neither is a fix round, and both count as a cut-off. A second
+    cut-off on the same commit: return `needs ruling` with the line.
+  - `a suite still runs`: stop the wait with `TaskStop` and return `needs ruling` with the `STALE` line. Stopping
     an agent or its shell does not stop its suite (measured on this machine on 2026-11-02: the suite's process went
     on writing), and a second suite beside it would mix the file and the build outputs.
-- `VERIFIER: fail — a suite still runs`: stop its wait with `TaskStop` and return `needs ruling` with the line. A
-  suite from an earlier verifier or sitting still holds the file and the build outputs, so this verifier started none.
-- A script whose verifier has already returned is left over (a verifier that fails at once starts no suite): stop
-  it with `TaskStop`, and ignore its notice if one comes.
+- `VERIFIER: fail — a suite still runs`: return `needs ruling` with the line, and start no `verify.sh`. A suite from
+  an earlier sitting still holds the file and the build outputs.
+- A script whose suite has already ended is left over (a `start` that fails at once leaves no `verify.sh` to run):
+  stop it with `TaskStop`, and ignore its notice if one comes.
 - `TaskStop` and `SendMessage` may need loading with `ToolSearch` first. Each takes the ID its dispatch returned, so
-  keep the IDs of the verifier and its script until the verifier's line has come.
+  keep the IDs of the verifier, `verify.sh` and its wait until the verifier's `read` line has come.
 - If a harness message forces you to hand back while an agent runs, say so in your return's `UNFINISHED:` line.
   Without that message you wait: this line gives no leave to hand back early.
 
@@ -105,10 +110,22 @@ each verifier, and start no second suite beside a running one.
 2. Dispatch the implementer: "Read docs/agents/plan-runs/run-notes.md, then your brief <path>. Run file:
    <WS>/run.md. Ticket: <…>. [Ruling: …] Report to <WS>/reports/task-<N>-impl.md." On `BLOCKED` or
    `NEEDS_RULING` with a question the brief does not answer: return `needs ruling` with that question.
-3. Dispatch the verifier with the run file and the commit hash. On `fail`: a fix round (step 6) with the failing
+3. Dispatch the verifier with `start`: one line, `<commit>` the commit to verify and `<WS>` written out:
+
+       start: steps 1 to 3 of verifier.md for <commit>; write <WS>/tmp/verify.sh, do not run it; write ready <commit> to <WS>/tmp/verifier.txt and return that line. Run file: <WS>/run.md.
+
+   On a `VERIFIER: fail` it returned instead (steps 1 and 2), see the `fail` paragraph below. On `ready <commit>`, run
+   `sh "<WS>/tmp/verify.sh"` with `run_in_background`, then
+   `sh docs/agents/plan-runs/wait-suite.sh "<WS>/tmp/suite.txt"` with `run_in_background`, and end your turn. Run both
+   from the worktree. On the first notice of either (the script's exit, or `FINISHED`; a `STALE` line goes by
+   « Waiting »), dispatch a fresh `read`:
+
+       read: step 4 of verifier.md on the finished <WS>/tmp/suite.txt, for <commit>. Run file: <WS>/run.md.
+
+   Its `VERIFIER:` line is the result. On `fail`: a fix round (step 6) with the failing
    lines, unless it says `suite cut off` or `a suite still runs` (« Waiting »), or its failing lines hold
-   `DÉLAI DÉPASSÉ` (the kit's suite ran past its time limit, which says nothing of the commit): dispatch a new
-   verifier with a new wait, once; a second time on the same commit, return `needs ruling` with the line.
+   `DÉLAI DÉPASSÉ` (the kit's suite ran past its time limit, which says nothing of the commit): dispatch a new `start` and a new wait, once; a second
+   time on the same commit, return `needs ruling` with the line.
 4. Write the review diff — with a `.sh` file in `<WS>/tmp/`, run with `sh`:
 
        git log --format='%h %s%n%b' BASE..HEAD > "<WS>/reviews/task-<N>.diff"

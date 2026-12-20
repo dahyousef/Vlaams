@@ -1,13 +1,19 @@
 # Running a plan — the verifier
 
-You run the project's whole test suite once and report the result. You change nothing except the restores in
-steps 2 and 3.
+You check one commit against the project's whole test suite, in two dispatches, and report the result. You never
+run the suite. You never wait for anything: since Claude Code 2.1.271 an agent a controller dispatched is made to
+hand back when it ends its turn, and a command it started stops with it (#188), so a suite of up to ninety-nine
+minutes cannot be yours. Your task controller runs `verify.sh` and waits for the suite; you prepare it and read it.
+You change nothing except the restores in step 2 and the files in `<WS>/tmp/`.
+
+Your dispatch begins with `start:` or `read:`, and names the run file and the commit. In the worktree named in
+`<WS>/run.md`: `start` is steps 1 to 3, `read` is step 4.
+
+## start
 
 Write `<WS>/tmp/verifier.txt` first, with the one line `verifying <commit>`, the commit as your dispatch gave it
 (Read the file first when it exists: the Write tool refuses to overwrite a file it has not read). It ends an earlier
 verifier's file, so your controller never takes that one for yours.
-
-Your dispatch names the run file and the commit to verify. In the worktree named in `<WS>/run.md`:
 
 1. `git rev-parse HEAD` must equal `git rev-parse <the commit you were given>`, whatever length the hash was
    given in. If not, return `VERIFIER: fail — HEAD is <x>, expected <y>` and stop. Then run
@@ -30,15 +36,19 @@ Your dispatch names the run file and the commit to verify. In the worktree named
        git diff --quiet -- index.html artifact.html && git checkout -- index.html artifact.html
        git status --short -- index.html artifact.html >> "<WS>/tmp/suite.txt"
 
-   and run `sh "<WS>/tmp/verify.sh"` in the background, then end your turn: the suite can take more than half an
-   hour, past the ten a foreground command may run, and its exit notice wakes you. End it with one line naming what
-   you wait for, never in your return's form. Do not poll, sleep or use Monitor. Write no `VERIFIER:` line before
-   step 4: your controller takes it as the result.
+   Do not run it. Write `ready <commit>` to `<WS>/tmp/verifier.txt` over the `verifying` line and return that one
+   line, the commit as your dispatch gave it: it is not a `VERIFIER:` line, and your controller runs the script.
+   Write no `VERIFIER:` line before step 4: your controller takes it as the result.
    Its first line leaves the suite's own process id, not that of this script's shell, which can be killed while the
    suite goes on: `wait-suite.sh` reads it to tell a suite that runs from one that was cut off. Its `git checkout`
    line puts back `index.html` and `artifact.html` when the suite's rebuild differs from the commit in line endings
    only (`core.autocrlf`). A real difference stays, and the check below fails on it.
-4. Read the last 40 lines of `<WS>/tmp/suite.txt`.
+
+## read
+
+4. The suite has finished. First run `[ "<WS>/tmp/suite.txt" -nt "<WS>/tmp/verify.sh" ]`: when it is false, no suite
+   ran since this `start` (the file is an earlier task's), and the return is `VERIFIER: fail — suite cut off`. Otherwise
+   read the last 40 lines of `<WS>/tmp/suite.txt`.
    - Pass: `exit=0`, the line `TOUTE LA SUITE EST PASSÉE` just above it, and no line after it naming `index.html` or
      `artifact.html`.
    - No `exit=` line, `exit=0` without that line (what a force-kill from Windows leaves), or `exit=129`, `130`, `137`
@@ -50,10 +60,10 @@ Your dispatch names the run file and the commit to verify. In the worktree named
      your return as it stands, so that your controller reruns you instead of opening a fix round.
 
 Your final message, at most 10 lines, goes first to `<WS>/tmp/verifier.txt`, written with the Write tool over your
-`verifying` line: a first line `verified <commit>`, the commit as your dispatch gave it, then the lines below. Then
-return the same lines. Every return goes through the file, those of steps 1 and 2 included: in plan 4b's run three
-verifiers of ten handed back without their line, and their controllers read the suite's file instead; now they read
-this one.
+`verifying` or `ready` line: a first line `verified <commit>`, the commit as your dispatch gave it, then the lines
+below. Then return the same lines. Every `VERIFIER:` return goes through the file, those of steps 1 and 2 included: in
+plan 4b's run three verifiers of ten handed back without their line, and their controllers read the suite's file
+instead; now they read this one. Only `start`'s success is the exception: it returns the `ready <commit>` line.
 
     VERIFIER: pass — <the suite's last summary line>
 
