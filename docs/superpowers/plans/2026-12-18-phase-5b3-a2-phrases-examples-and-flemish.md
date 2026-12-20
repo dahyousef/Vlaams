@@ -61,7 +61,7 @@ with the docs (task 12), and a learner pass in Edge closes the plan before the d
   touches a reset, `base`, `ENGINE_EPOCH` or sync.
 - Decisions not reopened: D9–D20 (`docs/superpowers/plans/decisions-2026-10-25.md`), D21–D33 (plans 4b to 4d),
   D34–D41 (`docs/superpowers/plans/2026-12-01-phase-5-design-sitting.md`), D42–D65.
-- The tickets #188 and #183 (task 1), `{T-a2-sentences}` (tasks 2 to 12) and #187 (task 12). Each task names its own.
+- The tickets #188 and #183 (task 1), #189 (tasks 2 to 12) and #187 (task 12). Each task names its own.
 
 ## The maintainer's decisions
 
@@ -323,8 +323,8 @@ None of these edits was replayed.
   (push notification). No committed test reads `.cache/`: a fresh checkout and CI have none. A test that needs
   Tatoeba or Kaikki writes its own extract in its copy, as the kit's sections do; a figure of the real files is
   measured in a task's step and goes in the ledger (D19).
-- **Tickets.** One new, filed on the maintainer's word: `{T-a2-sentences}` « A2's phrases, examples and Flemish
-  forms: the phrases-a2 kind, the Splits held to units 35–56, four fan-outs drafted and merged ». #12 holds 100
+- **Tickets.** One new, filed on the maintainer's word on 20 December 2026: #189 « A2's phrases, examples and
+  Flemish forms: the phrases-a2 kind, the Splits held to units 35–56, four fan-outs drafted and merged ». #12 holds 100
   sub-issues, GitHub's cap: the ticket has no parent, and its body's first line is `Part of #12`. Task 1 carries
   #188 and #183, task 12 also #187, all three already filed. Gate 13 carries no ticket.
 - **The learner pass** needs its package (`npm ci --ignore-scripts` in `tools/learner-pass/`) and Edge, which this
@@ -451,17 +451,17 @@ The repository and the remote:
 
 ```
 1. The kit: the suite's long wait moves to the task controller; a follow-up task's brief on Sonnet — mechanical — #188, #183 — waits none
-2. The phrases factory, and A2's phrases in the kind phrases-a2; an empty phrases.a2.js and its own credit file — mechanical — {T-a2-sentences} — waits 1
-3. The examples and flemish Splits held to units 35–56; every Split's counts in the ledger — mechanical — {T-a2-sentences} — waits 2
-4. FAN examples — fan-out — {T-a2-sentences} — waits 3
-5. Merge examples — mechanical — {T-a2-sentences} — waits 3, 4
-6. FAN phrases-a2 — fan-out — {T-a2-sentences} — waits 2, 5
-7. Merge phrases-a2: AHEAD_BUDGET pinned, UNEXPLAINED_BUDGET raised — mechanical — {T-a2-sentences} — waits 5, 6
-8. FAN examples-gen: the 96 words the maintainer named — fan-out — {T-a2-sentences} — waits 5
-9. Merge examples-gen — mechanical — {T-a2-sentences} — waits 7, 8
-10. FAN flemish — fan-out — {T-a2-sentences} — waits 3, 7
-11. Merge flemish: DECOY_BUDGET back, pinned both ways — mechanical — {T-a2-sentences} — waits 9, 10
-12. The learner pass over the merged course; the docs — mechanical — {T-a2-sentences}, #187 — waits 11
+2. The phrases factory, and A2's phrases in the kind phrases-a2; an empty phrases.a2.js and its own credit file — mechanical — #189 — waits 1
+3. The examples and flemish Splits held to units 35–56; every Split's counts in the ledger — mechanical — #189 — waits 2
+4. FAN examples — fan-out — #189 — waits 3
+5. Merge examples — mechanical — #189 — waits 3, 4
+6. FAN phrases-a2 — fan-out — #189 — waits 2, 5
+7. Merge phrases-a2: AHEAD_BUDGET pinned, UNEXPLAINED_BUDGET raised — mechanical — #189 — waits 5, 6
+8. FAN examples-gen: the 96 words the maintainer named — fan-out — #189 — waits 5
+9. Merge examples-gen — mechanical — #189 — waits 7, 8
+10. FAN flemish — fan-out — #189 — waits 3, 7
+11. Merge flemish: DECOY_BUDGET back, pinned both ways — mechanical — #189 — waits 9, 10
+12. The learner pass over the merged course; the docs — mechanical — #189, #187 — waits 11
 13. GATE: the learner pass in Edge, the reading page, the budgets — gate — none — waits 1, 2, 3, 5, 7, 9, 11, 12
 ```
 
@@ -714,7 +714,7 @@ run or wait for the suite; one commit holds exactly the eight files.
 ### Task 2: The phrases factory, and A2's phrases in the kind phrases-a2; an empty phrases.a2.js and its own credit file
 
 Class: mechanical
-Ticket: {T-a2-sentences}
+Ticket: #189
 Promises: none
 Why: A2's 22 units (35 to 56) need five Tatoeba phrases each, and `kinds/phrases.js` is written for units 13 to 34 alone. This task makes it a factory, as 5b1 and 5b2 did for other kinds, and adds the sibling kind `phrases-a2` with its own file and credit, so that A2's Merge never rewrites A1's. It is a refactor, an empty file, one Check rule and one change to `split()`. It leaves: no phrase written, `UNEXPLAINED_BUDGET` and `AHEAD_BUDGET` untouched.
 
@@ -743,14 +743,14 @@ Why: A2's 22 units (35 to 56) need five Tatoeba phrases each, and `kinds/phrases
 - [ ] **Step 6: content.js and the Check rule, tests first.** (a) Turn the block into `const phraseCredits = (credit, lo, hi, where) => { … }` (the old statements, `credit` in every message, units `n >= lo && n <= hi`, returning `{ credited, cells }`), called for `('tatoeba-phrases.tsv', 13, 34, 'src/content/phrases.a1c.js')` and `('tatoeba-phrases.a2.tsv', 35, 56, 'src/content/phrases.a2.js')`; print `  phrases         <n> phrase(s) de Tatoeba dans les unités, <n> créditée(s) (A1 <a>, A2 <b>)`. It refuses a phrase credited nowhere, an A2 phrase credited in A1's file, a credit for a phrase the file lacks, each naming phrase and file; the red is Step 7's credits test. (b) In `lib/phrases.js` `check()`, after the digits rule, for `[nl, U.bare]` and `[fr, U.bareFr]` of each phrase: when the function changes the text, push `phrase <j>: test/smoke.js ARTICLES would cut <nl|fr> « <text> » to « <cut> » (…): end the phrase with . ! ? or …`. Test (Step 7): a written French `La maison est là` (905) gives exactly that one message, `La maison est là.` gives `[]`; red: the rule's two lines deleted gives `<n> contrôles, 1 ÉCHEC(S)` (the proof's `<n>`: 1013, with an earlier form of Step 5's tests). Restore.
 - [ ] **Step 7: fanout.js.** (a) `emptyPhrasesA2(dir)` before `beforeA2`'s comment: write `K.file([])` of `kinds/phrases-a2` to `phrases.a2.js`; if they exist, keep from the A2 credit its `#` lines then `K.CREDITS`, and drop from `ids.tsv` the lines `/^[^:\t]+:p\d+\t/` of `K.UNITS` (line endings kept, as `beforeA2` does); `beforeA2` calls it after `emptyScenariosA2(dir)`. (b) Add `phrases.a2.js` (`require(…'phrases-a2')).file([])`) to the emptied-files list. (c) The section `/* … le genre phrases-a2 */`, modelled on `le genre phrases` (same fixture and helpers, A2 names), with these differences: the build.sh and smoke.js wiring; `UNITS` equal `words-a2`'s 22 and the head naming `phrases.a2.js`, never `phrases.a1c.js`; the empty file and the credit holding only its column line; Step 5's two tests; an extract of eight sentences (901 to 908; 905 has no French, 907 borrows `ding` from `dingen`, 908 is Step 5(c)'s); Split `['woordjes-praten 6', 'liefde-werkzoeken 6', 'geld-auto 6', 'sport-nieuws 4']` (22 rows; naming `vragen` refused); `woordjes`'s candidates `[903, 901, 904, 906, 902, 905]`, 908 in `gaanworden` only; `rules` refusing 907 with `s borrows from a later unit: ding (dingen)`; Check (five phrases, one French written, one English changed with `edited`: `[]`; four: `['phrases is a list of 5 phrases, not 4']`; the Step 6 pair); a Merge of `woordjes` printing `ok phrases-a2 1 taken, 0 dropped`, `ok phrases.a2.js 5 phrases in 1 units`, `ok ids.tsv 5 added`, `ok tatoeba-phrases.a2.tsv 5 rows`, with `woordjes:p0` to `p4`, five credit rows, A1's two files unchanged; a Merge of the A1 unit `vragen` writing 0 phrases and changing none of the five files (`phrases.a2.js`, `ids.tsv`, `tatoeba-phrases.a2.tsv`, and A1's `phrases.a1c.js` and `tatoeba-phrases.tsv`); Merge again `ids.tsv 0 added`, and none of the five files changed (each compared with its bytes before); the second Split `['gaanworden-liefde 6', 'dingen-geld 6', 'project-sport 6', 'klachten-nieuws 3']`. (d) The credits test: `copyKit(ROOT, CC, KIT.concat('docs/attribution', 'test/content.js'))`, `emptyPhrasesA2(CC)`, a phrase `U('woordjes', [P('Dat is gewoon zo.', …, 901)])` inserted before the last line of `CC`'s `phrases.a2.js` and its credit line (`woordjes<TAB>901<TAB>anna<TAB>1901<TAB>bob<TAB>2901<TAB>dora<TAB>-`) appended to A1's credit only; `spawnSync(process.execPath, [CC/test/content.js, CC])`'s stdout holds `n’est pas créditée dans docs/attribution/tatoeba-phrases.a2.tsv` and `docs/attribution/tatoeba-phrases.tsv crédite la phrase 901 de l’unité « woordjes », qui n’est pas dans src/content/phrases.a1c.js` (its `UNEXPLAINED_BUDGET` FAIL is another guard; task 7 pins it). Red: the A2 call of `phraseCredits` given `56, 35` leaves only the A1 line: `FAIL: content.js refuse une phrase d’A2 créditée dans le fichier d’A1 seulement … : [false,true], attendu [true,true]`, `<n> contrôles, 1 ÉCHEC(S)` (the proof's `<n>`: 1013, with an earlier form of Step 5's tests); undone. Each test is written before its code.
 - [ ] **Step 8: Run.** `FANOUT_LIMIT=570 node test/tools/fanout.js .` (2 to 8 minutes; 570 s lifts its own 480 s limit, which load can reach, and stays under the ten minutes; a `DÉLAI DÉPASSÉ` is load, no result: run it again): `<n> contrôles, KIT CONFORME`, `<n>` larger than `<f0>`, no ÉCHEC. `node test/content.js .`: `CONTENU CONFORME`, its `phrases` line ending `(A1 <c0's count>, A2 0)`. `sh build.sh`, then `node test/smoke.js .` (4 to 5 minutes, one command): `ALL CHECKS PASSED`.
-- [ ] **Step 9: Commit.** `git add` the files listed above and `git commit -m "feat(content): the phrases factory and A2's phrases kind, phrases-a2, with an empty phrases.a2.js and its own credit file (#{T-a2-sentences})"`.
+- [ ] **Step 9: Commit.** `git add` the files listed above and `git commit -m "feat(content): the phrases factory and A2's phrases kind, phrases-a2, with an empty phrases.a2.js and its own credit file (#189)"`.
 
 **Done when:** `phrases.a1c.js` is pinned byte for byte and A1's Split cuts nothing; `phrases-a2` Splits the 22 units into 4 batches and Merges into its own file and credit; `content.js` fails an A2 phrase credited nowhere or in A1's file, naming phrase and file (tested); Check refuses a phrase `smoke.js` ARTICLES would cut; `split()` offers a Tatoeba sentence to one row only; the three suites are green; one commit.
 
 ### Task 3: The examples and flemish Splits held to units 35–56; every Split's counts in the ledger
 
 Class: mechanical
-Ticket: {T-a2-sentences}
+Ticket: #189
 Promises: none
 Why: the `examples` Split cuts every word with no sentence, whatever its unit, and the `flemish` Split takes as its own the 22 units of phase 4 (13 to 34). This task holds both to the 22 units of `words-a2` (35 to 56) when given no ids, and keeps the ids named: a named id still cuts its row, which is how a later sitting reworks one word. It also closes a gap in the Checks of `flemish`, `examples` (which `examples-gen` calls) and the phrases factory (`phrases`, `phrases-a2`): they passed text that Merge then fails (a QUOTE_OK word, a word the prose writes bare, « hoe lang »), and `flemish`'s passed a lemma that is only the start of a word. Then it reports the four Splits' counts on the real course for the ledger. It leaves the Merges and `examples-gen`'s Split (it reads `named.txt`) untouched.
 
@@ -783,13 +783,13 @@ Why: the `examples` Split cuts every word with no sentence, whatever its unit, a
 - [ ] **Step 6: The Splits on the real course.** For each of `examples`, `phrases-a2`, `flemish`, `examples-gen`, make `<WS>/tmp/<kind>-splits/<kind>/` and run `node tools/content/split.js . <that folder>` (for `examples-gen`, first `cp <WS>/drafts/examples-gen/named.txt` into its folder; copy it as it is, Notes). Do not edit the course. Report, per kind, the rows, the batches, and the batch names with sizes. Rules: `examples` holds only A2 units' words (so a count at most the number of A2 words with no sentence); `phrases-a2` has 22 rows, one per unit, and no candidate id and no Dutch text in two rows (task 2's `split()`): `node -e "const fs=require('fs'),p=require('path'),d=process.argv[1];const r=[].concat(...fs.readdirSync(d).filter(b=>fs.existsSync(p.join(d,b,'input.json'))).map(b=>JSON.parse(fs.readFileSync(p.join(d,b,'input.json'),'utf8'))));const c=[].concat(...r.map(x=>x.candidates));const all=[].concat(...r.map(x=>[...new Set(x.candidates.map(y=>y.nl))]));console.log(r.length,c.length,new Set(c.map(y=>y.id)).size,all.length-new Set(all).size)" <WS>/tmp/phrases-a2-splits/phrases-a2` prints the rows, the candidates, their distinct ids and the Dutch texts in two rows: the first is 22, the third equals the second, the fourth is 0; `flemish` has no row of a unit before 35; `examples-gen` has 96 rows. Proof's figures on `c44cdae` (re-measure; a different figure is reported, not forced): `examples` before this task 558 rows in 14 batches, after 541 rows in 14 batches (`woordjes` 43 to `afval-nieuws` 40); `phrases-a2` 22 rows in 4 batches (6, 6, 6, 4), the line `22 880 880 0` (the replay's); `flemish` before 681 rows in 11 batches (A1c's units as `OWN`), after 637 rows in 10 batches (`woordjes-gaanworden 80` to `nieuws 30`, none of units 1 to 34); `examples-gen` 96 rows in 3 batches (31, 33, 32).
 - [ ] **Step 7: The report.** The implementer writes, in its report file `<WS>/reports/task-3-impl.md`, one block headed `task 3 Split:` with one line per kind (`examples`, `phrases-a2`, `flemish`, `examples-gen`): rows, batches, as measured in Step 6 (for `phrases-a2`, also the line its `node -e` printed), then the last lines of `fanout.js` before and after, and any figure that differs from the proof's, with its reason if found. The task controller quotes that block in the Log entry's « Scope and decisions » line (task-controller.md step 8, in the form of ledger-template.md); an implementer never writes the ledger.
 - [ ] **Step 8: Run.** `sh build.sh` (last line `built (local only) index.html (…), artifact.html (…)`), then `git status --short`: only the two kinds, `tools/content/lib/phrases.js` and `test/tools/fanout.js` appear, `index.html` and `artifact.html` unchanged. `node test/tools/fanout.js .`: `KIT CONFORME`. `node test/content.js .` (about 16 s): `CONTENU CONFORME`. Not `run-all.sh`.
-- [ ] **Step 9: Commit.** `git add tools/content/kinds/examples.js tools/content/kinds/flemish.js tools/content/lib/phrases.js test/tools/fanout.js` and `git commit -m "fix(content): the examples and flemish Splits cut units 35–56 when given no ids, the ids named still cut their rows, and the Checks of flemish, examples and the phrases factory refuse what Merge would, QUOTE_OK words included (#{T-a2-sentences})"`.
+- [ ] **Step 9: Commit.** `git add tools/content/kinds/examples.js tools/content/kinds/flemish.js tools/content/lib/phrases.js test/tools/fanout.js` and `git commit -m "fix(content): the examples and flemish Splits cut units 35–56 when given no ids, the ids named still cut their rows, and the Checks of flemish, examples and the phrases factory refuse what Merge would, QUOTE_OK words included (#189)"`.
 
 **Done when:** the Checks of `flemish`, `examples` (so `examples-gen`) and the phrases factory refuse what the strings of the Notes say; with no ids, `examples` and `flemish` cut nothing of units 1 to 34 and everything of 35 to 56 they cut before; a named id still cuts; the block `task 3 Split:` with the counts of the four Splits is in the report file; `fanout.js` and `content.js` are green; one commit of four files.
 
 ### Task 4: FAN examples
 Class: fan-out
-Ticket: {T-a2-sentences}
+Ticket: #189
 Kind: examples
 Drafting after: 3
 Split: node tools/content/split.js . "<WS>/drafts/examples"
@@ -848,7 +848,7 @@ Fan-out: task 4 — kind examples — after 3 — Split: node tools/content/spli
 ### Task 5: Merge examples: the Tatoeba sentences of units 35–56
 
 Class: mechanical
-Ticket: {T-a2-sentences}
+Ticket: #189
 Promises: none
 Why: task 4's drafts hold one or two Tatoeba sentences for each A2 word that has a candidate, each row read by a reader that is not its drafter. This task writes them into the course: `src/content/sourced.js` takes them under their words, and `docs/attribution/tatoeba.tsv` takes one credit line a sentence. The course then teaches an A2 word with a cloze, tiles and a dictation, which A1c's words have had since plan 4c. **`AHEAD_BUDGET` stays 170.** Check refused every row that borrowed a later unit's word or a form the course never teaches, so the sentences add to the denominator of `séquence` and to nothing else (D52 lets a Merge that teaches raise a budget; this one teaches nothing, and a rise is a fault of Check: Step 4). `UNEXPLAINED_BUDGET`, `HOLLOW_BUDGET` and `TEXTLESS_BUDGET` stay as they are (0, 3, 22): the measured figures are in the proof. The merged sentences are unreachable by a learner until unit 34 is done (A2's units open after it), so a check here shows what the files and the built exercises hold, not what the page shows; the learner pass of gate 13 shows a sentence on the page.
 
@@ -940,7 +940,7 @@ Why: task 4's drafts hold one or two Tatoeba sentences for each A2 word that has
 - [ ] **Step 7: Commit.**
   ```
   git add artifact.html docs/attribution/tatoeba.tsv index.html src/content/sourced.js
-  git commit -m "feat(content): Merge examples: one or two Tatoeba sentences for the words of units 35–56, the translation Tatoeba lacks written for the course; AHEAD_BUDGET stays 170 (D52) (#{T-a2-sentences})"
+  git commit -m "feat(content): Merge examples: one or two Tatoeba sentences for the words of units 35–56, the translation Tatoeba lacks written for the course; AHEAD_BUDGET stays 170 (D52) (#189)"
   ```
   `git diff --stat HEAD~1` shows these four files and nothing else; no `.cache`, no `<WS>` file, no `draft.json` is staged.
 
@@ -948,7 +948,7 @@ Done when: Merge printed its three `ok` lines with `<taken>` + `<dropped>` the s
 
 ### Task 6: FAN phrases-a2
 Class: fan-out
-Ticket: {T-a2-sentences}
+Ticket: #189
 Kind: phrases-a2
 Drafting after: 2, 5
 Split: node tools/content/split.js . "<WS>/drafts/phrases-a2"
@@ -999,7 +999,7 @@ Fan-out: task 6 — kind phrases-a2 — after 2, 5 — Split: node tools/content
 ### Task 7: Merge phrases-a2: AHEAD_BUDGET pinned, UNEXPLAINED_BUDGET raised
 
 Class: mechanical
-Ticket: {T-a2-sentences}
+Ticket: #189
 Merges: phrases-a2
 Promises: none
 Why: task 6's drafts hold five Tatoeba phrases for each unit of 35–56, each row read by a reader that is not its drafter. This task writes them into the course: `src/content/phrases.a2.js` takes them under their units, `docs/attribution/tatoeba-phrases.a2.tsv` one credit line a phrase, and `test/data/ids.tsv` one line a phrase. **`AHEAD_BUDGET` stays 170 (D52).** The count reads the example sentences of words (`w.drills`), not phrases, and Check refused every phrase that borrows a later unit or a form the course never teaches, so no phrase can move it; the pin is already in both directions, and a comment says why. **`UNEXPLAINED_BUDGET` rises** (D52 lets a Merge that teaches raise a budget): a phrase of Tatoeba has no bilingual note until plan 5b4, so every merged phrase is one item with no explanation, five a unit. `HOLLOW_BUDGET` stays 3, `TEXTLESS_BUDGET` 22, and A1c's phrase files keep their bytes. The docs are task 12's.
@@ -1090,7 +1090,7 @@ Why: task 6's drafts hold five Tatoeba phrases for each unit of 35–56, each ro
 - [ ] **Step 8: Commit.**
   ```
   git add artifact.html docs/attribution/tatoeba-phrases.a2.tsv index.html src/content/phrases.a2.js test/content.js test/data/ids.tsv
-  git commit -m "feat(content): Merge phrases-a2: five Tatoeba phrases for each unit of 35–56 taken; UNEXPLAINED_BUDGET raised to the phrases that have no note until plan 5b4, AHEAD_BUDGET pinned at 170 (D52) (#{T-a2-sentences})"
+  git commit -m "feat(content): Merge phrases-a2: five Tatoeba phrases for each unit of 35–56 taken; UNEXPLAINED_BUDGET raised to the phrases that have no note until plan 5b4, AHEAD_BUDGET pinned at 170 (D52) (#189)"
   ```
   `git diff --stat HEAD~1` shows these six files and nothing else; no `.cache`, no `<WS>` file, no `draft.json` is staged. No attribution line ends the message.
 
@@ -1098,7 +1098,7 @@ Done when: Merge printed its four `ok` lines with `<taken>` + `<dropped>` the su
 
 ### Task 8: FAN examples-gen: the 96 words the maintainer named
 Class: fan-out
-Ticket: {T-a2-sentences}
+Ticket: #189
 Kind: examples-gen
 Drafting after: 5
 Split: node tools/content/split.js . "<WS>/drafts/examples-gen"
@@ -1267,7 +1267,7 @@ Fan-out: task 8 — kind examples-gen — after 5 — Split: node tools/content/
 ### Task 9: Merge examples-gen: the sentences written for the 96 words
 
 Class: mechanical
-Ticket: {T-a2-sentences}
+Ticket: #189
 Promises: none
 Why: task 8's drafts hold one sentence written for each of the 96 words the maintainer named (D70), each read by Opus with its own translations (D27, D49). This task writes them into the course: `src/content/sourced.js` takes each under its word, `{ nl, fr, en, gap, src: 'gen' }`, and nothing else changes: a generated sentence has no credit line (`docs/attribution/` is untouched). The 96 words then have a cloze, tiles and a dictation, which task 5 gave the rest of A2's words that have a Tatoeba candidate. **`AHEAD_BUDGET` stays 170** (D52: this Merge teaches nothing). What holds it: `RULES` in `kinds/examples.js` calls `sequence.ahead(nl, unit index, first units)`, the function `test/content.js` counts `séquence` with, and refuses `borrows from a later unit` in task 8's batch; so the sentences add to the denominator of `séquence` and to nothing else. A rise would be a fault of Check, never a re-pin: Step 4. `UNEXPLAINED_BUDGET` stays at what task 7 left it, `HOLLOW_BUDGET` 3 and `TEXTLESS_BUDGET` 22. The sentences are unreachable by a learner until unit 34 is done, so a check here shows what the files and the built exercises hold, not what the page shows (gate 13's learner pass does).
 
@@ -1359,7 +1359,7 @@ Why: task 8's drafts hold one sentence written for each of the 96 words the main
 - [ ] **Step 7: Commit.**
   ```
   git add artifact.html index.html src/content/sourced.js
-  git commit -m "feat(content): Merge examples-gen: a sentence written for each of the 96 words of units 35–56 that Tatoeba has none for, read by Opus; AHEAD_BUDGET stays 170 (D52) (#{T-a2-sentences})"
+  git commit -m "feat(content): Merge examples-gen: a sentence written for each of the 96 words of units 35–56 that Tatoeba has none for, read by Opus; AHEAD_BUDGET stays 170 (D52) (#189)"
   ```
   `git diff --stat HEAD~1` shows these three files and nothing else (the proof's: 9 insertions in each); no `.cache`, no `<WS>` file, no `draft.json` is staged.
 
@@ -1367,7 +1367,7 @@ Done when: Merge printed its two `ok` lines with `<taken>` + `<dropped>` the sum
 
 ### Task 10: FAN flemish
 Class: fan-out
-Ticket: {T-a2-sentences}
+Ticket: #189
 Kind: flemish
 Drafting after: 3, 7
 Split: node tools/content/split.js . "<WS>/drafts/flemish"
@@ -1428,7 +1428,7 @@ Fan-out: task 10 — kind flemish — after 3, 7 — Split: node tools/content/s
 ### Task 11: Merge flemish: DECOY_BUDGET back, pinned both ways
 
 Class: mechanical
-Ticket: {T-a2-sentences}
+Ticket: #189
 Merges: flemish
 Promises: none
 Why: task 10's drafts hold, for the words and phrases of units 35–56, a Flemish form or `null`, each row read by a reader that is not its drafter; the maintainer reads every new form whole (D15). This task writes them into the course: `src/content/be.js` takes the forms, and `test/data/flemish.tsv` one line for each form OpenTaal lacks. **`DECOY_BUDGET` comes back** (D52, as plan 4c's D29): an A2 item with a Flemish form owes two written decoys until plan 5b4's `explanations-be` Merge writes them, so `test/content.js`'s `undecoyed.length === 0` goes red at this Merge, and the line is replaced by a budget pinned in both directions at the count the Merge leaves. **`AHEAD_BUDGET` stays 170** (a rise means a Check let something through: `needs ruling`, never a silent re-pin), `UNEXPLAINED_BUDGET` stays at its value, `HOLLOW_BUDGET` stays 3 and `TEXTLESS_BUDGET` stays 22. The docs (`TESTING.md`, `GLOSSARY.md`) are task 12's.
@@ -1504,7 +1504,7 @@ Why: task 10's drafts hold, for the words and phrases of units 35–56, a Flemis
   ```
   sh build.sh | tail -n 1
   git add artifact.html index.html src/content/be.js test/content.js test/data/flemish.tsv
-  git commit -m "feat(content): Merge flemish: a Flemish form for <set> items of units 35–56 taken, <a> new form accounted; DECOY_BUDGET back at <N>, pinned both ways until plan 5b4's explanations-be Merge writes their decoys (D52) (#{T-a2-sentences})"
+  git commit -m "feat(content): Merge flemish: a Flemish form for <set> items of units 35–56 taken, <a> new form accounted; DECOY_BUDGET back at <N>, pinned both ways until plan 5b4's explanations-be Merge writes their decoys (D52) (#189)"
   ```
   The built files grow by the `be` lines (the proof's: `1527374` and `1526760`, 5 lines each). `git diff --stat HEAD~1` shows these five files and nothing else (the proof's: 25 insertions, 3 deletions); no `.cache`, no `<WS>` file, no `draft.json` is staged. No attribution line ends the message.
 
@@ -1513,7 +1513,7 @@ Done when: Merge printed its `ok` lines with `<taken>` + `<dropped>` the sum of 
 ### Task 12: The learner pass over the merged course; the docs
 
 Class: mechanical
-Ticket: {T-a2-sentences}, #187
+Ticket: #189, #187
 Promises: none
 Why: D54, D67, calls 4 and 5. The learner pass reads the course from its content: the task runs it in Edge and fixes with a red test whatever it finds (no script reaches A2's units in a browser: 5b4's backup plan does, D54). The docs still name A1's phrases file alone, say « élément » (#187), omit the Splits' new guards and the fourth budget, and quote counts the Merges moved; the suite-length sentence changes only on a measured move.
 
@@ -1586,7 +1586,7 @@ Why: D54, D67, calls 4 and 5. The learner pass reads the course from its content
   Then `grep -n "1 795\|1 824\|sept fichiers\|trois budgets\|ni phrases, ni exemples" TESTING.md` prints nothing.
 - [ ] **Step 7: Run and commit.** `node test/hooks.js .` ends `ALL CHECKS PASSED`: it is the only suite that reads `CLAUDE.md`, and none pins `ATTRIBUTION.md` or `TESTING.md`. `node test/tools/learner-pass.js .` ends `LEARNER PASS TOOLS OK`. `lang.js` reads no doc and no key moves: not run. `fanout.js` pins nothing this task changes: not run (and, if a `harness` fix changed what it pins, `FANOUT_LIMIT=570 node test/tools/fanout.js .`, in the foreground: 570 s lifts the file's own 480 s limit and stays under ten minutes; a `DÉLAI DÉPASSÉ` is load, run it again). `git add CLAUDE.md ATTRIBUTION.md TESTING.md`, plus, only if Step 4 or Step 1 changed them, `test/hooks.js docs/agents/plan-runs/run-controller.md docs/agents/plan-runs/one-session.md docs/agents/plan-runs/task-controller.md docs/agents/plan-runs/verifier.md` or the tool and its test; never `git add -A`. Message, one line, no attribution line:
   ```
-  git commit -m "docs: CLAUDE.md, ATTRIBUTION.md and TESTING.md say what plan 5b3 added (phrases-a2 and its credit file, the Splits held to units 35–56, the four budgets, the counts), and TESTING.md says item where it said élément (#{T-a2-sentences}, #187)"
+  git commit -m "docs: CLAUDE.md, ATTRIBUTION.md and TESTING.md say what plan 5b3 added (phrases-a2 and its credit file, the Splits held to units 35–56, the four budgets, the counts), and TESTING.md says item where it said élément (#189, #187)"
   ```
   `git diff --stat HEAD~1` shows only the files named above. Check the files and the diff hold no CR: `git diff HEAD~1 | grep -c "$(printf '\r')"` prints `0`.
 
@@ -1645,7 +1645,7 @@ Then: a Rulings line for the gate (its question, the answer, « (on the maintain
   4. A fix that changes `src/`: Show again whole into `<WS>/tmp/gate-13-closing.md`, then `-closing-2.md`, until one prints no `PROBLEM:` or `fail ` line and every closing line. A fault that survives its second fix needs a decision.
   The Rulings line lists each fault, its verdict and its commit.
 - **A decision no document holds** (`src/core/`, a stored field, the scheduler, an A1 item the plan did not add): not guessed. The question goes in the Rulings line, the maintainer is told (push notification), the gate is `done`, the fault named in the Rulings line, the final report and the pull request body.
-- **The draft pull request, last,** once the gate is `done` and the closing review has run (and the Show again, if a closing task or a fix changed `src/`). The run controller checks `git status --short` is empty and `git push origin HEAD:phase-5b3` is up to date; one plain subagent (`sonnet`, `task 13`) writes `<WS>/tmp/pr-5b3.md` from the ledger and the last Show: four lines on what the plan did (the `phrases-a2` kind with its own credit file; the Splits held to units 35 to 56; four fan-outs merged; `DECOY_BUDGET` back, pinned both ways), the counts as printed, the Rulings it holds, and that the listed rows are the maintainer's to read, kept outside the repository; the last line `Closes <ticket>, #188, #183, #187` (`<ticket>` is `{T-a2-sentences}`'s number). No local path, no attribution line. **No `gh pr create` before the maintainer's yes** for this one draft pull request, into `phase-5b`, never `main`: a push notification (« gate 13 done; draft pull request `phase-5b3` into `phase-5b` waits for your yes »), the gate stays `done`. The final report names `<WS>/tmp/gate-13.md` (its `## reading` is the reading list), `gate-13-unsentenced.md`, `pr-5b3.md`, the closing files, and every ruling that touched a row on the list. After the yes: `gh pr create --draft --base phase-5b --head phase-5b3 --title "<title>" --body-file "<WS>/tmp/pr-5b3.md"`.
+- **The draft pull request, last,** once the gate is `done` and the closing review has run (and the Show again, if a closing task or a fix changed `src/`). The run controller checks `git status --short` is empty and `git push origin HEAD:phase-5b3` is up to date; one plain subagent (`sonnet`, `task 13`) writes `<WS>/tmp/pr-5b3.md` from the ledger and the last Show: four lines on what the plan did (the `phrases-a2` kind with its own credit file; the Splits held to units 35 to 56; four fan-outs merged; `DECOY_BUDGET` back, pinned both ways), the counts as printed, the Rulings it holds, and that the listed rows are the maintainer's to read, kept outside the repository; the last line `Closes #189, #188, #183, #187`. No local path, no attribution line. **No `gh pr create` before the maintainer's yes** for this one draft pull request, into `phase-5b`, never `main`: a push notification (« gate 13 done; draft pull request `phase-5b3` into `phase-5b` waits for your yes »), the gate stays `done`. The final report names `<WS>/tmp/gate-13.md` (its `## reading` is the reading list), `gate-13-unsentenced.md`, `pr-5b3.md`, the closing files, and every ruling that touched a row on the list. After the yes: `gh pr create --draft --base phase-5b --head phase-5b3 --title "<title>" --body-file "<WS>/tmp/pr-5b3.md"`.
 
 **The proof.** The Show ran whole in Edge, in the background from a `.sh`: exit 0, 1 040 s, no `PROBLEM:`, no `fail `; headings `## build`, `## days`, `## corners`, `## sweep`, `## rules`, `## reading` (four kinds), `## unsentenced`, `## budgets`; `RULES 51 (56 chips …)`, 14 conversations, `20654 contrôles, CONTENU CONFORME`. Not proved: the fix loop, the Sonnet confirmation and the pull request (no fault occurred), the `gh` lines, the ledger comparison (no ledger), any A2 unit in a browser (D54).
 
