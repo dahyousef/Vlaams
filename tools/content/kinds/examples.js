@@ -1,5 +1,5 @@
 /* Le genre examples (décision 5a) : une ou deux phrases de Tatoeba pour chaque mot du cours qui
-   n'a pas de phrase d'exemple. Une phrase qui n'a qu'une traduction, anglaise ou française, est gardée :
+   n'a pas de phrase d'exemple, des unités 35 à 56 (ou nommé par son id), les unités 1 à 34 gardant leurs phrases. Une phrase qui n'a qu'une traduction, anglaise ou française, est gardée :
    le rédacteur écrit l'autre (D17), et chaque traduction écrite est lue en entier (D15). Split range les candidates de chacun (tools/content/tatoeba.js) et
    coupe les mots qui en ont en lots d'unités entières ; le rédacteur en prend une ou deux, telles
    que Tatoeba les écrit (5b), chacune avec une traduction anglaise et une française que Tatoeba
