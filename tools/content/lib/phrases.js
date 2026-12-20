@@ -105,7 +105,7 @@ function kind(o) {
     const je = c => (tokens(c.nl).some(t => tatoeba.JE.indexOf(t) >= 0) ? 1 : 0);
     const cls = c => (c.en.length && c.fr.length ? 0 : c.en.length ? 1 : 2);
     const order = (u.words || []).map(w => w.nl);
-    return [...pool.values()].filter(x => !rules(x.s.text, ui, tl, 's').length)
+    return [...pool.values()].filter(x => U.bare(x.s.text) === x.s.text && !rules(x.s.text, ui, tl, 's').length)
       .map(x => ({
         id: x.s.id, nl: x.s.text, owner: x.s.owner, native: x.s.native,
         en: x.s.eng.map(id => ({ id, text: T.eng.get(id).text, owner: T.eng.get(id).owner })),
