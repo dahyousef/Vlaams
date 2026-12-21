@@ -1,7 +1,9 @@
 /* Le genre phrases : les cinq phrases de chacune des unités 13 à 34 (UNITS du genre words), prises
-   dans Tatoeba. La tâche « FAN phrases » du plan 4c en écrit les lignes ; ce module les coupe, les
-   vérifie et les fond (tools/content/lib/kit.js). Sa source n'est pas un élément du cours mais une
-   unité (sourceOf, comme words) : une ligne est l'unité entière, et son id est celui de l'unité.
+   dans Tatoeba. La tâche « FAN phrases » du plan 4c en écrit les lignes ; l'usine des genres de phrases
+   (tools/content/lib/phrases.js) les coupe, les vérifie et les fond, comme pour phrases-a2 : ce module ne
+   lui donne que les réglages du genre A1, ses unités, ses fichiers et son en-tête. Sa source n'est pas
+   un item du cours mais une unité (sourceOf, comme words) : une ligne est l'unité entière, et son id
+   est celui de l'unité.
    Split range pour chaque unité sans phrase jusqu'à MAX candidates de l'extrait de Tatoeba
    (tools/content/tatoeba.js), chacune avec ses traductions liées ; le rédacteur en prend cinq, telles
    que Tatoeba les écrit, avec leur anglais et leur français liés, ou, quand Tatoeba n'en lie qu'un
