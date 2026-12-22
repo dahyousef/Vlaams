@@ -78,6 +78,21 @@ const QO = field => field + ': « merk » would become Dutch of the course, and 
 const HOE = field => field + ' writes « hoe lang »: the course writes the duration « hoelang » (#128)';
 const VOUS = field => field + ': vouvoie the learner (« vous », « votre », « vos », « dites », « faites » or an imperative in -ez): the conversations say « tu » (#135)';
 const pinA1Scenarios = C => same(C.RAW.scenarios.length, 10, 'le cours de cette section est celui d’avant les conversations d’A2');
+/* phrases.a2.js vidé par l'écrivain du genre phrases-a2, son crédit (docs/attribution/tatoeba-phrases.a2.tsv, quand la copie
+   l'a) remis à ses lignes « # » et ses colonnes, et les lignes <unité>:p<n> de ses unités ôtées de ids.tsv, leurs fins de
+   ligne gardées : pour les sections qui gardent le lexique d'A2, et que beforeA2 appelle pour celles qui le vident. */
+const emptyPhrasesA2 = dir => {
+  const K = require(path.join(dir, 'tools', 'content', 'kinds', 'phrases-a2')), ids = path.join(dir, 'test', 'data', 'ids.tsv');
+  const own = new Set(K.UNITS.map(u => u.id)), credit = path.join(dir, 'docs', 'attribution', 'tatoeba-phrases.a2.tsv');
+  const rewrite = (f, keep, tail) => {
+    if (!fs.existsSync(f)) return;
+    const was = text(f), eol = /\r\n/.test(was) ? '\r\n' : '\n';
+    fs.writeFileSync(f, was.split(/\r?\n/).filter(keep).concat(tail).map(l => l + eol).join(''));
+  };
+  fs.writeFileSync(path.join(dir, 'src', 'content', 'phrases.a2.js'), K.file([]).map(l => l + '\n').join(''));
+  rewrite(credit, l => l[0] === '#', [K.CREDITS]);
+  rewrite(ids, l => !!l && !(/^[^:\t]+:p\d+\t/.test(l) && own.has(l.split(':')[0])), []);
+};
 /* Le lexique A2 (lexicon.a2.js), grammar.a2.js et scenarios.a2.js vidés par les écrivains des genres words-a2,
    grammar-a2 et scenarios-a2, et les lignes des unités de words-a2 ôtées de ids.tsv : les cas qui veulent le cours
    d'avant la tranche (14 unités, ou chaque unité dès la 13 sans règle ni phrase) gardent leur sens une fois que Merge
@@ -89,6 +104,7 @@ const beforeA2 = dir => {
   fs.writeFileSync(path.join(dir, 'src', 'content', 'lexicon.a2.js'), K.lexicon([]).map(l => l + '\n').join(''));
   emptyGrammarA2(dir);
   emptyScenariosA2(dir);
+  emptyPhrasesA2(dir);
   fs.writeFileSync(ids, was.split(/\r?\n/).filter(l => l && !own.has(l.split(':')[0])).map(l => l + eol).join(''));
 };
 /* Et grammar.a1c.js vidé par l'écrivain du genre grammar : ses règles veulent des unités du lexique, que le lexique vidé n'a plus. */
@@ -802,11 +818,11 @@ module.exports = {
     }, 'une ligne d\'entrée : le néerlandais, son genre, son unité, son sens, ses frères de sens et ce que les règles en font');
     same(rowOf('overleven:w2').siblings.map(s => s.nl), ['de dag'], 'les frères de sens d\'une source sont dans sa ligne');
 
-    /* Split sur le cours entier, be.js vidé des formes des 22 unités de UNITS (words.js). Les nombres suivent le cours
+    /* Split sur le cours entier, be.js vidé des formes des 22 unités de UNITS (words-a2.js, 35 à 56). Les nombres suivent le cours
        (les phrases du plan 4c s'y ajoutent) : rien n'est épinglé. */
     const FS = path.join(TMP, 'flamand-split');
     copyKit(ROOT, FS, ['build.sh', 'src', 'test/lib', 'tools']);
-    const OWN = new Set(require(path.join(ROOT, 'tools', 'content', 'kinds', 'words')).UNITS.map(u => u.id));
+    const OWN = new Set(require(path.join(ROOT, 'tools', 'content', 'kinds', 'words-a2')).UNITS.map(u => u.id));
     const clear = {};
     C.sources.filter(s => OWN.has(s.unit)).forEach(s => { clear[s.nl] = null; });
     table.update(path.join(FS, 'src', 'content', 'be.js'), clear);
@@ -814,7 +830,7 @@ module.exports = {
     const lots = cutS.lines.map(l => ({ batch: l.split(' ')[0], rows: JSON.parse(text(path.join(KS, l.split(' ')[0], 'input.json'))) }));
     const unitsOf = b => [...new Set(b.rows.map(r => r.unit))], sizes = lots.map(b => b.rows.length);
     same([cutS.code, [].concat(...lots.map(b => b.rows.map(r => r.id)))], [0, C.sources.filter(s => OWN.has(s.unit)).map(s => s.id)],
-      'Split coupe exactement les mots et les phrases sans forme des 22 unités de UNITS, dans l\'ordre du cours, et rien des unités 1 à 12');
+      'Split coupe exactement les mots et les phrases sans forme des 22 unités de UNITS (35 à 56), dans l\'ordre du cours, et rien des unités d\'avant');
     same(lots.map(b => b.batch), lots.map(b => { const u = unitsOf(b); return u[0] + (u.length > 1 ? '-' + u[u.length - 1] : ''); }),
       'un lot porte le nom de sa première unité, et de sa dernière quand il en a plusieurs');
     ok(lots.every((b, k) => k === 0 || unitsOf(lots[k - 1]).indexOf(unitsOf(b)[0]) < 0), 'un lot tient des unités entières');
@@ -822,6 +838,15 @@ module.exports = {
     ok(lots.every((b, k) => k === 0 || sizes[k - 1] + b.rows.filter(r => r.unit === unitsOf(b)[0]).length > 80),
       'les lots sont serrés : un lot et la première unité du suivant font plus de 80 lignes : ' + JSON.stringify(sizes));
     ok(lots.length > 1 && lots.length < OWN.size, lots.length + ' lots pour ' + OWN.size + ' unités : des unités entières se groupent');
+    /* Sans id nommé, rien des unités 13 à 34 non plus, même sans leurs formes dans be.js ; nommée, une de leurs lignes se coupe, seule. */
+    const A1 = new Set(require(path.join(ROOT, 'tools', 'content', 'kinds', 'words')).UNITS.map(u => u.id)), clearA1 = {};
+    C.sources.filter(s => A1.has(s.unit)).forEach(s => { clearA1[s.nl] = null; });
+    table.update(path.join(FS, 'src', 'content', 'be.js'), clearA1);
+    same(runIn(FS, 'split.js', [FS, path.join(FS, 'sans-a1', 'flemish')]), cutS, 'sans id nommé, Split ne coupe rien des unités 13 à 34, même sans leurs formes dans be.js');
+    const named34 = C.sources.find(s => A1.has(s.unit)), KN = path.join(FS, 'nomme', 'flemish');
+    const cutN = runIn(FS, 'split.js', [FS, KN, named34.id]), lotN = (cutN.lines[0] || '').split(' ')[0];
+    same(cutN, { code: 0, lines: [lotN + ' 1'] }, 'nommée, une ligne d\'une unité de 13 à 34 se coupe');
+    same(JSON.parse(text(path.join(KN, lotN, 'input.json'))).map(r => r.id), [named34.id], 'et ne coupe qu\'elle');
     /* Une unité de plus de 80 lignes fait un lot à elle seule. */
     const grp = (unit, n) => ({ unit, rows: Array.from({ length: n }, (x, k) => ({ id: unit + ':w' + k, unit })) });
     same(K.pack([grp('a', 40), grp('b', 40), grp('c', 1), grp('d', 90), grp('e', 3)], 80).map(b => b.batch + ' ' + b.rows.length),
@@ -855,9 +880,14 @@ module.exports = {
     same(why('onderweg:w0', 'de velo, de fiets', 'wiktionary:fietske'), ['« fietske » has no Belgian or Flemish sense in the pinned Wiktionary extract'],
       'le lemme est dans l\'extrait');
     same(why('onderweg:w0', 'het rijwiel, de fiets', 'wiktionary:velo'), ['be does not use the lemma « velo »'], 'be emploie le lemme');
-    same(why('onderweg:w0', 'het velootje, de fiets', 'wiktionary:velo'), [], 'une forme tirée du lemme a sa raison, même inconnue d\'OpenTaal');
+    same(why('onderweg:w0', 'de velo, het velootje', 'wiktionary:velo'), [], 'une forme tirée du lemme a sa raison, même inconnue d\'OpenTaal');
     same(why('onderweg:w0', 'de velo, het fietske', 'wiktionary:velo'),
       ['« fietske » is not a form OpenTaal knows, and wiktionary:velo does not account for it: correct it, or cite evidence none'], 'une forme inconnue sans raison est nommée');
+    same(why('onderweg:w0', 'de machine, de fiets', 'none'), ['be: « machine » would become Dutch of the course, and units[11].blurb writes it bare in French and in English (test/lang.js 6d.4)'],
+      'une forme que la prose écrit nue en français et en anglais ne devient pas néerlandais (6d.4)');
+    same(why('onderweg:w0', 'de jam, de fiets', 'none'), ['be: « jam » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)'], 'un mot de QUOTE_OK ne devient pas néerlandais (6d.3)');
+    same(why('onderweg:w0', 'de velo hoe lang, de fiets', 'wiktionary:velo'), ['be writes « hoe lang »: the course writes the duration « hoelang » (#128)'], 'be n\'écrit pas « hoe lang »');
+    same(why('onderweg:w0', 'het velootje, de fiets', 'wiktionary:velo'), ['be does not use the lemma « velo »'], 'le lemme est un mot entier de be, pas le début d\'un autre');
     same(why('weekend:p1', PICK['weekend:p1'].be, 'rule:t'), [
       'rule:t gives « ’t Regent weer. », not be',
       '« allez » is not a form OpenTaal knows, and rule:t does not account for it: correct it, or cite evidence none'
@@ -991,7 +1021,21 @@ module.exports = {
        qui l'écrit, 101, emprunte « engels » à ikengij. « het uur » a ses phrases écrites à la
        main, et 105 ne lui est pas proposée. */
     const KD = path.join(EX, 'drafts', 'examples');
-    same(runEx('split.js', [EX, KD]), { code: 0, lines: ['overleven-tijd 3'] }, 'Split coupe un lot des mots qui ont une candidate');
+    const NAMED = ['overleven:w9', 'ikengij:w24', 'tijd:w3'];
+    same(runEx('split.js', [EX, path.join(EX, 'sans-id', 'examples')]), { code: 0, lines: [] }, 'sans id nommé, Split ne coupe aucun mot des unités d\'avant la 35');
+    {
+      /* Chaque mot a une candidate : Split ne garde que les unités 35 à 56, et les mots nommés. */
+      const tat = require(path.join(EX, 'tools', 'content', 'tatoeba')), rank = tat.rank;
+      const A2 = new Set(require(path.join(EX, 'tools', 'content', 'kinds', 'words-a2')).UNITS.map(u => u.id));
+      const rowsOf = ids => [].concat(...K.split(CE, { repo: EX, ids }).map(b => b.rows.map(r => r.id)));
+      tat.rank = () => [{ id: 1 }];
+      try {
+        same(rowsOf(null), CE.sources.filter(s => s.kind === 'word' && !(s.drills && s.drills.length) && A2.has(s.unit)).map(s => s.id),
+          'sans id nommé, Split coupe les mots sans phrase des unités 35 à 56, dans l\'ordre du cours, et eux seuls');
+        same(rowsOf(['ikengij:w24']).filter(id => !A2.has(CE.byId(id).unit)), ['ikengij:w24'], 'nommé, un mot d\'une unité d\'avant s\'y ajoute, et un seul');
+      } finally { tat.rank = rank; }
+    }
+    same(runEx('split.js', [EX, KD].concat(NAMED)), { code: 0, lines: ['overleven-tijd 3'] }, 'Split coupe un lot des mots qui ont une candidate');
     const BATCH = path.join(KD, 'overleven-tijd');
     const input = JSON.parse(text(path.join(BATCH, 'input.json')));
     same(input.map(r => r.id), ['overleven:w9', 'ikengij:w24', 'tijd:w3'], 'misschien, het Engels et drie ; ni sorry ni het uur');
@@ -1048,6 +1092,12 @@ module.exports = {
     same(why([Object.assign({}, written, { frSrc: null })]), ['sentence 1: enSrc and frSrc are both null: a sentence keeps at least one translation Tatoeba links'], 'une phrase garde une traduction de Tatoeba au moins');
     same(why([Object.assign({}, written, { edited: 'x' })]), ['sentence 1: edited is for a translation that is not Tatoeba\'s, and the linked one is'], 'edited, la seule traduction liée n\'est pas changée, non');
     same(why([Object.assign({}, written, { fr: 'Vous parlez bien anglais ?', edited: 'a plain question' })]), [], 'edited, la traduction liée est changée : passe');
+    same(why([Object.assign({}, written, { en: 'You speak English well, don\'t you?' })]), ['sentence 1: a written en writes a straight apostrophe « \' »: write « ’ »'],
+      'une traduction écrite pour le cours prend l\'apostrophe « ’ », comme le cours');
+    same(why([Object.assign({}, written, { en: 'You speak English well, don’t you?' })]), [], 'une traduction écrite avec l\'apostrophe « ’ » passe');
+    const mis = input[0];
+    same(K.check({ id: mis.id, stamp: mis.stamp, sentences: [{ src: 107, nl: 'Misschien is het nu waar.', gap: 'Misschien', en: 'Maybe it\'s true now.', enSrc: 207, fr: 'C\'est peut-être vrai.', frSrc: null }] }, mis, ctx), ['sentence 1: a written fr writes a straight apostrophe « \' »: write « ’ »'],
+      'le côté français écrit pour le cours prend lui aussi l\'apostrophe « ’ »');
 
     same(why([as({ en: 'two\nlines' })]), ['sentence 1: nl, gap, en and fr are each a string on one line with no space at either end'], 'une traduction sur plusieurs lignes, non');
     same(why([as({ gap: '' })]), ['sentence 1: nl, gap, en and fr are each a string on one line with no space at either end'], 'un trou vide, non');
@@ -1087,6 +1137,7 @@ module.exports = {
       'l\'orthographe, et une forme mal écrite que le cours n\'enseigne donc pas');
     same(rules({ nl: 'Ze spreekt goed Engels met {naam}.', gap: 'Engels' }), ['s names no one by default and holds no {…} token'], 'ni nom ni jeton');
     same(rules({ nl: 'Ze spreekt goed Engels.', gap: 'Engels', en: 'She speaks 2 languages.' }), ['s: en and fr do not hold the same digits'], 'les mêmes chiffres');
+    same(rules({ nl: 'Ze spreekt goed Engels, merk.', gap: 'Engels' }).filter(w => /6d\.3/.test(w)), ['s: « merk » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)'], 'un mot de QUOTE_OK ne devient pas néerlandais (6d.3)');
     same(rules({ nl: 'Hoe lang is het weekend?', gap: 'weekend' }, 'weekend:w7'), ['s writes « hoe lang »: the course writes the duration « hoelang » (#128)'], 'hoe lang s\'écrit hoelang (#128)');
     same(rules({ nl: 'De Engels is goed.', gap: 'Engels' }), ['s: « de engels » contradicts the article « het » of the word (test/dehet.js)'], 'l\'article du mot, pas un autre (test/dehet.js)');
     same(K.RULES({ nl: 'De teams zijn hier.', gap: 'teams', en: 'The teams are here.', fr: 'Les équipes sont ici.' }, 's',
@@ -1120,7 +1171,7 @@ module.exports = {
     draft[0].sentences[0].gap = 'Misschien';
     /* Les trois valeurs de adapted : fr seul (102), en seul (104), les deux (101). */
     draft[0].sentences[0] = Object.assign({}, draft[0].sentences[0], { en: 'Maybe it is true.', edited: 'the learner hears the plain verb' });
-    draft[0].sentences[1] = { src: 107, nl: 'Misschien is het nu waar.', gap: 'Misschien', en: 'Maybe it\'s true now.', enSrc: 207, fr: 'C\'est peut-être vrai maintenant.', frSrc: null };
+    draft[0].sentences[1] = { src: 107, nl: 'Misschien is het nu waar.', gap: 'Misschien', en: 'Maybe it\'s true now.', enSrc: 207, fr: 'C’est peut-être vrai maintenant.', frSrc: null };
     draft[1].sentences[0] = Object.assign({}, good, { fr: 'Elle parle bien l\'anglais.', edited: 'the learner hears the article' });
     draft[1].sentences[1] = Object.assign({}, other, { en: 'Excuse me, do you speak English?', fr: 'Pardon, vous parlez anglais ?', edited: 'the learner hears a plain question' });
     put(BATCH, 'draft.json', draft);
@@ -1139,7 +1190,7 @@ module.exports = {
       { nl: 'Ze spreekt goed Engels.', fr: 'Elle parle bien l\'anglais.', en: 'She speaks English well.', gap: 'Engels', src: 102 },
       { nl: 'Sorry, spreekt u Engels?', fr: 'Pardon, vous parlez anglais ?', en: 'Excuse me, do you speak English?', gap: 'Engels', src: 101 }
     ], [{ nl: 'Misschien is het waar.', fr: 'C\'est peut-être vrai.', en: 'Maybe it is true.', gap: 'Misschien', src: 104 },
-      { nl: 'Misschien is het nu waar.', fr: 'C\'est peut-être vrai maintenant.', en: 'Maybe it\'s true now.', gap: 'Misschien', src: 107 }], sorry, false],
+      { nl: 'Misschien is het nu waar.', fr: 'C’est peut-être vrai maintenant.', en: 'Maybe it\'s true now.', gap: 'Misschien', src: 107 }], sorry, false],
     'sourced.js : { nl, fr, en, gap, src } dans l\'ordre de la ligne, la phrase d\'avant gardée');
     same(text(CREDITS), credits + ['het Engels\t101\tanna\t201\tbob\t301\t-\ten fr', 'het Engels\t102\t-\t203\tcarl\t302\tdora\tfr',
       'misschien\t104\tanna\t204\tbob\t304\tdora\ten', 'misschien\t107\tanna\t207\tbob\t-\t-\tfr', 'sorry\t900\tanna\t901\tbob\t902\tdora\t-'].join(eol) + eol,
@@ -1148,7 +1199,7 @@ module.exports = {
     const after = text(SOURCED);
     same(runEx('merge.js', [EX, KD]), { code: 0, lines: MERGED }, 'une seconde Merge ne trouve pas ses lignes périmées');
     same(text(SOURCED), after, 'et ne change rien');
-    same(runEx('split.js', [EX, path.join(EX, 'encore', 'examples')]), { code: 0, lines: ['tijd 1'] }, 'Split ne propose plus un mot qui a ses phrases');
+    same(runEx('split.js', [EX, path.join(EX, 'encore', 'examples'), 'tijd:w3']), { code: 0, lines: ['tijd 1'] }, 'Split ne propose plus un mot qui a ses phrases');
 
     /* examples-gen : les mots nommés dans named.txt, une phrase écrite pour chacun, lue deux fois. */
     const G = require(path.join(EX, 'tools', 'content', 'kinds', 'examples-gen'));
@@ -1174,6 +1225,8 @@ module.exports = {
     const gctx = { repo: EX, course: () => course(EX) };
     const gwhy = sentence => G.check(gen('bakker:w19', sentence), gin[1], gctx);
     same(gwhy(gdraft[1].sentence), [], 'une phrase écrite qui suit les règles');
+    same(gwhy({ nl: 'Ik heb dorst, gij ook, merk?', gap: 'dorst', en: 'I am thirsty, are you, mate?', fr: 'J’ai soif, et toi, mec ?' }).filter(w => /6d\.3/.test(w)), ['sentence: « merk » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)'],
+      'un mot de QUOTE_OK ne devient pas néerlandais (6d.3)');
     /* #99 : une règle de grammaire enseigne le trou de ses phrases, à la première unité qui la
        liste. « Zijt », le trou de g-gegij, est vu à ikengij ; « begint », que g-halfuur écrit
        autour de son trou, n'est enseigné nulle part. */
@@ -1990,7 +2043,8 @@ module.exports = {
       ['grammar.a2.js', require(path.join(WD, 'tools', 'content', 'kinds', 'grammar-a2')).patterns([])],
       ['scenarios.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'scenarios')).scenarios([])],
       ['scenarios.a2.js', require(path.join(WD, 'tools', 'content', 'kinds', 'scenarios-a2')).scenarios([])],
-      ['phrases.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'phrases')).file([])]].forEach(([file, empty]) => {
+      ['phrases.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'phrases')).file([])],
+      ['phrases.a2.js', require(path.join(WD, 'tools', 'content', 'kinds', 'phrases-a2')).file([])]].forEach(([file, empty]) => {
       const real = text(path.join(ROOT, 'src', 'content', file)).replace(/\r\n/g, '\n');
       ok(real.startsWith(headOf(empty)), 'l\'en-tête de src/content/' + file + ' est celui que son genre écrit (HEADER)');
     });
@@ -2917,7 +2971,7 @@ module.exports = {
     same(VR.candidates[0], { id: 502, nl: 'Wie is dat nu?', owner: '', en: [{ id: 602, text: 'Who is that now?', owner: 'bob' }], fr: [{ id: 702, text: 'Qui est-ce maintenant ?', owner: 'dora' }], tiles: 4, words: ['wie', 'nu', 'dat'] },
       'une candidate : ses traductions et leurs auteurs, ses tuiles, les mots de l\'unité qu\'elle écrit, dans l\'ordre de l\'unité');
     same(VR.candidates[6], { id: 505, nl: 'Wanneer is dat?', owner: 'anna', en: [{ id: 605, text: 'When is that?', owner: 'bob' }], fr: [], tiles: 3, words: ['wanneer', 'dat'] }, 'une candidate à une seule traduction : l\'autre liste vide');
-    same(pin.slice(1).map(r => r.candidates.length), [1, 0, 0, 0, 0], 'kunnen a une candidate (510 écrit « wilt », une forme de willen, et rien que vragen n\'ait enseigné) ; les quatre autres unités du lot, aucune');
+    same(pin.slice(1).map(r => r.candidates.length), [0, 0, 0, 0, 0], 'kunnen n\'a plus de candidate : 510 (« wilt », une forme de willen) est à vragen, qui le garde, et une phrase va à une seule ligne ; les quatre autres unités du lot, aucune');
 
     /* Les règles d'une phrase, à l'unité de vragen : ce que la suite tiendrait à Merge, et que Split a écarté. */
     const uiV = CP.units.findIndex(u => u.id === 'vragen');
@@ -3017,6 +3071,177 @@ module.exports = {
     ok(text(PFILE) === mergedP, 'Merge relancée laisse le fichier à l\'identique');
     same(runPh('split.js', [PH, path.join(PH, 'apres', 'phrases')]), { code: 0, lines: ['kunnen-landen 6', 'eten-stad 6', 'vrijetijd-team 6', 'reis-spoed 3'] }, 'un second Split ne coupe plus l\'unité fondue');
     console.log('  phrases        22 unités, 4 lots ; les règles d\'une candidate, chaque garde de Check, le chargement, Merge de bout en bout, relancée, second Split');
+  }
+
+  /* ==================================================== le genre phrases-a2 */
+  {
+    /* tools/content/kinds/phrases-a2.js, frère du genre phrases par la même usine (tools/content/lib/phrases.js), dans un
+       dépôt à lui sous la copie : le cours y est celui du dépôt, avec le lexique d'A2 (ses 22 unités) et ses phrases
+       vidées (emptyPhrasesA2), A1 gardant les siennes ; un extrait de Tatoeba fait ici, de huit phrases (901 à 908), sous
+       les vraies épingles. Split coupe les 22 unités en 4 lots. */
+    const PA = path.join(TMP, 'frasen-a2');
+    copyKit(ROOT, PA, KIT.concat('docs/attribution'));
+    emptyPhrasesA2(PA);
+    const runPa = (script, args) => runIn(PA, script, args);
+    const K = require(path.join(PA, 'tools', 'content', 'kinds', 'phrases-a2'));
+    const K1 = require(path.join(PA, 'tools', 'content', 'kinds', 'phrases'));
+    const CA = course(PA), ctxA = { repo: PA, course: () => CA };
+    const PAFILE = path.join(PA, 'src', 'content', 'phrases.a2.js'), PAIDS = path.join(PA, 'test', 'data', 'ids.tsv');
+    const PACREDITS = path.join(PA, 'docs', 'attribution', 'tatoeba-phrases.a2.tsv');
+    const A1FILE = path.join(PA, 'src', 'content', 'phrases.a1c.js'), A1CREDITS = path.join(PA, 'docs', 'attribution', 'tatoeba-phrases.tsv');
+
+    /* Le câblage : la page charge phrases.a2.js juste après lexicon.a2.js (dont les unités gardent phrases: []) ;
+       test/smoke.js a sa propre liste. Un fichier absent de l'une d'elles ne charge rien. */
+    const srcA = text(path.join(ROOT, 'build.sh')).split(/\r?\n/).map(l => l.trim());
+    same(srcA.indexOf('src/content/phrases.a2.js') - srcA.indexOf('src/content/lexicon.a2.js'), 1, 'le SRC de build.sh charge phrases.a2.js juste après lexicon.a2.js');
+    same(/'src\/content\/lexicon\.a2\.js',\s*'src\/content\/phrases\.a2\.js'/.test(text(path.join(ROOT, 'test', 'smoke.js'))), true, 'la liste de test/smoke.js nomme phrases.a2.js juste après lexicon.a2.js');
+    same(K.UNITS.map(u => u.id), require(path.join(PA, 'tools', 'content', 'kinds', 'words-a2')).UNITS.map(u => u.id), 'les unités du genre sont les 22 de words-a2');
+    same([K.UNITS.length, K.HEADER.join('\n').indexOf('phrases.a2.js') > 0, K.HEADER.join('\n').indexOf('phrases.a1c.js'), K.HEADER[0].indexOf('unités 35 à 56') > 0], [22, true, -1, true],
+      'l\'en-tête du fichier nomme phrases.a2.js et les unités 35 à 56, jamais phrases.a1c.js');
+    same([K.PHRASES, K.TILES, K.MAX, K.PER_BATCH, K.CREDITS], [5, { min: 3, max: 8 }, 40, 6, 'unit\tnld\tnld_owner\teng\teng_owner\tfra\tfra_owner\tadapted'], 'les mêmes mesures que le genre phrases');
+    ok(text(PAFILE).replace(/\r\n/g, '\n') === K.file([]).map(l => l + '\n').join(''), 'phrases.a2.js vidé : l\'en-tête, les deux aides et rien d\'autre');
+    same(text(PACREDITS).split(/\r?\n/).filter(l => l && l[0] !== '#'), [K.CREDITS], 'docs/attribution/tatoeba-phrases.a2.tsv : ses commentaires et son en-tête, aucune ligne avant la première fusion');
+    same(text(path.join(ROOT, 'docs', 'attribution', 'tatoeba-phrases.a2.tsv')).split(/\r?\n/).filter(l => l[0] === '#').join(' ').indexOf('phrases-a2') > 0, true, 'le crédit d\'A2 nomme son genre');
+    same(CA.units.filter(u => u.n >= 35).every(u => (u.phrases || []).length === 0), true, 'le fichier vide ne change rien au cours : aucune unité 35 à 56 n\'a de phrase');
+
+    /* A1 reste ce qu'il était : l'usine, appelée pour le genre phrases, récrit phrases.a1c.js à l'octet près ; Split, sur le
+       cours du dépôt (chaque unité d'A1 a ses phrases), ne lit pas l'extrait, que ni une copie fraîche ni la CI n'ont. */
+    const unitsA1 = K1.UNITS.map(u => ({ unit: u.id, phrases: CA.units.find(x => x.id === u.id).phrases.map(p => ({ nl: p.nl, fr: p.fr, en: p.en, src: p.src })) }));
+    same(unitsA1.length, 22, 'le genre phrases a toujours ses 22 unités');
+    ok(K1.file(unitsA1).map(l => l + '\n').join('') === text(path.join(ROOT, 'src', 'content', 'phrases.a1c.js')).replace(/\r\n/g, '\n'), 'le genre phrases, par l\'usine, récrit src/content/phrases.a1c.js à l\'octet près');
+    const REALP = copyKit(ROOT, path.join(TMP, 'frasen-reel'));
+    same(runIn(REALP, 'split.js', [REALP, path.join(REALP, 'drafts', 'phrases')]), { code: 0, lines: [] }, 'sur le cours du dépôt, Split phrases ne coupe rien : aucune unité d\'A1 n\'est sans phrase, et l\'extrait n\'est pas lu');
+
+    /* L'extrait : huit phrases. 905 n'a que l'anglais (D17) ; 907 écrit « ding », d'une unité ultérieure à woordjes ;
+       908 écrit un mot de gaanworden (veranderen) et un de dingen (mensen) ; 901 n'est pas d'un auteur de langue maternelle ;
+       902 écrit jouw. Chaque phrase a sa traduction anglaise 1000 + n et sa française 2000 + n. */
+    const tatoebaA = require(path.join(PA, 'tools', 'content', 'tatoeba'));
+    const AEXTRACT = path.join(PA, '.cache', 'tatoeba', 'extract.tsv');
+    const HEAD = '# ' + tatoebaA.KEYS.map(k => k + ' ' + cache.PINS[k].sha256).join(' ');
+    fs.mkdirSync(path.dirname(AEXTRACT), { recursive: true });
+    fs.writeFileSync(AEXTRACT, [HEAD,
+      'nld\t901\tcarl\t0\tDat is gewoon zo.\t1901\t2901',
+      'nld\t902\tanna\t1\tIk heb jouw boek.\t1902\t2902',
+      'nld\t903\tanna\t1\tDat is precies zo.\t1903\t2903',
+      'nld\t904\tanna\t1\tDat is zelfs waar.\t1904\t2904',
+      'nld\t905\tanna\t1\tHij is net thuis.\t1905\t',
+      'nld\t906\tanna\t1\tHet is vooral mooi.\t1906\t2906',
+      'nld\t907\tanna\t1\tDat is gewoon een ding.\t1907\t2907',
+      'nld\t908\tanna\t1\tKunnen mensen veranderen?\t1908\t2908',
+      'nld\t909\tanna\t1\tDe man is gewoon thuis\t1909\t2909',
+      'eng\t1901\tbob\tThat is just so.', 'eng\t1902\tbob\tI have your book.', 'eng\t1903\tbob\tThat is exactly so.', 'eng\t1904\tbob\tThat is even true.',
+      'eng\t1905\tbob\tHe just got home.', 'eng\t1906\tbob\tIt is mostly beautiful.', 'eng\t1907\tbob\tThat is just a thing.', 'eng\t1908\tbob\tCan people change?', 'eng\t1909\tbob\tThe man is just at home',
+      'fra\t2901\tdora\tC’est comme ça.', 'fra\t2902\tdora\tJ’ai ton livre.', 'fra\t2903\tdora\tC’est exactement ça.', 'fra\t2904\tdora\tC’est même vrai.',
+      'fra\t2906\tdora\tC’est surtout beau.', 'fra\t2907\tdora\tC’est juste une chose.', 'fra\t2908\tdora\tLes gens peuvent-ils changer ?', 'fra\t2909\tdora\tL’homme est simplement chez lui'].join('\n') + '\n');
+
+    /* Split : une ligne par unité, 4 lots de 6 unités au plus ; Split nommé refuse une unité d'A1 ; la ligne de woordjes,
+       ses candidates classées ; 908 reste à gaanworden seule, que dingen écrit aussi (une phrase, une ligne). */
+    const DA = path.join(PA, 'drafts', 'phrases-a2');
+    same(runPa('split.js', [PA, DA]), { code: 0, lines: ['woordjes-praten 6', 'liefde-werkzoeken 6', 'geld-auto 6', 'sport-nieuws 4'] }, 'Split coupe les 22 unités en 4 lots d\'unités entières');
+    const ain = JSON.parse(text(path.join(DA, 'woordjes-praten', 'input.json')));
+    same(ain.map(r => r.id), ['woordjes', 'gaanworden', 'lichaam', 'tijdstip', 'karakter', 'praten'], 'une ligne par unité, l\'id de l\'unité');
+    const WO = ain[0];
+    same([Object.keys(WO), WO.unit, WO.n, WO.stamp === kit.stamp(kit.loadKind(PA, 'phrases-a2'), K.sourceOf(CA, 'woordjes'), CA.NL)], [['id', 'stamp', 'copies', 'unit', 'n', 'name', 'words', 'candidates'], 'woordjes', 35, true],
+      'une ligne d\'entrée : l\'unité, son numéro, l\'empreinte de la source');
+    ok(WO.candidates.some(c => c.id === 905), 'fixture 905 « Hij is net thuis. » n\'est plus candidate de woordjes : le cours l\'écrit désormais (src/content) ; en prendre une autre que le cours n\'a pas, ni l\'extrait de Tatoeba, ni les brouillons');
+    same(WO.candidates.map(c => c.id), [903, 901, 904, 906, 902, 905],
+      'les candidates : les deux traductions d\'abord, puis l\'anglais seul (905) ; dans chaque classe, le plus de mots de l\'unité (903 et 901 en écrivent deux), puis sans jouw (902 après 906), de langue maternelle (903 avant 901), moins de tuiles, l\'id');
+    same(WO.candidates.some(c => c.id === 909), false, '909 (« De man is gewoon thuis », sans point final) ne fait pas partie des candidates : Check la refuserait, son néerlandais devant être celui de Tatoeba');
+    same(WO.candidates[5], { id: 905, nl: 'Hij is net thuis.', owner: 'anna', en: [{ id: 1905, text: 'He just got home.', owner: 'bob' }], fr: [], tiles: 4, words: ['thuis', 'net'] }, 'une candidate à une seule traduction : l\'autre liste vide');
+    const IN2 = JSON.parse(text(path.join(DA, 'liefde-werkzoeken', 'input.json')));
+    same([ain[1].candidates.map(c => c.id), IN2.find(r => r.id === 'dingen').candidates.map(c => c.id)], [[908], [907]], '908 reste à gaanworden seule ; dingen garde 907, qui écrit « ding »');
+    same(runPa('split.js', [PA, path.join(PA, 'refus', 'phrases-a2'), 'vragen']).code, 1, 'Split nommé refuse une unité d\'A1 : vragen n\'est pas une unité du genre');
+
+    /* Les règles d'une phrase, à l'unité de woordjes : ce que la suite tiendrait à Merge, et que Split a écarté. */
+    const uiW = CA.units.findIndex(u => u.id === 'woordjes');
+    const rulesA = nl => K.rules(nl, uiW, K.tools(ctxA), 's');
+    same(rulesA('Dat is gewoon zo.'), [], 'une phrase qui suit les règles');
+    same(rulesA('Dat is gewoon een ding.'), ['s borrows from a later unit: ding (dingen)'], 'rien d\'une unité ultérieure, et l\'unité qui l\'enseigne est nommée');
+    same(rulesA('Dat is gewoon zo, merk.').filter(w => /6d\.3/.test(w)), ['s: « merk » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)'], 'un mot de QUOTE_OK ne devient pas néerlandais (6d.3)');
+    same(rulesA('Kunnen mensen veranderen?').length, 1, 'une phrase qui écrit un mot de gaanworden n\'est pas une candidate de woordjes');
+
+    /* Check, raison par raison, sur la ligne de woordjes. */
+    const cand = id => WO.candidates.find(c => c.id === id) || { nl: '', en: [], fr: [] };
+    const take = (id, more) => Object.assign({ src: id, nl: cand(id).nl, en: cand(id).en.length ? cand(id).en[0].text : '', enSrc: cand(id).en.length ? cand(id).en[0].id : null,
+      fr: cand(id).fr.length ? cand(id).fr[0].text : '', frSrc: cand(id).fr.length ? cand(id).fr[0].id : null }, more);
+    const GOODA = [take(903), take(901), take(904), take(905, { fr: 'Je viens d’arriver.' }), take(906, { en: 'It is especially beautiful.' })];
+    const whyA = (phrases, more) => K.check(Object.assign({ id: 'woordjes', stamp: WO.stamp, phrases }, more), WO, ctxA);
+    const withA = (k, d) => GOODA.map((x, i) => (i === k ? Object.assign({}, x, d) : x));
+    const ROWA = { edited: 'the learner reads especially, not mostly' };
+    same(whyA(GOODA, ROWA), [], 'cinq phrases prises telles que Tatoeba les écrit, un français écrit (D17), un anglais changé et sa raison : la ligne passe');
+    same(whyA(GOODA.slice(0, 4), ROWA), ['phrases is a list of 5 phrases, not 4'], 'cinq phrases exactement');
+    same(whyA(withA(3, { fr: 'La maison est là' }), ROWA).map(m => m.replace(/ \(.*\): /, ' (…): ')),
+      ['phrase 4: test/smoke.js ARTICLES would cut fr « La maison est là » to « maison est là » (…): end the phrase with . ! ? or …'],
+      'un français écrit que test/smoke.js ARTICLES amputerait de son article, non');
+    same(whyA(withA(3, { fr: 'La maison est là.' }), ROWA), [], 'terminé par un point, il passe : l\'article reste');
+
+    /* Le fichier : l'unité absente lève une erreur qui la nomme (phrases.a2.js, jamais phrases.a1c.js). */
+    const withUnit = unit => K.file([{ unit, phrases: GOODA }]).map(l => l + '\n').join('');
+    const loadA = (code, units) => { const NLs = { content: { units }, gloss: { pair: g => ({ fr: g.fr, en: g.en }) } }; new Function('NL', code)(NLs); return NLs.content; };
+    throws(() => loadA(withUnit('zzz'), [{ id: 'woordjes', phrases: [] }]), /phrases\.a2\.js : les phrases de l’unité « zzz »/, 'le chargement lève une erreur qui nomme l\'unité et phrases.a2.js');
+    same(loadA(withUnit('woordjes'), [{ id: 'woordjes', phrases: [] }]).units[0].phrases.map(p => p.src), [903, 901, 904, 905, 906], 'avec son unité, chaque phrase est rangée dans sa liste, avec son numéro');
+
+    /* De bout en bout : Split nommé, le lot rédigé et relu, check.js, Merge, les trois fichiers écrits et le cours
+       rechargé, Merge relancée à l'identique, A1 intact, un second Split. */
+    const E2A = path.join(PA, 'bout-en-bout', 'phrases-a2');
+    same(runPa('split.js', [PA, E2A, 'woordjes']), { code: 0, lines: ['woordjes-praten 1'] }, 'Split nommé coupe une unité');
+    const dirA = path.join(E2A, 'woordjes-praten'), inpA = JSON.parse(text(path.join(dirA, 'input.json')));
+    put(dirA, 'draft.json', [Object.assign({ id: 'woordjes', stamp: inpA[0].stamp, phrases: GOODA }, ROWA)]);
+    put(dirA, 'review.json', [{ id: 'woordjes', verdict: 'keep' }]);
+    same(runPa('check.js', [dirA]), { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows', 'ok review.json 1 keep, 0 dispute'] }, 'le lot, rédigé et relu, passe check.js');
+    const bytes = f => fs.readFileSync(f);
+    const same5 = [PAFILE, PAIDS, PACREDITS, A1FILE, A1CREDITS];
+    const before = same5.map(bytes);
+    /* Merge d'une unité d'A1 par le genre phrases-a2 : aucune unité du genre, aucune phrase écrite, rien ne bouge. */
+    same(K.write([{ id: 'vragen', row: { phrases: GOODA }, input: WO }], { repo: PA, course: () => CA }),
+      ['ok phrases.a2.js 0 phrases in 0 units', 'ok ids.tsv 0 added', 'ok tatoeba-phrases.a2.tsv 0 rows'], 'Merge d\'une unité d\'A1 par phrases-a2 n\'écrit aucune phrase');
+    same(same5.map(bytes).map((b, i) => b.equals(before[i])), [true, true, true, true, true], 'et ne change aucun des cinq fichiers : phrases.a2.js, ids.tsv, le crédit d\'A2, phrases.a1c.js et le crédit d\'A1');
+    const MERGED_A = ['ok phrases-a2 1 taken, 0 dropped', 'ok phrases.a2.js 5 phrases in 1 units', 'ok ids.tsv 5 added', 'ok tatoeba-phrases.a2.tsv 5 rows'];
+    same(runPa('merge.js', [PA, E2A]), { code: 0, lines: MERGED_A }, 'Merge écrit le fichier, ids.tsv et le crédit');
+    const after = same5.map(bytes);
+    same(after.map((b, i) => b.equals(before[i])), [false, false, false, true, true], 'Merge change phrases.a2.js, ids.tsv et le crédit d\'A2, et laisse les deux fichiers d\'A1 à l\'octet près');
+    const mergedA = text(PAFILE);
+    ok(mergedA.indexOf('  U(\'woordjes\', [') > 0 && mergedA.indexOf('P(\'Hij is net thuis.\', { fr: \'Je viens d’arriver.\', en: \'He just got home.\' }, 905)') > 0, 'phrases.a2.js tient l\'unité et ses phrases, avec leur numéro');
+    const CMA = course(PA), wo = CMA.units.find(u => u.id === 'woordjes');
+    same([wo.phrases.length, wo.phrases.map(p => p.nl), CMA.byId('woordjes:p0').nl, CMA.byId('woordjes:p4').en], [5, GOODA.map(d => d.nl), 'Dat is precies zo.', 'It is especially beautiful.'], 'la page chargée a les cinq phrases de woordjes, à leurs ids');
+    const ieolA = /\r\n/.test(before[1].toString()) ? '\r\n' : '\n';
+    same(text(PAIDS), before[1].toString() + GOODA.map((d, i) => 'woordjes:p' + i + '\t' + d.nl + ieolA).join(''), 'ids.tsv : une ligne par phrase, woordjes:p0 à p4, aux fins de ligne du fichier');
+    const aeol = /\r\n/.test(before[2].toString()) ? '\r\n' : '\n';
+    same(text(PACREDITS), before[2].toString() + ['woordjes\t903\tanna\t1903\tbob\t2903\tdora\t-', 'woordjes\t901\tcarl\t1901\tbob\t2901\tdora\t-', 'woordjes\t904\tanna\t1904\tbob\t2904\tdora\t-',
+      'woordjes\t905\tanna\t1905\tbob\t-\t-\tfr', 'woordjes\t906\tanna\t1906\tbob\t2906\tdora\ten'].join(aeol) + aeol, 'le crédit d\'A2 : une ligne par phrase, une traduction écrite « - » dans ses deux colonnes, une changée sa langue');
+    same(runPa('merge.js', [PA, E2A]), { code: 0, lines: ['ok phrases-a2 1 taken, 0 dropped', 'ok phrases.a2.js 5 phrases in 1 units', 'ok ids.tsv 0 added', 'ok tatoeba-phrases.a2.tsv 5 rows'] }, 'Merge relancée écrit la même chose, et n\'ajoute rien à ids.tsv');
+    same(same5.map(bytes).map((b, i) => b.equals(after[i])), [true, true, true, true, true], 'Merge relancée laisse chacun des cinq fichiers à l\'octet près');
+    same(runPa('split.js', [PA, path.join(PA, 'apres', 'phrases-a2')]), { code: 0, lines: ['gaanworden-liefde 6', 'dingen-geld 6', 'project-sport 6', 'klachten-nieuws 3'] }, 'un second Split ne coupe plus l\'unité fondue');
+
+    /* Une phrase, une ligne : sur une copie du cours du dépôt, sans phrase d'A2, et un extrait de quarante phrases que
+       gaanworden seule écrit et classe d'abord, plus 908 en anglais seul (41e pour gaanworden). Une unité ne prend que les
+       candidates qu'elle garde, ses 40 premières : 908 reste libre, et dingen la prend. */
+    emptyPhrasesA2(REALP);
+    const tatoebaR = require(path.join(REALP, 'tools', 'content', 'tatoeba'));
+    fs.mkdirSync(path.join(REALP, '.cache', 'tatoeba'), { recursive: true });
+    const forty = Array.from({ length: 40 }, (_, i) => i + 1);
+    fs.writeFileSync(path.join(REALP, '.cache', 'tatoeba', 'extract.tsv'), ['# ' + tatoebaR.KEYS.map(k => k + ' ' + cache.PINS[k].sha256).join(' ')]
+      .concat(forty.map(i => 'nld\t' + (1000 + i) + '\tanna\t1\tWij veranderen niet.\t' + (3000 + i) + '\t' + (4000 + i)))
+      .concat(forty.map(i => 'eng\t' + (3000 + i) + '\tbob\tWe do not change.'), forty.map(i => 'fra\t' + (4000 + i) + '\tdora\tNous ne changeons pas.'),
+        ['nld\t908\tanna\t1\tKunnen mensen veranderen?\t1908\t', 'eng\t1908\tbob\tCan people change?']).join('\n') + '\n');
+    const D40 = path.join(REALP, 'drafts40', 'phrases-a2');
+    same(runIn(REALP, 'split.js', [REALP, D40]).code, 0, 'Split sur quarante phrases');
+    const inGa = JSON.parse(text(path.join(D40, 'woordjes-praten', 'input.json'))).find(r => r.id === 'gaanworden').candidates.map(c => c.id);
+    const inDi = JSON.parse(text(path.join(D40, 'liefde-werkzoeken', 'input.json'))).find(r => r.id === 'dingen').candidates.map(c => c.id);
+    same([inGa, inDi], [forty.map(i => 1000 + i), [908]], 'gaanworden prend ses quarante premières, pas 908 ; dingen prend 908, qu\'aucune ligne ne gardait');
+
+    /* Le crédit : test/content.js refuse une phrase d'A2 créditée dans le fichier d'A1 seulement, et le crédit d'A1 d'une
+       phrase que phrases.a1c.js n'a pas. */
+    const CC = copyKit(ROOT, path.join(TMP, 'frasen-credit'), KIT.concat('docs/attribution', 'test/content.js'));
+    emptyPhrasesA2(CC);
+    const ccFile = path.join(CC, 'src', 'content', 'phrases.a2.js'), ccLines = text(ccFile).split('\n');
+    ccLines.splice(ccLines.length - 2, 0, '', '  U(\'woordjes\', [', '    P(\'Dat is gewoon zo.\', { fr: \'C’est comme ça.\', en: \'That is just so.\' }, 901)', '  ]);');
+    fs.writeFileSync(ccFile, ccLines.join('\n'));
+    fs.appendFileSync(path.join(CC, 'docs', 'attribution', 'tatoeba-phrases.tsv'), 'woordjes\t901\tanna\t1901\tbob\t2901\tdora\t-\n');
+    const cc = spawnSync(process.execPath, [path.join(CC, 'test', 'content.js'), CC], { encoding: 'utf8' }).stdout || '';
+    same([cc.indexOf('n’est pas créditée dans docs/attribution/tatoeba-phrases.a2.tsv') > 0, cc.indexOf('docs/attribution/tatoeba-phrases.tsv crédite la phrase 901 de l’unité « woordjes », qui n’est pas dans src/content/phrases.a1c.js') > 0], [true, true],
+      'content.js refuse une phrase d’A2 créditée dans le fichier d’A1 seulement');
+    console.log('  phrases-a2     22 unités, 4 lots ; l\'usine, A1 à l\'octet près, une phrase une ligne, les gardes de Check, le chargement, Merge de bout en bout, relancée, second Split, le crédit');
   }
 
   /* ==================================================== le genre scenarios */

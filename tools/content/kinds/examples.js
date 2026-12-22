@@ -1,15 +1,18 @@
 /* Le genre examples (décision 5a) : une ou deux phrases de Tatoeba pour chaque mot du cours qui
-   n'a pas de phrase d'exemple. Une phrase qui n'a qu'une traduction, anglaise ou française, est gardée :
-   le rédacteur écrit l'autre (D17), et chaque traduction écrite est lue en entier (D15). Split range les candidates de chacun (tools/content/tatoeba.js) et
-   coupe les mots qui en ont en lots d'unités entières ; le rédacteur en prend une ou deux, telles
-   que Tatoeba les écrit (5b), chacune avec une traduction anglaise et une française que Tatoeba
-   lui lie ; Check refait à HEAD les règles du classement ; Merge écrit les phrases dans
-   src/content/sourced.js, sous le néerlandais du mot, et récrit docs/attribution/tatoeba.tsv.
+   n'a pas de phrase d'exemple, des unités 35 à 56 (ou nommé par son id), les unités 1 à 34
+   gardant leurs phrases. Une phrase qui n'a qu'une traduction, anglaise ou française, est
+   gardée : le rédacteur écrit l'autre (D17), et chaque traduction écrite est lue en entier
+   (D15). Split range les candidates de chacun (tools/content/tatoeba.js) et coupe les mots qui
+   en ont en lots d'unités entières ; le rédacteur en prend une ou deux, telles que Tatoeba les
+   écrit (5b), chacune avec une traduction anglaise et une française que Tatoeba lui lie ; Check
+   refait à HEAD les règles du classement ; Merge écrit les phrases dans src/content/sourced.js,
+   sous le néerlandais du mot, et récrit docs/attribution/tatoeba.tsv.
 
    Une ligne écrite : { id, stamp, sentences: [phrase…] }, de 0 à 2 phrases, et skip, la raison
    sur une ligne, quand il n'y en a aucune. Une phrase : { src, nl, gap, en, enSrc, fr, frSrc },
-   enSrc ou frSrc valant null pour la traduction que le rédacteur écrit quand Tatoeba n'en lie pas (jamais
-   les deux), et edited, la raison sur une ligne, quand en ou fr, liée, n'est pas le texte de Tatoeba.
+   enSrc ou frSrc valant null pour la traduction que le rédacteur écrit quand Tatoeba n'en lie
+   pas (jamais les deux), avec l'apostrophe « ’ », jamais l'apostrophe droite, et edited, la
+   raison sur une ligne, quand en ou fr, liée, n'est pas le texte de Tatoeba.
 
    L'empreinte : le sens, l'article et le nombre de phrases écrites à la main
    (src/content/examples.js). Les phrases sourcées n'y sont pas : Merge les écrit, et une
@@ -21,8 +24,9 @@
 const fs = require('fs'), path = require('path');
 const tatoeba = require('../tatoeba');
 const table = require('../lib/table');
-const { bareOf, proseBare, hoeLang, hoeLangRefusal } = require('../lib/bare');
+const { bareOf, bareRefusals, hoeLang, hoeLangRefusal } = require('../lib/bare');
 const sequence = require('../../../test/lib/sequence');
+const { UNITS } = require('./words-a2');
 const spelling = require('../../../test/lib/spelling');
 const { courseWords } = require('../../../test/lib/dutch');
 const { tokens } = spelling;
@@ -64,7 +68,7 @@ function RULES(d, at, src, C, repo) {
     });
   }
   const B = bareOf(C);
-  courseWords(d.nl).filter(w => !B.dutch.has(w) && B.bare.has(w)).forEach(w => out.push(at + ': ' + proseBare(B, w)));
+  bareRefusals(B, courseWords(d.nl)).forEach(m => out.push(at + ': ' + m));
   if (ts.length < 4 || ts.length > 8) out.push(at + ' has ' + ts.length + ' tiles: 4 to 8');
   const cloze = C.NL.ex.get('cloze').build(Object.assign({}, src, { drills: [d] }));
   const lone = U.tiles(d.gap).length === 1 && U.tiles(U.bare(src.nl)).map(t => t.toLowerCase()).indexOf(d.gap.toLowerCase()) >= 0;
@@ -104,11 +108,15 @@ function cut(groups, max) {
   }));
 }
 
+/* Les unités que Split coupe sans id nommé : les 22 de words-a2 (35 à 56). Un id nommé se coupe, de son unité qu'elle soit. */
+const OWN = new Set(UNITS.map(u => u.id));
+
 /* Split : chaque mot sans phrase qui a au moins une candidate, avec ses candidates. */
 function split(C, ctx) {
   const T = extractOf(C, ctx.repo), v = seen(C, ctx.repo), groups = [];
+  const named = new Set(ctx.ids || []);
   C.sources.forEach(s => {
-    if (s.kind !== 'word' || (s.drills && s.drills.length)) return;
+    if (s.kind !== 'word' || (s.drills && s.drills.length) || !(named.has(s.id) || OWN.has(s.unit))) return;
     const candidates = tatoeba.rank(T, s, { NL: C.NL, first: v.first, ui: v.order.indexOf(s.unit), known: v.S.known });
     if (!candidates.length) return;
     if (!groups.length || groups[groups.length - 1].unit !== s.unit) groups.push({ unit: s.unit, rows: [] });
@@ -142,6 +150,7 @@ function check(row, input, ctx) {
     const changed = [], sides = [['en', 'eng'], ['fr', 'fra']];
     const written = sides.filter(([l]) => d[l + 'Src'] === null);
     if (written.length === 2) { out.push(at + ': enSrc and frSrc are both null: a sentence keeps at least one translation Tatoeba links'); return; }
+    written.forEach(([l]) => { if (/'/.test(d[l])) out.push(at + ': a written ' + l + ' writes a straight apostrophe « \' »: write « ’ »'); });
     sides.forEach(([l, k]) => {
       const id = d[l + 'Src'], t = T[k].get(id);
       if (id === null) {

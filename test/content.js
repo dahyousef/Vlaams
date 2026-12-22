@@ -155,10 +155,16 @@ NL.state.open().then(() => {
   console.log('  leurres         ' + decoyed.length + ' élément(s) avec leurs leurres, ' + wrongDecoys.length + ' faute(s)');
 
   /* Un élément de « Comment le dit-on ici ? » sans leurres écrits tire ses options au hasard, et la
-     bonne se devine. Chacun a les siens, que le genre explanations-be écrit dans src/content/decoys.js. */
+     bonne se devine. Chacun a les siens, que le genre explanations-be écrit dans src/content/decoys.js.
+     Les formes flamandes des unités 35 à 56 (Merge flemish du plan 5b3) attendent les leurres du plan 5b4 :
+     DECOY_BUDGET les compte, épinglé dans les deux sens comme AHEAD_BUDGET, et le Merge explanations-be
+     du plan 5b4, qui écrit leurs leurres, le ramène à 0 dans le même commit (D52). Sa hausse (de 0 à 29) compte
+     les éléments de ces unités que le Merge flemish a dotés d’une forme : ils existaient, c’est lui qui les a révélés. */
+  const DECOY_BUDGET = 29;
   const undecoyed = items.filter(x => NL.srs.supports(x, 'vlaams') && !x.decoys).map(x => x.id);
-  ok(undecoyed.length === 0, undecoyed.length + ' élément(s) de « Comment le dit-on ici ? » sans leurres écrits : ' + undecoyed.slice(0, 6).join(', '));
-  console.log('  sans leurres    ' + undecoyed.length + ' élément(s) de « Comment le dit-on ici ? » (exigé : 0)');
+  ok(undecoyed.length <= DECOY_BUDGET, undecoyed.length + ' élément(s) de « Comment le dit-on ici ? » sans leurres écrits, budget ' + DECOY_BUDGET + ' — baisser le budget quand on en écrit, jamais le lever (sa seule hausse, de 0 à 29, compte les formes flamandes que le Merge flemish du plan 5b3 a ajoutées) : ' + undecoyed.slice(0, 6).join(', '));
+  ok(undecoyed.length >= DECOY_BUDGET, 'seulement ' + undecoyed.length + ' élément(s) sans leurres écrits : baisser DECOY_BUDGET à ' + undecoyed.length + ' pour verrouiller le gain');
+  console.log('  sans leurres    ' + undecoyed.length + ' élément(s) de « Comment le dit-on ici ? » (budget ' + DECOY_BUDGET + ')');
 
   /* L'explication d'un élément (NL.ex.explanation : la note d'un mot ou d'une phrase, la règle d'un
      motif) se lit dans les deux langues d'affichage. Chacun a la sienne : les genres explanations-be
@@ -168,7 +174,8 @@ NL.state.open().then(() => {
   /* Les éléments sans explication sont un compte dû, un budget épinglé dans les deux sens : 0 hors de la
      fenêtre d'un Merge. Le Merge d'un niveau le monte (D52), la tâche qui rédige ses notes le baisse (D55). */
   /* Merge explanations (plan 5b1) : il reste 0 élément(s) sans note. */
-  const UNEXPLAINED_BUDGET = 0;
+  /* Les phrases de phrases.a2.js (plan 5b3) le montent : une phrase de Tatoeba n’a pas de note avant le plan 5b4, et chaque unité fondue en ajoute cinq (110 pour les 22 unités fondues). */
+  const UNEXPLAINED_BUDGET = 110;
   ok(unexplained.length <= UNEXPLAINED_BUDGET, unexplained.length + ' élément(s) sans explication en français et en anglais, budget ' + UNEXPLAINED_BUDGET + ' : ' + unexplained.slice(0, 6).join(', '));
   ok(unexplained.length >= UNEXPLAINED_BUDGET, 'seulement ' + unexplained.length + ' élément(s) sans explication : baisser UNEXPLAINED_BUDGET à ' + unexplained.length + ' pour verrouiller le gain');
   console.log('  explications    ' + unexplained.length + ' / ' + items.length + ' élément(s) sans explication dans les deux langues (budget ' + UNEXPLAINED_BUDGET + ')');
@@ -240,6 +247,7 @@ NL.state.open().then(() => {
      g-indirecte-vraag (à praten), une phrase : « bedoelt », kunnen « Is dat wat je bedoelt? ».
      Sept phrases déjà comptées gagnent une forme (« wordt », g-passief, à klachten ; « staat » et « leg »). Aucune règle
      n'a rien emprunté. */
+  /* Les phrases de phrases.a2.js (plan 5b3) ne le bougent pas : ce compte lit les phrases d’exemple des mots (drills), et Check refuse avant Merge une phrase qui emprunte en avant ou qu’aucune unité n’enseigne. */
   const AHEAD_BUDGET = 170;
   ok(ahead <= AHEAD_BUDGET, ahead + ' phrases d’exemple empruntent du vocabulaire à une unité ultérieure, budget ' + AHEAD_BUDGET +
     ' — baisser le budget quand on en corrige, jamais le lever (ses seules hausses comptaient des emprunts qui existaient déjà, que d’autres écritures ont révélés : les unités 13–34 de 61 à 129, les règles de grammar.a1c.js de 129 à 136, les mots de words-a2 de 136 à 150, les règles de grammar.a2.js de 150 à 170)');
@@ -349,25 +357,31 @@ NL.state.open().then(() => {
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log('  sourcées        ' + fromSource + ' phrase(s) sur ' + keys.size + ' mot(s), ' + credited.length + ' de Tatoeba créditée(s)');
 
-  /* Les phrases prises dans Tatoeba, src/content/phrases.a1c.js (plan 4c) : chacune porte src, le numéro de sa
-     phrase, et une ligne de docs/attribution/tatoeba-phrases.tsv la crédite sous son unité ; le fichier ne crédite
-     qu'elles, une fois chacune, et ses lignes ont la forme de celles de tatoeba.tsv (creditFaults), unit pour word. */
+  /* Les phrases prises dans Tatoeba, src/content/phrases.a1c.js (plan 4c) et phrases.a2.js : chacune porte src, le
+     numéro de sa phrase, et une ligne du fichier de crédit de son fichier (docs/attribution/tatoeba-phrases.tsv, et
+     tatoeba-phrases.a2.tsv pour A2) la crédite sous son unité ; chaque fichier ne crédite que les siennes, une fois
+     chacune, et ses lignes ont la forme de celles de tatoeba.tsv (creditFaults), unit pour word. */
   const PCREDITS = 'unit\tnld\tnld_owner\teng\teng_owner\tfra\tfra_owner\tadapted';
-  const pFile = path.join(ROOT, 'docs', 'attribution', 'tatoeba-phrases.tsv');
-  const pRows = fs.existsSync(pFile) ? fs.readFileSync(pFile, 'utf8').split(/\r?\n/).filter(l => l && l[0] !== '#') : [];
-  ok(pRows[0] === PCREDITS, 'docs/attribution/tatoeba-phrases.tsv manque, ou sa première ligne n’est pas « ' + PCREDITS.replace(/\t/g, ' ') + ' »');
-  const pCells = pRows.slice(1).map(l => l.split('\t'));
-  pCells.forEach(c => ok(c.length === 8 && c.every(x => x !== ''), 'docs/attribution/tatoeba-phrases.tsv : « ' + c.join(' ') + ' » n’a pas ses huit colonnes remplies'));
-  const pWrong = creditFaults(pCells);
-  ok(pWrong.length === 0, 'docs/attribution/tatoeba-phrases.tsv : ' + pWrong.join(' ; '));
-  const pCredited = [];
-  RAW.units.filter(u => u.n >= 13 && u.n <= 34).forEach(u => (u.phrases || []).forEach((p, i) => {
-    ok(Number.isInteger(p.src) && p.src > 0, u.id + ':p' + i + ' « ' + p.nl + ' » : src vaut le numéro d’une phrase de Tatoeba, pas ' + JSON.stringify(p.src));
-    pCredited.push(u.id + '\t' + p.src);
-  }));
-  const pInFile = pCells.map(c => c[0] + '\t' + c[1]);
-  pairFaults(pCredited, pInFile, 'docs/attribution/tatoeba-phrases.tsv', 'l’unité', 'src/content/phrases.a1c.js').forEach(m => ok(false, m));
-  console.log('  phrases         ' + pCredited.length + ' phrase(s) de Tatoeba dans les unités, ' + pCells.length + ' créditée(s)');
+  const phraseCredits = (credit, lo, hi, where) => {
+    const pFile = path.join(ROOT, 'docs', 'attribution', credit), name = 'docs/attribution/' + credit;
+    const pRows = fs.existsSync(pFile) ? fs.readFileSync(pFile, 'utf8').split(/\r?\n/).filter(l => l && l[0] !== '#') : [];
+    ok(pRows[0] === PCREDITS, name + ' manque, ou sa première ligne n’est pas « ' + PCREDITS.replace(/\t/g, ' ') + ' »');
+    const cells = pRows.slice(1).map(l => l.split('\t'));
+    cells.forEach(c => ok(c.length === 8 && c.every(x => x !== ''), name + ' : « ' + c.join(' ') + ' » n’a pas ses huit colonnes remplies'));
+    const wrong = creditFaults(cells);
+    ok(wrong.length === 0, name + ' : ' + wrong.join(' ; '));
+    const credited = [];
+    RAW.units.filter(u => u.n >= lo && u.n <= hi).forEach(u => (u.phrases || []).forEach((p, i) => {
+      ok(Number.isInteger(p.src) && p.src > 0, u.id + ':p' + i + ' « ' + p.nl + ' » : src vaut le numéro d’une phrase de Tatoeba, pas ' + JSON.stringify(p.src));
+      credited.push(u.id + '\t' + p.src);
+    }));
+    pairFaults(credited, cells.map(c => c[0] + '\t' + c[1]), name, 'l’unité', where).forEach(m => ok(false, m));
+    return { credited, cells };
+  };
+  const pA1 = phraseCredits('tatoeba-phrases.tsv', 13, 34, 'src/content/phrases.a1c.js');
+  const pA2 = phraseCredits('tatoeba-phrases.a2.tsv', 35, 56, 'src/content/phrases.a2.js');
+  console.log('  phrases         ' + (pA1.credited.length + pA2.credited.length) + ' phrase(s) de Tatoeba dans les unités, ' +
+    (pA1.cells.length + pA2.cells.length) + ' créditée(s) (A1 ' + pA1.credited.length + ', A2 ' + pA2.credited.length + ')');
 
   /* ========================================================== 4. alias */
   /* Un mot ou une phrase listé dans deux unités est un seul élément : build() garde le

@@ -1,8 +1,8 @@
 export PATH="/usr/bin:/bin:/mingw64/bin:$PATH"
-# A task controller runs this with `run_in_background`, right after dispatching its verifier: it is one wait that
+# A task controller runs this with `run_in_background`, right after it starts verify.sh: it is one wait that
 # exits when the suite ends, and it keeps the controller from having nothing of its own running meanwhile.
 # See « Waiting » in task-controller.md. Usage: sh wait-suite.sh <suite file> [grace seconds] [silence seconds]
-# With --running it waits for nothing: it says whether a suite runs, which verifier.md asks before it starts one.
+# With --running it waits for nothing: it says whether a suite runs, which verifier.md asks before it writes verify.sh.
 if [ -z "$1" ] || { [ "$1" = "--running" ] && [ -z "$2" ]; }; then
   echo "usage: sh wait-suite.sh <suite file> [grace seconds] [silence seconds]"
   echo "       sh wait-suite.sh --running <suite file>"

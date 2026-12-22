@@ -36,9 +36,11 @@ downgrades a finding.
 
 ## Tests
 
-The verifier ran the whole suite on this commit (in a fallback review, on the current HEAD); its line is in your dispatch. Never run the whole suite. Run
-a test only when the code raises a specific doubt that no existing run answers, and then only that file
-(`node test/<name>.js .`). Warnings or noise in reported test output are findings.
+The verifier ran the whole suite on this commit (in a fallback review, on the current HEAD); its line is in your
+dispatch. Run only foreground commands that end within ten minutes, one test file at a time; the whole suite is the
+verifier's `verify.sh`, started by the task controller. Run a test only when the code raises a specific doubt that no
+existing run answers, and then only that file (`node test/<name>.js .`). Warnings or noise in reported test output are
+findings.
 
 ## Part 1: Spec compliance
 
