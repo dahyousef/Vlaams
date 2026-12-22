@@ -554,7 +554,12 @@ async function main() {
      --stress-concurrent-allocation, le provoque comme le test de la correction (nodejs/node#66171) : à la sortie, une
      tâche d'une seconde au threadpool, qu'uv_library_shutdown attend avant DisposePlatform, et le tas rempli, pour que
      les fils d'allocation de fond s'y garent. Sur ce poste, merge.js, check.js et split.js sortis par process.exit se
-     sont bloqués à chacun de dix lancements sans argument ; une tâche d'une demi-seconde ne suffit pas. */
+     sont bloqués à chacun de dix lancements sans argument ; une tâche d'une demi-seconde ne suffit pas.
+     Sous Node 20, le drapeau lui-même fait parfois avorter le processus à sa sortie, même quand sa boucle se vide : sur
+     Linux par SIGABRT, sur une assertion de node_platform.cc (sur la CI en décembre 2026, 4 lancements sur 200 sous
+     Node 20.20.2, aucun sur 200 sous Node 26.15.1), et sous Windows par le code 134
+     (sur ce poste, reading.js une fois). Un outil qui ne finit ni par 0 ni par 1 le dit donc ici, avec son signal et le
+     début de sa sortie d'erreur. */
   const PARK = path.join(TMP, 'park.js');
   fs.writeFileSync(PARK, `const { pbkdf2, pbkdf2Sync } = require('crypto');
 process.on('exit', () => {
@@ -567,8 +572,18 @@ process.on('exit', () => {
 `);
   const parked = (file, args) => {
     const r = spawnSync(process.execPath, ['--stress-concurrent-allocation', '--require', PARK, file].concat(args), { encoding: 'utf8', timeout: 60000 });
-    return { code: r.status, lines: (r.stdout || '').split(/\r?\n/).filter(Boolean), hung: !!r.error && r.error.code === 'ETIMEDOUT' };
+    const got = { code: r.status, lines: (r.stdout || '').split(/\r?\n/).filter(Boolean), hung: !!r.error && r.error.code === 'ETIMEDOUT' };
+    if (r.status !== 0 && r.status !== 1) {
+      if (r.signal) got.signal = r.signal;
+      got.stderr = (r.stderr || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean).slice(0, 2).join(' / ');
+    }
+    return got;
   };
+  const ABORTS = path.join(TMP, 'avorte.js');
+  fs.writeFileSync(ABORTS, 'console.error(\'avorté exprès\');\nprocess.abort();\n');
+  const aborted = parked(ABORTS, []);
+  ok(aborted.code !== 0 && aborted.code !== 1 && /^avorté exprès/.test(aborted.stderr || ''),
+    'un script qui avorte sous PARK dit son code ou son signal, et le début de sa sortie d\'erreur : ' + JSON.stringify(aborted));
   /* Chaque sortie d'un outil que les suites lancent : Split, Check et Merge au travail, fetch.js dans sa promesse, et
      chacun sans argument. Le premier bloqué arrête la liste, au bout d'une minute. */
   const usage = line => ({ code: 1, lines: ['usage: node tools/content/' + line] });
