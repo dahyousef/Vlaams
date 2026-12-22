@@ -2523,7 +2523,10 @@ module.exports = {
       'flemish.tsv : deux lignes de plus, triées (readFlemish le refuse sinon), chacune avec sa raison');
     same(KF.write(three, CTXF), ['ok lexicon.a2.js 3 words in 1 units', 'ok ids.tsv 0 added', 'ok flemish.tsv 0 added'], 'relancée, Merge n\'ajoute rien');
     same(text(FLF), flAfter, 'relancée, flemish.tsv est le même, octet pour octet');
-    fs.writeFileSync(FLF, flAfter.replace(/^stoemp\t.*\n/m, '').replace(/\n/g, '\r\n'));
+    /* flAfter a les fins de ligne de la copie de travail, \r\n sous core.autocrlf true : ramené à \n, puis écrit en \r\n. */
+    fs.writeFileSync(FLF, flAfter.replace(/\r\n/g, '\n').replace(/^stoemp\t.*\n/m, '').replace(/\n/g, '\r\n'));
+    same([require(path.join(WF, 'test', 'lib', 'spelling')).readFlemish(FLF).has('stoemp'), /(^|[^\r])\n|\r\r/.test(text(FLF))], [false, false],
+      'stoemp ôtée, flemish.tsv écrit en fins de ligne \\r\\n, quelles que soient celles de la copie de travail');
     same(KF.write(three, CTXF), ['ok lexicon.a2.js 3 words in 1 units', 'ok ids.tsv 0 added', 'ok flemish.tsv 1 added'], 'une forme ôtée est remise');
     same(/(^|[^\r])\n/.test(text(FLF)), false, 'flemish.tsv gardait ses fins de ligne \\r\\n : il les garde');
     fs.writeFileSync(FLF, flBefore);
