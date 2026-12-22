@@ -14,12 +14,17 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # Une suite qui bloque s'arrête ici, et non après les six heures que GitHub laisse par défaut (#195) : la limite
+    # dépasse de dix minutes au moins la plus longue suite mesurée (test/hooks.js, LONGEST_SUITE_MIN).
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
 
+      # Avant Node 26.15.1, un process.exit peut ne jamais rendre la main (nodejs/node#64274, #195). Une version
+      # exacte : une majeure seule prendrait la 26 déjà en cache sur le runner, même plus ancienne.
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '26.15.1'
 
       # Une seule liste de tests, la même qu'en local : test/run-all.sh.
       - name: Build and test

@@ -6,7 +6,8 @@
    --settings arrive entier par PowerShell 5.1 et n'autorise que la commande Push de run.md. Le kit dit
    comment un agent en attend un autre, wait-suite.sh attend la fin de la suite, et fanout.js s'arrête à sa limite
    de temps. Chaque ligne Fan-out nomme le modèle de ses lecteurs : le kit n'en choisit aucun par défaut. L'attente après une
-   coupure dépasse la plus longue suite mesurée, et CLAUDE.md donne la durée mesurée. Un CLAUDE_PROJECT_DIR sans
+   coupure dépasse la plus longue suite mesurée, et CLAUDE.md donne la durée mesurée. La CI épingle un Node qui finit
+   ses process.exit, et son job s'arrête à une limite de temps. Un CLAUDE_PROJECT_DIR sans
    crochets se rabat sur le sommet git, puis sur « . », et sans garde-fou nulle part tout reste bloqué. On lance
    les commandes telles que Claude Code les lance. */
 const path = require('path'), fs = require('fs'), os = require('os'), { spawnSync } = require('child_process');
@@ -272,6 +273,19 @@ ok(rcLongest === LONGEST_SUITE_MIN && tcLongest === LONGEST_SUITE_MIN && vfLonge
 ok(!/half an hour/.test(oneLine('run-controller.md')) && !/half an hour/.test(tc), 'le kit ne compte plus la suite en demi-heure');
 const claudeMd = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8').replace(/\s+/g, ' ');
 ok(/The suite takes about a hundred minutes on the maintainer's desktop and about ninety on CI\./.test(claudeMd), 'CLAUDE.md donne la durée mesurée de la suite');
+
+// La CI (#195). Avant Node 26.15.1, un process.exit peut ne jamais rendre la main (nodejs/node#64274), et des
+// suites de test/ en appellent un : la CI épingle une version exacte, 26.15.1 au moins, car une majeure seule
+// prendrait la 26 déjà en cache sur le runner, même plus ancienne. Une suite qui bloque malgré tout s'arrête à la limite
+// du job, au-delà de la plus longue suite mesurée, et non après les six heures que GitHub laisse par défaut.
+const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/test.yml'), 'utf8');
+const ciNode = (workflow.match(/node-version:\s*['"]?([^'"\s]+)/) || [])[1] || '';
+const ciLimit = Number((workflow.match(/^ {4}timeout-minutes: *(\d+) *$/m) || [])[1] || 0);
+const versionNumber = v => v.split('.').reduce((n, x) => n * 1000 + Number(x), 0);
+console.log('CI');
+console.log('  node            ' + ciNode + ', limit ' + ciLimit + ' min');
+ok(/^\d+\.\d+\.\d+$/.test(ciNode) && versionNumber(ciNode) >= versionNumber('26.15.1'), 'la CI épingle une version exacte de Node, 26.15.1 au moins (nodejs/node#64274)');
+ok(ciLimit - LONGEST_SUITE_MIN >= 10 && ciLimit < 360, 'le job de la CI a une limite de temps, de dix minutes au moins au-delà de la plus longue suite mesurée et sous les six heures de GitHub');
 
 // Le garde-fou git reste branché, pour les deux shells.
 const guard = (hooks.PreToolUse || []).find(e => e.matcher === 'Bash|PowerShell');
