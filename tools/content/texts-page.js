@@ -8,14 +8,15 @@
    changé (#161) ; puis les mots hors des unités 1 à n, chacun avec son sens. N'écrit rien. Sort avec
    1, et ses lignes « fail », quand le genre n'est pas lisible (un lot qui ne passe pas Check, une
    ligne non réglée) : chaque id qu'il nomme est donc un élément du cours. Ses lignes sont du
-   Markdown, en anglais, comme celles de l'outil de lecture. */
+   Markdown, en anglais, comme celles de l'outil de lecture.
+   Le code de sortie est posé, et le processus finit quand sa boucle se vide : sous Node 24,
+   process.exit peut ne jamais rendre la main (nodejs/node#64274, test/tools/fanout.js). */
 const path = require('path');
 const kit = require('./lib/kit');
 const { course } = require('./lib/course');
 
 const USAGE = 'usage: node tools/content/texts-page.js <repo> <WS>';
 const [repo, ws, more] = process.argv.slice(2);
-if (!repo || !ws || more !== undefined) { console.log(USAGE); process.exit(1); }
 
 function page() {
   const r = kit.readKind(repo, path.join(path.resolve(ws), 'drafts', 'texts'));
@@ -61,8 +62,11 @@ function page() {
   return { ok: true, lines };
 }
 
-try {
-  const out = page();
-  out.lines.forEach(l => console.log(l));
-  process.exit(out.ok ? 0 : 1);
-} catch (e) { console.log('fail texts-page -: ' + e.message); process.exit(1); }
+if (!repo || !ws || more !== undefined) { console.log(USAGE); process.exitCode = 1; }
+else {
+  try {
+    const out = page();
+    out.lines.forEach(l => console.log(l));
+    process.exitCode = out.ok ? 0 : 1;
+  } catch (e) { console.log('fail texts-page -: ' + e.message); process.exitCode = 1; }
+}

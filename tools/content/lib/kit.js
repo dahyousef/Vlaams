@@ -242,8 +242,14 @@ function readBatch(repo, batchDir) {
   const lines = [], got = {};
   let kind;
   try { kind = loadKind(repo, kindName); } catch (e) { return { lines: ['fail ' + batch + ' -: ' + e.message], got, kind: null }; }
-  let C = null;
-  const ctx = { repo: path.resolve(repo), kind, kindDir: path.dirname(batchDir), batchDir, course: () => C || (C = course(repo)) };
+  /* Le cours, ouvert une fois par lot. Un cours qui ne s'ouvre pas lève la même erreur à chaque ligne sans rouvrir la
+     page : test/lib/browser.js l'a dite une fois (LOAD FAIL). */
+  let C = null, unopened = null;
+  const open = () => {
+    if (unopened) throw unopened;
+    try { return C || (C = course(repo)); } catch (e) { unopened = e; throw e; }
+  };
+  const ctx = { repo: path.resolve(repo), kind, kindDir: path.dirname(batchDir), batchDir, course: open };
   const has = f => fs.existsSync(path.join(batchDir, f));
   const step = (file, needs, body) => {
     if (!has(file)) return;

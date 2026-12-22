@@ -903,5 +903,7 @@ NL.state.open().then(() => {
   console.log('  storage         ' + NL.state.storage);
 
   console.log('\n' + (fails === 0 ? 'ALL CHECKS PASSED' : fails + ' CHECK(S) FAILED'));
-  process.exit(fails ? 1 : 0);
-}).catch(e => { console.log('BOOT FAIL: ' + e.stack); process.exit(1); });
+  /* Le code de sortie est posé, et le processus finit quand sa boucle se vide : sous Node 24,
+     process.exit peut ne jamais rendre la main (nodejs/node#64274, test/tools/fanout.js). */
+  process.exitCode = fails ? 1 : 0;
+}).catch(e => { console.log('BOOT FAIL: ' + e.stack); process.exitCode = 1; });
