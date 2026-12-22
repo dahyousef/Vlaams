@@ -732,5 +732,7 @@ NL.state.open().then(() => {
   }
 
   console.log('\n' + checks + ' contrôles, ' + (fails === 0 ? 'CONTENU CONFORME' : fails + ' ÉCHEC(S)'));
-  process.exit(fails ? 1 : 0);
-}).catch(e => { console.log('CRASH ' + (e && e.stack || e)); process.exit(1); });
+  /* Le code de sortie est posé, et le processus finit quand sa boucle se vide : sous Node 24, process.exit
+     peut ne jamais rendre la main (nodejs/node#64274, test/tools/fanout.js). */
+  process.exitCode = fails ? 1 : 0;
+}).catch(e => { console.log('CRASH ' + (e && e.stack || e)); process.exitCode = 1; });

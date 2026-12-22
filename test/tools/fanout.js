@@ -13,22 +13,27 @@
 const fs = require('fs'), path = require('path'), os = require('os'), http = require('http'), crypto = require('crypto');
 const { spawnSync } = require('child_process');
 /* La limite de temps. En plan 4b, un passage est resté plus de dix minutes dans le lot words, dans un check.js que
-   spawnSync attendait ; relancé, il a passé en 34 s, et la cause reste inconnue. Un minuteur ne couperait rien :
-   spawnSync bloque la boucle d'événements, et aucun minuteur ne tire avant son retour (mesuré sous Node 24 : un
-   setTimeout de 200 ms tire après un spawnSync de 1,5 s). Le fichier se relance donc lui-même en enfant, sous le délai
-   de spawnSync, qui le tue de l'extérieur : passé le délai, une ligne nommée, sortie 1, et un contrôleur relance la
-   commande. Un passage entier prend jusqu'à 290 s sur ce poste depuis les blocs du genre words-a2 (tranche 5b1 : 241 s
-   et 281 s après sa tâche 1, 290 s après la 2, 276 s et 281 s après la 3, et trois passages coupés à 300 s sous la
-   charge d'autres suites ; la tranche grossit encore le cours que le fichier lit). Il en prenait 42 à la fin du plan 4c
-   (42,6 s et 42,1 s au commit d5f716d ; 24 s au premier commit du plan 4c, 6fc9227). La limite est 480 s, et
-   FANOUT_LIMIT=<secondes> la change, pour l'essayer. Un enfant tué laisse son dossier
-   vlaams-fanout-* dans le dossier temporaire, et le check.js qui le bloquait. */
+   spawnSync attendait ; relancé, il a passé en 34 s. La cause est connue depuis décembre 2026 : sous Node 24,
+   process.exit peut ne jamais rendre la main (nodejs/node#64274, section 6). Les outils du kit et les scripts que ce
+   fichier lance finissent désormais sans lui, et la limite reste pour ce qui bloquerait encore. Un minuteur ne
+   couperait rien : spawnSync bloque la boucle d'événements, et aucun minuteur ne tire avant son retour (mesuré sous
+   Node 24 : un setTimeout de 200 ms tire après un spawnSync de 1,5 s). Le fichier se relance donc lui-même en enfant,
+   sous le délai de spawnSync, qui le tue de l'extérieur : passé le délai, une ligne nommée, sortie 1, et un contrôleur
+   relance la commande. Un passage entier prend jusqu'à 290 s sur ce poste depuis les blocs du genre words-a2 (tranche
+   5b1 : 241 s et 281 s après sa tâche 1, 290 s après la 2, 276 s et 281 s après la 3, et trois passages coupés à 300 s
+   sous la charge d'autres suites ; la tranche grossit encore le cours que le fichier lit). Il en prenait 42 à la fin
+   du plan 4c (42,6 s et 42,1 s au commit d5f716d ; 24 s au premier commit du plan 4c, 6fc9227). La limite est 480 s,
+   et FANOUT_LIMIT=<secondes> la change, pour l'essayer. Un enfant tué laisse son dossier vlaams-fanout-* dans le
+   dossier temporaire. Sous Windows, l'outil qu'il attendait meurt avec lui (l'objet job de libuv, mesuré en décembre
+   2026) ; ailleurs, il peut rester. */
 const LIMIT = Number(process.env.FANOUT_LIMIT) || 480;
 if (!process.env.FANOUT_CHILD) {
   const child = spawnSync(process.execPath, [__filename].concat(process.argv.slice(2)),
     { stdio: 'inherit', timeout: LIMIT * 1000, env: Object.assign({}, process.env, { FANOUT_CHILD: '1' }) });
   if (child.error && child.error.code === 'ETIMEDOUT') console.log('DÉLAI DÉPASSÉ : test/tools/fanout.js n\'a pas fini en ' + LIMIT + ' s ; à relancer');
-  process.exit(child.status === null ? 1 : child.status);
+  /* Le parent s'arrête ici, et finit quand sa boucle se vide ; la suite du fichier est l'enfant. */
+  process.exitCode = child.status === null ? 1 : child.status;
+  return;
 }
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..', '..'));
 const LIB = path.join(ROOT, 'tools', 'content', 'lib');
@@ -541,6 +546,83 @@ async function main() {
   same(run('merge.js', [TMP, KIND]), { code: 0, lines: MERGED }, 'Merge se relance');
   same(text(TABLE), after, 'relancé, Merge redonne les mêmes octets');
 
+  /* Un outil du kit finit quand sa boucle se vide, jamais par process.exit. Sous Node 24, process.exit attend les fils
+     de V8 (DisposePlatform) pendant qu'un fil de fond attend un ramasse-miettes que seul le fil principal ferait : le
+     processus ne finit plus, et spawnSync l'attend sans fin (nodejs/node#64274 ; corrigé dans Node 26.15.1, dans
+     aucune version 24 en décembre 2026). Une exception non rattrapée sort par le même chemin. C'est le blocage du lot
+     words, en plan 4b et, sur ce poste en décembre 2026, trois fois en 620 lancements de merge.js. PARK, chargé avec
+     --stress-concurrent-allocation, le provoque comme le test de la correction (nodejs/node#66171) : à la sortie, une
+     tâche d'une seconde au threadpool, qu'uv_library_shutdown attend avant DisposePlatform, et le tas rempli, pour que
+     les fils d'allocation de fond s'y garent. Sur ce poste, merge.js, check.js et split.js sortis par process.exit se
+     sont bloqués à chacun de dix lancements sans argument ; une tâche d'une demi-seconde ne suffit pas. */
+  const PARK = path.join(TMP, 'park.js');
+  fs.writeFileSync(PARK, `const { pbkdf2, pbkdf2Sync } = require('crypto');
+process.on('exit', () => {
+  const t = process.hrtime.bigint();
+  pbkdf2Sync('a', 'b', 2e4, 64, 'sha512');
+  const perRound = Number(process.hrtime.bigint() - t) / 2e4;
+  pbkdf2('a', 'b', Math.ceil(1e9 / perRound), 64, 'sha512', () => {});
+  for (let i = 0; i < 40; i++) new Array(1e5).fill(i);
+});
+`);
+  const parked = (file, args) => {
+    const r = spawnSync(process.execPath, ['--stress-concurrent-allocation', '--require', PARK, file].concat(args), { encoding: 'utf8', timeout: 60000 });
+    return { code: r.status, lines: (r.stdout || '').split(/\r?\n/).filter(Boolean), hung: !!r.error && r.error.code === 'ETIMEDOUT' };
+  };
+  /* Chaque sortie d'un outil que les suites lancent : Split, Check et Merge au travail, fetch.js dans sa promesse, et
+     chacun sans argument. Le premier bloqué arrête la liste, au bout d'une minute. */
+  const usage = line => ({ code: 1, lines: ['usage: node tools/content/' + line] });
+  [
+    ['split.js', [TMP, KIND], { code: 0, lines: ['een 3', 'twee 2'] }],
+    ['check.js', [EEN], run('check.js', [EEN])],
+    ['merge.js', [TMP, KIND], { code: 0, lines: MERGED }],
+    ['fetch.js', [TMP, 'zz'], { code: 1, lines: ['fail zz: no such pin'] }],
+    ['split.js', [], usage('split.js <repo> <kind folder> [<id>…]')],
+    ['check.js', [], usage('check.js <batch folder>')],
+    ['merge.js', [], usage('merge.js <repo> <kind folder>')],
+    ['fetch.js', [], usage('fetch.js <repo> [<name>...] [--from <folder>]')],
+    ['reading.js', [], usage('reading.js <repo> <WS> [--kind <kind> | --unsentenced]')],
+    ['texts-page.js', [], usage('texts-page.js <repo> <WS>')],
+    ['kaikki.js', [], usage('kaikki.js <repo>')],
+    ['tatoeba.js', [], usage('tatoeba.js <repo>')]
+  ].some(([script, args, want]) => {
+    const got = parked(path.join(TMP, 'tools', 'content', script), args);
+    same(got, Object.assign({}, want, { hung: false }), script + (args.length ? '' : ' sans argument') + ' finit seul quand un fil de fond attend un ramasse-miettes à sa sortie');
+    return got.hung;
+  });
+  same(text(TABLE), after, 'Merge, lancé ainsi, redonne les mêmes octets');
+  /* Les sorties que PARK ne voit pas ici (un refus levé, un chargement qui échoue, la fin d'une suite) finissent de
+     même : aucun fichier de tools/content/, ni aucun script que ce fichier lance, ne nomme process.exit. Le chargement
+     qui échoue passe aussi sous PARK, dans le bloc du genre grammar (test/smoke.js). */
+  const CONTENT = path.join(ROOT, 'tools', 'content');
+  same(fs.readdirSync(CONTENT, { recursive: true }).filter(f => /\.js$/.test(f)).map(f => 'tools/content/' + f.split(path.sep).join('/'))
+    .concat('test/smoke.js', 'test/content.js', 'test/lib/browser.js', 'test/tools/fanout.js')
+    .filter(f => /\bprocess\.exit\s*\(/.test(text(path.join(ROOT, f)))), [], 'les outils du kit et les scripts que ce fichier lance finissent sans process.exit');
+  /* Un cours qui ne se charge pas, dans une copie dont src/content/texts.js lève une erreur : test/lib/browser.js le dit
+     une fois, Check le redit à chaque ligne sans rouvrir la page, et l'outil finit seul, avec 1, même quand le genre
+     rattrape l'erreur. Deux genres d'essai ouvrent le cours dans leur check, comme les vrais ; « rattrape » en rattrape
+     l'erreur, et chacune de ses lignes passe. */
+  const BR = copyKit(ROOT, path.join(TMP, 'casse'));
+  fs.appendFileSync(path.join(BR, 'src', 'content', 'texts.js'), '\nthrow new Error(\'cassé exprès\');\n');
+  const opener = swallow => '/* Un genre d\'essai de test/tools/fanout.js : son check ouvre le cours. */\nmodule.exports = {\n' +
+    '  stamp: [], fields: [\'mot\'], tables: [], split: () => [], merge: () => ({}),\n' +
+    (swallow ? '  check: (row, input, ctx) => { try { ctx.course(); } catch (e) { /* rattrapée */ } return []; }\n'
+      : '  check: (row, input, ctx) => { ctx.course(); return []; }\n') + '};\n';
+  const BROKEN = ['a', 'b'].map(id => ({ id, stamp: '0000000' + id, copies: [] }));
+  const brokenCheck = name => {
+    fs.writeFileSync(path.join(BR, 'tools', 'content', 'kinds', name + '.js'), opener(name === 'rattrape'));
+    const lot = path.join(BR, 'drafts', name, 'lot');
+    fs.mkdirSync(lot, { recursive: true });
+    put(lot, 'input.json', BROKEN);
+    put(lot, 'draft.json', BROKEN.map(r => ({ id: r.id, stamp: r.stamp, mot: r.id })));
+    return parked(path.join(BR, 'tools', 'content', 'check.js'), [lot]);
+  };
+  const LOADFAIL = 'LOAD FAIL src/content/texts.js: cassé exprès';
+  same(brokenCheck('ouvre'), { code: 1, lines: [LOADFAIL, 'ok input.json 2 rows'].concat(BROKEN.map(r => 'fail draft.json ' + r.id + ': the kind\'s check threw: cassé exprès')), hung: false },
+    'Check dit une fois que le cours ne se charge pas, refuse chaque ligne, et finit seul');
+  same(brokenCheck('rattrape'), { code: 1, lines: [LOADFAIL, 'ok input.json 2 rows', 'ok draft.json 2 rows'], hung: false },
+    'un cours qui ne se charge pas fait échouer Check, même quand le genre rattrape l\'erreur');
+
   /* Une seconde table illisible : rien n'est écrit, pas même la première. */
   const DEUX = path.join(TMP, 'drafts', 'deux');
   fs.cpSync(KIND, DEUX, { recursive: true });
@@ -564,7 +646,7 @@ async function main() {
   kindFile('vide','module.exports = { stamp: [], fields: [\'mot\'], tables: [\'vide\'], split: () => [], check: () => [], merge: () => ({}) };\n');
   same(run('split.js', [TMP, path.join(TMP, 'drafts', 'vide')]), { code: 0, lines: [] }, 'un genre sans travail se coupe en rien');
   same(run('merge.js', [TMP, path.join(TMP, 'drafts', 'vide')]), { code: 0, lines: ['ok vide 0 taken, 0 dropped'] }, 'un genre sans travail se fond sans table');
-  console.log('  Merge          4 prises, 1 écartée, refus et relance');
+  console.log('  Merge          4 prises, 1 écartée, refus et relance ; chaque outil finit seul, même sur un cours qui ne se charge pas');
 
   /* ==================================================== 7. le rédacteur des tables */
   const LS = String.fromCharCode(0x2028), BS = '\\';
@@ -2715,6 +2797,11 @@ module.exports = {
     fs.writeFileSync(path.join(S1, 'src', 'content', 'grammar.a1c.js'), withRule('zzz'));
     const sm = spawnSync(process.execPath, [path.join(S1, 'test', 'smoke.js'), S1], { encoding: 'utf8' });
     ok(sm.status !== 0 && /g-niet-geen/.test((sm.stdout || '') + (sm.stderr || '')), 'test/smoke.js échoue quand une règle de grammar.a1c.js veut une unité absente, et nomme la règle');
+    /* Sous PARK (section 6), la page qui ne se charge pas finit seule : test/lib/browser.js lève l'erreur, que son
+       gestionnaire attend. */
+    const smParked = parked(path.join(S1, 'test', 'smoke.js'), [S1]);
+    ok(smParked.code === 1 && !smParked.hung && smParked.lines.length === 1 && /^LOAD FAIL src\/content\/grammar\.a1c\.js: .*g-niet-geen/.test(smParked.lines[0]),
+      'test/smoke.js, sa page qui ne se charge pas, finit seul quand un fil de fond attend un ramasse-miettes à sa sortie : ' + JSON.stringify(smParked));
 
     /* De bout en bout, une règle : rédigée et relue, check.js, Merge, le fichier récrit et chargé, Merge relancée, un second Split. */
     const E2E = path.join(GR, 'bout-en-bout', 'grammar');
@@ -3762,11 +3849,12 @@ module.exports = {
   console.log('\n' + checks + ' contrôles, ' + (fails === 0 ? 'KIT CONFORME' : fails + ' ÉCHEC(S)'));
 }
 
+/* Le code de sortie est posé, et l'enfant finit quand sa boucle se vide (section 6). */
 main().then(() => {
   fs.rmSync(TMP, { recursive: true, force: true });
-  process.exit(fails ? 1 : 0);
+  process.exitCode = fails ? 1 : 0;
 }, e => {
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log('CRASH ' + (e && e.stack || e));
-  process.exit(1);
+  process.exitCode = 1;
 });
