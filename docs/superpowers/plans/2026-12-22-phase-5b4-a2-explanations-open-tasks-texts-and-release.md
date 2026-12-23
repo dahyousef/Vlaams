@@ -123,8 +123,8 @@ The nine suites (D76). Each ran `sh test/run-all.sh`, one at a time, on a fresh 
 Minutes are rounded up, as task 14 reads them. By its rule the rehearsal's `L` is 105 (task 12's suite), one above the 104
 the kit states: the number moves in four files, while the 120-minute wait and CI's 150 stay. That was played on a fresh
 clone of the tip, `node test/hooks.js .` ending `ALL CHECKS PASSED`, not in the tip itself, whose task 14 ran before those
-suites. Expect the run's task 14 to move it too: a suite of more than 6240 s alone is enough. The longest silence of `test/lang.js` was 81 to 87 s in all but the first, under the 900 s `wait-suite.sh` allows
-(207 s in suite 1).
+suites. Expect the run's task 14 to move it too: a suite of more than 6240 s alone is enough. The longest silence of
+`test/lang.js` was 81 to 87 s in all but the first (207 s in suite 1), under the 900 s `wait-suite.sh` allows.
 
 The lines measured on that chain:
 - The kit's suite, `node test/tools/fanout.js .`, on `21d2d45`: 1057 at the base and after task 1, 1071 after task 2 (14
@@ -167,9 +167,9 @@ the 35 from the Format alone and gave two others their answers. None of them is 
 - **The suite's length with the run's rows.** Real notes and texts may be longer than the stand-ins.
 - **Tasks 1 to 3 alone on `21d2d45`:** their suites ran on `2c662e8`; on the new base the kit's test ran after each, and
   the suite after task 4 holds all three.
-- **The text as edited last.** Tasks 1 to 4 were replayed before the first Opus reading's edits went in, and every task
-  before the second's twelve, #197's figures and F19. Of what those changed, two things were played again: task 4's
-  Step 8 and task 14's length of 105. The rest was read, not run.
+- **The text as edited last.** The first Opus reading's edits went in after tasks 1 to 4 were replayed. The second
+  reading's twelve, #197's figures and F19 went in after every task was. Of what all these changed, two things were
+  played again: task 4's Step 8 and task 14's length of 105. The rest was read, not run.
 
 **Known limits, written into the tasks.**
 - Check sees that a row has its shape, uses words taught by its unit, is spelt as OpenTaal or `flemish.tsv` knows and
@@ -199,7 +199,7 @@ the 35 from the Format alone and gave two others their answers. None of them is 
 - **Two Opus readings of the whole plan:** the first, on the assembled plan while tasks 1 to 4 were replayed (its edits
   went in before task 5), 8 important findings and 13 minor; the second, after task 15, 3 and 9. None was blocking, and
   all 33 are in the text. The same reader then read what had changed since, and this section against the logs: 2
-  important and 8 minor, all taken; those last words have had no reader but their author.
+  important and 8 minor, all taken, and a Haiku checked that they landed.
 
 ## Set-up decisions
 
