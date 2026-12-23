@@ -675,6 +675,26 @@ NL.state.open().then(() => {
       brokenRefs('« de » devant le pluriel d’un nom en « het » (« de ramen »)', { nl: 'Hallo, de ramen.', fr: 'Bonjour, les fenêtres.', en: 'Hello, the windows.', words: [units[0].id + ':w0', RAAM, RAAM] }, uiOf(RAAM), ''); }
     broken('trop court', t => { t.length = 9; }, 'at least 40 in unit 1');
     broken('trop court après l’unité 6', t => { t.length = 10; }, 'at least 80 in unit 7', 6);
+    /* Le plancher d'A2 (D50) : 100 mots dès l'unité 35, 80 pour les unités 7 à 34, 40 pour les six premières. Un texte
+       de n mots : des phrases de quatre mots, puis une phrase des premiers mots de la première (« Hallo ik ben. »). */
+    const sized = n => {
+      const t = Array.from({ length: Math.floor(n / 4) }, () => JSON.parse(JSON.stringify(S1))), r = n % 4;
+      if (r) t.push({ nl: ['Hallo', 'ik', 'ben'].slice(0, r).join(' ') + '.', fr: ['Bonjour', 'je', 'suis'].slice(0, r).join(' ') + '.', en: ['Hello', 'I', 'am'].slice(0, r).join(' ') + '.', words: S1.words.slice(0, r) });
+      return t;
+    };
+    const first35 = units.findIndex(u => u.level === 'A2'), floorAt = (n, ui) => TX.problems(sized(n), ui, K).filter(r => /^the text has \d+ words: at least/.test(r));
+    ok(first35 === 34, 'la première unité d’A2 n’est pas la 35 : ' + (first35 + 1));
+    ok(TX.count(sized(90), 34, K).words === 90 && TX.count(sized(85), 33, K).words === 85, 'garde des textes : sized(n) n’a pas n mots');
+    ok(floorAt(90, first35).join() === 'the text has 90 words: at least 100 in unit 35', 'garde des textes, 90 mots en unité 35 : attendu « at least 100 in unit 35 », obtenu ' + JSON.stringify(floorAt(90, first35)));
+    ok(floorAt(99, first35).length === 1 && floorAt(100, first35).length === 0, 'garde des textes : 99 mots refusés et 100 admis en unité 35 : ' + JSON.stringify([floorAt(99, first35), floorAt(100, first35)]));
+    ok(floorAt(85, first35 - 1).length === 0 && floorAt(79, first35 - 1).join() === 'the text has 79 words: at least 80 in unit 34', 'garde des textes : 85 mots admis et 79 refusés en unité 34 : ' + JSON.stringify([floorAt(85, first35 - 1), floorAt(79, first35 - 1)]));
+    ok(floorAt(100, units.length - 1).length === 0 && floorAt(99, units.length - 1).length === 1, 'garde des textes : le plancher de 100 tient jusqu’à la dernière unité : ' + JSON.stringify([floorAt(100, units.length - 1), floorAt(99, units.length - 1)]));
+    ok([0, 5, 6, first35 - 1, first35, units.length - 1].map(ui => TX.floor(ui, units)).join() === '40,40,80,80,100,100', 'TX.floor(ui, units) : 40 jusqu’à l’unité 6, 80 jusqu’à la 34, 100 ensuite : ' + [0, 5, 6, first35 - 1, first35, units.length - 1].map(ui => TX.floor(ui, units)).join());
+    /* Les unités 36 à 55 : A2 est exactement l’ensemble des unités de la 35 à la dernière, et le plancher suit la place,
+       unité par unité (le niveau lu à l’exécution, aucun compte écrit). */
+    ok(units.every((u, i) => (u.level === 'A2') === (i >= first35)), 'garde des textes : A2 n’est pas exactement l’ensemble des unités ' + (first35 + 1) + ' à ' + units.length);
+    { const bad = units.map((u, i) => i).filter(i => TX.floor(i, units) !== (i < 6 ? 40 : i < first35 ? 80 : 100));
+      ok(!bad.length, 'garde des textes : le plancher ne suit pas la place aux unités ' + bad.map(i => i + 1).join()); }
     broken('trop long', t => { while (t.length < 38) t.push(JSON.parse(JSON.stringify(S1))); }, 'at most 150');
     /* Six mots hors des unités 1 à n : cinq gloses propres et un élément d'une unité ultérieure. */
     const later = [...K.items.keys()].find(id => K.items.get(id).ui > 0 && K.items.get(id).kind === 'word' && K.items.get(id).words.length === 1);

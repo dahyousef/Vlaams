@@ -1768,6 +1768,37 @@ module.exports = {
       'la page des textes montre le texte relu entier, sous son unité : dix phrases, chacune en trois lignes');
     same(runTx('check.js', [LOT]), { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows', 'ok review.json 1 keep, 0 dispute'] }, 'le texte fait à la main passe Check');
 
+    /* Le plancher d'A2 (D50) : le Split donne 100 mots à l'unité 35 et 80 à l'unité 33 ; Check refuse un texte de
+       90 mots à l'unité 35 et admet un texte de 85 mots à l'unité 34 (la même fonction que test/content.js). */
+    const A2 = units.findIndex(u => u.level === 'A2'), u35 = units[A2], u34 = units[A2 - 1];
+    same([rowsOf(HELD, 'units-33-34')[0].words.min, rowsOf(HELD, 'units-35-36')[0].words.min, rowsOf(HELD, 'units-55-56')[1].words.min], [80, 100, 100],
+      'le Split donne 80 mots au moins à l\'unité 33, et 100 aux unités 35 et 56');
+    const FD = path.join(TX, 'floor', 'texts');
+    same(runTx('split.js', [TX, FD, u34.id, u35.id]), { code: 0, lines: ['units-33-34 1', 'units-35-36 1'] }, 'deux unités nommées, de chaque côté du plancher');
+    const sized = (u, n) => {
+      const wi = u.words.findIndex(x => !/[ -]/.test(x.nl)), w = u.words[wi], one = k => ({ nl: Array(k).fill(w.nl).join(' ') + '.', fr: Array(k).fill(w.fr || w.nl).join(' ') + '.', en: Array(k).fill(w.en).join(' ') + '.', words: Array(k).fill(u.id + ':w' + wi) });
+      const t = Array.from({ length: Math.floor(n / 4) }, () => one(4));
+      if (n % 4) t.push(one(n % 4));
+      return t;
+    };
+    const drafted = (batch, u, n) => { put(path.join(FD, batch), 'draft.json', [{ id: u.id, stamp: rowsOf(FD, batch)[0].stamp, sentences: sized(u, n) }]); return runTx('check.js', [path.join(FD, batch)]); };
+    same(drafted('units-35-36', u35, 90), { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u35.id + ': the text has 90 words: at least 100 in unit 35'] }, 'Check refuse 90 mots à l\'unité 35');
+    same(drafted('units-35-36', u35, 100), { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows'] }, 'Check admet 100 mots à l\'unité 35');
+    same(drafted('units-33-34', u34, 85), { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows'] }, 'Check admet 85 mots à l\'unité 34');
+    same(drafted('units-33-34', u34, 79), { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u34.id + ': the text has 79 words: at least 80 in unit 34'] }, 'Check refuse 79 mots à l\'unité 34');
+    /* Le néerlandais qu'un texte ajoute au cours : un mot de QUOTE_OK et un mot que la prose du cours écrit nu sont
+       refusés à Check (test/lang.js 6d.3 et 6d.4), un autre mot nouveau passe. La phrase est la 26e, après 100 mots. */
+    const added = w => {
+      const t = sized(u35, 100), one = t[0].words[0], nl = t[0].nl.split(' ')[0];
+      t.push({ nl: nl + ' ' + w + '.', fr: 'Un mot.', en: 'A word.', words: [one, { fr: 'mot', en: 'word' }] });
+      put(path.join(FD, 'units-35-36'), 'draft.json', [{ id: u35.id, stamp: rowsOf(FD, 'units-35-36')[0].stamp, sentences: t }]);
+      return runTx('check.js', [path.join(FD, 'units-35-36')]);
+    };
+    const refusedAt = why => ({ code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u35.id + ': ' + why] });
+    same(added('merk'), refusedAt(QO('sentence 26')), 'Check refuse un texte qui écrit « merk », un mot de QUOTE_OK');
+    same(added('service'), refusedAt(PROSE_BARE('sentence 26', 'service', bareAt(CT, 'service'))), 'Check refuse un texte qui écrit « service », que la prose du cours écrit nu');
+    same(added('egel'), { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows'] }, 'Check admet un texte qui ajoute au cours un mot que rien n\'écrit nu');
+
     /* Les autres branches de la page : un mot d'une unité d'après et une glose propre (la liste « Outside its
        units », chacun une fois), la ligne « Unsure », l'en-tête d'un texte écarté. Chacune dans un espace de
        travail à elle, ses lots coupés pour l'unité 1. */
