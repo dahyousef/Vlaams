@@ -59,7 +59,7 @@ sync changes.
   touches a reset, `base`, `ENGINE_EPOCH` or sync.
 - Decisions not reopened: D9–D20 (`docs/superpowers/plans/decisions-2026-10-25.md`), D21–D33 (plans 4b to 4d),
   D34–D41 (`docs/superpowers/plans/2026-12-01-phase-5-design-sitting.md`), D42–D70.
-- The tickets: `{T-a2-release}` (every task), #179 (task 1), #193 (tasks 6 and 8, only « item » in the lines they
+- The tickets: #200 (every task), #179 (task 1), #193 (tasks 6 and 8, only « item » in the lines they
   rewrite). Each task names its own.
 
 ## The maintainer's decisions
@@ -232,7 +232,7 @@ the 35 from the Format alone and gave two others their answers. None of them is 
   `node tools/content/tatoeba.js .`, then `node tools/content/fetch.js . kaikki --from "<that folder>/kaikki-2026-11-01"`,
   then `node tools/content/kaikki.js .`. Without Kaikki's file both explanations Splits stop on « .cache/kaikki/belgian.tsv
   is missing ». A `fail` line stops the set-up: the maintainer is told (push notification).
-- **Tickets.** One new, filed on the maintainer's word: `{T-a2-release}` « A2's explanations, open tasks and texts,
+- **Tickets.** One new, filed on the maintainer's word on 23 December 2026: #200 « A2's explanations, open tasks and texts,
   and phase 5b's release: four fan-outs drafted and merged, the budgets back at 0, the learner pass on the release
   preview ». #12 holds 100 sub-issues, GitHub's cap: the ticket has no parent, and its body's first line is
   `Part of #12`; its label is `needs-triage`. Task 1 also carries #179, tasks 6 and 8 #193 (in part, D74), both
@@ -384,21 +384,21 @@ The repository, the remote and the release:
 ## Run order
 
 ```
-1. The explanations Splits on units 35–56, counts in the ledger; an affix quoted with its hyphen (#179) — mechanical — {T-a2-release}, #179 — waits none
-2. The open kind takes A2's 29 rules and 66 phrases, cut two whole units a batch — mechanical — {T-a2-release} — waits 1
-3. The texts' floor of 100 words from unit 35, one rule for Check and the suite — mechanical — {T-a2-release} — waits 2
-4. The learner pass plays a URL; backup.js and release.js play D54's check — mechanical — {T-a2-release} — waits 3
-5. FAN explanations-be — fan-out — {T-a2-release} — waits 1
-6. Merge explanations-be: DECOY_BUDGET back to 0, UNEXPLAINED_BUDGET pinned at what it leaves — mechanical — {T-a2-release}, #193 — waits 4, 5
-7. FAN explanations — fan-out — {T-a2-release} — waits 1
-8. Merge explanations: UNEXPLAINED_BUDGET back to 0 — mechanical — {T-a2-release}, #193 — waits 6, 7
-9. FAN open — fan-out — {T-a2-release} — waits 2
-10. Merge open — mechanical — {T-a2-release} — waits 8, 9
-11. FAN texts — fan-out — {T-a2-release} — waits 3
-12. Merge texts: TEXTLESS_BUDGET back to 0 — mechanical — {T-a2-release} — waits 10, 11
-13. GATE: the maintainer reads the 22 texts whole — gate — {T-a2-release} — waits 12
-14. The docs — mechanical — {T-a2-release} — waits 12
-15. GATE: the learner pass in Edge, the reading page, the budgets, and the release — gate — {T-a2-release} — waits 13, 14, the closing review
+1. The explanations Splits on units 35–56, counts in the ledger; an affix quoted with its hyphen (#179) — mechanical — #200, #179 — waits none
+2. The open kind takes A2's 29 rules and 66 phrases, cut two whole units a batch — mechanical — #200 — waits 1
+3. The texts' floor of 100 words from unit 35, one rule for Check and the suite — mechanical — #200 — waits 2
+4. The learner pass plays a URL; backup.js and release.js play D54's check — mechanical — #200 — waits 3
+5. FAN explanations-be — fan-out — #200 — waits 1
+6. Merge explanations-be: DECOY_BUDGET back to 0, UNEXPLAINED_BUDGET pinned at what it leaves — mechanical — #200, #193 — waits 4, 5
+7. FAN explanations — fan-out — #200 — waits 1
+8. Merge explanations: UNEXPLAINED_BUDGET back to 0 — mechanical — #200, #193 — waits 6, 7
+9. FAN open — fan-out — #200 — waits 2
+10. Merge open — mechanical — #200 — waits 8, 9
+11. FAN texts — fan-out — #200 — waits 3
+12. Merge texts: TEXTLESS_BUDGET back to 0 — mechanical — #200 — waits 10, 11
+13. GATE: the maintainer reads the 22 texts whole — gate — #200 — waits 12
+14. The docs — mechanical — #200 — waits 12
+15. GATE: the learner pass in Edge, the reading page, the budgets, and the release — gate — #200 — waits 13, 14, the closing review
 ```
 
 The code lane runs 1 to 4 in plan order, then holds at 6 until FAN explanations-be is `done`, at 8 until FAN
@@ -509,7 +509,7 @@ step says otherwise.
 ### Task 1: The explanations Splits on units 35–56, counts in the ledger; an affix quoted with its hyphen (#179)
 
 Class: mechanical
-Ticket: #{T-a2-release}, #179
+Ticket: #200, #179
 Promises: none
 Why: D9 and #179. Plan 5b4 drafts A2's notes and decoys through the two explanations kinds. Before any row is drafted, the run measures what each Split cuts on the real course (D19), and the maintainer's ruling of #179 (an affix quoted with its hyphen, « ge- » included, in both formats) is written where the code says the opposite. Only a comment changes: the guard already accepts an affix whose letters are a known form and refuses « -teit » (`test/tools/fanout.js` pins both, « ge- » since #178).
 
@@ -540,14 +540,14 @@ Why: D9 and #179. Plan 5b4 drafts A2's notes and decoys through the two explanat
 - [ ] **Step 3: The Splits on the real course (D19).** For each of `explanations-be` and `explanations`, `mkdir -p <WS>/tmp/<kind>-splits/<kind>` and run `node tools/content/split.js . <that folder>`. Do not edit the course. Report the rows and the batch lines. Proof's figures (re-measure; a different figure is reported, not forced): `explanations-be` 29 rows (`be-words 1`: `sport:w3`; `be-phrases 28`), `explanations` 82 rows (`notes-1 37`, `notes-2 38`, `notes-3 7`). Rule: every `explanations-be` row has `vlaams` true; every `explanations` row has `vlaams` false and no note.
 - [ ] **Step 4: The report.** In `<WS>/reports/task-1-impl.md`, one block headed `task 1 Split:` with a line per kind (rows, batch lines as printed) and `fanout.js`'s last line before and after. The task controller quotes it in the Log entry (task-controller.md step 8); an implementer never writes the ledger.
 - [ ] **Step 5: Run.** `sh build.sh` (last line `built (local only) index.html (…), artifact.html (…)`, then `git status --short` shows only `tools/content/lib/explain.js`), `FANOUT_LIMIT=570 node test/tools/fanout.js .` ends `<f0> contrôles, KIT CONFORME` (the same count: a comment adds no assertion; the proof's was 1038 after, and the base's first count was not kept, since the base was not run alone: the rule is « equal to Step 1's »).
-- [ ] **Step 6: Commit.** `git add tools/content/lib/explain.js` and `git commit -m "docs(content): the comment above the quote guard says any affix whose letters are a known form is quoted, « ge- » included, and the reader only rereads the ending (#{T-a2-release}, #179)"`.
+- [ ] **Step 6: Commit.** `git add tools/content/lib/explain.js` and `git commit -m "docs(content): the comment above the quote guard says any affix whose letters are a known form is quoted, « ge- » included, and the reader only rereads the ending (#200, #179)"`.
 
 Done when: the comment says what Step 2 gives and nothing else changed; `fanout.js` ends `KIT CONFORME` with the count of Step 1; the block `task 1 Split:` with both Splits' counts is in the report file; one commit of one file.
 
-### Task 2: The open kind takes A2's 29 rules and 66 phrases, cut two whole units a batch (#{T-a2-release})
+### Task 2: The open kind takes A2's 29 rules and 66 phrases, cut two whole units a batch (#200)
 
 Class: mechanical
-Ticket: #{T-a2-release}
+Ticket: #200
 Promises: none
 Why: D9, D73 and header Review Focus 2. The `open` kind holds 102 phrases (units 1 to 34) and the 13 rules of `grammar.a1c.js`. A2 adds the 29 rules of `grammar.a2.js` and 66 phrases, three of each unit 35 to 56, named in D73 (the block below is the list as D73 gives it: do not pick again). Cut as A1 is, six units a batch, the A2 batches would weigh 338 to 444 kB, and one batch of the 29 rules 702 kB, and the Read tool refuses a file over 256 kB (262 144 bytes). So A2 is cut two whole units a batch, phrases and rules together, and Merge already routes each row by `RULES.indexOf(row.id)`, to `open.js` or to `open.phrases.js`, so it needs no change. The Split still refuses the nine hand-written tasks of units 1 to 12. Two things ride along: Check refuses a straight apostrophe in an `ask` or a `what`, as #189 made `examples` do, and the kit test's time limit goes from 480 s to 1500 s, because this task adds batches to a run that already took most of 480 s.
 
@@ -648,14 +648,14 @@ Why: D9, D73 and header Review Focus 2. The `open` kind holds 102 phrases (units
      - in the « restaurant » check, `(byDutch["open.phrases"]["De soep is te zout."].ask): test/lang.js` becomes `(' + bareAt(CF, 'restaurant') + '): test/lang.js`.
 - [ ] **Step 4: The Split on the real course (D19).** `node tools/content/split.js . <WS>/tmp/open-split/open` (a scratch folder, never `<WS>/drafts/`). Quote its lines. Proof's figures: `units-35-36 8`, `units-37-38 9`, `units-39-40 9`, `units-41-42 9`, `units-43-44 9`, `units-45-46 8`, `units-47-48 9`, `units-49-50 9`, `units-51-52 9`, `units-53-54 9`, `units-55-56 7`: 11 batches, 95 rows (66 phrases + 29 rules, the header's count). Also report the largest `input.json` of the folder in bytes (proof: 239 143, `units-53-54`): it is below 262 144, or say so with the sizes and propose a cut. A different figure is reported, not forced.
 - [ ] **Step 5: Green.** `FANOUT_LIMIT=570 node test/tools/fanout.js .`, in the foreground with a tool timeout of 600 000 ms, ends `<f0 + 14> contrôles, KIT CONFORME`. Then `mv .cache .cache.off`, run it again the same way, and put `.cache` back (header, « `.cache` aside »): the same last line. `node test/content.js .` ends with the count it printed in Step 1's tree (no `src/` file changed). Then the proof of item 8: in `src/content/notes.js`, just before the `'België'` line (the test also holds the table's order), add the line `'Anders nog iets?': { fr: 'La question de fin de service.', en: 'The closing question of a service.' },`, run the kit test once more: the same last line (with the old pins the same line gives 5 `FAIL`, each naming `byDutch.notes["Anders nog iets?"]`). Take the line out: `git diff --stat -- src` prints nothing.
-- [ ] **Step 6: Commit.** `git add tools/content/kinds/open.js test/tools/fanout.js TESTING.md docs/agents/plan-runs/run-notes.md` and `git commit -m "feat(content): the open kind takes A2's 29 rules and 66 phrases, cut two whole units a batch, refuses a straight apostrophe, and the kit test's limit is 1500 s (#{T-a2-release})"`.
+- [ ] **Step 6: Commit.** `git add tools/content/kinds/open.js test/tools/fanout.js TESTING.md docs/agents/plan-runs/run-notes.md` and `git commit -m "feat(content): the open kind takes A2's 29 rules and 66 phrases, cut two whole units a batch, refuses a straight apostrophe, and the kit test's limit is 1500 s (#200)"`.
 
 Done when: `K.PHRASES` has 168 ids with the 22 lines of the Notes word for word, `K.RULES` 42; the Split of the real course prints the 11 A2 lines of Step 4 (its A1 phrases and rules already hold their tasks, so no A1 line and no `rules`; the test's emptied copy prints them after the four A1 lines and before `rules 13`), and every A2 batch is below 262 144 bytes; the nine tasks of units 1 to 12 are still refused (`g-v2`: `not a row the kind's split cuts`); Check refuses a straight apostrophe in an `ask` and in a `what`, in both languages, and passes the typographic one; the default limit of `fanout.js` is 1500 s, in the file, in `TESTING.md` and in `run-notes.md`; the new test is red on the old kit and green on the new one, with and without `.cache`; one commit of four files.
 
 ### Task 3: The texts' floor of 100 words from unit 35, one rule for Check and the suite
 
 Class: mechanical
-Ticket: #{T-a2-release}
+Ticket: #200
 Promises: none
 Why: D50. A2's 22 texts hold at least 100 words (units 1 to 6 keep 40, units 7 to 34 keep 80, and the 34 A1 texts are not touched). Today the floor is written twice: in `test/lib/texts.js` (`problems()`, which `test/content.js` and the kind's Check both call) and in `tools/content/kinds/texts.js` (the Split writes `words.min` into each input row, which the drafter reads). A single rule, `TX.floor(ui, units)`, now serves both, so a text of 90 words in unit 35 fails in its batch, where its drafter fixes it, not at Merge a full suite later. The rule reads the unit's `level` (`'A2'` from unit 35), not a number of unit: a unit added later at A2 is covered, and the suite pins that A2 is exactly units 35 to the last, with the floor following the place unit by unit.
 
@@ -756,14 +756,14 @@ The same task closes a gap of the texts' Check, found while this plan was proved
   and in the header comment, after « et tout nl, fr ou en changé. »: « Il refuse aussi un mot nouveau que test/lang.js refuserait une fois le texte fondu (tools/content/lib/bare.js) : un mot de QUOTE_OK (6d.3), un mot que la prose du cours écrit nu (6d.4). », the lines cut at the comment's width. Nothing else in the file changes.
 - [ ] **Step 6: Green, `.cache` aside, and the two new checks red.** `mv .cache .cache.off`, then `node test/content.js .` ends `<c0 + 9> contrôles, CONTENU CONFORME` and `FANOUT_LIMIT=570 node test/tools/fanout.js .` ends `<f0 + 9> contrôles, KIT CONFORME`; `.cache` put back at the end (header, « `.cache` aside »: `content.js` has made an empty one). Then, one at a time and each put back: (a) in `test/lib/texts.js`, `const floor = (ui, units) => ui === 39 ? 80 : ui < …` makes `node test/content.js .` print `FAIL: garde des textes : le plancher ne suit pas la place aux unités 40`; (b) `level: 'A1'` for unit 40 (`praten`) in `src/content/lexicon.a2.js`, then `sh build.sh`, makes it print two lines, `FAIL: garde des textes : A2 n’est pas exactement l’ensemble des unités 35 à 56` and the floor line of (a); quote both, put both back, `sh build.sh` (last line `built (local only) index.html (…), artifact.html (…)`). `git status --short` lists the four files and no build output.
 - [ ] **Step 7: The Split on the real course (D19, the Read margin).** `node tools/content/split.js . "<WS>/tmp/texts-splits/texts"` prints 11 lines, `units-35-36 2` to `units-55-56 2`, exit 0. `wc -c` the 11 `input.json`: report the largest and its margin below 262 144. Every row has `"words":{"min":100,"max":150,"outside":5}`. A margin under 4 000 bytes is a ruling for the run controller before task 11 starts (a batch of one unit), not a thing to fix here.
-- [ ] **Step 8: Commit.** `git add test/lib/texts.js tools/content/kinds/texts.js test/content.js test/tools/fanout.js` and `git commit -m "feat(content): the texts' floor is 100 words from unit 35, one rule for Check and the suite, and Check refuses a new word lang.js would refuse (D50) (#{T-a2-release})"`.
+- [ ] **Step 8: Commit.** `git add test/lib/texts.js tools/content/kinds/texts.js test/content.js test/tools/fanout.js` and `git commit -m "feat(content): the texts' floor is 100 words from unit 35, one rule for Check and the suite, and Check refuses a new word lang.js would refuse (D50) (#200)"`.
 
 Done when: `TX.floor` is the only place the floor is computed, and `problems()` and the Split both call it; each new check that Step 3 names as red is seen red on the old code (the two last of `content.js` under their mutation, Step 6), the others pass on both on purpose, and all are green on the new one; the A1 floors (40, 80) are pinned and unchanged; Check refuses a text with « merk » and one with « service »; `content.js` and `fanout.js` end with the counts of Step 6; the largest `input.json` is reported with its margin; one commit of four files.
 
 ### Task 4: The learner pass plays a URL; backup.js and release.js play D54's check
 
 Class: mechanical
-Ticket: #{T-a2-release}
+Ticket: #200
 Promises: none. It leaves: `release.js` fails with « only 0 open A2 text(s) of units 35 to 45, 3 wanted » until Merge texts (task 12) has written the A2 texts; gate 15 is where it must pass.
 
 Why: D54 and D75 make the release check a learner's walk on the preview, in Edge, with a backup of units 1 to 45 pasted in. Today `tools/learner-pass/common.js` only serves a folder. This task gives it `LEARNER_PASS_URL` (no header, no secret: D75's exception is the only door), taps « Continuer sans compte » when the page has sync on, and adds the two scripts gate 15 runs: `backup.js` (makes the backup) and `release.js` (pastes it, plays the first day and three A2 texts). Nothing under `src/` changes, so no build.
@@ -833,14 +833,14 @@ Notes:
   - Sweep, in `sweep-old.js` and `sweep-new.js`: in each add (1) after `const p = A.page;` the line `await p.evaluate(() => { const g = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getUserMedia = c => new Promise((res, rej) => setTimeout(() => g(c).then(res, rej), 1500)); });`, (2) before the `/* L'empreinte` comment `contexts.splice(0, contexts.length, ...contexts.filter(c => c.name === 'doctor'));`, (3) `await sleep(2000);` on the line before `const hit = await p.evaluate(() => {` (old) or `const hit = info.hit;` (new). Red: `node tools/learner-pass/sweep-old.js .` prints `  PROBLEM: doctor: BUTTON « Check again » {"act":"recheck"} is covered, even centred, by gone: the screen re-rendered by itself`. Green: `node tools/learner-pass/sweep-new.js .` prints `EVERY TAP DOES SOMETHING`. Then move the four copies to `<WS>/tmp/`: `git status --short tools/` names only the files of Step 9.
 
 - [ ] **Step 9: Commit.** `git add tools/learner-pass/common.js tools/learner-pass/backup.js tools/learner-pass/release.js tools/learner-pass/sweep.js tools/learner-pass/README.md test/tools/learner-pass.js` then
-  `git commit -m "feat(learner-pass): the pass plays LEARNER_PASS_URL and taps « Continuer sans compte »; backup.js and release.js play D54's check (#{T-a2-release})"`.
+  `git commit -m "feat(learner-pass): the pass plays LEARNER_PASS_URL and taps « Continuer sans compte »; backup.js and release.js play D54's check (#200)"`.
 
 Done when: `node test/tools/learner-pass.js .` ends `LEARNER PASS TOOLS OK` with `.cache` present and aside, the new checks fail on the base, `backup.js` refuses an output inside a repository, and the scripts have played in Edge on a local URL as Step 8 says.
 
 ### Task 5: FAN explanations-be
 
 Class: fan-out
-Ticket: #{T-a2-release}
+Ticket: #200
 Kind: explanations-be
 Drafting after: 1
 Split: node tools/content/split.js . "<WS>/drafts/explanations-be"
@@ -915,7 +915,7 @@ Fan-out: task 5 — kind explanations-be — after 1 — Split: node tools/conte
 ### Task 6: Merge explanations-be
 
 Class: mechanical
-Ticket: #{T-a2-release}, #193
+Ticket: #200, #193
 Merges: explanations-be (task 5)
 Promises: none
 Why: task 5's rows give the 29 Flemish items of units 35–56 that « Comment le dit-on ici ? » asks their two written decoys, and the 28 phrases among them their note. Merged, `test/content.js`'s « sans leurres » count is 0 and its budget goes away (`DECOY_BUDGET` back to the strict `=== 0` of `main`, D52), and « explications » falls from 110 to 82, the 82 that task 8 writes (`UNEXPLAINED_BUDGET` 82, pinned both ways, D55; Merge 6 runs before Merge 8).
@@ -941,7 +941,7 @@ Why: task 5's rows give the 29 Flemish items of units 35–56 that « Comment le
   Both the `ok` message and the `console.log` of the rewritten lines say « item(s) »; `main` says « élément(s) » there (the proof's diff of those two lines against `main` is exactly that word and nothing else). The lines of `UNEXPLAINED_BUDGET` are not rewritten, so they keep « élément(s) » until task 8.
 - A `dropped` above 0 at Merge, or a count above 0 after it, is `needs ruling`, never a re-pin: a dropped row leaves its item without decoys, and the strict 0 then fails on it.
 - Rules for the counts: « sans leurres » 0 after Merge, from `<u0>` (= `be-words 1` + `be-phrases 28` of task 1's Split, 29 on the proof); « explications » `<e1>` = `<e0>` less the 28 rows of `be-phrases` (110 − 28 = 82 on the proof). Merge's `notes.js` count is the 28 notes plus the word's: 29. The budget is written as `<e1>` only when Step 3's guard holds; it is never read off the failing run alone. `node test/content.js .` takes about 90 s (one run measured on the proof, machine loaded).
-- Commit message: `feat(content): Merge explanations-be: written decoys for the 29 Flemish items of A2 that had none, and notes for the 28 Flemish phrases that had none; DECOY_BUDGET back to its strict 0, UNEXPLAINED_BUDGET pinned at 82 (#{T-a2-release}, #193)`, no trailer.
+- Commit message: `feat(content): Merge explanations-be: written decoys for the 29 Flemish items of A2 that had none, and notes for the 28 Flemish phrases that had none; DECOY_BUDGET back to its strict 0, UNEXPLAINED_BUDGET pinned at 82 (#200, #193)`, no trailer.
 - **The proof.** Copy `$T/proofs/E-m6` (a clone of `E-expl1`: base `dd7c26e` = `git archive` of `361cbb9`, task 1 at `5eef4d7`, task 2's `task-2.patch` applied as `ee5ad69`; tasks 3 and 4 had no patch yet), `core.autocrlf=false`. Workspace `$T/proofs/E-ws6/drafts/explanations-be`: 7 hand rows (`parts\hand\explanations-be\`, run through Check and an all-`keep` `review.json`) and 22 rows from `hand\standin-lib.js` (the same kit's Check passed each); `stand-ins 22, hand rows kept 7, problems 0`; both batches `ok`. Every line below is measured there, in the step's order. Not proved: the readers' work (no row of the proof was read). `fanout.js` was run by the replay: green once task 2 holds `bareAt`.
 
 - [ ] **Step 1: Keep the before numbers.** `node test/content.js .` after task 5's rows are accepted and before Merge: exit 0, `  sans leurres    29 élément(s) de « Comment le dit-on ici ? » (budget 29)`, `  explications    110 / 1934 élément(s) sans explication dans les deux langues (budget 110)`, `  leurres         100 élément(s) avec leurs leurres, 0 faute(s)`, `  tables          be 152, open.phrases 102, notes 1773, decoys 100, also 47 ; be, note, also hors du lexique`, and a last line `<c0> contrôles, CONTENU CONFORME`. Keep `<c0>` and the two counts (`sans leurres` `<u0>`, `explications` `<e0>`): every figure below is a difference from them, since tasks 3 and 4 move the base. On the proof (task 2 applied only) `<c0>` was 28406, `<u0>` 29 and `<e0>` 110.
@@ -963,7 +963,7 @@ Done when: Merge printed `ok explanations-be 29 taken, 0 dropped` and `ok decoys
 ### Task 7: FAN explanations
 
 Class: fan-out
-Ticket: #{T-a2-release}
+Ticket: #200
 Kind: explanations
 Drafting after: 1
 Split: node tools/content/split.js . "<WS>/drafts/explanations"
@@ -1029,7 +1029,7 @@ Fan-out: task 7 — kind explanations — after 1 — Split: node tools/content/
 ### Task 8: Merge explanations
 
 Class: mechanical
-Ticket: #{T-a2-release}, #193
+Ticket: #200, #193
 Merges: explanations (task 7)
 Promises: none
 Why: task 7's rows give the 82 phrases of units 35–56 their note in French and in English. Merged, `test/content.js`'s « explications » count is 0 and `UNEXPLAINED_BUDGET` goes away (back to the strict `=== 0` of `main`, D52, D55): from here every item of the course carries an explanation in both languages, and a new one without it fails the suite.
@@ -1055,7 +1055,7 @@ Why: task 7's rows give the 82 phrases of units 35–56 their note in French and
   The three comments above the budget (« Les éléments sans explication sont un compte dû… », « Merge explanations (plan 5b1)… », the one on `phrases.a2.js`) and the one task 6 added go with the constant; the `bilingual` and `unexplained` lines stay, and the comment above them (« L'explication d'un élément… ») stays.
 - A `dropped` above 0 at Merge, or a count above 0 after it, is `needs ruling`, never a re-pin.
 - Rules for the counts: « explications » after Merge is 0, from the Step 1 figure (82 on the proof); Merge's `notes.js` count is the number of rows task 7 delivered (37 + 38 + 7 = 82). If Step 1 prints another figure, stop: `needs ruling`. `node test/content.js .` takes about 90 s (one run measured on the proof, machine loaded).
-- Commit message: `feat(content): Merge explanations: a note in French and in English for the 82 phrases of A2 that had none; UNEXPLAINED_BUDGET back to its strict 0 (#{T-a2-release}, #193)`, no trailer.
+- Commit message: `feat(content): Merge explanations: a note in French and in English for the 82 phrases of A2 that had none; UNEXPLAINED_BUDGET back to its strict 0 (#200, #193)`, no trailer.
 - **The proof.** Copy `$T/proofs/E-m8` (a clone of `E-m6`: tasks 1, 2 and 6 applied; tasks 3 and 4 had no patch yet), `core.autocrlf=false`. Workspace `$T/proofs/E-ws8/drafts/explanations`: 9 hand rows (`parts\hand\explanations\`) and 73 from the stand-in script (`stand-ins 73, hand rows kept 9, problems 0`); the three batches `ok`. Every figure below is measured there. Not proved: the readers' work (no row of the proof was read). `fanout.js` was run by the replay: green once task 2 holds `bareAt`.
 
 - [ ] **Step 1: Keep the before numbers.** `node test/content.js .` after task 7's rows are accepted and before Merge: exit 0, `  sans leurres    0 item(s) de « Comment le dit-on ici ? » (exigé : 0)`, `  explications    82 / 1934 élément(s) sans explication dans les deux langues (budget 82)`, and a last line `<c0> contrôles, CONTENU CONFORME`. Keep `<c0>` and the count `<e0>` of `explications` (82 on the proof; `<c0>` 28462): every total below is a difference from `<c0>`, since other tasks move the base.
@@ -1072,7 +1072,7 @@ Done when: Merge printed `ok explanations 82 taken, 0 dropped`; `sh build.sh` ex
 ### Task 9: FAN open
 
 Class: fan-out
-Ticket: #{T-a2-release}
+Ticket: #200
 Kind: open
 Drafting after: 2
 Split: node tools/content/split.js . "<WS>/drafts/open"
@@ -1232,7 +1232,7 @@ Fan-out: task 9 — kind open — after 2 — Split: node tools/content/split.js
 ### Task 10: Merge open
 
 Class: mechanical
-Ticket: #{T-a2-release}
+Ticket: #200
 Merges: open (task 9)
 Promises: none
 Why: D9 and D73. Task 9's rows give the 66 phrases of units 35 to 56 that D73 picked their open task (« réponse libre », served at rung 6), and the 29 grammar rules of those units theirs (served on the rule at rungs 4 and 6). Merged, the course asks for an answer of the learner's own up to unit 56, and `test/content.js` counts 95 more open tasks.
@@ -1257,7 +1257,7 @@ Why: D9 and D73. Task 9's rows give the 66 phrases of units 35 to 56 that D73 pi
 - E27: `test/tools/fanout.js` empties its own copies of the tables and reads the places of the bare words in the course it loads (task 2), so this Merge does not move its count; Step 1 and Step 6 run it, before and after, to prove that.
 - E26: no test here reads `.cache`; run `test/content.js` with `.cache` aside once, as the proof did (header, « `.cache` aside »).
 - Only foreground commands that end within ten minutes: `smoke.js` (about five minutes) runs in Step 5, one at a time.
-- Commit message: `feat(content): Merge open: an open task for the 66 phrases of units 35 to 56 that D73 picked, and for the 29 grammar rules of those units, in open.phrases.js and open.js (#{T-a2-release})`, no trailer.
+- Commit message: `feat(content): Merge open: an open task for the 66 phrases of units 35 to 56 that D73 picked, and for the 29 grammar rules of those units, in open.phrases.js and open.js (#200)`, no trailer.
 - **The proof.** On `$T/proofs/O-open2` (a clone of `$T/proofs/O-open1` at task 2's commit `c261dd5`), with a workspace whose 11 batches hold the real Split of the course: 8 hand rows written as a drafter would (`hand\open\`: `woordjes:p0`, `woordjes:p2`, `woordjes:p3`, `g-deze-die`, `g-scheidbaar-ge` in `units-35-36`; `lichaam:p0`, `tijdstip:p0`, `g-geleden` in `units-37-38`, each with a keep carrying two right answers) and 87 stand-ins for the other rows (`hand\open-standins.js`: an answer that starts with « ja » and repeats a sentence of the course, two needs, never course content; run as `node hand\open-standins.js <repo> <WS>/drafts/open`, it printed `standins: 87 written, 8 hand rows kept`). All 11 batches pass Check (`ok input.json`, `ok draft.json`, `ok review.json` with 8, 9, 9, 9, 9, 8, 9, 9, 9, 9, 7 rows). `hand\open-refused\` holds one refused row and Check's refusal (`fail draft.json woordjes:p0: the model is the phrase itself: a task asks for an answer of the learner's own`, and the two needs it misses). Before: `réponse libre   124 tâches, 124 exemples qui cochent tout, 359 besoins manqués un à un` and `28406 contrôles, CONTENU CONFORME`. Merge printed `ok open 95 taken, 0 dropped`, `ok open.phrases.js 66 set, 0 removed`, `ok open.js 29 set, 0 removed`. `sh build.sh` printed `built (local only) index.html (…), artifact.html (…)`. After: `réponse libre   219 tâches, 219 exemples qui cochent tout, 557 besoins manqués un à un` and `28992 contrôles, CONTENU CONFORME`: the rules above give 124 + 95, 124 + 95 and 359 + 198 (87 × 2 + 8 × 3), 28406 + 586 (87 × 6 + 8 × 8). The run's figures differ: its rows are the drafted ones, and the rules, not these numbers, are what Step 4 checks. The last lines and times of `lang` and `typed` on the merged tree are in `parts\notes-O.md`, not in a step.
 
 - [ ] **Step 1: Before.** `node test/content.js .` and keep three numbers of the « réponse libre » line and the check count (`<c0>`). `FANOUT_LIMIT=570 node test/tools/fanout.js .`, in the foreground with a tool timeout of 600 000 ms: keep its last line (`<f0> contrôles, KIT CONFORME`). Count the accepted rows: `<WS>/drafts/open/*/review.json` verdicts `keep`, and say how many are `dispute`; a `dispute` with no settled retry or ruling makes Merge refuse the whole call and write nothing: stop, the batch goes back to task 9.
@@ -1266,14 +1266,14 @@ Why: D9 and D73. Task 9's rows give the 66 phrases of units 35 to 56 that D73 pi
 - [ ] **Step 4: Content.** `node test/content.js .` ends `CONTENU CONFORME`; the « réponse libre » line and the check count moved by the rules of the Notes, with `<t>`, `<tp>`, `<tr>` and `n` read from Merge's output and the merged rows. A budget that moved, or `HOLLOW` and `AHEAD`, is handled as the Notes say. Quote the line.
 - [ ] **Step 5: The suite that reads the new text.** `node test/smoke.js .`, in the foreground with a tool timeout of 600 000 ms (about five minutes): quote its last line. Then the header's stale-exception command (« Running the suite ») prints `stale: none`; a word it names is a row Check let through (the header says this plan's Checks refuse it, and task 3's checks and the kit test use `merk` as their exception): stop, `needs ruling`, and `QUOTE_OK` is not edited. `lang.js` and `typed.js` are not run here: the verifier's full-suite run covers both. A failure that is not about the new tasks is reported as it is.
 - [ ] **Step 6: The kit.** `FANOUT_LIMIT=570 node test/tools/fanout.js .`, in the foreground with a tool timeout of 600 000 ms (the same prefix as task 2's steps), ends `<f0> contrôles, KIT CONFORME`: Step 1's count, unmoved by this Merge.
-- [ ] **Step 7: Commit.** `git add src/content/open.js src/content/open.phrases.js index.html artifact.html`, adding `test/lib/quoted.js` only if Step 5 or the fix round changed it, and `git commit -m "feat(content): Merge open: an open task for the 66 phrases of units 35 to 56 that D73 picked, and for the 29 grammar rules of those units, in open.phrases.js and open.js (#{T-a2-release})"`. `git show --stat HEAD` lists those files and no other, and `git show HEAD -- src/content/open.js src/content/open.phrases.js` removes no line of an A1 task.
+- [ ] **Step 7: Commit.** `git add src/content/open.js src/content/open.phrases.js index.html artifact.html`, adding `test/lib/quoted.js` only if Step 5 or the fix round changed it, and `git commit -m "feat(content): Merge open: an open task for the 66 phrases of units 35 to 56 that D73 picked, and for the 29 grammar rules of those units, in open.phrases.js and open.js (#200)"`. `git show --stat HEAD` lists those files and no other, and `git show HEAD -- src/content/open.js src/content/open.phrases.js` removes no line of an A1 task.
 
 Done when: every accepted row of the 11 batches is merged (`dropped` is 0 or each dropped row is named); `test/content.js` moved by the rules of the Notes and ends `CONTENU CONFORME`; `smoke` ends green here, and the verifier's full-suite run, `lang` and `typed` included, ends green; the build outputs are committed with the two tables.
 
 ### Task 11: FAN texts
 
 Class: fan-out
-Ticket: #{T-a2-release}
+Ticket: #200
 Kind: texts
 Drafting after: 3
 Split: node tools/content/split.js . "<WS>/drafts/texts"
@@ -1369,7 +1369,7 @@ Fan-out: task 11 — kind texts — after 3 — Split: node tools/content/split.
 ### Task 12: Merge texts: TEXTLESS_BUDGET back to 0
 
 Class: mechanical
-Ticket: #{T-a2-release}
+Ticket: #200
 Merges: texts (task 11)
 Promises: none
 Why: task 11's rows are the 22 texts of units 35 to 56, each read whole by a reader who did not write it (D34). Merged, `src/content/texts.js` holds a text for every unit (56), and `NL.content.texts()` returns 56. `test/content.js` held the 22 missing as a budget pinned both ways (`TEXTLESS_BUDGET = 22`, D52, D55): the Merge of this task makes the second pin fail (`seulement 0 unité(s) sans texte : baisser TEXTLESS_BUDGET à 0`), and the task takes the budget out, back to `main`'s demand, where a unit without a text fails by itself (D34, one text per unit). The suite then holds every merged text to the rules Check already held its row to, so a FAIL after the Merge is a row Check let through.
@@ -1407,14 +1407,14 @@ Why: task 11's rows are the 22 texts of units 35 to 56, each read whole by a rea
 - [ ] **Step 5: Red, then green.** Red: take one text out of the table (a copy of `src/content/texts.js` aside with `cp`, then the file rewritten without the line of `woordjes`, `sh build.sh`): `node test/content.js .` prints `FAIL: src/content/texts.js : l’unité woordjes n’a pas de texte (D34 : un texte par unité)` among two `FAIL:` lines (the guard's too: it assumes a whole table). Quote them in the report. Put the file back with `cp`, `sh build.sh`, and `git status --short` is as after Step 2. Green: `node test/content.js .` ends `<c2> contrôles, CONTENU CONFORME` with `<c2>` = `<c1>` − 2 (the two lines of the budget) and `textes          56 / 56 unités`.
 - [ ] **Step 6: The stale exceptions, then the suites that read the texts: the verifier's, not yours.** First, the header's stale-exception command (« Running the suite ») prints `stale: none`. Check has refused such a word since task 3, so any other answer is a fault of that guard: stop, `needs ruling`. `QUOTE_OK` is not edited here. No implementer or reviewer runs `node test/lang.js .` or `node test/screens.js .` in the foreground (header, « Running the suite »): `lang.js` takes well over ten minutes (on the proof copy, beside other jobs, it was still in its first « parcours » after 40 minutes), and its section 9 taps every word of every text, so it grows with the 22 texts. The verifier's full-suite run covers both and must end green. No « before » count is asked for: a count of `lang.js` that moves is the 22 texts', and `screens.js` empties and refills `unitTexts` for its own *Lezen* section. `.cache` is not read by any of the three (E26).
 - [ ] **Step 6b: The kit.** `FANOUT_LIMIT=570 node test/tools/fanout.js .`, in the foreground with a tool timeout of 600 000 ms, ends `<f0> contrôles, KIT CONFORME`, `<f0>` being Step 1's count: the Merge moves none of it. A `FAIL` that names a place of the course is the merged row's: stop, `needs ruling`.
-- [ ] **Step 7: Commit.** `git add src/content/texts.js test/content.js index.html artifact.html`, and `git commit -m "feat(content): Merge texts, A2's 22 texts, and the text demand is main's again, no budget (D55) (#{T-a2-release})"`.
+- [ ] **Step 7: Commit.** `git add src/content/texts.js test/content.js index.html artifact.html`, and `git commit -m "feat(content): Merge texts, A2's 22 texts, and the text demand is main's again, no budget (D55) (#200)"`.
 
 Done when: `texts.js` holds 56 texts; the old budget was seen refusing the gain, the strict form was seen red with one text missing, and `test/content.js` ends `CONTENU CONFORME` with `56 / 56 unités` and no `TEXTLESS_BUDGET` left in the tree (`git grep TEXTLESS_BUDGET` finds only the plan's own files); the verifier's full-suite run, which covers `lang.js` and `screens.js`, ends green; one commit of four files.
 
 ### Task 13: GATE: the maintainer reads the 22 texts whole
 
 Class: gate
-Ticket: #{T-a2-release}
+Ticket: #200
 After: 12
 Show: node tools/content/texts-page.js . "<WS>" > "<WS>/tmp/gate-13.md" 2>&1
 Ask: « For you, not the run controller: read the 22 texts of the page linked in this message, each whole, with its English, its French and the words outside its units. Does any Dutch read unnaturally or outside the course's register, any translation say something the Dutch does not, or any word outside its units carry the wrong meaning? Answer « none », or each change as a unit and a sentence. » The run controller checks the page's count line first (Notes) and never answers this gate.
@@ -1462,7 +1462,7 @@ Gate: task 13 — after 12 — show: node tools/content/texts-page.js . "<WS>" >
 ### Task 14: The docs
 
 Class: mechanical
-Ticket: #{T-a2-release}
+Ticket: #200
 Promises: none
 Why: once tasks 1 to 12 are merged, four docs say what is no longer true: budgets still named as pinned, a floor of 80 words everywhere, `open` and `texts` Splits that stop at unit 34, a learner pass with 16 screens and no word of `backup.js`, `release.js` or `LEARNER_PASS_URL`, a README that lists A2 as to come. This task corrects them, in the language of each doc, with no figure the run's rows can move.
 
@@ -1480,7 +1480,7 @@ Why: once tasks 1 to 12 are merged, four docs say what is no longer true: budget
 - Counts the rows can move are written as rules; the figures fixed by the course (56 units, 1934 items, 14 scenarios, 8 sheets, 51 rules, 132 phrases and 42 rules for the `open` cut, 18 sweep screens) were counted on the page.
 - The `fanout.js` row is one long line that #197 also edited: a merge of `phase-5b` during the run conflicts there. Take `phase-5b`'s row and make task 2's edit and these again by their old text; the rehearsal did exactly that when #197 merged.
 - This task runs no full suite itself. The verifier's `verify.sh` does, started by the task controller; its line `TOUTE LA SUITE EST PASSÉE` goes in this task's own ledger block, which is where gate 15 reads it. A docs-only commit still costs that one suite.
-- Commit message: `docs: the docs say what plan 5b4 added: A2's explanations, open tasks and texts, the 100-word floor from unit 35, the budgets back at 0, backup.js, release.js and LEARNER_PASS_URL, and A2 delivered (#{T-a2-release})`, no trailer.
+- Commit message: `docs: the docs say what plan 5b4 added: A2's explanations, open tasks and texts, the 100-word floor from unit 35, the budgets back at 0, backup.js, release.js and LEARNER_PASS_URL, and A2 delivered (#200)`, no trailer.
 - **The proof** (copy of `origin/phase-5b` with patches 1, 2, 3, 4, 6, 8 applied cleanly): every old text found once; `node test/hooks.js .` ends `ALL CHECKS PASSED`. The replay then ran it on the full chain: `content.js` 29180, `CONTENU CONFORME`. Not proved: the suite's length with the run's rows.
 
 - [ ] **Step 1: Find any hit left.** Search the four docs and `docs/agents/` for the budgets' names, `34 unités`, `80 à`, `480`, `seize écrans`, `1158`: each is an edit below or a history sentence left as it is; any other is fixed here and named in the commit body.
@@ -1579,13 +1579,13 @@ new: `every tappable thing on 18 screens:`
 ### Task 15: GATE: the learner pass in Edge, the reading page, the budgets, and the release
 
 Class: gate
-Ticket: #{T-a2-release}
+Ticket: #200
 Promises: none. It leaves: nothing; the merge into `main` is the maintainer's after their check on the phone.
 After: 13, 14, closing review (Opus).
 
 Why: the run's last gate, and the only one that opens pull requests. D52 and D55 put the three owed budgets back to 0 before the release; D54 makes the check a backup of units 1 to 45 pasted on a private tab; D75 opens the preview by a Deployment Protection Exception and nothing else; D72 has the run controller judge the closing sections. No `gh pr create` runs before the maintainer's yes. The run may push `phase-5b4` (`git push origin HEAD:phase-5b4`, the header's Set-up allows it), never pushes to `phase-5b` or `main`, and never merges.
 
-Show: write the script below to `<WS>/tmp/gate-15.sh`, with `<WS>` replaced by the workspace's real path (the one line `WS=…`), run it from the run's worktree in the background, and read `<WS>/tmp/gate-15.md` when it ends. `<WS>/tmp/release-pr.md` (the PR body: what the phase added in counts, never percentages, no attribution line; its last lines are `Closes #{T-a2-release}` and `Closes #179`; #193 is done in part and stays open) is written first by a plain Sonnet subagent. `$TMP` is a new folder under the system temp folder for each run, outside every repository (`backup.js` refuses otherwise); the script prints it (`TMP=…`) and spells no home folder. The release steps of Then use that same folder: set `TMP` to the path the show printed.
+Show: write the script below to `<WS>/tmp/gate-15.sh`, with `<WS>` replaced by the workspace's real path (the one line `WS=…`), run it from the run's worktree in the background, and read `<WS>/tmp/gate-15.md` when it ends. `<WS>/tmp/release-pr.md` (the PR body: what the phase added in counts, never percentages, no attribution line; its last lines are `Closes #200` and `Closes #179`; #193 is done in part and stays open) is written first by a plain Sonnet subagent. `$TMP` is a new folder under the system temp folder for each run, outside every repository (`backup.js` refuses otherwise); the script prints it (`TMP=…`) and spells no home folder. The release steps of Then use that same folder: set `TMP` to the path the show printed.
 
 ```
 WS="<WS>"
