@@ -3,7 +3,10 @@
    se comporte comme celle de Safari.
      node tools/learner-pass/<script>.js [dossier qui contient index.html]     (le dépôt par défaut)
    Le navigateur est le Chrome installé ; LEARNER_PASS_CHANNEL=msedge prend Edge (un canal de
-   Playwright). */
+   Playwright).
+   LEARNER_PASS_URL=https://… joue une page déjà en ligne au lieu du dossier : l'adresse seule, sans
+   en-tête ni secret (la dérogation de la protection du déploiement est la seule porte). Une adresse
+   avec identifiant, requête ou fragment est refusée. */
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright-core');
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..', '..'));
@@ -60,11 +63,33 @@ const INIT = `
   }
 })();`;
 
+/* L'adresse d'une page déjà en ligne, ou null. Sans identifiant, sans requête, sans fragment : un
+   jeton écrit dans le chemin ne se voit pas, et le message ne répète jamais l'adresse. */
+function remoteUrl() {
+  const raw = process.env.LEARNER_PASS_URL;
+  if (!raw) return null;
+  let u = null;
+  try { u = new URL(raw); } catch (e) { /* refusé plus bas */ }
+  if (!u || !/^https?:$/.test(u.protocol) || u.username || u.password || u.search || u.hash)
+    throw new Error('LEARNER_PASS_URL must be a plain http(s) address: no login or token belongs in it');
+  return raw;
+}
+
+/* Une page avec la synchro ouvre sur l'écran du compte : « Continuer sans compte » une fois, jusqu'à l'accueil. */
+async function skipAccount(page, errors) {
+  if (!(await page.evaluate(() => !!(window.NL && NL.sync && NL.sync.enabled)))) return;
+  try { await page.waitForFunction(() => NL.ui.route === 'compte', null, { timeout: 10000 }); }
+  catch (e) { errors.push('error: the account screen did not open within 10 s'); return; }
+  await page.click('[data-act="skip"]');
+  await page.waitForFunction(() => NL.ui.route === 'vandaag');
+}
+
 /* Ouvre la page sur une base vide. `errors` recueille les erreurs et avertissements de la console. */
 async function open() {
-  if (!fs.existsSync(path.join(ROOT, 'index.html'))) throw new Error(ROOT + ' ne contient pas index.html : lancer sh build.sh');
-  const server = await serve();
-  const url = 'http://127.0.0.1:' + server.address().port + '/';
+  const remote = remoteUrl();
+  if (!remote && !fs.existsSync(path.join(ROOT, 'index.html'))) throw new Error(ROOT + ' ne contient pas index.html : lancer sh build.sh');
+  const server = remote ? null : await serve();
+  const url = remote || 'http://127.0.0.1:' + server.address().port + '/';
   const browser = await chromium.launch({ channel: process.env.LEARNER_PASS_CHANNEL || 'chrome', headless: true });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: UA, deviceScaleFactor: 2, hasTouch: true, isMobile: true, locale: 'fr-BE' });
   await context.addInitScript(INIT);
@@ -74,7 +99,8 @@ async function open() {
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   await page.goto(url);
   await page.waitForFunction(() => window.NL && NL.ui && NL.ui.route);
-  return { page, errors, close: async () => { await browser.close(); server.close(); } };
+  if (remote) await skipAccount(page, errors);
+  return { page, errors, close: async () => { await browser.close(); if (server) server.close(); } };
 }
 
 /* Le verdict d'un script : chaque problème sur sa ligne, et 1 s'il y en a. */
@@ -84,4 +110,4 @@ function verdict(problems, clean) {
   process.exit(problems.length ? 1 : 0);
 }
 
-module.exports = { open, verdict, sleep, ROOT, SHOTS };
+module.exports = { open, verdict, sleep, skipAccount, ROOT, SHOTS };

@@ -29,9 +29,20 @@ repository by default, and exits 1 with one `PROBLEM:` line per fault.
 | `node tools/learner-pass/corners.js` | listening (Comprendre, Répéter), every conversation in `NL.content.scenarios` (one `CONVERSATION <id>` block each, played once per choice position, so every choice of every step is tapped), the challenge | `LISTENING, CONVERSATION AND CHALLENGE PLAY THROUGH` |
 | `node tools/learner-pass/sweep.js` | every tappable thing on 16 screens: one that changes nothing, one a finger cannot reach, a sheet that jumps from where it was scrolled, overflow at 390 px, console errors | `EVERY TAP DOES SOMETHING` |
 | `node tools/learner-pass/rules.js` | the leerpad, then every grammar rule's chip (`data-act="gram"`) tapped and its sheet checked at 390 px: title, rule, explanation, up to three drill rows, nothing wider than the screen, a close button that works. One line `RULE <id>` per rule; the first line, `RULES <n> (<c> chips …)`, compares the chips on the page with the rules the course lists on its units (a rule listed on several units has one chip each and one sheet) | `EVERY RULE SHEET OPENS` |
+| `node tools/learner-pass/release.js <folder> <backup.json>` | the release check (D54): the backup pasted in through Settings, the first day (nothing to review, only unit 46 new), one session, then the first, the middle and the last open text of units 35 to 45 (« . » is the repository's folder) | `THE RELEASE CHECK PLAYS THROUGH` |
+| `node tools/learner-pass/backup.js <repository> <out.json>` | makes that backup with the app's own `NL.state.exportAll()`: every item of units 1 to 45 at rung 3, due in 56 days, nothing of units 46 to 56, no name, town or company. It refuses an output inside any repository: the file goes to the system temp folder, never under the repository, never committed | `BACKUP WRITTEN: …` |
 
 `days.js` takes about a minute and a half, `corners.js` under three minutes (it plays every conversation once per choice position), `rules.js` about fifteen seconds, `sweep.js` a little over four minutes. Screenshots of
 each step go to `shots/` (ignored): look at them, as a learner would see the screens.
+
+### A page already online
+
+`LEARNER_PASS_URL=https://… node tools/learner-pass/release.js . <backup.json>` plays a page that is already
+online (a preview) instead of serving the folder. No header and no secret is sent: the maintainer's
+Deployment Protection Exception (D75) is the only way in. An address with a login, a token as a query or a
+fragment is refused, and the message never repeats it; a token written into the path cannot be told from a
+path, so use an address without one. When the page has sync on it opens on the account screen: the pass taps
+« Continuer sans compte » once. Without the variable the folder is served as before.
 
 ## Reading a fault
 
