@@ -255,7 +255,7 @@ ok(/`UNFINISHED:`/.test(oneLine('closing-review.md')) && /UNFINISHED: /.test(one
 
 // La durée de la suite, mesurée deux fois sur le bureau du mainteneur (#153) : 53 min 30 s et 45 min 45 s, 40 min 42 s
 // en CI ; plan 5b1 : 94 min 18 s, puis 98 min 34 s une fois tout son contenu fusionné (#177), 90 min 48 s en CI ;
-// plan 5b3 : 103 min 41 s ; plan 5b4 : 141 min 13 s (8453 s, la plus longue note, mesurée seule). L'attente après une coupure doit
+// plan 5b3 : 103 min 41 s ; plan 5b4 : 140 min 53 s (8453 s, la plus longue note, mesurée seule). L'attente après une coupure doit
 // dépasser la plus longue de dix minutes au moins (le plan suivant ajoute du contenu, et la suite s'allonge avec lui), sinon la
 // suite d'une session fermée réécrit encore <WS>/tmp/suite.txt et les sorties du build quand la suivante commence.
 const LONGEST_SUITE_MIN = 141;
