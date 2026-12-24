@@ -209,7 +209,7 @@ ok(waitFor(`sh "${waitSuite}" --running`).indexOf('usage') === 0, 'wait-suite.sh
 fs.rmSync(suiteFile + '.pid');
 fs.writeFileSync(suiteFile, 'FAIL: la suite d\'avant\nexit=1\n');
 ok(waitFor(`(sleep 2; echo exit=0 >> "${suiteFile}") & sh "${waitSuite}" "${suiteFile}" 0 900`) === 'FINISHED', 'wait-suite.sh rend FINISHED quand la suite finit');
-ok(waitFor(`sh "${waitSuite}"`).indexOf('usage') === 0, 'wait-suite.sh sans fichier dit son usage au lieu d\'attendre quinze minutes');
+ok(waitFor(`sh "${waitSuite}"`).indexOf('usage') === 0, 'wait-suite.sh sans fichier dit son usage au lieu d\'attendre');
 // Une fausse suite peut vivre un instant après son dernier fichier, et Windows refuse d'effacer ce qu'un processus tient.
 fs.rmSync(waitDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
 
@@ -273,6 +273,17 @@ ok(rcLongest === LONGEST_SUITE_MIN && tcLongest === LONGEST_SUITE_MIN && vfLonge
 ok(!/half an hour/.test(oneLine('run-controller.md')) && !/half an hour/.test(tc), 'le kit ne compte plus la suite en demi-heure');
 const claudeMd = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8').replace(/\s+/g, ' ');
 ok(/The suite takes about a hundred minutes on the maintainer's desktop and about ninety on CI\./.test(claudeMd), 'CLAUDE.md donne la durée mesurée de la suite');
+// La limite de silence de wait-suite.sh (#200). Un fichier de test qui n'écrit qu'à sa fin reste muet jusqu'à sa limite de
+// temps, aujourd'hui celle de fanout.js : un silence permis plus court fait passer une suite qui tourne pour une suite
+// pendue (924 s de silence pendant la tâche 3 du plan 5b4, pour 900 s permises). Les deux nombres sont lus dans leurs
+// fichiers : relever l'un sans l'autre fait échouer ce contrôle. Dix minutes de marge, comme pour la suite entière (#177).
+const SILENCE_MARGIN = 600;
+const silenceBound = Number((fs.readFileSync(waitSuite, 'utf8').match(/SILENCE="[^"]*:-([0-9]+)/) || [])[1]);
+const fanoutLimit = Number((fs.readFileSync(path.join(ROOT, 'test/tools/fanout.js'), 'utf8').match(/process\.env\.FANOUT_LIMIT\) \|\| (\d+)/) || [])[1]);
+console.log('  silence limit   ' + silenceBound + ' s (wait-suite.sh), ' + fanoutLimit + ' s (fanout.js)');
+ok(silenceBound > 0 && fanoutLimit > 0, 'les deux limites se lisent : SILENCE dans wait-suite.sh, LIMIT dans fanout.js');
+ok(silenceBound >= fanoutLimit + SILENCE_MARGIN, 'wait-suite.sh laisse un fichier de test muet plus longtemps que la limite de fanout.js, avec dix minutes de marge (' + silenceBound + ' s pour ' + fanoutLimit + ' s)');
+ok(waitOf(tc, /written to the file for ([\w-]+) minutes/) * 60 === silenceBound, 'task-controller.md dit STALE avec la limite de silence du script (' + silenceBound / 60 + ' minutes)');
 
 // La CI (#195). Avant Node 26.15.1, un process.exit peut ne jamais rendre la main (nodejs/node#64274), et des
 // suites de test/ en appellent un : la CI épingle une version exacte, 26.15.1 au moins, car une majeure seule

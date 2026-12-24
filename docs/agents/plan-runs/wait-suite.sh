@@ -26,7 +26,8 @@ if [ "$1" = "--running" ]; then
 fi
 F="$1"
 GRACE="${2:-120}"    # after the suite's end, so that the verifier's line comes first
-SILENCE="${3:-900}"  # with no write to the file for this long, the suite hangs or was cut off
+SILENCE="${3:-2100}"  # with no write to the file for this long, the suite hangs or was cut off. A test file writes only when it ends,
+                      # so this must outlast the longest one's own time limit: fanout.js's 1500 s and ten minutes (test/hooks.js ties them).
 START=$(date +%s)
 while true; do
   now=$(date +%s)
