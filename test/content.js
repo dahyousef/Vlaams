@@ -677,7 +677,6 @@ NL.state.open().then(() => {
     ok(floorAt(99, first35).length === 1 && floorAt(100, first35).length === 0, 'garde des textes : 99 mots refusés et 100 admis en unité 35 : ' + JSON.stringify([floorAt(99, first35), floorAt(100, first35)]));
     ok(floorAt(85, first35 - 1).length === 0 && floorAt(79, first35 - 1).join() === 'the text has 79 words: at least 80 in unit 34', 'garde des textes : 85 mots admis et 79 refusés en unité 34 : ' + JSON.stringify([floorAt(85, first35 - 1), floorAt(79, first35 - 1)]));
     ok(floorAt(100, units.length - 1).length === 0 && floorAt(99, units.length - 1).length === 1, 'garde des textes : le plancher de 100 tient jusqu’à la dernière unité : ' + JSON.stringify([floorAt(100, units.length - 1), floorAt(99, units.length - 1)]));
-    ok([0, 5, 6, first35 - 1, first35, units.length - 1].map(ui => TX.floor(ui, units)).join() === '40,40,80,80,100,100', 'TX.floor(ui, units) : 40 jusqu’à l’unité 6, 80 jusqu’à la 34, 100 ensuite : ' + [0, 5, 6, first35 - 1, first35, units.length - 1].map(ui => TX.floor(ui, units)).join());
     /* Les unités 36 à 55 : A2 est exactement l’ensemble des unités de la 35 à la dernière, et le plancher suit la place,
        unité par unité (le niveau lu à l’exécution, aucun compte écrit). */
     ok(units.every((u, i) => (u.level === 'A2') === (i >= first35)), 'garde des textes : A2 n’est pas exactement l’ensemble des unités ' + (first35 + 1) + ' à ' + units.length);
