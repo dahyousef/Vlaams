@@ -191,6 +191,7 @@ function fakeConversation(spec, stuck) {
   const cp = require('child_process'), browser = require(path.join(ROOT, 'test', 'lib', 'browser.js'));
   const backup = require(path.join(ROOT, 'tools', 'learner-pass', 'backup.js'));
   const release = require(path.join(ROOT, 'tools', 'learner-pass', 'release.js'));
+  const MET = backup.MET_UNTIL;
   const T = fs.mkdtempSync(path.join(os.tmpdir(), 'lp-test-'));
   const mk = (...p) => { const d = path.join(T, ...p); fs.mkdirSync(d, { recursive: true }); return d; };
   try {
@@ -214,16 +215,16 @@ function fakeConversation(spec, stuck) {
 
     const out = path.join(T, 'plain', 'not-yet', 'backup.json');
     const good = cp.spawnSync(process.execPath, [path.join(ROOT, 'tools', 'learner-pass', 'backup.js'), ROOT, out], { encoding: 'utf8' });
-    const said = /^BACKUP WRITTEN: (\d+) items of units 1 to 45, none of units 46 to 56, no personal data$/m.exec(good.stdout);
+    const said = new RegExp('^BACKUP WRITTEN: (\\d+) items of units 1 to ' + MET + ', none of units ' + (MET + 1) + ' to 56, no personal data$', 'm').exec(good.stdout);
     ok(good.status === 0 && !!said, 'a backup outside every repository is written, its folder made when missing: ' + good.status + ' ' + JSON.stringify(good.stdout + good.stderr));
     ok(backup.MET_UNTIL === 45, 'the backup meets units 1 to 45');
     const data = JSON.parse(fs.readFileSync(out, 'utf8'));
     const B = browser.open({ root: ROOT, seed: browser.SEED, skip: [browser.APP] });
     const unitN = id => B.NL.content.units.find(u => u.id === id).n;
-    const wanted = B.NL.content.allItems().filter(it => unitN(it.unit) <= 45).map(it => it.id);
+    const wanted = B.NL.content.allItems().filter(it => unitN(it.unit) <= MET).map(it => it.id);
     const have = data.srs.map(r => r.id);
     ok(have.length === wanted.length && wanted.every(id => have.indexOf(id) >= 0) && new Set(have).size === have.length,
-      'every item of units 1 to 45 has a record, and nothing else has: ' + have.length + ' records for ' + wanted.length + ' items');
+      'every item of units 1 to ' + MET + ' has a record, and nothing else has: ' + have.length + ' records for ' + wanted.length + ' items');
     ok(said && +said[1] === wanted.length, 'the line printed counts the items: ' + (said && said[1]) + ' for ' + wanted.length);
     const DAY = 86400000;
     ok(data.srs.every(r => r.stage === 3 && r.due - data.at >= 28 * DAY && r.interval === 56 * DAY), 'every record is at rung 3, none due within 28 days, interval 56 days');
@@ -233,19 +234,19 @@ function fakeConversation(spec, stuck) {
     P.NL.content.refresh(); P.NL.srs.fold();
     const day = P.NL.srs.compose();
     const freshUnits = Array.from(new Set(day.fresh.map(it => P.NL.content.units.find(u => u.id === it.unit).n)));
-    ok(day.due.length === 0 && day.fresh.length > 0 && freshUnits.join() === '46', 'a fresh page that imports it has 0 due and only unit 46 new: ' + day.due.length + ' due, ' + day.fresh.length + ' new from unit(s) ' + freshUnits.join());
-    console.log('  ' + have.length + ' items ; première séance : unité(s) ' + freshUnits.join() + ', ' + day.due.length + ' à revoir ; ' + B.NL.content.texts().filter(t => t.n <= 45).length + ' textes ouverts');
+    ok(day.due.length === 0 && day.fresh.length > 0 && freshUnits.join() === String(MET + 1), 'a fresh page that imports it has 0 due and only unit ' + (MET + 1) + ' new: ' + day.due.length + ' due, ' + day.fresh.length + ' new from unit(s) ' + freshUnits.join());
+    console.log('  ' + have.length + ' items ; première séance : unité(s) ' + freshUnits.join() + ', ' + day.due.length + ' à revoir ; ' + B.NL.content.texts().filter(t => t.n <= MET).length + ' textes ouverts');
 
     const t = (unit, n) => ({ unit, n });
     const eleven = [35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45].map(n => t('u' + n, n));
     ok(release.pickTexts(eleven).map(x => x.n).join() === '35,40,45', 'three texts of eleven: the first, the middle and the last: ' + release.pickTexts(eleven).map(x => x.n).join());
     ok(release.pickTexts(eleven.slice(0, 2)).length === 2 && release.pickTexts([]).length === 0 && release.pickTexts(eleven.slice(0, 5)).map(x => x.n).join() === '35,37,39',
       'with fewer texts it picks what there is, once each');
-    ok(release.judgeHome({ due: 0, fresh: 15, units: [46] }).length === 0, 'a first day with nothing due and unit 46 new is clean');
-    ok(release.judgeHome({ due: 4, fresh: 15, units: [46] }).length === 1, 'a first day with something due is a fault');
+    ok(release.judgeHome({ due: 0, fresh: 15, units: [MET + 1] }).length === 0, 'a first day with nothing due and unit ' + (MET + 1) + ' new is clean');
+    ok(release.judgeHome({ due: 4, fresh: 15, units: [MET + 1] }).length === 1, 'a first day with something due is a fault');
     ok(release.judgeHome({ due: 0, fresh: 0, units: [] }).length === 1, 'a first day with nothing new is a fault');
-    ok(release.judgeHome({ due: 0, fresh: 15, units: [1] }).join() === 'new items come from unit(s) 1, not unit 46 only' && release.judgeHome({ due: 0, fresh: 15, units: [45, 46] }).length === 1,
-      'new items from any unit but 46 are a fault: ' + release.judgeHome({ due: 0, fresh: 15, units: [1] }).join());
+    ok(release.judgeHome({ due: 0, fresh: 15, units: [1] }).join() === 'new items come from unit(s) 1, not unit ' + (MET + 1) + ' only' && release.judgeHome({ due: 0, fresh: 15, units: [MET, MET + 1] }).length === 1,
+      'new items from any unit but ' + (MET + 1) + ' are a fault: ' + release.judgeHome({ due: 0, fresh: 15, units: [1] }).join());
     const problems = [];
     await release.guarded(problems, 'the session', async () => { const e = new Error('page.click: Timeout 30000ms exceeded.\n  - waiting for locator'); e.name = 'TimeoutError'; throw e; });
     ok(problems.length === 1 && problems[0] === 'the session: page.click: Timeout 30000ms exceeded.', 'a step that throws becomes one problem: ' + JSON.stringify(problems));

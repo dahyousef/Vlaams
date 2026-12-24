@@ -5,9 +5,10 @@
 const fs = require('fs');
 const { open, verdict } = require('./common');
 const { playSession, STUCK } = require('./session');
+const { MET_UNTIL } = require('./backup');
 
 /* La première séance est celle de l'unité qui suit les unités rencontrées de backup.js. */
-const FIRST_NEW_UNIT = 46;
+const FIRST_NEW_UNIT = MET_UNTIL + 1;
 
 /* Le premier, celui du milieu et le dernier des textes ouverts des unités 35 à 45, chacun une fois. */
 function pickTexts(list) {
@@ -59,9 +60,9 @@ async function main() {
     s.log.filter(e => STUCK.test(e.result)).forEach(e => problems.push('session card ' + e.ex + ': ' + e.result));
   });
   await guarded(problems, 'the texts', async () => {
-    const open45 = await p.evaluate(() => NL.content.texts().filter(t => t.n >= 35 && t.n <= 45 && NL.content.textOpen(t.unit)).map(t => ({ unit: t.unit, n: t.n })));
-    const picked = pickTexts(open45);
-    if (open45.length < 3) problems.push('only ' + open45.length + ' open A2 text(s) of units 35 to 45, 3 wanted');
+    const openMet = await p.evaluate(last => NL.content.texts().filter(t => t.n >= 35 && t.n <= last && NL.content.textOpen(t.unit)).map(t => ({ unit: t.unit, n: t.n })), MET_UNTIL);
+    const picked = pickTexts(openMet);
+    if (openMet.length < 3) problems.push('only ' + openMet.length + ' open A2 text(s) of units 35 to ' + MET_UNTIL + ', 3 wanted');
     for (const t of picked) {
       await p.evaluate(u => NL.ui.go('lezen', u), t.unit);
       const seen = await p.evaluate(() => ({ route: NL.ui.route, words: document.querySelectorAll('.lz-w').length, text: document.getElementById('app').innerText }));
