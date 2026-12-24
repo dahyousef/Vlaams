@@ -165,15 +165,8 @@ NL.state.open().then(() => {
      et explanations écrivent celles des mots et des phrases dans src/content/notes.js. */
   const bilingual = x => !!x && has(x.fr) && has(x.en);
   const unexplained = items.filter(x => !bilingual(NL.ex.explanation(x))).map(x => x.id);
-  /* Les éléments sans explication sont un compte dû, un budget épinglé dans les deux sens : 0 hors de la
-     fenêtre d'un Merge. Le Merge d'un niveau le monte (D52), la tâche qui rédige ses notes le baisse (D55). */
-  /* Merge explanations (plan 5b1) : il reste 0 élément(s) sans note. */
-  /* Les phrases de phrases.a2.js (plan 5b3) le montent : une phrase de Tatoeba n’a pas de note avant le plan 5b4, et chaque unité fondue en ajoute cinq (110 pour les 22 unités fondues). */
-  /* Merge explanations-be (plan 5b4) : les 28 phrases flamandes d'A2 ont leur note, d'où 82 ; le Merge explanations du plan 5b4, qui écrit les 82 autres, ramène le budget à 0 dans le même commit (D55). */
-  const UNEXPLAINED_BUDGET = 82;
-  ok(unexplained.length <= UNEXPLAINED_BUDGET, unexplained.length + ' élément(s) sans explication en français et en anglais, budget ' + UNEXPLAINED_BUDGET + ' : ' + unexplained.slice(0, 6).join(', '));
-  ok(unexplained.length >= UNEXPLAINED_BUDGET, 'seulement ' + unexplained.length + ' élément(s) sans explication : baisser UNEXPLAINED_BUDGET à ' + unexplained.length + ' pour verrouiller le gain');
-  console.log('  explications    ' + unexplained.length + ' / ' + items.length + ' élément(s) sans explication dans les deux langues (budget ' + UNEXPLAINED_BUDGET + ')');
+  ok(unexplained.length === 0, unexplained.length + ' item(s) sans explication en français et en anglais : ' + unexplained.slice(0, 6).join(', '));
+  console.log('  explications    ' + unexplained.length + ' / ' + items.length + ' item(s) sans explication dans les deux langues (exigé : 0)');
 
   /* Une réponse libre se note sur ce qu'elle contient, par le barème de la séance
      (NL.ex.rubric). L'exemple, montré après « Vérifier », coche chaque besoin. Et chaque
