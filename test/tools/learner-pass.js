@@ -121,6 +121,15 @@ function fakeConversation(spec, stuck) {
   ok(/'compte', 'lezen'\]/.test(sweep) && /name: 'lezen-text'/.test(sweep),
     'sweep.js must visit the Lezen list and an open text');
 
+  /* Les corrections de la passe elle-même : chacune a son motif dans la source, sans elles la passe se trompe d'elle-même. */
+  const rel = fs.readFileSync(path.join(ROOT, 'tools', 'learner-pass', 'release.js'), 'utf8');
+  ok(/p\.evaluate\(text => \{[^]*?backup-in'\)\.value = text;[^]*?paste-backup"\]'\)\.click\(\);[^]*?\}, raw\)/.test(rel) && !/p\.fill\(/.test(rel),
+    'release.js must paste in one evaluate (set #backup-in and click paste-backup together), with no p.fill: the 700 ms render empties a field between two calls');
+  ok(/data-act="recstop"/.test(sweep) && /new MutationObserver/.test(sweep) && /1200/.test(sweep),
+    'sweep.js must wait for the mic test to end (recstop gone) and for the screen to stop re-rendering (MutationObserver, 1.2 s calm)');
+  ok(/getBoundingClientRect[^]*elementFromPoint/.test(sweep) && !/const hit = await p\.evaluate/.test(sweep) && /the screen re-rendered by itself, after the tap was placed/.test(sweep),
+    'sweep.js must mark and hit-test in one evaluate, and check the mark still exists before the tap');
+
   console.log('\nLA PASSE JOUE UNE ADRESSE');
   /* common.js pour de vrai, devant un Playwright qui fait semblant : ce que la passe demande à la
      page, et rien d'autre. Le crochet de Module._load est défait dès que le fichier est chargé. */
@@ -200,10 +209,10 @@ function fakeConversation(spec, stuck) {
     ok(bad.status === 1 && !fs.existsSync(into) && /PROBLEM: tmp-backup\.json would be written inside a repository/.test(bad.stdout),
       'an output inside a repository is refused, exit 1, nothing written: ' + bad.status + ' ' + fs.existsSync(into) + ' ' + JSON.stringify(bad.stdout));
 
-    const out = path.join(T, 'plain', 'backup.json');
+    const out = path.join(T, 'plain', 'not-yet', 'backup.json');
     const good = cp.spawnSync(process.execPath, [path.join(ROOT, 'tools', 'learner-pass', 'backup.js'), ROOT, out], { encoding: 'utf8' });
     const said = /^BACKUP WRITTEN: (\d+) items of units 1 to 45, none of units 46 to 56, no personal data$/m.exec(good.stdout);
-    ok(good.status === 0 && !!said, 'a backup outside every repository is written: ' + good.status + ' ' + JSON.stringify(good.stdout + good.stderr));
+    ok(good.status === 0 && !!said, 'a backup outside every repository is written, its folder made when missing: ' + good.status + ' ' + JSON.stringify(good.stdout + good.stderr));
     ok(backup.MET_UNTIL === 45, 'the backup meets units 1 to 45');
     const data = JSON.parse(fs.readFileSync(out, 'utf8'));
     const B = browser.open({ root: ROOT, seed: browser.SEED, skip: [browser.APP] });

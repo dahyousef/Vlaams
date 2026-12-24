@@ -50,6 +50,7 @@ if (require.main === module) {
     process.exit(1);
   }
   const data = makeBackup(root);
+  fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, JSON.stringify(data));
   console.log('BACKUP WRITTEN: ' + data.srs.length + ' items of units 1 to ' + MET_UNTIL + ', none of units ' + (MET_UNTIL + 1) + ' to 56, no personal data');
 }
