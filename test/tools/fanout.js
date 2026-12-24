@@ -19,9 +19,9 @@ const { spawnSync } = require('child_process');
    couperait rien : spawnSync bloque la boucle d'événements, et aucun minuteur ne tire avant son retour (mesuré sous
    Node 24 : un setTimeout de 200 ms tire après un spawnSync de 1,5 s). Le fichier se relance donc lui-même en enfant,
    sous le délai de spawnSync, qui le tue de l'extérieur : passé le délai, une ligne nommée, sortie 1, et un contrôleur
-   relance la commande. Un passage entier prend jusqu'à 290 s sur ce poste depuis les blocs du genre words-a2 (tranche
+   relance la commande. Un passage entier prenait jusqu'à 290 s sur ce poste avec les blocs du genre words-a2 (tranche
    5b1 : 241 s et 281 s après sa tâche 1, 290 s après la 2, 276 s et 281 s après la 3, et trois passages coupés à 300 s
-   sous la charge d'autres suites ; la tranche grossit encore le cours que le fichier lit). Il en prenait 42 à la fin
+   sous la charge d'autres suites ; la tranche grossissait encore le cours que le fichier lit). Il en prenait 42 à la fin
    du plan 4c (42,6 s et 42,1 s au commit d5f716d ; 24 s au premier commit du plan 4c, 6fc9227). La limite est 1500 s (469 s seul après la tâche 2 du plan 5b4 ; 994 s avant elle et 1 247 s après, sous la
    charge d'autres suites),
    et FANOUT_LIMIT=<secondes> la change, pour l'essayer. Un enfant tué laisse son dossier vlaams-fanout-* dans le
@@ -44,7 +44,7 @@ const cache = require(path.join(LIB, 'cache'));
 const { course } = require(path.join(LIB, 'course'));
 const browser = require('../lib/browser');
 const tree = require('../lib/tree');
-const { QUOTED_FIELDS, HTML_FIELDS } = require('../lib/quoted');
+const { QUOTED_FIELDS, HTML_FIELDS, names, bareDutch } = require('../lib/quoted');
 
 let fails = 0, checks = 0;
 const ok = (c, m) => { checks++; if (!c) { console.log('  FAIL: ' + m); fails++; } };
@@ -77,16 +77,16 @@ const emptyGrammarA2 = dir => fs.writeFileSync(path.join(dir, 'src', 'content', 
 const emptyScenariosA2 = dir => fs.writeFileSync(path.join(dir, 'src', 'content', 'scenarios.a2.js'),
   require(path.join(dir, 'tools', 'content', 'kinds', 'scenarios-a2')).scenarios([]).map(l => l + '\n').join(''));
 /* Ce que plusieurs genres attendent, écrit une fois. Les refus : un mot néerlandais que la prose plus ancienne écrit nu
-   (6d.4 de test/lang.js ; bareAt nomme la première prose du cours chargé qui l'écrit nu, car une ligne fondue avant elle la déplace), « merk », le mot de QUOTE_OK qui
+   (6d.4 de test/lang.js ; bareAt nomme la première prose du cours chargé qui l'écrit nu, lue par la règle de 6d.4 elle-même, bareDutch de test/lib/quoted.js, car une ligne fondue avant elle la déplace), « merk », le mot de QUOTE_OK qui
    deviendrait du cours (6d.3), « hoe lang » en deux mots (#128), une conversation qui vouvoie l'apprenant (#135). Et
    l'épingle des sections qui lisent le cours d'avant les conversations d'A2 : il en a dix. */
 const PROSE_BARE = (field, w, prose) => field + ': « ' + w + ' » would become Dutch of the course, and ' + prose + ' writes it bare in French and in English (test/lang.js 6d.4)';
 const bareAt = (C, w) => {
-  const out = s => s.toLowerCase().replace(/«[^»]*»|“[^”]*”/g, ' ').split(/[^\p{L}]+/u).indexOf(w) >= 0;
+  const NL = C.NL, named = names(NL), any = { has: () => true };
   let at = '';
-  tree.visitCourse(C.NL.content, (x, key, where) => {
+  tree.visitCourse(NL.content, (x, key, where) => {
     if (at || !x || typeof x.fr !== 'string' || typeof x.en !== 'string' || QUOTED_FIELDS.concat(HTML_FIELDS).indexOf(key) < 0) return;
-    if (out(x.fr) && out(x.en)) at = where;
+    if (bareDutch(NL, any, named, key, NL.content.fill(x.fr), NL.content.fill(x.en)).bare.indexOf(w) >= 0) at = where;
   });
   return at;
 };
