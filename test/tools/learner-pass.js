@@ -125,8 +125,11 @@ function fakeConversation(spec, stuck) {
   const rel = fs.readFileSync(path.join(ROOT, 'tools', 'learner-pass', 'release.js'), 'utf8');
   ok(/p\.evaluate\(text => \{[^]*?backup-in'\)\.value = text;[^]*?paste-backup"\]'\)\.click\(\);[^]*?\}, raw\)/.test(rel) && !/p\.fill\(/.test(rel),
     'release.js must paste in one evaluate (set #backup-in and click paste-backup together), with no p.fill: the 700 ms render empties a field between two calls');
-  ok(/data-act="recstop"/.test(sweep) && /new MutationObserver/.test(sweep) && /1200/.test(sweep),
-    'sweep.js must wait for the mic test to end (recstop gone) and for the screen to stop re-rendering (MutationObserver, 1.2 s calm)');
+  ok(/data-act="recstop"/.test(sweep)
+      && /new MutationObserver\(\(\) => \{ clearTimeout\(quiet\); quiet = setTimeout\(\(\) => done\(true\), 1200\); \}\)/.test(sweep)
+      && /quiet = setTimeout\(\(\) => done\(true\), 1200\);\s*cap = setTimeout\(\(\) => done\(false\), 5000\);/.test(sweep)
+      && /if \(!calm\) problems\.push\(c\.name \+ ': the screen keeps re-rendering by itself'\);/.test(sweep),
+    'sweep.js must wait for the mic test to end (recstop gone) and for the screen to stop re-rendering: 1.2 s of calm, rearmed by the MutationObserver at each change, 5 s at most, and a problem when the screen never calms');
   ok(/getBoundingClientRect[^]*elementFromPoint/.test(sweep) && !/const hit = await p\.evaluate/.test(sweep) && /the screen re-rendered by itself, after the tap was placed/.test(sweep),
     'sweep.js must mark and hit-test in one evaluate, and check the mark still exists before the tap');
 
