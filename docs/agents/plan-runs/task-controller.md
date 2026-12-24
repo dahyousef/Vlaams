@@ -66,7 +66,7 @@ form: your final return ends your run, so it is the one thing you never do while
 poll, sleep or use Monitor.
 
 The suite is the one wait past the ten minutes a foreground command may run: it runs on as a background suite for up
-to 104 minutes, and an agent cannot wait for it (#188: a command an agent started stops when its turn ends).
+to 141 minutes, and an agent cannot wait for it (#188: a command an agent started stops when its turn ends).
 So you run it, and the verifier is dispatched twice (step 3). Run both from the worktree, each with
 `run_in_background`: `sh "<WS>/tmp/verify.sh"`, which the verifier wrote, and
 
