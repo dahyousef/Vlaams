@@ -155,16 +155,10 @@ NL.state.open().then(() => {
   console.log('  leurres         ' + decoyed.length + ' élément(s) avec leurs leurres, ' + wrongDecoys.length + ' faute(s)');
 
   /* Un élément de « Comment le dit-on ici ? » sans leurres écrits tire ses options au hasard, et la
-     bonne se devine. Chacun a les siens, que le genre explanations-be écrit dans src/content/decoys.js.
-     Les formes flamandes des unités 35 à 56 (Merge flemish du plan 5b3) attendent les leurres du plan 5b4 :
-     DECOY_BUDGET les compte, épinglé dans les deux sens comme AHEAD_BUDGET, et le Merge explanations-be
-     du plan 5b4, qui écrit leurs leurres, le ramène à 0 dans le même commit (D52). Sa hausse (de 0 à 29) compte
-     les éléments de ces unités que le Merge flemish a dotés d’une forme : ils existaient, c’est lui qui les a révélés. */
-  const DECOY_BUDGET = 29;
+     bonne se devine. Chacun a les siens, que le genre explanations-be écrit dans src/content/decoys.js. */
   const undecoyed = items.filter(x => NL.srs.supports(x, 'vlaams') && !x.decoys).map(x => x.id);
-  ok(undecoyed.length <= DECOY_BUDGET, undecoyed.length + ' élément(s) de « Comment le dit-on ici ? » sans leurres écrits, budget ' + DECOY_BUDGET + ' — baisser le budget quand on en écrit, jamais le lever (sa seule hausse, de 0 à 29, compte les formes flamandes que le Merge flemish du plan 5b3 a ajoutées) : ' + undecoyed.slice(0, 6).join(', '));
-  ok(undecoyed.length >= DECOY_BUDGET, 'seulement ' + undecoyed.length + ' élément(s) sans leurres écrits : baisser DECOY_BUDGET à ' + undecoyed.length + ' pour verrouiller le gain');
-  console.log('  sans leurres    ' + undecoyed.length + ' élément(s) de « Comment le dit-on ici ? » (budget ' + DECOY_BUDGET + ')');
+  ok(undecoyed.length === 0, undecoyed.length + ' item(s) de « Comment le dit-on ici ? » sans leurres écrits : ' + undecoyed.slice(0, 6).join(', '));
+  console.log('  sans leurres    ' + undecoyed.length + ' item(s) de « Comment le dit-on ici ? » (exigé : 0)');
 
   /* L'explication d'un élément (NL.ex.explanation : la note d'un mot ou d'une phrase, la règle d'un
      motif) se lit dans les deux langues d'affichage. Chacun a la sienne : les genres explanations-be
@@ -175,7 +169,8 @@ NL.state.open().then(() => {
      fenêtre d'un Merge. Le Merge d'un niveau le monte (D52), la tâche qui rédige ses notes le baisse (D55). */
   /* Merge explanations (plan 5b1) : il reste 0 élément(s) sans note. */
   /* Les phrases de phrases.a2.js (plan 5b3) le montent : une phrase de Tatoeba n’a pas de note avant le plan 5b4, et chaque unité fondue en ajoute cinq (110 pour les 22 unités fondues). */
-  const UNEXPLAINED_BUDGET = 110;
+  /* Merge explanations-be (plan 5b4) : les 28 phrases flamandes d'A2 ont leur note, d'où 82 ; le Merge explanations du plan 5b4, qui écrit les 82 autres, ramène le budget à 0 dans le même commit (D55). */
+  const UNEXPLAINED_BUDGET = 82;
   ok(unexplained.length <= UNEXPLAINED_BUDGET, unexplained.length + ' élément(s) sans explication en français et en anglais, budget ' + UNEXPLAINED_BUDGET + ' : ' + unexplained.slice(0, 6).join(', '));
   ok(unexplained.length >= UNEXPLAINED_BUDGET, 'seulement ' + unexplained.length + ' élément(s) sans explication : baisser UNEXPLAINED_BUDGET à ' + unexplained.length + ' pour verrouiller le gain');
   console.log('  explications    ' + unexplained.length + ' / ' + items.length + ' élément(s) sans explication dans les deux langues (budget ' + UNEXPLAINED_BUDGET + ')');
