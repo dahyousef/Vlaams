@@ -722,14 +722,11 @@ NL.state.open().then(() => {
     Object.keys(tb).forEach(k => ok(ids.has(k), 'src/content/texts.js : « ' + k + ' » n’est l’id d’aucune unité'));
     /* Chaque unité a son texte (D34) : la garde voit d'abord une table où il en manque un. */
     const lacking = t => units.filter(u => !Object.prototype.hasOwnProperty.call(t, u.id)).map(u => u.id);
-    /* Les unités sans texte sont un compte dû, un budget épinglé dans les deux sens : 0 hors de la fenêtre
-       d'un Merge. Le Merge d'un niveau le monte (D52), la tâche qui rédige ses textes le baisse (D55). */
-    const TEXTLESS_BUDGET = 22, textless = lacking(tb);
+    /* Le Merge des textes de A2 (plan 5b4, D55) a rempli les 22 derniers : la table est entière, et la demande
+       redevient celle de `main`, sans budget. Une unité sans texte échoue, une par une. */
     { const t = Object.assign({}, tb); delete t[units[0].id];
-      const got = lacking(t).filter(id => textless.indexOf(id) < 0);
-      ok(got.join() === units[0].id, 'garde des textes, une unité sans texte : attendu « ' + units[0].id + ' », obtenu ' + JSON.stringify(got)); }
-    ok(textless.length <= TEXTLESS_BUDGET, textless.length + ' unité(s) sans texte, budget ' + TEXTLESS_BUDGET + ' (D34 : un texte par unité) : ' + textless.slice(0, 6).join(', '));
-    ok(textless.length >= TEXTLESS_BUDGET, 'seulement ' + textless.length + ' unité(s) sans texte : baisser TEXTLESS_BUDGET à ' + textless.length + ' pour verrouiller le gain');
+      ok(lacking(t).join() === units[0].id, 'garde des textes, une unité sans texte : attendu « ' + units[0].id + ' », obtenu ' + JSON.stringify(lacking(t))); }
+    lacking(tb).forEach(id => ok(false, 'src/content/texts.js : l’unité ' + id + ' n’a pas de texte (D34 : un texte par unité)'));
     let words = 0;
     units.forEach((u, ui) => {
       if (!Object.prototype.hasOwnProperty.call(tb, u.id)) return;
