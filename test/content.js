@@ -155,30 +155,18 @@ NL.state.open().then(() => {
   console.log('  leurres         ' + decoyed.length + ' élément(s) avec leurs leurres, ' + wrongDecoys.length + ' faute(s)');
 
   /* Un élément de « Comment le dit-on ici ? » sans leurres écrits tire ses options au hasard, et la
-     bonne se devine. Chacun a les siens, que le genre explanations-be écrit dans src/content/decoys.js.
-     Les formes flamandes des unités 35 à 56 (Merge flemish du plan 5b3) attendent les leurres du plan 5b4 :
-     DECOY_BUDGET les compte, épinglé dans les deux sens comme AHEAD_BUDGET, et le Merge explanations-be
-     du plan 5b4, qui écrit leurs leurres, le ramène à 0 dans le même commit (D52). Sa hausse (de 0 à 29) compte
-     les éléments de ces unités que le Merge flemish a dotés d’une forme : ils existaient, c’est lui qui les a révélés. */
-  const DECOY_BUDGET = 29;
+     bonne se devine. Chacun a les siens, que le genre explanations-be écrit dans src/content/decoys.js. */
   const undecoyed = items.filter(x => NL.srs.supports(x, 'vlaams') && !x.decoys).map(x => x.id);
-  ok(undecoyed.length <= DECOY_BUDGET, undecoyed.length + ' élément(s) de « Comment le dit-on ici ? » sans leurres écrits, budget ' + DECOY_BUDGET + ' — baisser le budget quand on en écrit, jamais le lever (sa seule hausse, de 0 à 29, compte les formes flamandes que le Merge flemish du plan 5b3 a ajoutées) : ' + undecoyed.slice(0, 6).join(', '));
-  ok(undecoyed.length >= DECOY_BUDGET, 'seulement ' + undecoyed.length + ' élément(s) sans leurres écrits : baisser DECOY_BUDGET à ' + undecoyed.length + ' pour verrouiller le gain');
-  console.log('  sans leurres    ' + undecoyed.length + ' élément(s) de « Comment le dit-on ici ? » (budget ' + DECOY_BUDGET + ')');
+  ok(undecoyed.length === 0, undecoyed.length + ' item(s) de « Comment le dit-on ici ? » sans leurres écrits : ' + undecoyed.slice(0, 6).join(', '));
+  console.log('  sans leurres    ' + undecoyed.length + ' item(s) de « Comment le dit-on ici ? » (exigé : 0)');
 
   /* L'explication d'un élément (NL.ex.explanation : la note d'un mot ou d'une phrase, la règle d'un
      motif) se lit dans les deux langues d'affichage. Chacun a la sienne : les genres explanations-be
      et explanations écrivent celles des mots et des phrases dans src/content/notes.js. */
   const bilingual = x => !!x && has(x.fr) && has(x.en);
   const unexplained = items.filter(x => !bilingual(NL.ex.explanation(x))).map(x => x.id);
-  /* Les éléments sans explication sont un compte dû, un budget épinglé dans les deux sens : 0 hors de la
-     fenêtre d'un Merge. Le Merge d'un niveau le monte (D52), la tâche qui rédige ses notes le baisse (D55). */
-  /* Merge explanations (plan 5b1) : il reste 0 élément(s) sans note. */
-  /* Les phrases de phrases.a2.js (plan 5b3) le montent : une phrase de Tatoeba n’a pas de note avant le plan 5b4, et chaque unité fondue en ajoute cinq (110 pour les 22 unités fondues). */
-  const UNEXPLAINED_BUDGET = 110;
-  ok(unexplained.length <= UNEXPLAINED_BUDGET, unexplained.length + ' élément(s) sans explication en français et en anglais, budget ' + UNEXPLAINED_BUDGET + ' : ' + unexplained.slice(0, 6).join(', '));
-  ok(unexplained.length >= UNEXPLAINED_BUDGET, 'seulement ' + unexplained.length + ' élément(s) sans explication : baisser UNEXPLAINED_BUDGET à ' + unexplained.length + ' pour verrouiller le gain');
-  console.log('  explications    ' + unexplained.length + ' / ' + items.length + ' élément(s) sans explication dans les deux langues (budget ' + UNEXPLAINED_BUDGET + ')');
+  ok(unexplained.length === 0, unexplained.length + ' item(s) sans explication en français et en anglais : ' + unexplained.slice(0, 6).join(', '));
+  console.log('  explications    ' + unexplained.length + ' / ' + items.length + ' item(s) sans explication dans les deux langues (exigé : 0)');
 
   /* Une réponse libre se note sur ce qu'elle contient, par le barème de la séance
      (NL.ex.rubric). L'exemple, montré après « Vérifier », coche chaque besoin. Et chaque
@@ -675,6 +663,25 @@ NL.state.open().then(() => {
       brokenRefs('« de » devant le pluriel d’un nom en « het » (« de ramen »)', { nl: 'Hallo, de ramen.', fr: 'Bonjour, les fenêtres.', en: 'Hello, the windows.', words: [units[0].id + ':w0', RAAM, RAAM] }, uiOf(RAAM), ''); }
     broken('trop court', t => { t.length = 9; }, 'at least 40 in unit 1');
     broken('trop court après l’unité 6', t => { t.length = 10; }, 'at least 80 in unit 7', 6);
+    /* Le plancher d'A2 (D50) : 100 mots dès l'unité 35, 80 pour les unités 7 à 34, 40 pour les six premières. Un texte
+       de n mots : des phrases de quatre mots, puis une phrase des premiers mots de la première (« Hallo ik ben. »). */
+    const sized = n => {
+      const t = Array.from({ length: Math.floor(n / 4) }, () => JSON.parse(JSON.stringify(S1))), r = n % 4;
+      if (r) t.push({ nl: ['Hallo', 'ik', 'ben'].slice(0, r).join(' ') + '.', fr: ['Bonjour', 'je', 'suis'].slice(0, r).join(' ') + '.', en: ['Hello', 'I', 'am'].slice(0, r).join(' ') + '.', words: S1.words.slice(0, r) });
+      return t;
+    };
+    const first35 = units.findIndex(u => u.level === 'A2'), floorAt = (n, ui) => TX.problems(sized(n), ui, K).filter(r => /^the text has \d+ words: at least/.test(r));
+    ok(first35 === 34, 'la première unité d’A2 n’est pas la 35 : ' + (first35 + 1));
+    ok(TX.count(sized(90), 34, K).words === 90 && TX.count(sized(85), 33, K).words === 85, 'garde des textes : sized(n) n’a pas n mots');
+    ok(floorAt(90, first35).join() === 'the text has 90 words: at least 100 in unit 35', 'garde des textes, 90 mots en unité 35 : attendu « at least 100 in unit 35 », obtenu ' + JSON.stringify(floorAt(90, first35)));
+    ok(floorAt(99, first35).length === 1 && floorAt(100, first35).length === 0, 'garde des textes : 99 mots refusés et 100 admis en unité 35 : ' + JSON.stringify([floorAt(99, first35), floorAt(100, first35)]));
+    ok(floorAt(85, first35 - 1).length === 0 && floorAt(79, first35 - 1).join() === 'the text has 79 words: at least 80 in unit 34', 'garde des textes : 85 mots admis et 79 refusés en unité 34 : ' + JSON.stringify([floorAt(85, first35 - 1), floorAt(79, first35 - 1)]));
+    ok(floorAt(100, units.length - 1).length === 0 && floorAt(99, units.length - 1).length === 1, 'garde des textes : le plancher de 100 tient jusqu’à la dernière unité : ' + JSON.stringify([floorAt(100, units.length - 1), floorAt(99, units.length - 1)]));
+    /* Les unités 36 à 55 : A2 est exactement l’ensemble des unités de la 35 à la dernière, et le plancher suit la place,
+       unité par unité (le niveau lu à l’exécution, aucun compte écrit). */
+    ok(units.every((u, i) => (u.level === 'A2') === (i >= first35)), 'garde des textes : A2 n’est pas exactement l’ensemble des unités ' + (first35 + 1) + ' à ' + units.length);
+    { const bad = units.map((u, i) => i).filter(i => TX.floor(i, units) !== (i < 6 ? 40 : i < first35 ? 80 : 100));
+      ok(!bad.length, 'garde des textes : le plancher ne suit pas la place aux unités ' + bad.map(i => i + 1).join()); }
     broken('trop long', t => { while (t.length < 38) t.push(JSON.parse(JSON.stringify(S1))); }, 'at most 150');
     /* Six mots hors des unités 1 à n : cinq gloses propres et un élément d'une unité ultérieure. */
     const later = [...K.items.keys()].find(id => K.items.get(id).ui > 0 && K.items.get(id).kind === 'word' && K.items.get(id).words.length === 1);
@@ -714,14 +721,11 @@ NL.state.open().then(() => {
     Object.keys(tb).forEach(k => ok(ids.has(k), 'src/content/texts.js : « ' + k + ' » n’est l’id d’aucune unité'));
     /* Chaque unité a son texte (D34) : la garde voit d'abord une table où il en manque un. */
     const lacking = t => units.filter(u => !Object.prototype.hasOwnProperty.call(t, u.id)).map(u => u.id);
-    /* Les unités sans texte sont un compte dû, un budget épinglé dans les deux sens : 0 hors de la fenêtre
-       d'un Merge. Le Merge d'un niveau le monte (D52), la tâche qui rédige ses textes le baisse (D55). */
-    const TEXTLESS_BUDGET = 22, textless = lacking(tb);
+    /* Le Merge des textes de A2 (plan 5b4, D55) a rempli les 22 derniers : la table est entière, et la demande
+       redevient celle de `main`, sans budget. Une unité sans texte échoue, une par une. */
     { const t = Object.assign({}, tb); delete t[units[0].id];
-      const got = lacking(t).filter(id => textless.indexOf(id) < 0);
-      ok(got.join() === units[0].id, 'garde des textes, une unité sans texte : attendu « ' + units[0].id + ' », obtenu ' + JSON.stringify(got)); }
-    ok(textless.length <= TEXTLESS_BUDGET, textless.length + ' unité(s) sans texte, budget ' + TEXTLESS_BUDGET + ' (D34 : un texte par unité) : ' + textless.slice(0, 6).join(', '));
-    ok(textless.length >= TEXTLESS_BUDGET, 'seulement ' + textless.length + ' unité(s) sans texte : baisser TEXTLESS_BUDGET à ' + textless.length + ' pour verrouiller le gain');
+      ok(lacking(t).join() === units[0].id, 'garde des textes, une unité sans texte : attendu « ' + units[0].id + ' », obtenu ' + JSON.stringify(lacking(t))); }
+    lacking(tb).forEach(id => ok(false, 'src/content/texts.js : l’unité ' + id + ' n’a pas de texte (D34 : un texte par unité)'));
     let words = 0;
     units.forEach((u, ui) => {
       if (!Object.prototype.hasOwnProperty.call(tb, u.id)) return;

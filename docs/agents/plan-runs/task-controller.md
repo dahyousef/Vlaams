@@ -66,7 +66,7 @@ form: your final return ends your run, so it is the one thing you never do while
 poll, sleep or use Monitor.
 
 The suite is the one wait past the ten minutes a foreground command may run: it runs on as a background suite for up
-to 104 minutes, and an agent cannot wait for it (#188: a command an agent started stops when its turn ends).
+to 141 minutes, and an agent cannot wait for it (#188: a command an agent started stops when its turn ends).
 So you run it, and the verifier is dispatched twice (step 3). Run both from the worktree, each with
 `run_in_background`: `sh "<WS>/tmp/verify.sh"`, which the verifier wrote, and
 
@@ -85,8 +85,8 @@ start no second suite beside a running one.
   `verified <the commit you gave it>`, the `VERIFIER:` line under it is the result, as if returned. Otherwise
   (`verifying <commit>`, `ready <commit>`, another commit, or no file) the verifier gave no result: send it on with
   `SendMessage`.
-- A suite past fifteen minutes in all is no stop: the script counts silence, not time. `STALE` means no suite has
-  ended since the script started and nothing has written to the file for fifteen minutes. Its line ends by saying
+- A suite past thirty-five minutes in all is no stop: the script counts silence, not time. `STALE` means no suite has
+  ended since the script started and nothing has written to the file for thirty-five minutes. Its line ends by saying
   which case it is:
   - `no suite runs`: the suite was cut off, and no verifier has a line to give: stop its shell and the wait with
     `TaskStop` if they are still there, then dispatch a new verifier with a new wait, a new `start`.

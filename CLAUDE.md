@@ -19,9 +19,10 @@ under `src/`, run `sh build.sh` and commit both.
 
 `sh test/run-all.sh` runs everything, and it is the same list CI runs. A new test file
 goes in that list or it never runs. `TESTING.md` says what each suite covers — and what
-the suite cannot see.
+the suite cannot see. The learner pass (`tools/learner-pass/`) is not in that list: it plays the
+built folder in a real browser, or, with `LEARNER_PASS_URL`, a page already online.
 
-The suite takes about a hundred minutes on the maintainer's desktop and about ninety on CI. While working, run the one file you are changing, for
+The suite takes about a hundred and ten minutes on the maintainer's desktop (it once took about two hours twenty) and about ninety on CI. While working, run the one file you are changing, for
 example `node test/engine.js .`. A new suite loads the app through
 `test/lib/browser.js` and answers exercises through `test/lib/answer.js`, as a learner
 would. Grading through `NL.srs.grade()` directly is for `test/engine.js`, the scheduler's
@@ -86,9 +87,9 @@ the maintainer answers, runs in sittings.
   `open.js` (`open`), `notes.js` and `also.js` (`explanations-be`, `explanations`), and
   `decoys.js` (`explanations-be`), and `texts.js` (`texts`). Each is keyed by an item's Dutch as
   its first listing writes it, tokens unfilled, except `open.js`: the tasks of the grammar rules,
-  keyed by rule id (`g-v2`), which the app reads as `NL.content.openTasks`; and `texts.js`: the
-  texts of *Lezen*, one per unit, keyed by unit id (`overleven`), which the app reads as
-  `NL.content.unitTexts`. Change an entry through its kind's
+  A1's and A2's, keyed by rule id (`g-v2`), which the app reads as `NL.content.openTasks`; and `texts.js`:
+  the texts of *Lezen*, one per unit, A1's and A2's, keyed by unit id (`overleven`), which the app reads as
+  `NL.content.unitTexts`, at least 100 words from unit 35, 80 from unit 7, 40 before (`test/lib/texts.js`). Change an entry through its kind's
   rows, not by hand: a hand edit leaves no row behind it, and the next Merge of that item
   writes over it. The nine tasks of units 1 to 12 in `open.js` have no rows and no path to
   change yet: the `open` kind's Split refuses them, even named (`test/tools/fanout.js`).

@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     # Une suite qui bloque s'arrête ici, et non après les six heures que GitHub laisse par défaut (#195) : la limite
     # dépasse de dix minutes au moins la plus longue suite mesurée (test/hooks.js, LONGEST_SUITE_MIN).
-    timeout-minutes: 150
+    timeout-minutes: 160
     steps:
       - uses: actions/checkout@v4
 

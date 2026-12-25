@@ -19,14 +19,15 @@ const { spawnSync } = require('child_process');
    couperait rien : spawnSync bloque la boucle d'événements, et aucun minuteur ne tire avant son retour (mesuré sous
    Node 24 : un setTimeout de 200 ms tire après un spawnSync de 1,5 s). Le fichier se relance donc lui-même en enfant,
    sous le délai de spawnSync, qui le tue de l'extérieur : passé le délai, une ligne nommée, sortie 1, et un contrôleur
-   relance la commande. Un passage entier prend jusqu'à 290 s sur ce poste depuis les blocs du genre words-a2 (tranche
+   relance la commande. Un passage entier prenait jusqu'à 290 s sur ce poste avec les blocs du genre words-a2 (tranche
    5b1 : 241 s et 281 s après sa tâche 1, 290 s après la 2, 276 s et 281 s après la 3, et trois passages coupés à 300 s
-   sous la charge d'autres suites ; la tranche grossit encore le cours que le fichier lit). Il en prenait 42 à la fin
-   du plan 4c (42,6 s et 42,1 s au commit d5f716d ; 24 s au premier commit du plan 4c, 6fc9227). La limite est 480 s,
+   sous la charge d'autres suites ; la tranche grossissait encore le cours que le fichier lit). Il en prenait 42 à la fin
+   du plan 4c (42,6 s et 42,1 s au commit d5f716d ; 24 s au premier commit du plan 4c, 6fc9227). La limite est 1500 s (469 s seul après la tâche 2 du plan 5b4 ; 994 s avant elle et 1 247 s après, sous la
+   charge d'autres suites),
    et FANOUT_LIMIT=<secondes> la change, pour l'essayer. Un enfant tué laisse son dossier vlaams-fanout-* dans le
    dossier temporaire. Sous Windows, l'outil qu'il attendait meurt avec lui (l'objet job de libuv, mesuré en décembre
    2026) ; ailleurs, il peut rester. */
-const LIMIT = Number(process.env.FANOUT_LIMIT) || 480;
+const LIMIT = Number(process.env.FANOUT_LIMIT) || 1500;
 if (!process.env.FANOUT_CHILD) {
   const child = spawnSync(process.execPath, [__filename].concat(process.argv.slice(2)),
     { stdio: 'inherit', timeout: LIMIT * 1000, env: Object.assign({}, process.env, { FANOUT_CHILD: '1' }) });
@@ -42,6 +43,8 @@ const table = require(path.join(LIB, 'table'));
 const cache = require(path.join(LIB, 'cache'));
 const { course } = require(path.join(LIB, 'course'));
 const browser = require('../lib/browser');
+const tree = require('../lib/tree');
+const { QUOTED_FIELDS, HTML_FIELDS, names, bareDutch } = require('../lib/quoted');
 
 let fails = 0, checks = 0;
 const ok = (c, m) => { checks++; if (!c) { console.log('  FAIL: ' + m); fails++; } };
@@ -74,11 +77,19 @@ const emptyGrammarA2 = dir => fs.writeFileSync(path.join(dir, 'src', 'content', 
 const emptyScenariosA2 = dir => fs.writeFileSync(path.join(dir, 'src', 'content', 'scenarios.a2.js'),
   require(path.join(dir, 'tools', 'content', 'kinds', 'scenarios-a2')).scenarios([]).map(l => l + '\n').join(''));
 /* Ce que plusieurs genres attendent, écrit une fois. Les refus : un mot néerlandais que la prose plus ancienne écrit nu
-   (6d.4 de test/lang.js ; SERVICE, la note de « de panne », écrit « service » nu), « merk », le mot de QUOTE_OK qui
+   (6d.4 de test/lang.js ; bareAt nomme la première prose du cours chargé qui l'écrit nu, lue par la règle de 6d.4 elle-même, bareDutch de test/lib/quoted.js, car une ligne fondue avant elle la déplace), « merk », le mot de QUOTE_OK qui
    deviendrait du cours (6d.3), « hoe lang » en deux mots (#128), une conversation qui vouvoie l'apprenant (#135). Et
    l'épingle des sections qui lisent le cours d'avant les conversations d'A2 : il en a dix. */
 const PROSE_BARE = (field, w, prose) => field + ': « ' + w + ' » would become Dutch of the course, and ' + prose + ' writes it bare in French and in English (test/lang.js 6d.4)';
-const SERVICE = 'byDutch.notes["de panne"]';
+const bareAt = (C, w) => {
+  const NL = C.NL, named = names(NL), any = { has: () => true };
+  let at = '';
+  tree.visitCourse(NL.content, (x, key, where) => {
+    if (at || !x || typeof x.fr !== 'string' || typeof x.en !== 'string' || QUOTED_FIELDS.concat(HTML_FIELDS).indexOf(key) < 0) return;
+    if (bareDutch(NL, any, named, key, NL.content.fill(x.fr), NL.content.fill(x.en)).bare.indexOf(w) >= 0) at = where;
+  });
+  return at;
+};
 const QO = field => field + ': « merk » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)';
 const HOE = field => field + ' writes « hoe lang »: the course writes the duration « hoelang » (#128)';
 const VOUS = field => field + ': vouvoie the learner (« vous », « votre », « vos », « dites », « faites » or an imperative in -ez): the conversations say « tu » (#135)';
@@ -1239,7 +1250,7 @@ module.exports = {
     same(rules({ nl: 'De Engels is goed.', gap: 'Engels' }), ['s: « de engels » contradicts the article « het » of the word (test/dehet.js)'], 'l\'article du mot, pas un autre (test/dehet.js)');
     same(K.RULES({ nl: 'De teams zijn hier.', gap: 'teams', en: 'The teams are here.', fr: 'Les équipes sont ici.' }, 's',
       { id: 'bakker:w99', kind: 'word', nl: 'het team', art: 'het', fr: 'l’équipe', en: 'the team', unit: 'bakker' }, CE, EX),
-    ['s: « teams » would become Dutch of the course, and sheets[4].title writes it bare in French and in English (test/lang.js 6d.4)'], 'un mot que le français et l\'anglais écrivent nus ne devient pas néerlandais (test/lang.js 6d.4)');
+    ['s: « teams » would become Dutch of the course, and ' + bareAt(CE, 'teams') + ' writes it bare in French and in English (test/lang.js 6d.4)'], 'un mot que le français et l\'anglais écrivent nus ne devient pas néerlandais (test/lang.js 6d.4)');
     same(rules({ nl: 'Spreekt u goed Engels?', gap: 'Engels', en: 'Do you speak English well? (formal)' }), ['s: en carries a register tag, which is for an item\'s meaning, not for a sentence (test/content.js)'], 'pas d\'étiquette de registre dans une phrase');
 
     /* Check sur le lot, comme un agent le lance. */
@@ -1365,10 +1376,11 @@ module.exports = {
     const OP = path.join(TMP, 'open');
     copyKit(ROOT, OP);
     const runOp = (script, args) => runIn(OP, script, args);
-    /* Le cours est entier : les 66 phrases des unités 13 à 34 sont dans PHRASES. La copie reprend les 36
-       tâches des unités 1 à 12 seules : les nombres attendus ne bougent pas avec les lignes que Merge a
-       prises dans le vrai cours. open.phrases.js ne garde que les tâches des 36 phrases des unités 1 à 12,
-       open.js que les neuf règles écrites à la main. */
+    /* Le cours est entier : les 66 phrases des unités 13 à 34 et les 66 de 35 à 56 sont dans PHRASES. La copie
+       ne garde que les 36 tâches des unités 1 à 12 : les nombres attendus ne bougent pas avec les lignes que
+       Merge a prises dans le vrai cours. open.phrases.js ne garde que les tâches des 36 phrases des unités 1 à
+       12, open.js que les neuf règles écrites à la main (drop et dropR vident le reste, A2 compris, par les
+       mêmes boucles : table.update ignore une clé que la table n'a pas). */
     const K = kit.loadKind(OP, 'open'), C0 = course(OP);
     const drop = {}, dropR = {};
     K.PHRASES.slice(36).forEach(id => { drop[C0.byId(id).nl] = null; });
@@ -1378,25 +1390,32 @@ module.exports = {
     const CO = course(OP), U = CO.NL.util;
     const ctx = { repo: OP, course: () => CO };
     const KD = path.join(OP, 'drafts', 'open'), LOTS = ['units-1-6', 'units-7-12'];
-    /* Même règle que batchOf de kinds/open.js (non exportée) : le dernier lot finit à la dernière unité, units-31-36 dès 36 unités. */
-    const LAST = 'units-31-' + Math.min(36, CO.RAW.units.length);
+    const LAST = 'units-31-34';
+    const A2 = [['units-35-36', 8], ['units-37-38', 9], ['units-39-40', 9], ['units-41-42', 9], ['units-43-44', 9], ['units-45-46', 8], ['units-47-48', 9], ['units-49-50', 9], ['units-51-52', 9], ['units-53-54', 9], ['units-55-56', 7]];
     /* Les lignes d'entrée d'un lot, ou aucune quand Split ne l'a pas écrit : un ÉCHEC, pas un plantage. */
     const rowsOf = (dir, b) => { try { return JSON.parse(text(path.join(dir, b, 'input.json'))); } catch (e) { return []; } };
 
     /* Split tient les phrases sans tâche : les 66 des unités 13 à 34, six unités par lot. */
-    same(K.PHRASES.length, 102, 'PHRASES tient 102 phrases, trois par unité');
+    same(K.PHRASES.length, 168, 'PHRASES tient 168 phrases, trois par unité');
     const HELD = path.join(OP, 'held', 'open');
-    same(runOp('split.js', [OP, HELD]), { code: 0, lines: ['units-13-18 18', 'units-19-24 18', 'units-25-30 18', LAST + ' 12', 'rules 13'] },
-      'Split ne coupe que les phrases et les règles sans tâche : six unités entières par lot de phrases, puis les règles');
-    same([].concat(...['units-13-18', 'units-19-24', 'units-25-30', LAST].map(b => rowsOf(HELD, b))).map(r => r.id),
-      K.PHRASES.slice(36), 'les 66, dans l\'ordre du cours');
+    same(runOp('split.js', [OP, HELD]), { code: 0, lines: ['units-13-18 18', 'units-19-24 18', 'units-25-30 18', LAST + ' 12'].concat(A2.map(([b, n]) => b + ' ' + n), 'rules 13') },
+      'Split ne coupe que les phrases et les règles sans tâche : six unités entières par lot de A1, deux par lot de A2 (phrases et règles ensemble), puis les 13 règles de A1');
+    const heldRows = ['units-13-18', 'units-19-24', 'units-25-30', LAST].concat(A2.map(a => a[0])).map(b => rowsOf(HELD, b));
+    same([].concat(...heldRows).filter(r => !r.drills).map(r => r.id), K.PHRASES.slice(36), 'les 132 phrases, dans l\'ordre du cours');
+    same([].concat(...heldRows).filter(r => r.drills).map(r => r.id), K.RULES.slice(13), 'les 29 règles de A2, chacune dans le lot de son unité, dans l\'ordre du cours');
+    same(heldRows.slice(4).map(rows => rows.every((r, i) => !r.drills || rows.slice(i).every(x => x.drills))), A2.map(() => true), 'dans un lot de A2, les phrases passent avant les règles');
+    const sizeOf = file => { try { return fs.statSync(file).size; } catch (e) { return -1; } };
+    const biggest = A2.map(a => sizeOf(path.join(HELD, a[0], 'input.json'))).reduce((m, n) => Math.max(m, n), 0);
+    ok(biggest > 0 && biggest < 262144, 'chaque lot de A2 reste lisible d\'un bloc (moins de 262 144 octets) : le plus gros fait ' + biggest);
+    same(runOp('split.js', [OP, path.join(OP, 'named-mixed', 'open'), 'woordjes:p0', 'g-deze-die']), { code: 0, lines: ['units-35-36 2'] }, 'une phrase et une règle de A2 nommées tombent dans le même lot de deux unités');
     same(runOp('split.js', [OP, path.join(OP, 'named', 'open'), 'bakker:p1', 'vragen:p2']), { code: 0, lines: ['units-1-6 1', 'units-13-18 1'] },
       'une phrase nommée se coupe, qu\'elle ait sa tâche ou non');
     const RULE_IDS = ['g-niet-geen', 'g-bijzin', 'g-vraag', 'g-twee-werkwoorden', 'g-perfect-zijn', 'g-was-had', 'g-deelwoord',
       'g-hem-haar', 'g-er-is', 'g-meervoud', 'g-gebiedend', 'g-verkleinwoord', 'g-om-op-in'];
-    same(K.RULES, RULE_IDS, 'RULES tient les 13 règles, dans l\'ordre du cours');
+    const RULE_IDS_A2 = ['g-deze-die', 'g-scheidbaar-ge', 'g-mijn-hand', 'g-verleden-zwak', 'g-geleden', 'g-vergrotend', 'g-verleden-sterk', 'g-indirecte-vraag', 'g-toen-als', 'g-vast-voorzetsel', 'g-betrekkelijk', 'g-zou', 'g-staan-liggen', 'g-nadat-na', 'g-wederkerend', 'g-te-infinitief', 'g-jaartal', 'g-samenstelling', 'g-zullen', 'g-om-te', 'g-aan-het', 'g-er-twee', 'g-er-voorzetsel', 'g-mag-niet', 'g-laten', 'g-overtreffend', 'g-passief', 'g-hem-het', 'g-men-je'];
+    same(K.RULES, RULE_IDS.concat(RULE_IDS_A2), 'RULES tient les 42 règles, dans l\'ordre du cours');
     const RL = rowsOf(HELD, 'rules');
-    same(RL.map(r => r.id), K.RULES, 'les 13 règles, dans l\'ordre du cours');
+    same(RL.map(r => r.id), RULE_IDS, 'le lot « rules » tient les 13 règles de A1, dans l\'ordre du cours');
     const erRow = RL.find(r => r.id === 'g-er-is') || { vocab: [] };
     const erPat = CO.RAW.patterns.find(p => p.id === 'g-er-is');
     same(Object.assign({}, erRow, { vocab: null }), {
@@ -1529,8 +1548,14 @@ module.exports = {
       [r => { r.need[1].any = []; }, 'need 2: any is a list of words or runs of words, each with no space at either end', 'any est une liste de mots'],
       [r => { r.ask.fr = 'Commence par » Mag ik.'; }, 'ask: a » with no « before it', 'un » sans «'],
       [r => { r.ask.fr = 'Commence par « Mag ik.'; }, 'ask: a « never closed', 'un « se ferme'],
-      [r => { r.ask.fr = 'Commence par « » Mag ik.'; }, 'ask: an empty quote', 'une citation n\'est pas vide']
+      [r => { r.ask.fr = 'Commence par « » Mag ik.'; }, 'ask: an empty quote', 'une citation n\'est pas vide'],
+      [r => { r.ask.fr += ' C\'est simple.'; }, 'ask.fr writes a straight apostrophe « \' »: write « ’ »', 'l\'ask fr n\'écrit pas l\'apostrophe droite'],
+      [r => { r.ask.en += ' It\'s simple.'; }, 'ask.en writes a straight apostrophe « \' »: write « ’ »', 'l\'ask en n\'écrit pas l\'apostrophe droite'],
+      [r => { r.need[0].what.fr += ' (c\'est simple)'; }, 'need 1: what.fr writes a straight apostrophe « \' »: write « ’ »', 'le what fr d\'un besoin n\'écrit pas l\'apostrophe droite'],
+      [r => { r.need[0].what.en += ' (it\'s simple)'; }, 'need 1: what.en writes a straight apostrophe « \' »: write « ’ »', 'le what en d\'un besoin n\'écrit pas l\'apostrophe droite']
     ].forEach(([patch, line, m]) => has(patch, line, m));
+    same(why(r => { r.ask.fr += ' C’est simple.'; r.ask.en += ' It’s simple.'; r.need[0].what.fr += ' (c’est simple)'; r.need[0].what.en += ' (it’s simple)'; }), [],
+      'l\'apostrophe typographique passe, dans un ask et dans un what, en français et en anglais');
     ok(/^need 1: rx « \(mag » does not compile: /.test(why(r => { r.need[0].rx = '(mag'; }).join('|')), 'Check : un rx se compile');
     same(why(null, 'overleven:p1'), ['the model uses « drie », which unit 3 (tijd) teaches, after this phrase\'s unit 1',
       'the model uses « pistolets », which unit 4 (bakker) teaches, after this phrase\'s unit 1'], 'Check : l\'unité est celle de la ligne d\'entrée');
@@ -1540,7 +1565,7 @@ module.exports = {
     /* Une tâche de règle : Check lit la règle (exemple, exercices), pas la phrase. */
     const ER = {
       id: 'g-er-is', stamp: erRow.stamp,
-      ask: { fr: 'Dis ce qu\'il y a dans ta rue. Commence par « Er is » ou « Er zijn ».', en: 'Say what your street has. Start with “Er is” or “Er zijn”.' },
+      ask: { fr: 'Dis ce qu’il y a dans ta rue. Commence par « Er is » ou « Er zijn ».', en: 'Say what your street has. Start with “Er is” or “Er zijn”.' },
       need: [
         { what: { fr: 'commence par « er is » ou « er zijn »', en: 'starts with “er is” or “er zijn”' }, rx: '^\\s*er\\s+(is|zijn)\\b', miss: 'In mijn straat is een bakker.' },
         { what: { fr: 'au moins 5 mots', en: 'at least 5 words' }, min: 5, miss: 'Er is een bakker.' }
@@ -1644,6 +1669,47 @@ module.exports = {
     const CR = course(OP), itemR = CR.NL.content.allItems().find(x => x.id === 'g-er-is');
     ok(itemR.open === CR.NL.content.openTasks['g-er-is'] && Object.prototype.toString.call(itemR.open.need[0].rx) === '[object RegExp]', 'la tâche de la règle est sur son élément, son rx une expression régulière');
     same([CR.NL.ex.rubric(itemR.open, itemR.open.model).length, CR.NL.ex.rubric(itemR.open, RRIGHT[0]).length], [2, 2], 'la séance accepte l\'exemple et une bonne réponse de la règle');
+    /* Un lot de A2 mêle une phrase et une règle : Merge route chaque ligne vers sa table. La copie vide ses propres
+       woordjes:p0 et g-deze-die, car Split ne coupe une règle nommée que sans tâche (E32). */
+    const OM = path.join(TMP, 'open-mixed');
+    copyKit(ROOT, OM);
+    const runOm = (script, args) => runIn(OM, script, args);
+    const CM0 = course(OM);
+    table.update(path.join(OM, 'src', 'content', 'open.phrases.js'), { [CM0.byId('woordjes:p0').nl]: null });
+    table.update(path.join(OM, 'src', 'content', 'open.js'), { 'g-deze-die': null });
+    const MD = path.join(OM, 'drafts', 'open'), MB = path.join(MD, 'units-35-36');
+    same(runOm('split.js', [OM, MD, 'woordjes:p0', 'g-deze-die']), { code: 0, lines: ['units-35-36 2'] }, 'le lot mêlé : une phrase et une règle de A2');
+    const MI = JSON.parse(text(path.join(MB, 'input.json')));
+    same(MI.map(r => r.id), ['woordjes:p0', 'g-deze-die'], 'le lot mêlé : la phrase d\'abord, puis la règle');
+    put(MB, 'draft.json', [
+      { id: 'woordjes:p0', stamp: MI[0].stamp,
+        ask: { fr: 'Un collègue veut commencer la réunion avant que tu sois prêt. Demande-lui d’attendre un instant et dis-lui pourquoi, avec « ik ben », « ik moet », « omdat » ou « want ». Commence par « Wacht ».',
+          en: 'A colleague wants to start the meeting before you are ready. Ask them to wait a moment and say why, with “ik ben”, “ik moet”, “omdat” or “want”. Start with “Wacht”.' },
+        need: [
+          { what: { fr: 'commence par « wacht »', en: 'starts with “wacht”' }, rx: '^\\s*wacht\\b', miss: 'Ik ben bijna klaar, even geduld.' },
+          { what: { fr: 'dit pourquoi : « ik ben », « ik moet », « omdat » ou « want »', en: 'says why: “ik ben”, “ik moet”, “omdat” or “want”' }, any: ['ik ben', 'ik moet', 'omdat', 'want'], miss: 'Wacht even, wacht nog heel even.' },
+          { what: { fr: 'au moins 6 mots', en: 'at least 6 words' }, min: 6, miss: 'Wacht, ik ben klaar.' }
+        ],
+        model: 'Wacht even, ik ben bijna klaar met mijn werk.' },
+      { id: 'g-deze-die', stamp: MI[1].stamp,
+        ask: { fr: 'Tu ranges le bureau et tu montres deux choses : une près de toi avec « deze » ou « dit », une plus loin avec « die » ou « dat ».',
+          en: 'You are tidying the office and pointing out two things: one near you with “deze” or “dit”, one further away with “die” or “dat”.' },
+        need: [
+          { what: { fr: 'montre ce qui est près avec « deze » ou « dit »', en: 'points out what is near with “deze” or “dit”' }, rx: '\\b(deze|dit)\\b', miss: 'De stoel is van mij en die jas is van jou.' },
+          { what: { fr: 'montre ce qui est loin avec « die » ou « dat »', en: 'points out what is further away with “die” or “dat”' }, rx: '\\b(die|dat)\\b', miss: 'Deze stoel is van mij en de jas is van jou.' },
+          { what: { fr: 'au moins 6 mots', en: 'at least 6 words' }, min: 6, miss: 'Deze stoel en die jas.' }
+        ],
+        model: 'Deze stoel is van mij en die jas is van jou.' }
+    ]);
+    put(MB, 'review.json', [
+      { id: 'woordjes:p0', verdict: 'keep', right: ['Wacht even, want ik ben nog niet klaar.', 'Wacht een moment, omdat ik nog moet werken.'] },
+      { id: 'g-deze-die', verdict: 'keep', right: ['Deze tas is van mij en die pen is van jou.', 'Dit boek is nieuw en dat boek is oud.'] }
+    ]);
+    same(runOm('check.js', [MB]), { code: 0, lines: ['ok input.json 2 rows', 'ok draft.json 2 rows', 'ok review.json 2 keep, 0 dispute'] }, 'le lot mêlé passe Check');
+    same(runOm('merge.js', [OM, MD]), { code: 0, lines: ['ok open 2 taken, 0 dropped', 'ok open.phrases.js 1 set, 0 removed', 'ok open.js 1 set, 0 removed'] }, 'Merge route la phrase vers open.phrases.js et la règle vers open.js');
+    same([Object.keys(table.load(path.join(OM, 'src', 'content', 'open.phrases.js')).entries).indexOf(CM0.byId('woordjes:p0').nl) >= 0,
+      Object.keys(table.load(path.join(OM, 'src', 'content', 'open.js')).entries).indexOf('g-deze-die') >= 0], [true, true],
+    'les deux tables tiennent la phrase sous son néerlandais et la règle sous son id');
     console.log('  genre open     36 phrases en 2 lots, ' + Object.keys(back).length + ' tâches écrites, rx en expression régulière ; ' + RL.length + ' règles, ' + (Object.keys(TEN).length - 9) + ' tâche écrite dans open.js');
   }
   /* ==================================================== le genre texts */
@@ -1701,6 +1767,37 @@ module.exports = {
       '## Unit 1: ' + u0.name.en + ' · ' + u0.name.fr + ' (' + u0.id + ')', 'Taken. 40 words, 0 outside units 1 to 1.', '1. ' + S1.nl, '   - ' + S1.en, 34],
       'la page des textes montre le texte relu entier, sous son unité : dix phrases, chacune en trois lignes');
     same(runTx('check.js', [LOT]), { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows', 'ok review.json 1 keep, 0 dispute'] }, 'le texte fait à la main passe Check');
+
+    /* Le plancher d'A2 (D50) : le Split donne 100 mots à l'unité 35 et 80 à l'unité 33 ; Check refuse un texte de
+       90 mots à l'unité 35 et admet un texte de 85 mots à l'unité 34 (la même fonction que test/content.js). */
+    const A2 = units.findIndex(u => u.level === 'A2'), u35 = units[A2], u34 = units[A2 - 1];
+    same([rowsOf(HELD, 'units-33-34')[0].words.min, rowsOf(HELD, 'units-35-36')[0].words.min, rowsOf(HELD, 'units-55-56')[1].words.min], [80, 100, 100],
+      'le Split donne 80 mots au moins à l\'unité 33, et 100 aux unités 35 et 56');
+    const FD = path.join(TX, 'floor', 'texts');
+    same(runTx('split.js', [TX, FD, u34.id, u35.id]), { code: 0, lines: ['units-33-34 1', 'units-35-36 1'] }, 'deux unités nommées, de chaque côté du plancher');
+    const sized = (u, n) => {
+      const wi = u.words.findIndex(x => !/[ -]/.test(x.nl)), w = u.words[wi], one = k => ({ nl: Array(k).fill(w.nl).join(' ') + '.', fr: Array(k).fill(w.fr || w.nl).join(' ') + '.', en: Array(k).fill(w.en).join(' ') + '.', words: Array(k).fill(u.id + ':w' + wi) });
+      const t = Array.from({ length: Math.floor(n / 4) }, () => one(4));
+      if (n % 4) t.push(one(n % 4));
+      return t;
+    };
+    const drafted = (batch, u, n) => { put(path.join(FD, batch), 'draft.json', [{ id: u.id, stamp: rowsOf(FD, batch)[0].stamp, sentences: sized(u, n) }]); return runTx('check.js', [path.join(FD, batch)]); };
+    same(drafted('units-35-36', u35, 90), { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u35.id + ': the text has 90 words: at least 100 in unit 35'] }, 'Check refuse 90 mots à l\'unité 35');
+    same(drafted('units-35-36', u35, 100), { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows'] }, 'Check admet 100 mots à l\'unité 35');
+    same(drafted('units-33-34', u34, 85), { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows'] }, 'Check admet 85 mots à l\'unité 34');
+    same(drafted('units-33-34', u34, 79), { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u34.id + ': the text has 79 words: at least 80 in unit 34'] }, 'Check refuse 79 mots à l\'unité 34');
+    /* Le néerlandais qu'un texte ajoute au cours : un mot de QUOTE_OK et un mot que la prose du cours écrit nu sont
+       refusés à Check (test/lang.js 6d.3 et 6d.4), un autre mot nouveau passe. La phrase est la 26e, après 100 mots. */
+    const added = w => {
+      const t = sized(u35, 100), one = t[0].words[0], nl = t[0].nl.split(' ')[0];
+      t.push({ nl: nl + ' ' + w + '.', fr: 'Un mot.', en: 'A word.', words: [one, { fr: 'mot', en: 'word' }] });
+      put(path.join(FD, 'units-35-36'), 'draft.json', [{ id: u35.id, stamp: rowsOf(FD, 'units-35-36')[0].stamp, sentences: t }]);
+      return runTx('check.js', [path.join(FD, 'units-35-36')]);
+    };
+    const refusedAt = why => ({ code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u35.id + ': ' + why] });
+    same(added('merk'), refusedAt(QO('sentence 26')), 'Check refuse un texte qui écrit « merk », un mot de QUOTE_OK');
+    same(added('service'), refusedAt(PROSE_BARE('sentence 26', 'service', bareAt(CT, 'service'))), 'Check refuse un texte qui écrit « service », que la prose du cours écrit nu');
+    same(added('egel'), { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows'] }, 'Check admet un texte qui ajoute au cours un mot que rien n\'écrit nu');
 
     /* Les autres branches de la page : un mot d'une unité d'après et une glose propre (la liste « Outside its
        units », chacun une fois), la ligne « Unsure », l'en-tête d'un texte écarté. Chacune dans un espace de
@@ -2594,7 +2691,7 @@ module.exports = {
 
     /* l, m : 6d.4 pour un lieu libre. */
     const BARE = /6d\.4/;
-    same(only(atF('sport:s20', 'sport', NOUN('restaurant', 'de')), BARE), ['« restaurant » is written bare in French and in English by the course\'s prose (byDutch["open.phrases"]["De soep is te zout."].ask): test/lang.js 6d.4 would fail once the word is in the course; choose another word'],
+    same(only(atF('sport:s20', 'sport', NOUN('restaurant', 'de')), BARE), ['« restaurant » is written bare in French and in English by the course\'s prose (' + bareAt(CF, 'restaurant') + '): test/lang.js 6d.4 would fail once the word is in the course; choose another word'],
       'un mot libre que la prose écrit nu en deux langues est refusé (restaurant)');
     same([only(atF('sport:s13', 'sport', NOUN('restaurant', 'de'), 'restaurant'), BARE), only(atF('sport:s20', 'sport', NOUN('wafel', 'de')), BARE), only(atF('sport:s20', 'sport', NOUN('dag', 'de')), BARE)], [[], [], []],
       'un mot fixé n\'est jamais refusé par 6d.4 ; un mot libre que la prose n\'écrit pas nu, ni un mot du cours, non plus');
@@ -2929,6 +3026,7 @@ module.exports = {
        deux mots, un u dont l'étiquette ne va pas, des chiffres qui diffèrent : refusés par Check, dans leur lot, le champ nommé. */
     const REG = (at, nl, tag) => at + '.en: « ' + nl + ' » says u and its English carries a register label: the label must be « ' + tag + ' »';
     const chkA = chk, drillA = drillsWith;
+    const SERVICE = bareAt(CA, 'service');
     const SVC = D('Die service is mooi.', 'Ce service est beau.', 'That service is beautiful.', 'service');
     same(chkA({ drills: drillA(2, SVC) }), [PROSE_BARE('drill 3', 'service', SERVICE)], 'un trou que la prose écrit nu (service) : refusé, le mot et le champ nommés');
     same(chkA({ nl: SVC.nl, fr: SVC.fr, en: SVC.en, drills: drillA(2, SVC) }), [PROSE_BARE('nl', 'service', SERVICE), PROSE_BARE('drill 3', 'service', SERVICE)], 'le même mot dans l\'exemple de la règle : une ligne par champ');
@@ -3643,6 +3741,7 @@ module.exports = {
       'les gardes de l\'usine valent pour scenarios-a2 : un « vous » dans le français est refusé');
 
     /* Un mot néerlandais que la prose plus ancienne écrit nu (6d.4), un mot de QUOTE_OK qui deviendrait du cours (6d.3), « hoe lang » en deux mots. */
+    const SERVICE = bareAt(CB, 'service');
     const withS = f => { const r = clone(HUIS); r.id = 's-huisbaas'; f(r); return r; };
     const chkS = row => KA.check(row, rowB(KAD, 's-huisbaas'), ctxB);
     const nlS = (r, i, t) => { r.steps[i].them.nl = t; r.steps[i].them.be = t; };

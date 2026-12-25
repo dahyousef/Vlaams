@@ -121,6 +121,140 @@ function fakeConversation(spec, stuck) {
   ok(/'compte', 'lezen'\]/.test(sweep) && /name: 'lezen-text'/.test(sweep),
     'sweep.js must visit the Lezen list and an open text');
 
+  /* Les corrections de la passe elle-même : chacune a son motif dans la source, sans elles la passe se trompe d'elle-même. */
+  const rel = fs.readFileSync(path.join(ROOT, 'tools', 'learner-pass', 'release.js'), 'utf8');
+  ok(/p\.evaluate\(text => \{[^]*?backup-in'\)\.value = text;[^]*?paste-backup"\]'\)\.click\(\);[^]*?\}, raw\)/.test(rel) && !/p\.fill\(/.test(rel),
+    'release.js must paste in one evaluate (set #backup-in and click paste-backup together), with no p.fill: the 700 ms render empties a field between two calls');
+  ok(/data-act="recstop"/.test(sweep)
+      && /new MutationObserver\(\(\) => \{ clearTimeout\(quiet\); quiet = setTimeout\(\(\) => done\(true\), 1200\); \}\)/.test(sweep)
+      && /quiet = setTimeout\(\(\) => done\(true\), 1200\);\s*cap = setTimeout\(\(\) => done\(false\), 5000\);/.test(sweep)
+      && /if \(!calm\) problems\.push\(c\.name \+ ': the screen keeps re-rendering by itself'\);/.test(sweep),
+    'sweep.js must wait for the mic test to end (recstop gone) and for the screen to stop re-rendering: 1.2 s of calm, rearmed by the MutationObserver at each change, 5 s at most, and a problem when the screen never calms');
+  ok(/getBoundingClientRect[^]*elementFromPoint/.test(sweep) && !/const hit = await p\.evaluate/.test(sweep) && /the screen re-rendered by itself, after the tap was placed/.test(sweep),
+    'sweep.js must mark and hit-test in one evaluate, and check the mark still exists before the tap');
+
+  console.log('\nLA PASSE JOUE UNE ADRESSE');
+  /* common.js pour de vrai, devant un Playwright qui fait semblant : ce que la passe demande à la
+     page, et rien d'autre. Le crochet de Module._load est défait dès que le fichier est chargé. */
+  const Module = require('module');
+  const scene = { went: [], clicks: [], route: 'vandaag', sync: false };
+  const fakePage = {
+    on() {},
+    goto: async u => { scene.went.push(u); },
+    evaluate: async (f, a) => f(a),
+    waitForFunction: async f => { if (!f()) throw new Error('Timeout 10000ms exceeded'); },
+    click: async sel => { scene.clicks.push(sel); if (sel === '[data-act="skip"]') scene.route = 'vandaag'; }
+  };
+  const fakePW = { chromium: { launch: async () => ({ newContext: async () => ({ addInitScript: async () => {}, newPage: async () => fakePage }), close: async () => {} }) } };
+  const stubbed = require.cache[common];
+  delete require.cache[common];
+  const realLoad = Module._load;
+  Module._load = function (req) { return req === 'playwright-core' ? fakePW : realLoad.apply(this, arguments); };
+  let real;
+  try { real = require(common); } finally { Module._load = realLoad; require.cache[common] = stubbed; }
+  const playOpen = async (env, sc) => {
+    Object.assign(scene, { went: [], clicks: [], route: 'vandaag', sync: false }, sc);
+    global.window = { NL: null };
+    global.NL = global.window.NL = { ui: { get route() { return scene.route; } }, sync: { get enabled() { return scene.sync; } } };
+    if (env === undefined) delete process.env.LEARNER_PASS_URL; else process.env.LEARNER_PASS_URL = env;
+    const A = await real.open();
+    await A.close();
+    return A;
+  };
+  const ADDR = 'http://preview.example.invalid/';
+  try {
+    let A = await playOpen(ADDR, {});
+    ok(scene.went.length === 1 && scene.went[0] === ADDR, 'with LEARNER_PASS_URL set, the pass goes to that address and serves no folder: went to ' + JSON.stringify(scene.went));
+    A = await playOpen(ADDR, { sync: true, route: 'compte' });
+    ok(scene.clicks.length === 1 && scene.clicks[0] === '[data-act="skip"]' && scene.route === 'vandaag' && A.errors.length === 0,
+      'a page with sync on opens on the account screen: the pass taps « Continuer sans compte » once and reaches the home: ' + JSON.stringify(scene.clicks) + ' ' + scene.route + ' ' + JSON.stringify(A.errors));
+    await playOpen(ADDR, { sync: false, route: 'vandaag' });
+    ok(scene.clicks.length === 0, 'a page with sync off is not tapped: ' + JSON.stringify(scene.clicks));
+    A = await playOpen(ADDR, { sync: true, route: 'vandaag' });
+    ok(scene.clicks.length === 0 && A.errors.indexOf('error: the account screen did not open within 10 s') >= 0,
+      'a page with sync on that never opens the account screen is reported: ' + JSON.stringify(A.errors));
+    await playOpen(undefined, {});
+    ok(scene.went.length === 1 && /^http:\/\/127\.0\.0\.1:\d+\/$/.test(scene.went[0]), 'without the variable the folder is served on 127.0.0.1: went to ' + JSON.stringify(scene.went));
+    const refused = [];
+    for (const bad of ['https://someone:secret-word@preview.example.invalid/', 'https://preview.example.invalid/?token=abc123', 'https://preview.example.invalid/#access=abc123', 'ftp://preview.example.invalid/']) {
+      let msg = null;
+      try { await playOpen(bad, {}); } catch (e) { msg = e.message; }
+      refused.push(msg);
+    }
+    const WANT = 'LEARNER_PASS_URL must be a plain http(s) address: no login or token belongs in it';
+    ok(refused.every(m => m === WANT), 'an address that carries a login or a token is refused, and the message never repeats it: ' + JSON.stringify(refused));
+  } finally {
+    delete process.env.LEARNER_PASS_URL; delete global.window; delete global.NL;
+  }
+
+  console.log('\nLA SAUVEGARDE ET LA VÉRIFICATION DE LA SORTIE');
+  const cp = require('child_process'), browser = require(path.join(ROOT, 'test', 'lib', 'browser.js'));
+  const backup = require(path.join(ROOT, 'tools', 'learner-pass', 'backup.js'));
+  const release = require(path.join(ROOT, 'tools', 'learner-pass', 'release.js'));
+  const MET = backup.MET_UNTIL;
+  const T = fs.mkdtempSync(path.join(os.tmpdir(), 'lp-test-'));
+  const mk = (...p) => { const d = path.join(T, ...p); fs.mkdirSync(d, { recursive: true }); return d; };
+  try {
+    fs.mkdirSync(path.join(mk('clone'), '.git'));
+    fs.writeFileSync(path.join(mk('wt'), '.git'), 'gitdir: elsewhere\n');
+    mk('plain');
+    ok(backup.insideRepo(path.join(T, 'clone', 'out.json')) === true, 'a path in a clone (a .git folder) is inside a repository');
+    ok(backup.insideRepo(path.join(T, 'clone', 'not', 'yet', 'out.json')) === true, 'a path in a folder that does not exist yet, below a clone, is inside a repository');
+    ok(backup.insideRepo(path.join(T, 'wt', 'out.json')) === true, 'a path in a worktree (a .git file) is inside a repository');
+    ok(backup.insideRepo(path.join(T, 'plain', 'out.json')) === false, 'a path outside every repository is not inside one');
+    /* Un lien vers un dossier SOUS la racine d'un dépôt : vu d'un lien à la racine, le .git de la racine se verrait à travers le lien. */
+    fs.mkdirSync(path.join(mk('clone2'), '.git')); mk('clone2', 'sub');
+    let linked = true;
+    try { fs.symlinkSync(path.join(T, 'clone2', 'sub'), path.join(T, 'link'), 'junction'); } catch (e) { linked = false; console.log('  (links cannot be made here: the link check is skipped)'); }
+    if (linked) ok(backup.insideRepo(path.join(T, 'link', 'out.json')) === true, 'a path reached through a link to a folder inside a repository is refused');
+
+    const into = path.join(T, 'clone', 'tmp-backup.json');
+    const bad = cp.spawnSync(process.execPath, [path.join(ROOT, 'tools', 'learner-pass', 'backup.js'), ROOT, into], { encoding: 'utf8' });
+    ok(bad.status === 1 && !fs.existsSync(into) && /PROBLEM: tmp-backup\.json would be written inside a repository/.test(bad.stdout),
+      'an output inside a repository is refused, exit 1, nothing written: ' + bad.status + ' ' + fs.existsSync(into) + ' ' + JSON.stringify(bad.stdout));
+
+    const out = path.join(T, 'plain', 'not-yet', 'backup.json');
+    const good = cp.spawnSync(process.execPath, [path.join(ROOT, 'tools', 'learner-pass', 'backup.js'), ROOT, out], { encoding: 'utf8' });
+    const said = new RegExp('^BACKUP WRITTEN: (\\d+) items of units 1 to ' + MET + ', none of units ' + (MET + 1) + ' to 56, no personal data$', 'm').exec(good.stdout);
+    ok(good.status === 0 && !!said, 'a backup outside every repository is written, its folder made when missing: ' + good.status + ' ' + JSON.stringify(good.stdout + good.stderr));
+    ok(backup.MET_UNTIL === 45, 'the backup meets units 1 to 45');
+    const data = JSON.parse(fs.readFileSync(out, 'utf8'));
+    const B = browser.open({ root: ROOT, seed: browser.SEED, skip: [browser.APP] });
+    const unitN = id => B.NL.content.units.find(u => u.id === id).n;
+    const wanted = B.NL.content.allItems().filter(it => unitN(it.unit) <= MET).map(it => it.id);
+    const have = data.srs.map(r => r.id);
+    ok(have.length === wanted.length && wanted.every(id => have.indexOf(id) >= 0) && new Set(have).size === have.length,
+      'every item of units 1 to ' + MET + ' has a record, and nothing else has: ' + have.length + ' records for ' + wanted.length + ' items');
+    ok(said && +said[1] === wanted.length, 'the line printed counts the items: ' + (said && said[1]) + ' for ' + wanted.length);
+    const DAY = 86400000;
+    ok(data.srs.every(r => r.stage === 3 && r.due - data.at >= 28 * DAY && r.interval === 56 * DAY), 'every record is at rung 3, none due within 28 days, interval 56 days');
+    ok(!data.meta.learnerName && !data.meta.town && !data.meta.company && data.custom.length === 0 && data.log.length === 0, 'no learner name, town or company, no custom word, no log');
+    const P = browser.open({ root: ROOT, seed: browser.SEED, skip: [browser.APP] });
+    ok(P.NL.state.importAll(JSON.parse(fs.readFileSync(out, 'utf8'))), 'a fresh page takes the backup');
+    P.NL.content.refresh(); P.NL.srs.fold();
+    const day = P.NL.srs.compose();
+    const freshUnits = Array.from(new Set(day.fresh.map(it => P.NL.content.units.find(u => u.id === it.unit).n)));
+    ok(day.due.length === 0 && day.fresh.length > 0 && freshUnits.join() === String(MET + 1), 'a fresh page that imports it has 0 due and only unit ' + (MET + 1) + ' new: ' + day.due.length + ' due, ' + day.fresh.length + ' new from unit(s) ' + freshUnits.join());
+    console.log('  ' + have.length + ' items ; première séance : unité(s) ' + freshUnits.join() + ', ' + day.due.length + ' à revoir ; ' + B.NL.content.texts().filter(t => t.n <= MET).length + ' textes ouverts');
+
+    const t = (unit, n) => ({ unit, n });
+    const eleven = [35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45].map(n => t('u' + n, n));
+    ok(release.pickTexts(eleven).map(x => x.n).join() === '35,40,45', 'three texts of eleven: the first, the middle and the last: ' + release.pickTexts(eleven).map(x => x.n).join());
+    ok(release.pickTexts(eleven.slice(0, 2)).length === 2 && release.pickTexts([]).length === 0 && release.pickTexts(eleven.slice(0, 5)).map(x => x.n).join() === '35,37,39',
+      'with fewer texts it picks what there is, once each');
+    ok(release.judgeHome({ due: 0, fresh: 15, units: [MET + 1] }).length === 0, 'a first day with nothing due and unit ' + (MET + 1) + ' new is clean');
+    ok(release.judgeHome({ due: 4, fresh: 15, units: [MET + 1] }).length === 1, 'a first day with something due is a fault');
+    ok(release.judgeHome({ due: 0, fresh: 0, units: [] }).length === 1, 'a first day with nothing new is a fault');
+    ok(release.judgeHome({ due: 0, fresh: 15, units: [1] }).join() === 'new items come from unit(s) 1, not unit ' + (MET + 1) + ' only' && release.judgeHome({ due: 0, fresh: 15, units: [MET, MET + 1] }).length === 1,
+      'new items from any unit but ' + (MET + 1) + ' are a fault: ' + release.judgeHome({ due: 0, fresh: 15, units: [1] }).join());
+    const problems = [];
+    await release.guarded(problems, 'the session', async () => { const e = new Error('page.click: Timeout 30000ms exceeded.\n  - waiting for locator'); e.name = 'TimeoutError'; throw e; });
+    ok(problems.length === 1 && problems[0] === 'the session: page.click: Timeout 30000ms exceeded.', 'a step that throws becomes one problem: ' + JSON.stringify(problems));
+  } finally {
+    try { fs.rmdirSync(path.join(T, 'link')); } catch (e) { /* no link */ }
+    fs.rmSync(T, { recursive: true, force: true });
+  }
+
   console.log('\n' + checks + ' checks, ' + (fails ? fails + ' FAILED' : 'LEARNER PASS TOOLS OK'));
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('FAIL: ' + e.stack); process.exit(1); });

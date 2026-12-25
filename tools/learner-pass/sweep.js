@@ -44,11 +44,24 @@ const SKIP = '[data-reset-yes], [data-import], [data-quit-yes], html';
     await sleep(150);
     await p.evaluate(s => eval(s), c.setup);
     await sleep(250);
+    /* Le test du micro de l'audio doctor redessine l'écran quand getUserMedia répond : on l'attend. */
+    await p.waitForFunction(() => !document.querySelector('[data-act="recstop"]'), null, { timeout: 10000 })
+      .catch(() => problems.push(c.name + ': the mic test did not end within 10 s'));
   };
   const problems = A.errors.map(e => 'console, before the sweep: ' + e), counts = {};
 
   for (const c of contexts) {
     await reset(c);
+    /* Un écran qui se redessine encore de lui-même : 1,2 s sans changement, 5 s au plus. */
+    const calm = await p.evaluate(() => new Promise(res => {
+      let quiet, cap;
+      const done = v => { clearTimeout(quiet); clearTimeout(cap); mo.disconnect(); res(v); };
+      const mo = new MutationObserver(() => { clearTimeout(quiet); quiet = setTimeout(() => done(true), 1200); });
+      mo.observe(document.getElementById('app'), { childList: true });
+      quiet = setTimeout(() => done(true), 1200);
+      cap = setTimeout(() => done(false), 5000);
+    }));
+    if (!calm) problems.push(c.name + ': the screen keeps re-rendering by itself');
     await p.screenshot({ path: path.join(DIR, c.name + '.png'), fullPage: true });
     const ov = await p.evaluate(() => ({
       sw: document.documentElement.scrollWidth,
@@ -66,20 +79,17 @@ const SKIP = '[data-reset-yes], [data-import], [data-quit-yes], html';
         const e = Array.from((document.querySelector('.sheet') || document).querySelectorAll(q)).filter(e => !e.matches(s) && e.getClientRects().length)[i];
         if (!e) return null;
         e.setAttribute('data-sweep', '1');
-        return { tag: e.tagName, data: Object.assign({}, e.dataset), text: (e.textContent || e.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 40), href: e.getAttribute('href'), disabled: e.disabled === true };
+        /* Un doigt ne touche que ce qui est dessus : centré à l'écran, l'élément doit être le premier sous le point. */
+        e.scrollIntoView({ block: 'center' });
+        const r = e.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        const hit = top && (e === top || e.contains(top)) ? null : (top ? top.tagName + '.' + top.className + ' ' + (top.textContent || '').trim().slice(0, 30) : 'nothing');
+        return { tag: e.tagName, data: Object.assign({}, e.dataset), text: (e.textContent || e.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 40), href: e.getAttribute('href'), disabled: e.disabled === true, hit };
       }, [CAND, SKIP, i]);
       if (!info || info.disabled) continue;
       if (info.href && /^https?:|^mailto:/.test(info.href)) continue;   // sort de l'app
       delete info.data.sweep;
       const what = c.name + ': ' + info.tag + ' « ' + info.text + ' » ' + JSON.stringify(info.data);
-      /* Un doigt ne touche que ce qui est dessus : centré à l'écran, l'élément doit être le premier sous le point. */
-      const hit = await p.evaluate(() => {
-        const e = document.querySelector('[data-sweep]');
-        if (!e) return 'gone: the screen re-rendered by itself';
-        e.scrollIntoView({ block: 'center' });
-        const r = e.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        return top && (e === top || e.contains(top)) ? null : (top ? top.tagName + '.' + top.className + ' ' + (top.textContent || '').trim().slice(0, 30) : 'nothing');
-      });
+      const hit = info.hit;
       if (hit) { problems.push(what + ' is covered, even centred, by ' + hit); continue; }
       /* La feuille ouverte, par son titre, et l'endroit où on l'a fait défiler : un toucher qui la
          redessine la laisse là (#103). */
@@ -87,6 +97,8 @@ const SKIP = '[data-reset-yes], [data-import], [data-quit-yes], html';
         const c = document.querySelector('.sheet-card');
         return c ? { title: c.querySelector('h3').textContent, top: Math.round(c.scrollTop) } : null;
       });
+      /* Un rendu entre la pose de la marque et le toucher la ferait disparaître. */
+      if (!(await p.evaluate(() => !!document.querySelector('[data-sweep]')))) { problems.push(what + ': the screen re-rendered by itself, after the tap was placed'); continue; }
       const sheetBefore = await place();
       const before = await sig();
       const errsBefore = A.errors.length;

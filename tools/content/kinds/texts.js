@@ -10,12 +10,16 @@
 
    Check tient la ligne aux règles de test/lib/texts.js, les mêmes que test/content.js tient sur la
    table : il n'y en a qu'une copie ; avec current, il refuse une phrase de plus ou de moins, et tout
-   nl, fr ou en changé.
+   nl, fr ou en changé. Il refuse aussi un mot nouveau que test/lang.js refuserait une fois
+   le texte fondu (tools/content/lib/bare.js) : un mot de QUOTE_OK (6d.3), un mot que la prose du
+   cours écrit nu (6d.4).
 
    Merge écrit sentences telle quelle. Le relecteur lit chaque texte
    entier (D15) : une phrase écrite pour le cours se lit entière. Les raisons sont en anglais : le kit
    les imprime, et les agents du kit les lisent. */
 const path = require('path');
+const { courseWords } = require('../../../test/lib/dutch');
+const { bareOf, bareRefusals } = require('../lib/bare');
 
 /* Deux unités par lot, dans l'ordre du cours : units-1-2 … units-33-34. */
 const PER = 2;
@@ -42,7 +46,7 @@ function split(C, ctx) {
     const b = batchOf(ui, units.length);
     (batches[b] = batches[b] || []).push(Object.assign({
       id: u.id, unit: ui + 1, name: { fr: u.name.fr, en: u.name.en }, nlName: u.nlName, blurb: u.blurb,
-      words: { min: ui < T.LIMITS.shortUnits ? T.LIMITS.minShort : T.LIMITS.min, max: T.LIMITS.max, outside: T.LIMITS.glossed },
+      words: { min: T.floor(ui, units), max: T.LIMITS.max, outside: T.LIMITS.glossed },
       taught: C.sources.filter(s => index.get(s.unit) <= ui).map(line),
       later: C.sources.filter(s => index.get(s.unit) > ui).map(line)
     }, Object.prototype.hasOwnProperty.call(have, u.id) ? { current: have[u.id] } : {}));
@@ -53,6 +57,9 @@ function split(C, ctx) {
 function check(row, input, ctx) {
   const C = ctx.course(), T = rules(ctx.repo), K = T.facts(C.NL, ctx.repo), ui = input.unit - 1;
   const out = T.reasons(row.sentences, ui, K);
+  (Array.isArray(row.sentences) ? row.sentences : []).forEach((s, k) => {
+    if (s && typeof s.nl === 'string') bareRefusals(bareOf(C), courseWords(s.nl)).forEach(m => out.push('sentence ' + (k + 1) + ': ' + m));
+  });
   if (!Array.isArray(input.current) || !Array.isArray(row.sentences)) return out;
   const was = input.current, now = row.sentences;
   if (was.length !== now.length) return out.concat('the text has ' + was.length + ' sentences, and the redraft ' + now.length + ': a redraft changes only words');

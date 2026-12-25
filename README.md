@@ -88,8 +88,8 @@ hébergé, et **copier/coller** qui marche partout.
 | Écran | À quoi il sert |
 | --- | --- |
 | **Aujourd'hui** | L'écran par défaut, et le seul dont tu as besoin la plupart des jours. Une seule action, environ quinze minutes. |
-| **Parcours** | Trente-quatre unités A1 : les douze premières avec leurs explications de grammaire, les vingt-deux suivantes avec leurs mots d'abord. Chaque carte d'unité dit combien d'éléments il reste à rencontrer avant que la suivante s'ouvre. Alimente le planificateur. |
-| **Parler** | Six jeux de rôle. Tu choisis ta réplique puis tu la dis. |
+| **Parcours** | Cinquante-six unités, d'A1 à A2, chacune avec ses mots, et la plupart avec une règle de grammaire. Chaque carte d'unité dit combien d'éléments il reste à rencontrer avant que la suivante s'ouvre. Alimente le planificateur. |
+| **Parler** | Quatorze jeux de rôle. Tu choisis ta réplique puis tu la dis. |
 | **Écouter** | Du flamand à vitesse réelle sans texte, plus du shadowing. |
 | **Plus** | Tes mots, les antisèches, standard/flamand, le français caché, les sons, les familles de de/het, le docteur audio. |
 | **Lezen** | Depuis **Plus**. Un texte court par unité, écrit pour le cours, qui s'ouvre quand le parcours a passé son unité. Chaque mot se touche pour son sens, chaque phrase pour sa traduction. Rien n'y est noté. |
@@ -315,8 +315,8 @@ survit dans le build.
 
 ## État
 
-**Livré** : interface et contenu en français de Belgique (34 unités, 1158
-éléments, 10 scénarios, 8 antisèches, 22 règles) ; docteur audio et
+**Livré** : interface et contenu en français de Belgique (56 unités, 1934
+éléments, 14 scénarios, 8 antisèches, 51 règles) ; docteur audio et
 enregistre-et-compare pour Opera ; sauvegarde export/import ; personnalisation
 prénom/commune/employeur.
 
@@ -326,8 +326,7 @@ déverrouillage par frontière contiguë, deux comptes, rencontrés et produits,
 quatre nouveaux types d'exercice — l'intrus, corrige l'erreur, standaard of
 Vlaams, réponse libre notée sur rubrique.
 
-**À venir** : les unités 13 à 34 ont tout ce qu'ont les douze premières : leurs mots,
-leurs règles de grammaire, leurs conversations, leurs phrases et leurs exemples,
-leurs formes flamandes, leurs explications et leurs tâches ouvertes (phase 4).
-L'écran *Lezen*, un texte par unité (phase 5a). La suite, dans l'ordre : A2, puis
-les *Missions* et l'écoute longue, puis B1 → B2.
+**À venir** : A2 est livré : les unités 35 à 56 ont tout ce qu'ont les trente-quatre premières, leurs
+mots, leurs règles de grammaire, leurs conversations, leurs phrases et leurs exemples,
+leurs formes flamandes, leurs explications, leurs tâches ouvertes et leur texte de *Lezen*
+(phases 5a et 5b). La suite, dans l'ordre : les *Missions* et l'écoute longue, puis B1 → B2.
