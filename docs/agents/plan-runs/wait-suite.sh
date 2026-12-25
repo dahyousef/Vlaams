@@ -1,8 +1,8 @@
 export PATH="/usr/bin:/bin:/mingw64/bin:$PATH"
-# A task controller runs this with `run_in_background`, right after dispatching its verifier: it is one wait that
+# A task controller runs this with `run_in_background`, right after it starts verify.sh: it is one wait that
 # exits when the suite ends, and it keeps the controller from having nothing of its own running meanwhile.
 # See « Waiting » in task-controller.md. Usage: sh wait-suite.sh <suite file> [grace seconds] [silence seconds]
-# With --running it waits for nothing: it says whether a suite runs, which verifier.md asks before it starts one.
+# With --running it waits for nothing: it says whether a suite runs, which verifier.md asks before it writes verify.sh.
 if [ -z "$1" ] || { [ "$1" = "--running" ] && [ -z "$2" ]; }; then
   echo "usage: sh wait-suite.sh <suite file> [grace seconds] [silence seconds]"
   echo "       sh wait-suite.sh --running <suite file>"
@@ -26,7 +26,8 @@ if [ "$1" = "--running" ]; then
 fi
 F="$1"
 GRACE="${2:-120}"    # after the suite's end, so that the verifier's line comes first
-SILENCE="${3:-900}"  # with no write to the file for this long, the suite hangs or was cut off
+SILENCE="${3:-2100}"  # with no write to the file for this long, the suite hangs or was cut off. A test file writes only when it ends,
+                      # so this must outlast the longest one's own time limit: fanout.js's 1500 s and ten minutes (test/hooks.js ties them).
 START=$(date +%s)
 while true; do
   now=$(date +%s)

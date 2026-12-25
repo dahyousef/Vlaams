@@ -65,7 +65,7 @@ function stamp(kind, src, NL) {
     if (f === 'meaning') return G.LANGS.map(l => G.of(src, l));
     const v = src[f];
     if (v === undefined) return null;
-    if (typeof v === 'string' || (v && typeof v === 'object' && !Array.isArray(v) && ('fr' in v || 'en' in v))) return G.LANGS.map(l => G.of(v, l));
+    if (typeof v === 'string' || (table.isObj(v) && ('fr' in v || 'en' in v))) return G.LANGS.map(l => G.of(v, l));
     return v;
   };
   const values = [src.nl].concat(kind.stamp.map(read));
@@ -169,7 +169,7 @@ function readArray(dir, file, out) {
   let v;
   try { v = JSON.parse(text); } catch (e) { out.push('fail ' + file + ' -: not JSON (' + e.message.split('\n')[0] + ')'); return null; }
   if (!Array.isArray(v)) { out.push('fail ' + file + ' -: not a JSON array'); return null; }
-  if (v.some(x => !x || typeof x !== 'object' || Array.isArray(x) || typeof x.id !== 'string')) { out.push('fail ' + file + ' -: an entry is not an object with an id'); return null; }
+  if (v.some(x => !table.isObj(x) || typeof x.id !== 'string')) { out.push('fail ' + file + ' -: an entry is not an object with an id'); return null; }
   return v;
 }
 
@@ -199,7 +199,7 @@ function checkRow(file, row, input, kind, ctx, out) {
   if ('unsure' in row && !oneLine(row.unsure)) out.push('fail ' + file + ' ' + row.id + ': unsure is a reason on one line with no space at either end');
   if (out.length > before) return;
   let reasons;
-  try { reasons = kind.check(row, input, ctx); } catch (e) { reasons = ['the kind\'s check threw: ' + e.message]; }
+  try { reasons = kind.check(row, input, ctx, file); } catch (e) { reasons = ['the kind\'s check threw: ' + e.message]; }
   reasons.forEach(why => out.push('fail ' + file + ' ' + row.id + ': ' + why));
 }
 
@@ -242,8 +242,14 @@ function readBatch(repo, batchDir) {
   const lines = [], got = {};
   let kind;
   try { kind = loadKind(repo, kindName); } catch (e) { return { lines: ['fail ' + batch + ' -: ' + e.message], got, kind: null }; }
-  let C = null;
-  const ctx = { repo: path.resolve(repo), kind, kindDir: path.dirname(batchDir), batchDir, course: () => C || (C = course(repo)) };
+  /* Le cours, ouvert une fois par lot. Un cours qui ne s'ouvre pas lève la même erreur à chaque ligne sans rouvrir la
+     page : test/lib/browser.js l'a dite une fois (LOAD FAIL). */
+  let C = null, unopened = null;
+  const open = () => {
+    if (unopened) throw unopened;
+    try { return C || (C = course(repo)); } catch (e) { unopened = e; throw e; }
+  };
+  const ctx = { repo: path.resolve(repo), kind, kindDir: path.dirname(batchDir), batchDir, course: open };
   const has = f => fs.existsSync(path.join(batchDir, f));
   const step = (file, needs, body) => {
     if (!has(file)) return;

@@ -115,6 +115,21 @@ const sources = root => fs.readFileSync(path.join(root, 'build.sh'), 'utf8')
    et l'état la laisse de côté (skip: [browser.APP]), et prepare passe juste avant elle. */
 const APP = 'src/app.js';
 
+/* Une page qui ne se charge pas fait échouer le processus, quoi que l'appelant fasse de l'erreur : le code de sortie
+   passe à 1, et y revient à la sortie. L'erreur, levée, arrête le script qui a ouvert la page sans être une exception
+   non rattrapée : le gestionnaire la prend, et en relance toute autre, qui reste fatale (code 7). Ni process.exit ni
+   une exception non rattrapée : sous Node 24, l'une et l'autre peuvent ne jamais rendre la main (nodejs/node#64274,
+   test/tools/fanout.js). */
+const unloaded = new Set();
+function failLoad(e) {
+  if (!unloaded.size) {
+    process.on('uncaughtException', x => { if (!unloaded.has(x)) throw x; });
+    process.on('exit', () => { process.exitCode = 1; });
+  }
+  unloaded.add(e);
+  process.exitCode = 1;
+}
+
 /* opts :
      root       dossier du dépôt (obligatoire)
      files      liste de sources à charger ; par défaut, celle de build.sh
@@ -321,7 +336,11 @@ function open(opts) {
   files.forEach(f => {
     if (f === APP && opts.prepare) opts.prepare(ctx.NL);
     try { vm.runInContext(fs.readFileSync(path.join(opts.root, f), 'utf8'), ctx, { filename: f }); }
-    catch (e) { console.log('LOAD FAIL ' + f + ': ' + e.message); process.exit(1); }
+    catch (e) {
+      console.log('LOAD FAIL ' + f + ': ' + e.message);
+      failLoad(e);
+      throw e;
+    }
   });
 
   /* Un toucher passe par les sélecteurs du shell, comme un vrai clic : closest(sel) ne trouve

@@ -2,7 +2,7 @@
 # Toute la suite, en une commande : sh test/run-all.sh
 # C'est exactement ce que lance la CI, pour qu'il n'y ait qu'une seule liste.
 #   sh test/run-all.sh           build, puis tout
-#   PACE_DAYS=400 sh test/run-all.sh   simulation de charge plus longue
+#   PACE_DAYS=400 sh test/run-all.sh   simulation de charge plus longue (sauf groot, fixé à 300 jours)
 set -e
 cd "$(dirname "$0")/.."
 # « . » et non « $(pwd) » : sous Git Bash, node veut C:/… et le shell ne
@@ -47,15 +47,19 @@ done
 # qu'une séance, celui qui, une séance sur cinq, ne peut pas parler, celui
 # dont la séance commence chaque jour vingt minutes plus tôt, de 21 h à 7 h,
 # puis remonte, et celui qui, une séance par jour, apprend un cours grossi à
-# 1 160 éléments. Le défaut d'octobre ne se voyait que chez le deuxième. Le
+# 1 950 éléments. Le défaut d'octobre ne se voyait que chez le deuxième. Le
 # quatrième voit ce qu'aucun autre ne voit : un lendemain qui dépendrait de
 # l'heure à laquelle on commence (#32). Le cinquième voit l'arriéré que la
-# séance doit suivre (ADR 0007) : son pic tombe avant le jour 200.
+# séance doit suivre (ADR 0007), et juge seul que tout est rencontré 45 jours
+# avant la fin : il tourne 300 jours, car sur un cours de cette taille 200 jours
+# ne laissent rien à juger au plafond de l'arriéré ; les quatre autres gardent
+# PACE_DAYS (200 par défaut), et les trois à une séance par jour le plafond de
+# l'arriéré, sans cette borne.
 node test/pace.js "$ROOT" "${PACE_DAYS:-200}"
 node test/pace.js "$ROOT" "${PACE_DAYS:-200}" one
 node test/pace.js "$ROOT" "${PACE_DAYS:-200}" one quiet
 node test/pace.js "$ROOT" "${PACE_DAYS:-200}" one drift
-node test/pace.js "$ROOT" "${PACE_DAYS:-200}" one groot
+node test/pace.js "$ROOT" 300 one groot
 # Un seul jour, comme les tâches d'un plan la lancent : ce qui ne se juge que
 # sur la durée dit « non jugé », et ne compte pas comme un problème.
 node test/pace.js "$ROOT" 1

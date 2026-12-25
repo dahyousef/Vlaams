@@ -148,6 +148,54 @@ NL.state.open().then(async () => {
       return '« ' + title + ' » sur ' + cards + ' cartes';
     });
     console.log('  ' + titles.join(' ; '));
+
+    /* Il dit aussi les niveaux (D59) : un seul, « Level A1 » ; plusieurs, du premier au dernier, « From A1 to A2 ». */
+    const levelsOf = N => N.content.units.reduce((acc, u) => acc.indexOf(u.level) < 0 ? acc.concat(u.level) : acc, []);
+    const said = (lv, n) => ({
+      fr: lv.length === 1 ? 'Le niveau ' + lv[0] + ', en ' + n + ' unités' : 'De ' + lv[0] + ' à ' + lv[lv.length - 1] + ', en ' + n + ' unités',
+      en: lv.length === 1 ? 'Level ' + lv[0] + ', in ' + n + ' units' : 'From ' + lv[0] + ' to ' + lv[lv.length - 1] + ', in ' + n + ' units'
+    });
+    const titleOf = (N, l) => {
+      N.state.setMeta({ displayLang: l }); N.lang.apply();
+      return text((N.screens.leerpad.render().match(/<h1>[\s\S]*?<\/h1>/) || [''])[0]);
+    };
+    ['fr', 'en'].forEach(l => {
+      const want = said(levelsOf(NL), NL.content.units.length)[l], got = titleOf(NL, l);
+      ok(got === want, 'in ' + l + ', the Path title of the course as it is should read « ' + want + ' », it reads « ' + got + ' »');
+    });
+    /* Un cours à qui l'on pousse une unité A2 avant le rendu : le titre nomme les deux niveaux. */
+    const A2 = browser.open({
+      root: ROOT, seed: browser.SEED, now: T0, ua: browser.UA.EDG, byId: 'stub', media: true,
+      prepare: N => N.content.units.push({
+        id: 'proef', n: N.content.units.length + 1, name: { fr: 'Essai', en: 'Trial' }, nlName: 'Proef', level: 'A2', track: 'beide', icon: '\u{1F9E9}',
+        blurb: { fr: 'Essai.', en: 'Trial.' }, grammar: [], words: [{ kind: 'word', nl: 'proefwoord', ...N.gloss.pair({ fr: 'essai', en: 'trial' }) }], phrases: []
+      })
+    });
+    ok(levelsOf(A2.NL).join() === 'A1,A2', 'the course with an A2 unit pushed in should hold the levels A1, A2, it holds ' + levelsOf(A2.NL).join());
+    ['fr', 'en'].forEach(l => {
+      const want = said(['A1', 'A2'], A2.NL.content.units.length)[l], got = titleOf(A2.NL, l);
+      ok(got === want, 'in ' + l + ', the Path title of a course that reaches A2 should read « ' + want + ' », it reads « ' + got + ' »');
+    });
+    console.log('  avec une unité A2 poussée : « ' + titleOf(A2.NL, 'fr') + ' » ; « ' + titleOf(A2.NL, 'en') + ' »');
+
+    /* Le jour où A2 arrive (Review Focus 4) : chaque unité A1 à sa porte, et le reached qu'elle a laissé, l'index de la
+       dernière. La frontière passe à la première unité A2 par son cliquet ordinaire ; les suivantes restent fermées. */
+    {
+      const N = A2.NL, us = N.content.units, k = us.filter(u => u.level === 'A1').length - 1;
+      N.state.clearAll(); N.content.refresh();
+      us.slice(0, k + 1).forEach(u => N.content.itemsOf(u.id).forEach(it => {
+        N.srs.seed(it, 6); const r = N.state.rec(it.id); r.due = T0 + 30 * DAY; N.state.setRec(r);
+      }));
+      N.content.refresh(); N.state.setMeta({ reached: k });
+      const recs = () => JSON.stringify(us.slice(0, k + 1).map(u => N.content.itemsOf(u.id).map(it => N.state.rec(it.id))));
+      const before = recs();
+      ok(N.content.unitOpen(us[k + 1].id) && N.content.frontier() === k + 1, 'with units 1 to ' + (k + 1) + ' at their gate and a stored reached of ' + k + ', the first A2 unit is not the one open: frontier ' + N.content.frontier());
+      ok(N.state.meta().reached === k + 1, 'the frontier did not move reached from ' + k + ' to ' + (k + 1) + ': it reads ' + N.state.meta().reached);
+      ok(us.slice(k + 2).every(u => !N.content.unitOpen(u.id)), 'the day A2 arrives, a unit after the first A2 one opens too: ' + us.slice(k + 2).filter(u => N.content.unitOpen(u.id)).map(u => u.id).join(', '));
+      ok(N.content.textOpen(us[k].id), 'the text of unit ' + (k + 1) + ' is still shut once the frontier has passed it');
+      ok(recs() === before, 'opening the first A2 unit changed a record of units 1 to ' + (k + 1));
+      console.log('  le jour où une unité A2 arrive : frontière ' + N.content.frontier() + ', reached ' + N.state.meta().reached + ', le texte de l’unité ' + (k + 1) + (N.content.textOpen(us[k].id) ? ' ouvert' : ' fermé'));
+    }
   }
 
   /* ------------------------------------------------------------------ */
@@ -350,6 +398,44 @@ NL.state.open().then(async () => {
     ok(spoken === 0, spoken + ' spoken exercise(s) after the button was pressed');
     S.abandon();
     console.log('  présent sur l’exercice parlé, absent des ' + asked + ' autres, retiré une fois la réponse donnée ; appuyé : plus rien à voix haute');
+  }
+
+  /* ------------------------------------------------------------------ */
+  console.log('\nLES CONVERSATIONS D’A2 — ouvertes dès le départ (D22)');
+  {
+    /* Une apprenante qui a joué les dix conversations d'A1, frontière à l'unité 34 : les unités 43, 51, 52 et 54 sont
+       fermées, et leurs conversations n'ont pas d'unité. Praten les liste sous leur voie, l'accueil en propose une, et
+       rien ne change dans ses dossiers avant qu'elle en joue une. */
+    const FOUR = { 's-huisbaas': ['leven', 43], 's-garage': ['leven', 52], 's-klacht': ['leven', 54], 's-overleg': ['werk', 51] };
+    fresh();
+    const ten = NL.content.scenarios.map(s => s.id).filter(id => !FOUR[id]);
+    NL.state.setMeta({ reached: 33, scenariosDone: ten }); NL.content.refresh();
+    ok(ten.length === 10, 'the course holds ' + ten.length + ' conversations beside the four of A2, not ten');
+    ok(NL.content.frontier() === 33, 'the frontier is at unit ' + (NL.content.frontier() + 1) + ', not 34');
+    const records = () => JSON.stringify(NL.content.allItems().map(it => NL.state.rec(it.id)));
+    const before = records();
+    const list = NL.screens.praten.render(), work = list.indexOf('<h3 class="sec">' + t.talkWork);
+    Object.keys(FOUR).forEach(id => {
+      const [track, n] = FOUR[id], at = list.indexOf('class="scn-card" data-scn="' + id + '"');
+      ok(!NL.content.unitOpen(NL.content.units[n - 1].id), 'unit ' + n + ' is open at the frontier of unit 34, the check is hollow');
+      ok(NL.content.scenario(id) && !('unit' in NL.content.scenario(id)), id + ' is not a conversation of the course without a unit');
+      ok(at >= 0, 'praten does not list « ' + id + ' » for a learner at unit 34, who has played the ten');
+      ok(at < 0 || (track === 'werk') === (at > work), id + ' is listed under the wrong track');
+    });
+    const home = NL.screens.vandaag.render(), suggested = (home.match(/data-scn="([^"]+)"/) || [])[1];
+    ok(FOUR[suggested], 'the home suggestion is « ' + suggested + ' », not one of the four conversations');
+    ok(NL.content.listenClips().some(c => c.id.indexOf('s-huisbaas:') === 0), 'the listening clips hold no line of « s-huisbaas »');
+    ok(JSON.stringify(NL.state.meta().scenariosDone) === JSON.stringify(ten) && records() === before, 'listing the four changed scenariosDone or a record');
+    let g = 0;
+    NL.ui.go('scenario', 's-garage');
+    while (NL.content.scenario('s-garage') && NL.screens.scenario.render('s-garage').indexOf('scn-done') < 0 && g++ < 60) {
+      const h = NL.screens.scenario.render('s-garage');
+      NL.screens.scenario.click({ dataset: {} }, h.indexOf('data-step="next"') >= 0 ? { step: 'next' } : h.indexOf('data-choice=') >= 0 ? { choice: '0' } : { self: '1' });
+    }
+    ok(NL.screens.scenario.render('s-garage').indexOf('scn-done') >= 0, '« s-garage » does not play to its end for a learner at unit 34');
+    ok(JSON.stringify(NL.state.meta().scenariosDone) === JSON.stringify(ten.concat('s-garage')) && records() === before, 'playing « s-garage » did more than add its id to scenariosDone');
+    console.log('  dix jouées, frontière 34 : ' + Object.keys(FOUR).length + ' conversations d’A2 listées sous leur voie, « ' + suggested + ' » proposée à l’accueil, « s-garage » jouée jusqu’au bout');
+    fresh();
   }
 
   /* ------------------------------------------------------------------ */

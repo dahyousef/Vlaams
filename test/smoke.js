@@ -11,9 +11,9 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const B = browser.open({
   root: ROOT, seed: browser.SEED, timers: 'real', location: { protocol: 'file:' },
   files: ['src/core/util.js', 'src/core/gloss.js', 'src/core/fr.js', 'src/core/state.js', 'src/core/srs.js', 'src/core/speech.js',
-    'src/core/audio.js', 'src/content/lexicon.a1.js', 'src/content/lexicon.a1b.js', 'src/content/lexicon.a1c.js', 'src/content/phrases.a1c.js', 'src/content/be.js', 'src/content/notes.js',
-    'src/content/decoys.js', 'src/content/grammar.js', 'src/content/grammar.a1c.js',
-    'src/content/open.js', 'src/content/open.phrases.js', 'src/content/texts.js', 'src/content/reference.js', 'src/content/scenarios.js', 'src/content/scenarios.a1c.js', 'src/content/index.js',
+    'src/core/audio.js', 'src/content/lexicon.a1.js', 'src/content/lexicon.a1b.js', 'src/content/lexicon.a1c.js', 'src/content/phrases.a1c.js', 'src/content/lexicon.a2.js', 'src/content/phrases.a2.js', 'src/content/be.js', 'src/content/notes.js',
+    'src/content/decoys.js', 'src/content/grammar.js', 'src/content/grammar.a1c.js', 'src/content/grammar.a2.js',
+    'src/content/open.js', 'src/content/open.phrases.js', 'src/content/texts.js', 'src/content/reference.js', 'src/content/scenarios.js', 'src/content/scenarios.a1c.js', 'src/content/scenarios.a2.js', 'src/content/index.js',
     'src/core/lang.js', 'src/ex/index.js']
 });
 const NL = B.NL;
@@ -903,5 +903,7 @@ NL.state.open().then(() => {
   console.log('  storage         ' + NL.state.storage);
 
   console.log('\n' + (fails === 0 ? 'ALL CHECKS PASSED' : fails + ' CHECK(S) FAILED'));
-  process.exit(fails ? 1 : 0);
-}).catch(e => { console.log('BOOT FAIL: ' + e.stack); process.exit(1); });
+  /* Le code de sortie est posé, et le processus finit quand sa boucle se vide : sous Node 24,
+     process.exit peut ne jamais rendre la main (nodejs/node#64274, test/tools/fanout.js). */
+  process.exitCode = fails ? 1 : 0;
+}).catch(e => { console.log('BOOT FAIL: ' + e.stack); process.exitCode = 1; });

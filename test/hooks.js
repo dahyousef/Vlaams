@@ -6,7 +6,8 @@
    --settings arrive entier par PowerShell 5.1 et n'autorise que la commande Push de run.md. Le kit dit
    comment un agent en attend un autre, wait-suite.sh attend la fin de la suite, et fanout.js s'arrête à sa limite
    de temps. Chaque ligne Fan-out nomme le modèle de ses lecteurs : le kit n'en choisit aucun par défaut. L'attente après une
-   coupure dépasse la plus longue suite mesurée, et CLAUDE.md donne la durée mesurée. Un CLAUDE_PROJECT_DIR sans
+   coupure dépasse la plus longue suite mesurée, et CLAUDE.md donne la durée mesurée. La CI épingle un Node qui finit
+   ses process.exit, et son job s'arrête à une limite de temps. Un CLAUDE_PROJECT_DIR sans
    crochets se rabat sur le sommet git, puis sur « . », et sans garde-fou nulle part tout reste bloqué. On lance
    les commandes telles que Claude Code les lance. */
 const path = require('path'), fs = require('fs'), os = require('os'), { spawnSync } = require('child_process');
@@ -82,7 +83,7 @@ const oneLine = f => page(f).replace(/\s+/g, ' ');
 const tc = oneLine('task-controller.md');
 ok(/Only a line starting `VERIFIER:` is the verifier's result/.test(tc), 'task-controller.md dit ce qu\'est un résultat');
 ok(/send it on with `SendMessage`/.test(tc), 'task-controller.md dit quoi faire d\'un vérificateur arrêté sans sa ligne');
-ok(/dispatch a new one with a new wait/.test(tc), 'task-controller.md relance un vérificateur après STALE');
+ok(/`no suite runs`: [^.]*dispatch a new verifier with a new wait/.test(tc), 'task-controller.md relance un vérificateur après STALE');
 ok(/A second cut-off on the same commit: return `needs ruling`/.test(tc), 'task-controller.md s\'arrête à la seconde suite coupée');
 ok(/`a suite still runs`: [^.]*`needs ruling`/.test(tc), 'task-controller.md ne lance pas de seconde suite à côté d\'une suite qui tourne');
 ok(/`VERIFIER: fail — suite cut off`/.test(tc) && /`VERIFIER: fail — suite cut off`/.test(oneLine('verifier.md')), 'une suite coupée n\'est pas un échec du code, pour le vérificateur comme pour son contrôleur');
@@ -108,14 +109,33 @@ ok(/Write no `VERIFIER:` line before step 4/.test(oneLine('verifier.md')), 'veri
 // pas sa ligne : en plan 4b, trois vérificateurs sur dix ont rendu la main sans elle, et leurs contrôleurs ont lu tmp/suite.txt.
 ok(/with the one line `verifying <commit>`/.test(oneLine('verifier.md')) && /goes first to `<WS>\/tmp\/verifier\.txt`[^.]*`verified <commit>`/.test(oneLine('verifier.md')), 'verifier.md ouvre tmp/verifier.txt sur « verifying », puis y écrit son retour sous le commit vérifié');
 ok(/stopped without that line, read `<WS>\/tmp\/verifier\.txt`[^.]*\. When its first line is `verified <the commit you gave it>`/.test(tc), 'task-controller.md lit tmp/verifier.txt quand le retour n\'a pas sa ligne, et vérifie le commit');
-ok(/`DÉLAI DÉPASSÉ`[^.]*dispatch a new verifier with a new wait, once/.test(tc), 'task-controller.md relance le vérificateur, une fois, quand fanout.js a passé sa limite de temps');
+ok(/`DÉLAI DÉPASSÉ`[^.]*dispatch a new `start` and a new wait, once/.test(tc), 'task-controller.md relance un start et une attente, une fois, quand fanout.js a passé sa limite de temps');
 ok(/Search the file for `FAIL` and for `DÉLAI DÉPASSÉ`/.test(oneLine('verifier.md')), 'verifier.md relève la ligne DÉLAI DÉPASSÉ, que FAIL ne trouve pas');
 // La limite de temps de test/tools/fanout.js : relancé sous un délai d'un millième de seconde, il imprime sa ligne et sort en 1.
 const cut = spawnSync(process.execPath, [path.join(ROOT, 'test/tools/fanout.js'), ROOT], { encoding: 'utf8', env: Object.assign({}, env, { FANOUT_LIMIT: '0.001' }) });
 ok(cut.status === 1 && /^DÉLAI DÉPASSÉ : test\/tools\/fanout\.js n'a pas fini en 0\.001 s ; à relancer$/m.test(cut.stdout), 'fanout.js coupe son passage à sa limite de temps et le dit');
-for (const f of ['task-controller.md', 'batch-controller.md', 'closing-review.md', 'verifier.md']) {
+for (const f of ['task-controller.md', 'batch-controller.md', 'closing-review.md']) {
   ok(/naming what you wait for, never in your return's form/.test(oneLine(f)), f + ' dit avec quoi terminer son tour');
 }
+// #188 (D68) : depuis Claude Code 2.1.271, un agent qu'un contrôleur a envoyé rend la main quand il termine son tour, et la
+// commande qu'il a lancée s'arrête avec lui. Le vérificateur ne lance donc rien et n'attend rien : il est envoyé deux fois,
+// start puis read, et le contrôleur de tâche lance verify.sh et wait-suite.sh lui-même, entre les deux.
+const vl = oneLine('verifier.md'), rcl = oneLine('run-controller.md');
+ok(tc.includes('start: steps 1 to 3 of verifier.md for <commit>; write <WS>/tmp/verify.sh, do not run it; write ready <commit> to <WS>/tmp/verifier.txt and return that line. Run file: <WS>/run.md.'), 'task-controller.md envoie la ligne start, mot pour mot');
+ok(tc.includes('read: step 4 of verifier.md on the finished <WS>/tmp/suite.txt, for <commit>. Run file: <WS>/run.md.'), 'task-controller.md envoie la ligne read, mot pour mot');
+ok(/On `ready <commit>`, run `sh "<WS>\/tmp\/verify\.sh"` with `run_in_background`, then `sh docs\/agents\/plan-runs\/wait-suite\.sh "<WS>\/tmp\/suite\.txt"` with `run_in_background`, and end your turn/.test(tc), 'task-controller.md lance verify.sh puis wait-suite.sh en arrière-plan, et termine son tour');
+ok(/Run both from the worktree\./.test(tc) && /dispatch a fresh `read`/.test(tc), "task-controller.md lance les deux depuis l'arbre de travail, puis envoie un read neuf");
+ok(/`ready <commit>` is the answer to `start`, never a verdict/.test(tc) && /first line is `ready <the commit you gave it>`/.test(tc), 'task-controller.md ne prend pas ready pour un verdict, et le relit dans verifier.txt');
+ok(/the one wait past the ten minutes a foreground command may run/.test(tc), "task-controller.md dit que la suite est la seule attente au-delà des dix minutes d'une commande au premier plan");
+ok(/You never run the suite/.test(vl) && /You never wait for anything/.test(vl) && /#188/.test(vl), "verifier.md ne lance pas la suite, n'attend rien, et dit pourquoi");
+ok(/Your dispatch begins with `start:` or `read:`/.test(vl), 'verifier.md dit que son envoi commence par start: ou read:');
+ok(/Do not run it\. Write `ready <commit>` to `<WS>\/tmp\/verifier\.txt` over the `verifying` line and return that one line/.test(vl), "verifier.md n'exécute pas verify.sh, écrit ready <commit> dans verifier.txt et rend cette ligne");
+ok(vl.includes('[ "<WS>/tmp/suite.txt" -nt "<WS>/tmp/verify.sh" ]') && /no suite ran since this `start`[^.]*`VERIFIER: fail — suite cut off`/.test(vl), 'verifier.md ne lit que la suite écrite depuis son start');
+ok(!/run_in_background/.test(vl), 'verifier.md ne lance rien en arrière-plan');
+const tenMin = "Run only foreground commands that end within ten minutes, one test file at a time; the whole suite is the verifier's `verify.sh`, started by the task controller.";
+ok(oneLine('run-notes.md').includes(tenMin) && oneLine('reviewer.md').includes(tenMin), 'run-notes.md et reviewer.md ne laissent lancer que des commandes de dix minutes au plus');
+ok(rcl.includes("A follow-up task's brief is written by an agent on `sonnet`. The closing review stays on `opus`; a brief that needs design goes to a design sitting (`design-sitting.md`)."), "run-controller.md fait écrire le brief d'une tâche de suite par sonnet (#183, D69)");
+ok(/a suite its task controller started/.test(rcl) && !/its verifier started/.test(rcl), "run-controller.md dit que la suite d'une séance fermée est celle de son contrôleur de tâche");
 ok(/Step 4 starts once all of them have returned/.test(oneLine('closing-review.md')), 'closing-review.md attend tous ses relecteurs');
 ok(/^\*\.sh text eol=lf$/m.test(fs.readFileSync(path.join(ROOT, '.gitattributes'), 'utf8')), '.gitattributes garde les scripts en LF');
 
@@ -189,7 +209,7 @@ ok(waitFor(`sh "${waitSuite}" --running`).indexOf('usage') === 0, 'wait-suite.sh
 fs.rmSync(suiteFile + '.pid');
 fs.writeFileSync(suiteFile, 'FAIL: la suite d\'avant\nexit=1\n');
 ok(waitFor(`(sleep 2; echo exit=0 >> "${suiteFile}") & sh "${waitSuite}" "${suiteFile}" 0 900`) === 'FINISHED', 'wait-suite.sh rend FINISHED quand la suite finit');
-ok(waitFor(`sh "${waitSuite}"`).indexOf('usage') === 0, 'wait-suite.sh sans fichier dit son usage au lieu d\'attendre quinze minutes');
+ok(waitFor(`sh "${waitSuite}"`).indexOf('usage') === 0, 'wait-suite.sh sans fichier dit son usage au lieu d\'attendre');
 // Une fausse suite peut vivre un instant après son dernier fichier, et Windows refuse d'effacer ce qu'un processus tient.
 fs.rmSync(waitDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
 
@@ -199,7 +219,8 @@ ok(iCo >= 0 && iSt >= 0 && iCo < iSt, 'verifier.md remet index.html et artifact.
 
 // verify.sh tel que verifier.md l'écrit, sur une fausse suite. Arrêter le shell d'un agent n'arrête pas sa suite (mesuré
 // le 2026-11-02) : le pid laissé doit rester celui de la suite une fois ce shell tué, ou une seconde suite part à côté.
-const verifyBlock = (ver.match(/Write `<WS>\/tmp\/verify\.sh` with the Write tool:\s*\n([\s\S]*?)\n\s*\n\s*and run/) || [])[1] || '';
+const verifyBlock = (ver.match(/Write `<WS>\/tmp\/verify\.sh` with the Write tool:\s*\n([\s\S]*?)\n\s*\n\s*Do not run it/) || [])[1] || '';
+ok(verifyBlock.includes('exec sh test/run-all.sh'), 'verifier.md écrit un verify.sh qui lance la suite');
 const verifyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-sh-')).replace(/\\/g, '/');
 fs.mkdirSync(path.join(verifyDir, 'tmp'));
 fs.mkdirSync(path.join(verifyDir, 'test'));
@@ -214,12 +235,13 @@ fs.writeFileSync(path.join(verifyDir, 'test/run-all.sh'), 'exit 3\n');
 inVerifyDir('sh tmp/verify.sh');
 ok(/^exit=3$/m.test(fs.readFileSync(path.join(verifyDir, 'tmp/suite.txt'), 'utf8')), 'verify.sh écrit le code de sortie de la suite');
 ok(!fs.existsSync(path.join(verifyDir, 'tmp/suite.txt.pid')), 'verify.sh retire son pid quand la suite finit : un numéro réutilisé ne se prend pas pour elle');
+ok(waitFor(`cd "${verifyDir}" && [ tmp/suite.txt -nt tmp/verify.sh ] && echo newer`) === 'newer', 'la suite de verify.sh est plus récente que verify.sh : la garde -nt de verifier.md la reconnaît');
 fs.rmSync(verifyDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
 
 // La suite ne part qu'à un endroit, et il regarde d'abord : c'est ce qui couvre une suite orpheline, après une coupure.
 const verLine = ver.replace(/\s+/g, ' ');
 ok(/wait-suite\.sh --running "<WS>\/tmp\/suite\.txt"/.test(verLine) && verLine.indexOf('--running') < verLine.indexOf('git update-index'), 'verifier.md regarde si une suite tourne avant de toucher à l\'arbre');
-ok(/`VERIFIER: fail — a suite still runs`/.test(verLine) && /`VERIFIER: fail — a suite still runs`: stop its wait with `TaskStop` and return `needs ruling`/.test(tc), 'une suite qui tourne déjà va en question, pas en seconde suite');
+ok(/`VERIFIER: fail — a suite still runs`/.test(verLine) && /`VERIFIER: fail — a suite still runs`: return `needs ruling` with the line, and start no `verify.sh`/.test(tc), 'une suite qui tourne déjà va en question, pas en seconde suite');
 ok(/No `exit=` line, `exit=0` without that line[^.]*, or `exit=129`, `130`, `137` or `143`[^.]*commit\. Run step 1's `--running` check/.test(verLine), 'une suite qu\'on a tuée n\'est pas un échec du code, et le vérificateur regarde si elle tourne encore');
 // Tuée depuis Windows (taskkill /F, mesuré le 2026-11-02), une suite rend exit=0 sans sa dernière ligne : exit=0 seul serait un faux succès.
 const lastEcho = fs.readFileSync(path.join(ROOT, 'test/run-all.sh'), 'utf8').trim().split('\n').pop().replace(/^echo "|"$/g, '');
@@ -232,19 +254,49 @@ ok(/`<WS>` out[^.]*absolute path/.test(oneLine('one-session.md')), 'one-session.
 ok(/`UNFINISHED:`/.test(oneLine('closing-review.md')) && /UNFINISHED: /.test(oneLine('closing-review.md')), 'la revue de clôture dit un retour forcé par sa ligne UNFINISHED');
 
 // La durée de la suite, mesurée deux fois sur le bureau du mainteneur (#153) : 53 min 30 s et 45 min 45 s, 40 min 42 s
-// en CI. L'attente après une coupure doit dépasser la plus longue, sinon la suite d'une session fermée réécrit encore
-// <WS>/tmp/suite.txt et les sorties du build quand la suivante commence.
-const LONGEST_SUITE_MIN = 54;
-const WORDS = { thirty: 30, 'thirty-five': 35, forty: 40, 'forty-five': 45, fifty: 50, sixty: 60, seventy: 70, ninety: 90 };
+// en CI ; plan 5b1 : 94 min 18 s, puis 98 min 34 s une fois tout son contenu fusionné (#177), 90 min 48 s en CI ;
+// plan 5b3 : 103 min 41 s ; plan 5b4 : 140 min 53 s (8453 s, la plus longue note, mesurée seule). L'attente après une coupure doit
+// dépasser la plus longue de dix minutes au moins (le plan suivant ajoute du contenu, et la suite s'allonge avec lui), sinon la
+// suite d'une session fermée réécrit encore <WS>/tmp/suite.txt et les sorties du build quand la suivante commence.
+const LONGEST_SUITE_MIN = 141;
+const WORDS = { thirty: 30, 'thirty-five': 35, forty: 40, 'forty-five': 45, fifty: 50, sixty: 60, seventy: 70, ninety: 90, 'ninety-nine': 99 };
 const waitOf = (text, re) => { const m = text.match(re); return m ? (WORDS[m[1]] || Number(m[1]) || 0) : 0; };
 const rcWait = waitOf(oneLine('run-controller.md'), /After a cut-off, wait ([\w-]+) minutes/);
 const osWait = waitOf(oneLine('one-session.md'), /\(([\w-]+) minutes' wait/);
 console.log('  cut-off wait    ' + rcWait + ' min (run-controller.md), ' + osWait + ' min (one-session.md)');
 ok(rcWait > LONGEST_SUITE_MIN, 'run-controller.md attend après une coupure plus longtemps que la plus longue suite mesurée');
+ok(rcWait - LONGEST_SUITE_MIN >= 10, 'run-controller.md garde dix minutes de marge sur la plus longue suite mesurée');
 ok(osWait === rcWait, 'one-session.md répète l\'attente de run-controller.md');
+const rcLongest = waitOf(oneLine('run-controller.md'), /runs on for up to ([\w-]+) minutes/), tcLongest = waitOf(tc, /background suite for up to ([\w-]+) minutes/);
+const vfLongest = waitOf(oneLine('verifier.md'), /a suite of up to ([\w-]+) minutes cannot be yours/);
+ok(rcLongest === LONGEST_SUITE_MIN && tcLongest === LONGEST_SUITE_MIN && vfLongest === LONGEST_SUITE_MIN, 'run-controller.md (' + rcLongest + '), task-controller.md (' + tcLongest + ') et verifier.md (' + vfLongest + ') donnent la plus longue suite mesurée, ' + LONGEST_SUITE_MIN + ' min');
 ok(!/half an hour/.test(oneLine('run-controller.md')) && !/half an hour/.test(tc), 'le kit ne compte plus la suite en demi-heure');
 const claudeMd = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8').replace(/\s+/g, ' ');
-ok(/The suite takes about fifty minutes on the maintainer's desktop, about forty on CI\./.test(claudeMd), 'CLAUDE.md donne la durée mesurée de la suite');
+ok(/The suite takes about a hundred and ten minutes on the maintainer's desktop \(it once took about two hours twenty\) and about ninety on CI\./.test(claudeMd), 'CLAUDE.md donne la durée mesurée de la suite');
+// La limite de silence de wait-suite.sh (#200). Un fichier de test qui n'écrit qu'à sa fin reste muet jusqu'à sa limite de
+// temps, aujourd'hui celle de fanout.js : un silence permis plus court fait passer une suite qui tourne pour une suite
+// pendue (924 s de silence pendant la tâche 3 du plan 5b4, pour 900 s permises). Les deux nombres sont lus dans leurs
+// fichiers : relever l'un sans l'autre fait échouer ce contrôle. Dix minutes de marge, comme pour la suite entière (#177).
+const SILENCE_MARGIN = 600;
+const silenceBound = Number((fs.readFileSync(waitSuite, 'utf8').match(/SILENCE="[^"]*:-([0-9]+)/) || [])[1]);
+const fanoutLimit = Number((fs.readFileSync(path.join(ROOT, 'test/tools/fanout.js'), 'utf8').match(/process\.env\.FANOUT_LIMIT\) \|\| (\d+)/) || [])[1]);
+console.log('  silence limit   ' + silenceBound + ' s (wait-suite.sh), ' + fanoutLimit + ' s (fanout.js)');
+ok(silenceBound > 0 && fanoutLimit > 0, 'les deux limites se lisent : SILENCE dans wait-suite.sh, LIMIT dans fanout.js');
+ok(silenceBound >= fanoutLimit + SILENCE_MARGIN, 'wait-suite.sh laisse un fichier de test muet plus longtemps que la limite de fanout.js, avec dix minutes de marge (' + silenceBound + ' s pour ' + fanoutLimit + ' s)');
+ok(waitOf(tc, /written to the file for ([\w-]+) minutes/) * 60 === silenceBound, 'task-controller.md dit STALE avec la limite de silence du script (' + silenceBound / 60 + ' minutes)');
+
+// La CI (#195). Avant Node 26.15.1, un process.exit peut ne jamais rendre la main (nodejs/node#64274), et des
+// suites de test/ en appellent un : la CI épingle une version exacte, 26.15.1 au moins, car une majeure seule
+// prendrait la 26 déjà en cache sur le runner, même plus ancienne. Une suite qui bloque malgré tout s'arrête à la limite
+// du job, au-delà de la plus longue suite mesurée, et non après les six heures que GitHub laisse par défaut.
+const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/test.yml'), 'utf8');
+const ciNode = (workflow.match(/node-version:\s*['"]?([^'"\s]+)/) || [])[1] || '';
+const ciLimit = Number((workflow.match(/^ {4}timeout-minutes: *(\d+) *$/m) || [])[1] || 0);
+const versionNumber = v => v.split('.').reduce((n, x) => n * 1000 + Number(x), 0);
+console.log('CI');
+console.log('  node            ' + ciNode + ', limit ' + ciLimit + ' min');
+ok(/^\d+\.\d+\.\d+$/.test(ciNode) && versionNumber(ciNode) >= versionNumber('26.15.1'), 'la CI épingle une version exacte de Node, 26.15.1 au moins (nodejs/node#64274)');
+ok(ciLimit - LONGEST_SUITE_MIN >= 10 && ciLimit < 360, 'le job de la CI a une limite de temps, de dix minutes au moins au-delà de la plus longue suite mesurée et sous les six heures de GitHub');
 
 // Le garde-fou git reste branché, pour les deux shells.
 const guard = (hooks.PreToolUse || []).find(e => e.matcher === 'Bash|PowerShell');

@@ -1,11 +1,12 @@
 /* Ce que le kit de contenu (tools/content/) et test/content.js lisent d'un texte, écrit une
    fois : une forme sur une ligne, ses chiffres et ses {jetons}, ses citations.
 
-     const { QUOTES, oneLine, sig, untoken, quotes, strayQuotes, hasU, uTag, citesKunde, wrongKunde } = require('./lib/text');
+     const { QUOTES, oneLine, sig, hoeLang, untoken, quotes, strayQuotes, hasU, uTag, vouvoie, citesKunde, wrongKunde } = require('./lib/text');
      QUOTES          les guillemets de chaque langue : fr « », en “ ”
      oneLine(s)      vrai pour une chaîne non vide, sans blanc autour, sans \r ni \n
      sig(s)          les chiffres et les {jetons} d'un texte, triés : deux textes qui disent la
                      même chose, en fr et en en, ont la même
+     hoeLang(s)      vrai quand un texte écrit « hoe lang » en deux mots : le cours écrit la durée « hoelang » (#128)
      untoken(s)      le texte, chaque {jeton} remplacé par un blanc
      quotes(s, l)    les citations d'un texte de langue l : { quoted, outside, why }, voir plus bas
      hasU(nl)        vrai si le néerlandais dit u ou uw (en Flandre, u est aussi le tutoiement)
@@ -15,6 +16,10 @@
                      la raison qu'un texte de langue l écrit les guillemets de l'autre langue,
                      ou l'un des signes de banned ; '' sinon. Elle ne nomme pas le texte : qui
                      l'appelle la fait précéder du nom de son champ (fr, note.fr)
+     vouvoie(fr)     vrai quand un français de conversation vouvoie l'apprenant : « vous », « votre », « vos »,
+                     « dites », « faites » ou un impératif en -ez (hors « chez », « assez », « nez » et « rendez-vous »).
+                     Ce qui rend le u d'un néerlandophone garde « vous » : une parenthèse qui traduit une citation
+                     en u ou en « alstublieft » est ôtée avant la lecture
      citesKunde(s)   vrai quand une citation de s (« » ou “ ”) dit « kunde » comme un mot
      wrongKunde(s)   vrai quand s cite « kunde » et un « u » (hasU) sans citer « kunt ge » : « kunde » est
                      « kunt ge » contracté, pas « kunt u » (#12) */
@@ -22,6 +27,7 @@
 const QUOTES = { en: ['“', '”'], fr: ['«', '»'] };
 const oneLine = s => typeof s === 'string' && s !== '' && s === s.trim() && !/[\r\n]/.test(s);
 const sig = s => (String(s).match(/\d+|\{[a-z]+\}/g) || []).sort().join('|');
+const hoeLang = s => /\bhoe\s+lang\b/i.test(s);
 const untoken = s => String(s).replace(/\{[a-z]+\}/g, ' ');
 
 /* Un texte et ses citations entre les guillemets de sa langue. quoted : les passages cités,
@@ -62,10 +68,18 @@ const hasU = nl => /(^|[^a-zà-ÿ])uw?(?![a-zà-ÿ])/i.test(nl);
 const frTu = fr => /(^|[^a-zà-ÿ])((tu|te|toi|ton|ta|tes)(?![a-zà-ÿ])|t['’])/i.test(fr);
 const uTag = fr => (frTu(fr) ? '(informal, Flemish u)' : '(formal)');
 
+const EZ_OK = ['chez', 'assez', 'nez'];
+const vouvoie = fr => {
+  const s = String(fr).replace(/rendez-vous/gi, '')
+    .replace(/«([^«»]*)»\s*\(([^()]*)\)/g, (m, nl) => hasU(nl) || /alstublieft/i.test(nl) ? '' : m);
+  return /(^|[^a-zà-ÿ])(vous|votre|vos|dites|faites)(?![a-zà-ÿ])/i.test(s) ||
+    (s.match(/[a-zà-ÿ]+ez(?![a-zà-ÿ])/gi) || []).some(w => EZ_OK.indexOf(w.toLowerCase()) < 0);
+};
+
 /* Une note qui cite « kunde » à côté d'un « u » (« kunt u ») cite aussi « kunt ge » : voir test/content.js. */
 const cited = s => Array.from(String(s).matchAll(/[«“]([^«»“”]*)[»”]/g), m => m[1]);
 const says = (q, w) => new RegExp('(^|[^a-zà-ÿ])' + w + '(?![a-zà-ÿ])', 'i').test(q);
 const citesKunde = s => cited(s).some(x => says(x, 'kunde'));
 const wrongKunde = s => { const q = cited(s); return citesKunde(s) && q.some(hasU) && !q.some(x => says(x, 'kunt ge')); };
 
-module.exports = { QUOTES, oneLine, sig, untoken, quotes, strayQuotes, hasU, uTag, citesKunde, wrongKunde };
+module.exports = { QUOTES, oneLine, sig, hoeLang, untoken, quotes, strayQuotes, hasU, uTag, vouvoie, citesKunde, wrongKunde };

@@ -91,10 +91,11 @@
   NL.screens.leerpad = {
     render() {
       const cp = NL.content.courseProgress();
+      const levels = NL.content.units.reduce((acc, u) => (acc.indexOf(u.level) < 0 ? acc.concat(u.level) : acc), []);
       let html = '<div class="wrap">' +
         '<section class="card lead slim">' +
         '<span class="eyebrow">' + t.pathEyebrow + '</span>' +
-        '<h1>' + t.pathTitle(NL.content.units.length) + '</h1>' +
+        '<h1>' + t.pathTitle(NL.content.units.length, levels) + '</h1>' +
         '<p>' + t.pathBody + '</p>' +
         '<p class="muted small">' + t.courseCounts(cp.met, cp.produce, cp.total) + '</p>' +
         '</section>';

@@ -19,9 +19,10 @@ under `src/`, run `sh build.sh` and commit both.
 
 `sh test/run-all.sh` runs everything, and it is the same list CI runs. A new test file
 goes in that list or it never runs. `TESTING.md` says what each suite covers — and what
-the suite cannot see.
+the suite cannot see. The learner pass (`tools/learner-pass/`) is not in that list: it plays the
+built folder in a real browser, or, with `LEARNER_PASS_URL`, a page already online.
 
-The suite takes about fifty minutes on the maintainer's desktop, about forty on CI. While working, run the one file you are changing, for
+The suite takes about a hundred and ten minutes on the maintainer's desktop (it once took about two hours twenty) and about ninety on CI. While working, run the one file you are changing, for
 example `node test/engine.js .`. A new suite loads the app through
 `test/lib/browser.js` and answers exercises through `test/lib/answer.js`, as a learner
 would. Grading through `NL.srs.grade()` directly is for `test/engine.js`, the scheduler's
@@ -86,29 +87,36 @@ the maintainer answers, runs in sittings.
   `open.js` (`open`), `notes.js` and `also.js` (`explanations-be`, `explanations`), and
   `decoys.js` (`explanations-be`), and `texts.js` (`texts`). Each is keyed by an item's Dutch as
   its first listing writes it, tokens unfilled, except `open.js`: the tasks of the grammar rules,
-  keyed by rule id (`g-v2`), which the app reads as `NL.content.openTasks`; and `texts.js`: the
-  texts of *Lezen*, one per unit, keyed by unit id (`overleven`), which the app reads as
-  `NL.content.unitTexts`. Change an entry through its kind's
+  A1's and A2's, keyed by rule id (`g-v2`), which the app reads as `NL.content.openTasks`; and `texts.js`:
+  the texts of *Lezen*, one per unit, A1's and A2's, keyed by unit id (`overleven`), which the app reads as
+  `NL.content.unitTexts`, at least 100 words from unit 35, 80 from unit 7, 40 before (`test/lib/texts.js`). Change an entry through its kind's
   rows, not by hand: a hand edit leaves no row behind it, and the next Merge of that item
   writes over it. The nine tasks of units 1 to 12 in `open.js` have no rows and no path to
   change yet: the `open` kind's Split refuses them, even named (`test/tools/fanout.js`).
-  The `words` kind's Merge (`tools/content/kinds/words.js`) writes another
-  file whole, `src/content/lexicon.a1c.js`: the units 13 to 34 and their words, from its
-  `UNITS` and the accepted rows; and it appends the new words' lines to `test/data/ids.tsv`.
+  The Merges of the `words` and `words-a2` kinds
+  (`tools/content/kinds/words.js`, `words-a2.js`, both built by `tools/content/lib/words.js`) each write another file
+  whole: `src/content/lexicon.a1c.js`, the units 13 to 34, and `src/content/lexicon.a2.js`, the units 35 to 56, with
+  their words, from the kind's `UNITS` and the accepted rows. Each appends the new words' lines to `test/data/ids.tsv`;
+  `words-a2`'s also adds a line to `test/data/flemish.tsv` for each Flemish form its units assume (`stoemp`,
+  `speculoos`).
   The same rule: a word changes through its rows, by Merging its unit again from the
   workspace that drafted them, and never to another Dutch word. With that workspace gone it
   has no path yet (`docs/agents/plan-runs/design-sitting.md`).
-  The `grammar` kind's Merge (`tools/content/kinds/grammar.js`) also writes a file whole,
-  `src/content/grammar.a1c.js`: the 13 rules that `grammar.js` lacks, from its `RULES` and the
-  accepted rows; the page lists each on its unit at load. A rule changes through its row, and its id
-  never changes.
-  The `scenarios` kind's Merge (`tools/content/kinds/scenarios.js`) likewise writes
-  `src/content/scenarios.a1c.js` whole, from its `CONVERSATIONS` and the accepted rows: a conversation
-  changes through its rows, never by hand.
-  The `phrases` kind's Merge (`tools/content/kinds/phrases.js`) writes `src/content/phrases.a1c.js`
-  whole: the five Tatoeba phrases of each unit 13 to 34, which the page pushes onto its unit at load;
-  it appends their ids to `test/data/ids.tsv` and rewrites `docs/attribution/tatoeba-phrases.tsv`
-  whole, one credit line per phrase. A phrase changes through its unit's row, never by hand.
+  The Merges of the `grammar` and `grammar-a2` kinds (`tools/content/kinds/grammar.js`, `grammar-a2.js`, both built
+  by `tools/content/lib/grammar.js`) also each write a file whole: `src/content/grammar.a1c.js`, the 13 rules
+  that `src/content/grammar.js` lacks, and `src/content/grammar.a2.js`, the 29 rules of units 35 to 55, from the
+  kind's `RULES` and the accepted rows; the page lists each on its unit at load. A rule changes through its row,
+  and its id never changes.
+  The Merges of the `scenarios` and `scenarios-a2` kinds (`tools/content/kinds/scenarios.js`, `scenarios-a2.js`,
+  both built by `tools/content/lib/scenarios.js`) likewise write `src/content/scenarios.a1c.js` and
+  `src/content/scenarios.a2.js` whole, from the kind's `CONVERSATIONS` and the accepted rows: A2's four
+  conversations, open from the start like the rest. A conversation changes through its rows, never by hand.
+  The Merges of the `phrases` and `phrases-a2` kinds (`tools/content/kinds/phrases.js`, `phrases-a2.js`, both built by
+  `tools/content/lib/phrases.js`) each write a file whole: `src/content/phrases.a1c.js`, the five Tatoeba phrases of each
+  unit 13 to 34, and `src/content/phrases.a2.js`, those of units 35 to 56, which the page pushes onto its unit at load; each
+  appends the ids of its phrases to `test/data/ids.tsv` and rewrites its credit file whole, one line per phrase:
+  `docs/attribution/tatoeba-phrases.tsv` for A1 and `docs/attribution/tatoeba-phrases.a2.tsv` for A2 (a phrase of A2
+  credited only in A1's file is refused by `test/content.js`). A phrase changes through its unit's row, never by hand.
 
 ## Decisions already taken
 

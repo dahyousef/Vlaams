@@ -21,6 +21,19 @@
      table.update(file, changes)   { set, removed } : une valeur pose sa clé, null l'ôte
      table.prepare(file, changes)  { text, same, set, removed } : update, sans rien écrire
      table.literal(v)              le littéral d'une valeur
+     table.pair(g)                 le littéral { fr: …, en: … } d'un sens, ses autres clés laissées
+     table.icon(s)                 le littéral d'une icône, chaque caractère en séquence \u{…}
+     table.idsIn(file)             les ids qu'un fichier du cours écrit, chaque id: '…' de son texte (un Set)
+     table.isObj(v)                vrai pour un objet qui n'est ni null ni une liste
+     table.keysOf(v, keys)         vrai pour un tel objet qui a les clés keys, dans un ordre quelconque, et nulle autre
+
+   pair et icon servent les genres qui récrivent un fichier entier : pair, les usines lib/grammar.js,
+   lib/scenarios.js et lib/words.js, et kinds/phrases.js ; icon, lib/scenarios.js et lib/words.js. idsIn
+   sert lib/grammar.js et lib/scenarios.js. isObj et keysOf servent les Check qui lisent la forme d'une
+   ligne (kinds/examples.js, examples-gen.js, open.js et phrases.js, lib/explain.js, lib/grammar.js et
+   lib/scenarios.js), et lib/kit.js, qui lit les entrées d'un fichier du lot et le sens d'un champ
+   d'empreinte. Écrits une fois, ils écrivent un sens ou une icône, et lisent un fichier ou une ligne, de la
+   même façon partout.
 
    Le nom d'une table est celui de son fichier : src/content/open.phrases.js tient
    NL.content.byDutch['open.phrases']. Le fichier est lu en l'exécutant à part, avec node:vm :
@@ -50,6 +63,17 @@ function literal(v) {
   }
   throw new Error('a table value holds ' + (typeof v === 'object' ? kindOf(v) : typeof v) + ': a table holds strings, numbers, booleans, null, lists, objects and regular expressions');
 }
+
+/* Le littéral d'un sens : { fr, en }, ses deux langues seules, dans cet ordre. */
+const pair = g => '{ fr: ' + literal(g.fr) + ', en: ' + literal(g.en) + ' }';
+/* Le littéral d'une icône : chaque caractère en séquence \u{…}, entre apostrophes droites, comme les fichiers
+   du cours écrits à la main. */
+const icon = s => '\'' + Array.from(s).map(c => '\\u{' + c.codePointAt(0).toString(16).toUpperCase() + '}').join('') + '\'';
+/* Les ids qu'un fichier du cours écrit : chaque id: '…' de son texte, lu sans l'exécuter. */
+const idsIn = file => new Set(Array.from(fs.readFileSync(file, 'utf8').matchAll(/\bid:\s*'([^']+)'/g), m => m[1]));
+/* La forme d'une valeur lue en JSON : un objet, ni null ni une liste ; un objet qui a les clés want, ni plus ni moins. */
+const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const keysOf = (v, want) => isObj(v) && Object.keys(v).sort().join() === want.slice().sort().join();
 
 function load(file) {
   const text = fs.readFileSync(file, 'utf8');
@@ -90,4 +114,4 @@ function update(file, changes) {
   return { set: p.set, removed: p.removed };
 }
 
-module.exports = { MARKER, literal, load, serialize, prepare, update };
+module.exports = { MARKER, literal, pair, icon, idsIn, isObj, keysOf, load, serialize, prepare, update };

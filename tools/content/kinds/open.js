@@ -1,10 +1,10 @@
 /* Le genre open : une réponse libre par phrase choisie, trois par unité, écrite dans
    src/content/open.phrases.js sous le néerlandais de la phrase. La phrase est servie en
-   réponse libre à son échelon 6 (src/content/index.js, TABLES). Les 13 règles de grammar.a1c.js
-   (RULES) ont la leur, écrite dans src/content/open.js sous l'id de la règle, comme les neuf des
-   unités 1 à 12 : une ligne de règle porte son unité, son titre, sa règle, son exemple, son
-   explication, ses exercices et vocab, et Check refuse un modèle qui est l'exemple de la règle
-   ou l'un de ses exercices.
+   réponse libre à son échelon 6 (src/content/index.js, TABLES). Les 42 règles de grammar.a1c.js
+   et de grammar.a2.js (RULES) ont la leur, écrite dans src/content/open.js sous l'id de la règle,
+   comme les neuf des unités 1 à 12 : une ligne de règle porte son unité, son titre, sa règle,
+   son exemple, son explication, ses exercices et vocab, et Check refuse un modèle qui est
+   l'exemple de la règle ou l'un de ses exercices.
 
    Une ligne d'entrée porte la phrase (nl), son unité, son sens, et les mots que le cours a
    enseignés jusqu'à son unité comprise (vocab). Une ligne écrite porte ask, need et model, de
@@ -22,8 +22,9 @@ const spelling = require('../../../test/lib/spelling');
    accents) : celui-ci sert à compter les mots d'une réponse, celui-là à lire le néerlandais cité. */
 const { tokenFreeWords, courseWords } = require('../../../test/lib/dutch');
 const { oneLine, quotes, strayQuotes } = require('../../../test/lib/text');
-const { QUOTE_OK, SHARED_OK } = require('../../../test/lib/quoted');
-const { bareOf } = require('./examples');
+const { SHARED_OK } = require('../../../test/lib/quoted');
+const { bareOf, bareRefusals, hoeLang } = require('../lib/bare');
+const { isObj, keysOf } = require('../lib/table');
 const fs = require('fs'), path = require('path');
 
 /* Les phrases, trois par unité, dont le cadre se généralise (« Mag ik… », « Hoeveel… »,
@@ -63,11 +64,37 @@ const PHRASES = [
   'team:p0', 'team:p3', 'team:p4',
   'reis:p1', 'reis:p3', 'reis:p4',
   'natuur:p0', 'natuur:p1', 'natuur:p3',
-  'spoed:p2', 'spoed:p3', 'spoed:p4'
+  'spoed:p2', 'spoed:p3', 'spoed:p4',
+  'woordjes:p0', 'woordjes:p2', 'woordjes:p3',
+  'gaanworden:p0', 'gaanworden:p1', 'gaanworden:p3',
+  'lichaam:p0', 'lichaam:p2', 'lichaam:p4',
+  'tijdstip:p0', 'tijdstip:p2', 'tijdstip:p4',
+  'karakter:p0', 'karakter:p1', 'karakter:p4',
+  'praten:p0', 'praten:p1', 'praten:p2',
+  'liefde:p1', 'liefde:p2', 'liefde:p4',
+  'dingen:p0', 'dingen:p1', 'dingen:p4',
+  'huren:p0', 'huren:p2', 'huren:p4',
+  'verbinden:p0', 'verbinden:p1', 'verbinden:p3',
+  'gezond:p0', 'gezond:p1', 'gezond:p2',
+  'werkzoeken:p2', 'werkzoeken:p3', 'werkzoeken:p4',
+  'geld:p0', 'geld:p3', 'geld:p4',
+  'project:p0', 'project:p3', 'project:p4',
+  'gemeente:p2', 'gemeente:p3', 'gemeente:p4',
+  'koken:p0', 'koken:p1', 'koken:p4',
+  'overleg:p2', 'overleg:p3', 'overleg:p4',
+  'auto:p0', 'auto:p1', 'auto:p4',
+  'sport:p1', 'sport:p2', 'sport:p4',
+  'klachten:p0', 'klachten:p1', 'klachten:p2',
+  'afval:p0', 'afval:p3', 'afval:p4',
+  'nieuws:p0', 'nieuws:p2', 'nieuws:p3'
 ];
-/* Les règles de grammar.a1c.js, dans l'ordre du cours : leur tâche s'écrit dans src/content/open.js, sous leur id. */
+/* Les règles de grammar.a1c.js, puis celles de grammar.a2.js, dans l'ordre du cours : leur tâche s'écrit dans src/content/open.js, sous leur id. */
 const RULES = ['g-niet-geen', 'g-bijzin', 'g-vraag', 'g-twee-werkwoorden', 'g-perfect-zijn', 'g-was-had', 'g-deelwoord',
-  'g-hem-haar', 'g-er-is', 'g-meervoud', 'g-gebiedend', 'g-verkleinwoord', 'g-om-op-in'];
+  'g-hem-haar', 'g-er-is', 'g-meervoud', 'g-gebiedend', 'g-verkleinwoord', 'g-om-op-in',
+  'g-deze-die', 'g-scheidbaar-ge', 'g-mijn-hand', 'g-verleden-zwak', 'g-geleden', 'g-vergrotend', 'g-verleden-sterk', 'g-indirecte-vraag',
+  'g-toen-als', 'g-vast-voorzetsel', 'g-betrekkelijk', 'g-zou', 'g-staan-liggen', 'g-nadat-na', 'g-wederkerend', 'g-te-infinitief',
+  'g-jaartal', 'g-samenstelling', 'g-zullen', 'g-om-te', 'g-aan-het', 'g-er-twee', 'g-er-voorzetsel', 'g-mag-niet', 'g-laten',
+  'g-overtreffend', 'g-passief', 'g-hem-het', 'g-men-je'];
 /* La source d'une ligne : un élément du cours, ou une règle, dont nl est l'id et dont fr et en sont le titre. */
 function sourceOf(C, id) {
   if (RULES.indexOf(id) < 0) return C.byId(id);
@@ -79,13 +106,20 @@ function sourceOf(C, id) {
     drills: p.drills.map(d => ({ nl: d.nl, fr: d.fr, en: d.en })), copies: []
   };
 }
-/* Six unités entières par lot, le dernier s'arrêtant à la dernière unité du cours (units-31-34). */
-const batchOf = (ui, n) => { const lo = 6 * Math.floor(ui / 6); return 'units-' + (lo + 1) + '-' + Math.min(lo + 6, n); };
+/* Le lot d'une unité, de rang ui. A1 : six unités entières par lot, le dernier s'arrêtant à la dernière
+   unité de A1 (units-31-34). A2 : deux unités entières par lot, phrases et règles ensemble (units-35-36 …
+   units-55-56). Six unités de A2, ou un seul lot des 29 règles, passeraient les 256 ko que l'outil de
+   lecture refuse (262 144 octets). */
+function batchOf(units, ui) {
+  const a1 = units.filter(u => u.level === 'A1').length;
+  if (ui < a1) { const lo = 6 * Math.floor(ui / 6); return 'units-' + (lo + 1) + '-' + Math.min(lo + 6, a1); }
+  const lo = a1 + 2 * Math.floor((ui - a1) / 2);
+  return 'units-' + (lo + 1) + '-' + Math.min(lo + 2, units.length);
+}
 const KEYS = ['what', 'rx', 'any', 'min', 'miss'];
 const MIN = [3, 12];
 
-const pair = v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).sort().join() === 'en,fr' &&
-  ['fr', 'en'].every(l => oneLine(v[l]));
+const pair = v => keysOf(v, ['fr', 'en']) && ['fr', 'en'].every(l => oneLine(v[l]));
 
 /* Ce que Check lit du cours, une fois par cours : l'index de chaque unité, les mots enseignés
    jusqu'à chacune, la première unité de chaque forme (test/lib/sequence.js), l'orthographe
@@ -100,7 +134,7 @@ function facts(C, repo) {
   });
   const D = C.NL.content.DEFAULTS;
   const f = {
-    index: new Map(units.map((u, ui) => [u.id, ui])), taught, B: bareOf(C, repo),
+    index: new Map(units.map((u, ui) => [u.id, ui])), taught, B: bareOf(C),
     first: sequence.firstUnits(C.RAW), S: spelling.open(repo, C.NL),
     names: new Set([].concat(...Object.keys(D).map(k => tokenFreeWords(D[k]))))
   };
@@ -170,7 +204,7 @@ function check(row, input, ctx) {
   if (out.length) return out;
   row.need.forEach((n, i) => {
     const at = 'need ' + (i + 1);
-    if (!n || typeof n !== 'object' || Array.isArray(n)) { out.push(at + ' is an object'); return; }
+    if (!isObj(n)) { out.push(at + ' is an object'); return; }
     Object.keys(n).filter(k => KEYS.indexOf(k) < 0).forEach(k => out.push(at + ': unknown field ' + k));
     if (!pair(n.what)) out.push(at + ': what is { "fr": …, "en": … }, each one line with no space at either end');
     if (!oneLine(n.miss)) out.push(at + ': miss is one line of Dutch with no space at either end');
@@ -221,16 +255,16 @@ function check(row, input, ctx) {
   if (strings.some(s => /[{}]/.test(s))) out.push('a task holds no { } token');
   strings.forEach(s => tokenFreeWords(s).filter(w => F.names.has(w)).forEach(w => out.push('« ' + w + ' » is a default name: a task holds no name of a learner, a town or a company')));
 
+  /* L'apostrophe typographique « ’ » dans un ask et dans un what, jamais la droite, comme les exemples (#189). */
+  [['ask.fr', row.ask.fr], ['ask.en', row.ask.en]].concat(...row.need.map((n, i) => [['need ' + (i + 1) + ': what.fr', n.what.fr], ['need ' + (i + 1) + ': what.en', n.what.en]]))
+    .forEach(([at, s]) => { if (/'/.test(s)) out.push(at + ' writes a straight apostrophe « \' »: write « ’ »'); });
+
   /* « hoe lang » : le cours écrit la durée « hoelang » (#128), et test/content.js refuse deux mots. */
-  const HOE = /\bhoe\s+lang\b/i;
   const fields = [['ask', [row.ask.fr, row.ask.en]], ['model', [row.model]]].concat(row.need.map((n, i) =>
     ['need ' + (i + 1), [n.what.fr, n.what.en, n.miss, n.rx || ''].concat(n.any || [])]));
-  fields.forEach(([at, ss]) => { if (ss.some(s => HOE.test(s))) out.push(at + ' writes « hoe lang »: the course writes the duration « hoelang » (#128), and test/content.js refuses it'); });
+  fields.forEach(([at, ss]) => { if (ss.some(s => hoeLang(s))) out.push(at + ' writes « hoe lang »: the course writes the duration « hoelang » (#128), and test/content.js refuses it'); });
   /* Ce que le modèle ajoute au cours : Merge le rend néerlandais du cours, que test/lang.js lit en 6d. */
-  U.uniq(courseWords(row.model)).filter(w => !F.B.dutch.has(w)).forEach(w => {
-    if (QUOTE_OK[w]) out.push('the model: « ' + w + ' » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)');
-    else if (F.B.bare.has(w)) out.push('the model: « ' + w + ' » would become Dutch of the course, and ' + F.B.bare.get(w) + ' writes it bare in French and in English (test/lang.js 6d.4)');
-  });
+  bareRefusals(F.B, courseWords(row.model)).forEach(m => out.push('the model: ' + m));
 
   /* Les guillemets. */
   const taught = new Set(F.taught[ui]), dutch = new Map([...F.B.dutch].map(w => [w, '']));
@@ -272,15 +306,17 @@ function merge(row, input) {
   return RULES.indexOf(row.id) >= 0 ? { open: task } : { 'open.phrases': task };
 }
 
-/* Split : les phrases de PHRASES sans tâche, plus les ids nommés (ctx.ids), chacune dans le lot de six
-   unités entières de son unité, dans l'ordre du cours. Un jeton et un id perdu se refusent sur toutes les
+/* Split : les phrases de PHRASES sans tâche, plus les ids nommés (ctx.ids), chacune dans le lot de son
+   unité ; une règle de A2 dans le lot de son unité, après les phrases, une règle de A1 dans le lot
+   « rules », le dernier ; les lots sont rangés par leur première unité. Un jeton et un id perdu se refusent sur toutes les
    phrases de PHRASES, tâche ou non : une phrase fondue dont le néerlandais change se voit encore. */
 function split(C, ctx) {
-  const F = facts(C, ctx.repo), batches = {}, named = new Set((ctx && ctx.ids) || []);
+  const F = facts(C, ctx.repo), batches = {}, first = {}, named = new Set((ctx && ctx.ids) || []);
   const mine = C.sources.filter(s => PHRASES.indexOf(s.id) >= 0);
   mine.forEach(s => { if (/[{}]/.test(s.nl)) throw new Error(s.id + ' « ' + s.nl + ' » holds a token: a task is the same for every learner'); });
   mine.filter(s => !s.open || named.has(s.id)).forEach(s => {
-    const ui = F.index.get(s.unit), b = batchOf(ui, C.RAW.units.length);
+    const ui = F.index.get(s.unit), b = batchOf(C.RAW.units, ui);
+    first[b] = Math.min(ui, first[b] === undefined ? ui : first[b]);
     (batches[b] = batches[b] || []).push({
       id: s.id, nl: s.nl, unit: s.unit,
       meaning: { fr: C.NL.gloss.of(s, 'fr'), en: C.NL.gloss.of(s, 'en') },
@@ -295,13 +331,17 @@ function split(C, ctx) {
   const missing = owed.filter(id => !sourceOf(C, id));
   if (missing.length) throw new Error(missing.join(', ') + ' is no rule of the course');
   owed.forEach(id => {
-    const s = sourceOf(C, id);
-    rules.push({
+    const s = sourceOf(C, id), ui = F.index.get(s.unit);
+    const row = {
       id, unit: s.unit, title: s.title, rule: s.rule, example: s.example, explain: s.explain, drills: s.drills,
-      vocab: F.taught[F.index.get(s.unit)]
-    });
+      vocab: F.taught[ui]
+    };
+    if (C.RAW.units[ui].level === 'A1') { rules.push(row); return; }
+    const b = batchOf(C.RAW.units, ui);
+    first[b] = Math.min(ui, first[b] === undefined ? ui : first[b]);
+    (batches[b] = batches[b] || []).push(row);
   });
-  const out = Object.keys(batches).map(b => ({ batch: b, rows: batches[b] }));
+  const out = Object.keys(batches).sort((a, b) => first[a] - first[b]).map(b => ({ batch: b, rows: batches[b] }));
   if (rules.length) out.push({ batch: 'rules', rows: rules });
   return out;
 }

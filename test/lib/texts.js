@@ -3,8 +3,11 @@
    ligne écrite, avant Merge. Les raisons sont en anglais : le kit les imprime, et ses agents les lisent.
 
      const texts = require('./lib/texts');
-     texts.LIMITS                 { max, shortUnits, minShort, min, glossed } : 150 mots au plus ; 40 au moins
-                                  dans les unités 1 à 6, 80 ensuite ; cinq mots hors des unités 1 à n
+     texts.LIMITS                 { max, shortUnits, minShort, min, minByLevel, glossed } : 150 mots au plus ; 40 au
+                                  moins dans les unités 1 à 6, 80 ensuite, 100 dans les unités d'A2 (D50) ;
+                                  cinq mots hors des unités 1 à n
+     texts.floor(ui, units)       le plancher de mots de l'unité ui : la seule règle que lisent problems et le
+                                  Split du genre texts
      texts.facts(NL, root)        ce que les règles lisent du cours, une fois : à passer à problems
      texts.problems(sentences, ui, K)
                                   les raisons d'un texte, une par faute ; [] pour un texte juste.
@@ -34,7 +37,11 @@ const spelling = require('./spelling');
 const { oneLine, sig } = require('./text');
 const { tokenFreeWords } = require('./dutch');
 
-const LIMITS = { max: 150, shortUnits: 6, minShort: 40, min: 80, glossed: 5 };
+const LIMITS = { max: 150, shortUnits: 6, minShort: 40, min: 80, minByLevel: { A2: 100 }, glossed: 5 };
+
+/* Le plancher de mots d'une unité (D50) : 40 dans les six premières, puis celui de son niveau (100 en A2, soit
+   dès l'unité 35), 80 sinon. Une seule règle : problems() et le Split du genre texts l'appellent. */
+const floor = (ui, units) => ui < LIMITS.shortUnits ? LIMITS.minShort : LIMITS.minByLevel[units[ui].level] || LIMITS.min;
 const TOKENS = ['{naam}', '{stad}', '{bedrijf}'];
 const pair = v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).sort().join() === 'en,fr' &&
   oneLine(v.fr) && oneLine(v.en);
@@ -130,7 +137,7 @@ function problems(sentences, ui, K) {
     });
   });
   if (out.length) return out;
-  const c = count(sentences, ui, K), min = ui < LIMITS.shortUnits ? LIMITS.minShort : LIMITS.min;
+  const c = count(sentences, ui, K), min = floor(ui, K.units);
   if (c.words > LIMITS.max) out.push('the text has ' + c.words + ' words: at most ' + LIMITS.max);
   if (c.words < min) out.push('the text has ' + c.words + ' words: at least ' + min + ' in unit ' + (ui + 1));
   if (c.outside.length > LIMITS.glossed) out.push(c.outside.length + ' words are outside units 1 to ' + (ui + 1) + ' (' + c.outside.map(x => x.replace(/^\w+:/, '')).join(', ') + '): at most ' + LIMITS.glossed);
@@ -183,4 +190,4 @@ const sample = uid => ({ nl: 'Hallo, ik ben {naam}.', fr: 'Bonjour, je suis {naa
 /* Toutes les raisons d'un texte : ses phrases, puis ce que chaque mot nomme. */
 const reasons = (sentences, ui, K) => problems(sentences, ui, K).concat(refs(sentences, ui, K));
 
-module.exports = { LIMITS, TOKENS, facts, problems, refs, reasons, count, sample };
+module.exports = { LIMITS, TOKENS, floor, facts, problems, refs, reasons, count, sample };

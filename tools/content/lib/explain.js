@@ -39,8 +39,9 @@ const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', '
 const { dutchWords, words, tokenFreeWords, courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
 const { oneLine, sig, quotes, strayQuotes, wrongKunde } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 const { has } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'prose'));
-const { QUOTE_OK, SHARED_OK } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
-const { bareOf } = require('../kinds/examples');
+const { SHARED_OK } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
+const { bareOf, wordRefusal, hoeLang, hoeLangRefusal } = require('./bare');
+const { keysOf } = require('./table');
 
 /* Ce que l'empreinte couvre : ce que le rédacteur lit et ce que Merge écrit. Merge écrit la
    note, donc la relancer après un succès refuse comme périmée chaque ligne dont elle a changé
@@ -49,8 +50,6 @@ const STAMP = ['be', 'meaning', 'note', 'also'];
 const MAX = 40;
 const NOTE_MAX = 160;
 const LANGS = ['fr', 'en'];
-/* La durée s'écrit en un mot, « hoelang » (#128) : test/content.js refuse « hoe lang » dans le cours. */
-const HOE_LANG = /\bhoe\s+lang\b/i;
 /* Les mots-outils d'une langue qui n'ont rien à faire dans l'autre, hors des guillemets. « but »
    n'y est pas : « le but » est français. */
 const FR_IN_EN = 'le la les un une des du et est sont avec dans sur qui que pas ne il elle nous vous ce cette ces au aux mais ou où se sa ses leur très quand comme'.split(' ');
@@ -142,7 +141,7 @@ function tools(ctx) {
     /* Les leurres écrits (comme test/content.js les lit), tels qu'ils s'écrivent et remplis, et de qui ils sont. */
     C.sources.filter(s => Array.isArray(s.decoys)).forEach(s => s.decoys.forEach(d =>
       [d, NL.content.fill(d)].forEach(x => [U.norm(x), U.norm(U.bare(x))].forEach(k => add(decoyed, k, s.id)))));
-    memo.set(ctx, { C, NL, S: spelling.open(ctx.repo, NL), dutch: dutchWords(NL), owners, bare: bareOf(C, ctx.repo), decoyed });
+    memo.set(ctx, { C, NL, S: spelling.open(ctx.repo, NL), dutch: dutchWords(NL), owners, bare: bareOf(C), decoyed });
   }
   return memo.get(ctx);
 }
@@ -156,10 +155,10 @@ const list = ws => ws.map(w => '« ' + w + ' »').join(', ');
    mot qui deviendrait du néerlandais du cours alors que test/lang.js 6d.3 (QUOTE_OK) ou 6d.4 (nu dans les deux
    langues) le refuserait. what : le début de chaque raison. */
 function newDutch(what, f, T) {
-  const out = HOE_LANG.test(f) ? [what + ' writes « hoe lang »: the course writes the duration « hoelang » (#128)'] : [];
+  const out = hoeLang(f) ? [hoeLangRefusal(what)] : [];
   T.NL.util.uniq(courseWords(f)).filter(w => !T.dutch.has(w)).forEach(w => {
-    if (QUOTE_OK[w]) out.push(what + ': « ' + w + ' » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)');
-    else if (T.bare.bare.has(w)) out.push(what + ': « ' + w + ' » would become Dutch of the course, and ' + T.bare.bare.get(w) + ' writes it bare in French and in English (test/lang.js 6d.4)');
+    const m = wordRefusal(T.bare, w);
+    if (m) out.push(what + ': ' + m);
   });
   return out;
 }
@@ -171,8 +170,7 @@ const ownForms = (row, input) => [input.nl, input.be || ''].concat(input.also, A
 /* Les raisons qu'une note ne passe pas. */
 function checkNote(row, input, ctx) {
   const n = row.note;
-  if (!n || typeof n !== 'object' || Array.isArray(n) || Object.keys(n).sort().join() !== 'en,fr' ||
-    LANGS.some(l => typeof n[l] !== 'string' || !n[l].trim() || n[l] !== n[l].trim())) {
+  if (!keysOf(n, LANGS) || LANGS.some(l => typeof n[l] !== 'string' || !n[l].trim() || n[l] !== n[l].trim())) {
     return ['note is { "fr": …, "en": … }, each a text with no space at either end'];
   }
   const T = tools(ctx), U = T.NL.util, G = T.NL.gloss, why = [];
@@ -196,7 +194,7 @@ function checkNote(row, input, ctx) {
     const hit = U.uniq(words(q[l].outside).filter(w => foreign.indexOf(w) >= 0));
     if (hit.length) why.push('note.' + l + ' uses ' + (l === 'en' ? 'French' : 'English') + ' words outside quotes: ' + list(hit));
     if (wrongKunde(s)) why.push('note.' + l + ' quotes « kunde » beside a « u » and not « kunt ge »: « kunde » is « kunt ge » run together, not « kunt u »');
-    if (HOE_LANG.test(s)) why.push('note.' + l + ' writes « hoe lang »: the course writes the duration « hoelang » (#128)');
+    if (hoeLang(s)) why.push(hoeLangRefusal('note.' + l));
     if (/'/.test(s)) why.push('note.' + l + ' writes a straight apostrophe « \' »: write « ’ », as notes.js does');
   });
   if (sig(n.fr) !== sig(n.en)) why.push('note.fr and note.en hold different digits or {…} tokens');
@@ -208,6 +206,10 @@ function checkNote(row, input, ctx) {
   if (fr.join('|') !== en.join('|')) {
     why.push('note.fr and note.en quote different Dutch: only en ' + list(en.filter(x => fr.indexOf(x) < 0)) + '; only fr ' + list(fr.filter(x => en.indexOf(x) < 0)));
   }
+  /* Un affixe cité avec son tiret se lit par ses lettres, comme un mot : refusé quand l'orthographe ne les connaît
+     pas (« -teit ») ; une seule lettre (« -e ») n'est pas lue. Un affixe dont les lettres sont une forme connue
+     (« ge- », « -lijk », « on- ») se cite : le mainteneur l'a décidé (#178, #179), et il passe ici. Le lecteur ne
+     relit que la justesse de la terminaison, pas le fait de la citer. */
   const own = new Set([].concat(...ownForms(row, input).map(f => spelling.tokens(f))));
   U.uniq(q.en.quoted.concat(q.fr.quoted)).forEach(seg => {
     const bad = U.uniq(spelling.tokens(seg).filter(t => !T.S.known(t) && !own.has(t)));

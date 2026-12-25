@@ -11,7 +11,7 @@ const spelling = require('./lib/spelling');
 const sequence = require('./lib/sequence');
 const { raw, owed, at, owedTables, has } = require('./lib/prose');
 const tree = require('./lib/tree');
-const { oneLine, sig, hasU, uTag, citesKunde, wrongKunde } = require('./lib/text');
+const { oneLine, sig, hoeLang, hasU, uTag, vouvoie, citesKunde, wrongKunde } = require('./lib/text');
 const ROOT = process.argv[2] || path.join(__dirname, '..');
 
 let fails = 0, checks = 0;
@@ -69,6 +69,18 @@ NL.state.open().then(() => {
   ok(count > 3000, 'only ' + count + ' tokens were checked: the content did not load');
   console.log('  orthographe     ' + count + ' formes vérifiées contre ' + S.forms.size + ', ' + unknown.size + ' inconnue(s), ' +
     S.flemish.size + ' flamandes assumées');
+
+  /* Un nombre écrit en un seul mot (1 à 999 000) : l'orthographe le lit, et refuse celui qui est mal écrit. */
+  const NUM_READ = ['negentienhonderdnegentig', 'negentienhonderdvierentachtig', 'achthonderdvijfenzestig', 'driehonderdtwintig',
+    'achttienhonderddertig', 'negenhonderdnegenennegentig', 'honderdeen', 'tweehonderdvijftig', 'twaalfhonderd', 'vijftienhonderd',
+    'tweeduizend', 'tienduizend', 'honderdduizend', 'vijfhonderdduizend', 'duizend', 'vijfentwintig', 'tweeëntwintig', 'drieëndertig',
+    'vijfentwintighonderd', 'tweehonderdvijftigduizend', 'vijfentwintigduizend'];
+  const NUM_REFUSED = ['tweeduizendvijfentwintig', 'duizendnegenhonderd', 'tweeentwintig', 'vierëntwintig', 'eenhonderd', 'tienhonderd',
+    'twintighonderd', 'negentiennegentig', 'elfhonderdduizend', 'eenduizend', 'honderdhonderd', 'negentienhonderdnegentigen'];
+  ok(typeof spelling.numeral === 'function', 'test/lib/spelling.js n’exporte pas numeral : un nombre écrit en un mot n’y est pas lu');
+  NUM_READ.forEach(t => ok(S.known(t), '« ' + t + ' » est un nombre écrit en un mot : l’orthographe doit le connaître'));
+  NUM_REFUSED.forEach(t => ok(!S.known(t), '« ' + t + ' » n’est pas un nombre bien écrit : l’orthographe ne doit pas le connaître'));
+  ok(S.known('miljoen'), '« miljoen » est listé par OpenTaal : le lecteur de nombres ne le lui retire pas');
 
   /* Les tables indexées par le néerlandais (TABLES, src/content/index.js) : chacune est chargée,
      et chacune de ses clés est le néerlandais d'un mot ou d'une phrase du cours, tel que son
@@ -145,16 +157,16 @@ NL.state.open().then(() => {
   /* Un élément de « Comment le dit-on ici ? » sans leurres écrits tire ses options au hasard, et la
      bonne se devine. Chacun a les siens, que le genre explanations-be écrit dans src/content/decoys.js. */
   const undecoyed = items.filter(x => NL.srs.supports(x, 'vlaams') && !x.decoys).map(x => x.id);
-  ok(undecoyed.length === 0, undecoyed.length + ' élément(s) de « Comment le dit-on ici ? » sans leurres écrits : ' + undecoyed.slice(0, 6).join(', '));
-  console.log('  sans leurres    ' + undecoyed.length + ' élément(s) de « Comment le dit-on ici ? » (exigé : 0)');
+  ok(undecoyed.length === 0, undecoyed.length + ' item(s) de « Comment le dit-on ici ? » sans leurres écrits : ' + undecoyed.slice(0, 6).join(', '));
+  console.log('  sans leurres    ' + undecoyed.length + ' item(s) de « Comment le dit-on ici ? » (exigé : 0)');
 
   /* L'explication d'un élément (NL.ex.explanation : la note d'un mot ou d'une phrase, la règle d'un
      motif) se lit dans les deux langues d'affichage. Chacun a la sienne : les genres explanations-be
      et explanations écrivent celles des mots et des phrases dans src/content/notes.js. */
   const bilingual = x => !!x && has(x.fr) && has(x.en);
   const unexplained = items.filter(x => !bilingual(NL.ex.explanation(x))).map(x => x.id);
-  ok(unexplained.length === 0, unexplained.length + ' élément(s) sans explication en français et en anglais : ' + unexplained.slice(0, 6).join(', '));
-  console.log('  explications    ' + unexplained.length + ' / ' + items.length + ' élément(s) sans explication dans les deux langues (exigé : 0)');
+  ok(unexplained.length === 0, unexplained.length + ' item(s) sans explication en français et en anglais : ' + unexplained.slice(0, 6).join(', '));
+  console.log('  explications    ' + unexplained.length + ' / ' + items.length + ' item(s) sans explication dans les deux langues (exigé : 0)');
 
   /* Une réponse libre se note sur ce qu'elle contient, par le barème de la séance
      (NL.ex.rubric). L'exemple, montré après « Vérifier », coche chaque besoin. Et chaque
@@ -206,9 +218,27 @@ NL.state.open().then(() => {
      qui la liste, et « werkt » et « blijf » (g-bijzin, g-vraag, à vragen), « wacht » (g-gebiedend, à cafe) font
      emprunter en avant sept phrases qui les écrivaient déjà. Les règles n'ont rien emprunté : un mot de plus est
      enseigné, plus tard que des phrases qui l'ont. */
-  const AHEAD_BUDGET = 136;
+  /* Les mots de words-a2 (plan 5b1) l'ont fait monter de 136 à 150 : des phrases écrites à la main dans les unités 1 à 34
+     employaient déjà des mots que les unités 35 à 56 enseignent. Rien n'a été emprunté en avant. */
+  /* Les règles de grammar.a2.js (plan 5b2) l'ont fait monter de 150 à 170 : le trou d'une règle enseigne sa forme à l'unité
+     qui la liste, et vingt phrases écrites à la main dans les unités 1 à 34 l'écrivaient déjà. Les voici, chacune sous
+     son unité, rangées par la règle dont elle écrit la forme :
+     g-staan-liggen (à huren), dix-huit phrases.
+       « staat » : thuis « Mijn huis staat in een rustige straat. » ; onderweg « Mijn fiets staat buiten. »,
+       « De auto staat in de garage. », « Er staat file richting Brussel. », « De bakker staat rechts. » ; werkbasis
+       « Dat staat niet in de planning. », « De code staat op de server. », « Het verslag staat in de mail. » ; winkel
+       « Aan de kassa staat een lange rij. », « Die kleur staat u goed. » ; weekend « Er staat veel wind vandaag. ».
+       « zit » : werkbasis « Onze klant zit in Antwerpen. », « Ik zit in een vergadering. », « Er zit een fout in de code. »,
+       « Het probleem zit in de databank. » ; doen « Ik zit in de auto. ».
+       « hangt » : thuis « De sleutel van de garage hangt daar. ». « leg » : doen « Waarom leg je het hier? ».
+     g-overtreffend (à sport), une phrase : « beste », bakker « De frieten hier zijn de beste. ».
+     g-indirecte-vraag (à praten), une phrase : « bedoelt », kunnen « Is dat wat je bedoelt? ».
+     Sept phrases déjà comptées gagnent une forme (« wordt », g-passief, à klachten ; « staat » et « leg »). Aucune règle
+     n'a rien emprunté. */
+  /* Les phrases de phrases.a2.js (plan 5b3) ne le bougent pas : ce compte lit les phrases d’exemple des mots (drills), et Check refuse avant Merge une phrase qui emprunte en avant ou qu’aucune unité n’enseigne. */
+  const AHEAD_BUDGET = 170;
   ok(ahead <= AHEAD_BUDGET, ahead + ' phrases d’exemple empruntent du vocabulaire à une unité ultérieure, budget ' + AHEAD_BUDGET +
-    ' — baisser le budget quand on en corrige, jamais le lever (ses seules hausses, de 61 à 129 puis à 136, comptaient des emprunts qui existaient déjà : les unités 13–34 et les règles de grammar.a1c.js les ont révélés)');
+    ' — baisser le budget quand on en corrige, jamais le lever (ses seules hausses comptaient des emprunts qui existaient déjà, que d’autres écritures ont révélés : les unités 13–34 de 61 à 129, les règles de grammar.a1c.js de 129 à 136, les mots de words-a2 de 136 à 150, les règles de grammar.a2.js de 150 à 170)');
   ok(ahead >= AHEAD_BUDGET, 'seulement ' + ahead + ' phrases empruntent en avant : baisser AHEAD_BUDGET à ' + ahead + ' pour verrouiller le gain');
   console.log('  séquence        ' + ahead + ' / ' + sentences + ' phrases empruntent en avant (budget ' + AHEAD_BUDGET + ')');
 
@@ -218,7 +248,7 @@ NL.state.open().then(() => {
   const CONTENT = path.join(ROOT, 'src', 'content');
   fs.readdirSync(CONTENT).filter(f => /\.js$/.test(f)).forEach(f =>
     fs.readFileSync(path.join(CONTENT, f), 'utf8').split(/\r?\n/).forEach((line, i) =>
-      ok(!/\bhoe\s+lang\b/i.test(line), 'src/content/' + f + ':' + (i + 1) + ' écrit « hoe lang » : la durée s’écrit « hoelang »')));
+      ok(!hoeLang(line), 'src/content/' + f + ':' + (i + 1) + ' écrit « hoe lang » : la durée s’écrit « hoelang »')));
 
   /* Les phrases sourcées, src/content/sourced.js : tirées de Tatoeba (src, le numéro de la
      phrase) ou écrites pour le cours (src 'gen'), rangées sous le néerlandais du mot tel que son
@@ -315,25 +345,31 @@ NL.state.open().then(() => {
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log('  sourcées        ' + fromSource + ' phrase(s) sur ' + keys.size + ' mot(s), ' + credited.length + ' de Tatoeba créditée(s)');
 
-  /* Les phrases prises dans Tatoeba, src/content/phrases.a1c.js (plan 4c) : chacune porte src, le numéro de sa
-     phrase, et une ligne de docs/attribution/tatoeba-phrases.tsv la crédite sous son unité ; le fichier ne crédite
-     qu'elles, une fois chacune, et ses lignes ont la forme de celles de tatoeba.tsv (creditFaults), unit pour word. */
+  /* Les phrases prises dans Tatoeba, src/content/phrases.a1c.js (plan 4c) et phrases.a2.js : chacune porte src, le
+     numéro de sa phrase, et une ligne du fichier de crédit de son fichier (docs/attribution/tatoeba-phrases.tsv, et
+     tatoeba-phrases.a2.tsv pour A2) la crédite sous son unité ; chaque fichier ne crédite que les siennes, une fois
+     chacune, et ses lignes ont la forme de celles de tatoeba.tsv (creditFaults), unit pour word. */
   const PCREDITS = 'unit\tnld\tnld_owner\teng\teng_owner\tfra\tfra_owner\tadapted';
-  const pFile = path.join(ROOT, 'docs', 'attribution', 'tatoeba-phrases.tsv');
-  const pRows = fs.existsSync(pFile) ? fs.readFileSync(pFile, 'utf8').split(/\r?\n/).filter(l => l && l[0] !== '#') : [];
-  ok(pRows[0] === PCREDITS, 'docs/attribution/tatoeba-phrases.tsv manque, ou sa première ligne n’est pas « ' + PCREDITS.replace(/\t/g, ' ') + ' »');
-  const pCells = pRows.slice(1).map(l => l.split('\t'));
-  pCells.forEach(c => ok(c.length === 8 && c.every(x => x !== ''), 'docs/attribution/tatoeba-phrases.tsv : « ' + c.join(' ') + ' » n’a pas ses huit colonnes remplies'));
-  const pWrong = creditFaults(pCells);
-  ok(pWrong.length === 0, 'docs/attribution/tatoeba-phrases.tsv : ' + pWrong.join(' ; '));
-  const pCredited = [];
-  RAW.units.filter(u => u.n >= 13 && u.n <= 34).forEach(u => (u.phrases || []).forEach((p, i) => {
-    ok(Number.isInteger(p.src) && p.src > 0, u.id + ':p' + i + ' « ' + p.nl + ' » : src vaut le numéro d’une phrase de Tatoeba, pas ' + JSON.stringify(p.src));
-    pCredited.push(u.id + '\t' + p.src);
-  }));
-  const pInFile = pCells.map(c => c[0] + '\t' + c[1]);
-  pairFaults(pCredited, pInFile, 'docs/attribution/tatoeba-phrases.tsv', 'l’unité', 'src/content/phrases.a1c.js').forEach(m => ok(false, m));
-  console.log('  phrases         ' + pCredited.length + ' phrase(s) de Tatoeba dans les unités, ' + pCells.length + ' créditée(s)');
+  const phraseCredits = (credit, lo, hi, where) => {
+    const pFile = path.join(ROOT, 'docs', 'attribution', credit), name = 'docs/attribution/' + credit;
+    const pRows = fs.existsSync(pFile) ? fs.readFileSync(pFile, 'utf8').split(/\r?\n/).filter(l => l && l[0] !== '#') : [];
+    ok(pRows[0] === PCREDITS, name + ' manque, ou sa première ligne n’est pas « ' + PCREDITS.replace(/\t/g, ' ') + ' »');
+    const cells = pRows.slice(1).map(l => l.split('\t'));
+    cells.forEach(c => ok(c.length === 8 && c.every(x => x !== ''), name + ' : « ' + c.join(' ') + ' » n’a pas ses huit colonnes remplies'));
+    const wrong = creditFaults(cells);
+    ok(wrong.length === 0, name + ' : ' + wrong.join(' ; '));
+    const credited = [];
+    RAW.units.filter(u => u.n >= lo && u.n <= hi).forEach(u => (u.phrases || []).forEach((p, i) => {
+      ok(Number.isInteger(p.src) && p.src > 0, u.id + ':p' + i + ' « ' + p.nl + ' » : src vaut le numéro d’une phrase de Tatoeba, pas ' + JSON.stringify(p.src));
+      credited.push(u.id + '\t' + p.src);
+    }));
+    pairFaults(credited, cells.map(c => c[0] + '\t' + c[1]), name, 'l’unité', where).forEach(m => ok(false, m));
+    return { credited, cells };
+  };
+  const pA1 = phraseCredits('tatoeba-phrases.tsv', 13, 34, 'src/content/phrases.a1c.js');
+  const pA2 = phraseCredits('tatoeba-phrases.a2.tsv', 35, 56, 'src/content/phrases.a2.js');
+  console.log('  phrases         ' + (pA1.credited.length + pA2.credited.length) + ' phrase(s) de Tatoeba dans les unités, ' +
+    (pA1.cells.length + pA2.cells.length) + ' créditée(s) (A1 ' + pA1.credited.length + ', A2 ' + pA2.credited.length + ')');
 
   /* ========================================================== 4. alias */
   /* Un mot ou une phrase listé dans deux unités est un seul élément : build() garde le
@@ -432,6 +468,16 @@ NL.state.open().then(() => {
   Object.keys(batches).forEach(b => batches[b].filter(r => !r.ok).forEach(r => left.push(b + ' ' + r.where)));
   ok(left.length === 0, 'rien n’est dû : ' + left.length + ' anglais manquent   [' + left.slice(0, 3).join(', ') + ']');
   console.log('  anglais dû     ' + left.length + ' (rien n’est dû)');
+  /* La fiche de grammaire : la 1re ligne du groupe de l'ordre des mots nomme la manière entre le temps
+     et le lieu (D46, D63), et le groupe garde quatre lignes. */
+  const grammatica = NL.content.sheets.filter(c => c.id === 'grammatica')[0];
+  const ordre = grammatica ? grammatica.groups.filter(g => g.h.en === 'Word order')[0] : null;
+  ok(!!ordre, 'ordre des mots : le groupe « Word order » de la fiche grammatica est absent');
+  const ligne = ordre ? ordre.rows[0] : {};
+  ok(ligne.nl === 'Ik ga morgen met de trein naar Brussel.', 'ordre des mots, 1re ligne : nl attendu « Ik ga morgen met de trein naar Brussel. », lu « ' + ligne.nl + ' »');
+  ok(ligne.fr === 'sujet - verbe - temps - manière - lieu', 'ordre des mots, 1re ligne : fr attendu « sujet - verbe - temps - manière - lieu », lu « ' + ligne.fr + ' »');
+  ok(ligne.en === 'subject - verb - time - manner - place', 'ordre des mots, 1re ligne : en attendu « subject - verb - time - manner - place », lu « ' + ligne.en + ' »');
+  ok(ordre && ordre.rows.length === 4, 'ordre des mots : quatre lignes attendues, lu ' + (ordre ? ordre.rows.length : 'aucune'));
   /* La séance de contrôle relit chaque endroit par son `where` (test/tools/check-files.js) : chacun
      désigne quelque chose, et un chemin qui ne désigne rien s'arrête au lieu de donner une ligne vide. */
   const lost = [];
@@ -527,13 +573,7 @@ NL.state.open().then(() => {
      en -ez. Ce qui rend le u d'un néerlandophone garde « vous » : une parenthèse qui traduit une citation en u ou
      en « alstublieft », que la garde ôte avant de lire, comme « rendez-vous », qui est un nom. Les répliques et les
      choix ne sont pas lus : ce sont les mots des personnages. */
-  { const EZ_OK = ['chez', 'assez', 'nez'];
-    const vouvoie = fr => {
-      const s = String(fr).replace(/rendez-vous/gi, '')
-        .replace(/«([^«»]*)»\s*\(([^()]*)\)/g, (m, nl) => hasU(nl) || /alstublieft/i.test(nl) ? '' : m);
-      return /(^|[^a-zà-ÿ])(vous|votre|vos|dites|faites)(?![a-zà-ÿ])/i.test(s) ||
-        (s.match(/[a-zà-ÿ]+ez(?![a-zà-ÿ])/gi) || []).some(w => EZ_OK.indexOf(w.toLowerCase()) < 0);
-    };
+  {
     [['Commandez une boisson.', 'un impératif en -ez'], ['Vous payez.', '« vous »'], ['Donne votre nom.', '« votre »'],
       ['Range vos affaires.', '« vos »'], ['Dites merci.', '« dites »'], ['Faites-le.', '« faites »'], ['Écoutez.', 'un impératif en -ez']]
       .forEach(c => ok(vouvoie(c[0]), 'vouvoie : la garde doit voir ' + c[1] + ' dans « ' + c[0] + ' »'));
@@ -623,6 +663,25 @@ NL.state.open().then(() => {
       brokenRefs('« de » devant le pluriel d’un nom en « het » (« de ramen »)', { nl: 'Hallo, de ramen.', fr: 'Bonjour, les fenêtres.', en: 'Hello, the windows.', words: [units[0].id + ':w0', RAAM, RAAM] }, uiOf(RAAM), ''); }
     broken('trop court', t => { t.length = 9; }, 'at least 40 in unit 1');
     broken('trop court après l’unité 6', t => { t.length = 10; }, 'at least 80 in unit 7', 6);
+    /* Le plancher d'A2 (D50) : 100 mots dès l'unité 35, 80 pour les unités 7 à 34, 40 pour les six premières. Un texte
+       de n mots : des phrases de quatre mots, puis une phrase des premiers mots de la première (« Hallo ik ben. »). */
+    const sized = n => {
+      const t = Array.from({ length: Math.floor(n / 4) }, () => JSON.parse(JSON.stringify(S1))), r = n % 4;
+      if (r) t.push({ nl: ['Hallo', 'ik', 'ben'].slice(0, r).join(' ') + '.', fr: ['Bonjour', 'je', 'suis'].slice(0, r).join(' ') + '.', en: ['Hello', 'I', 'am'].slice(0, r).join(' ') + '.', words: S1.words.slice(0, r) });
+      return t;
+    };
+    const first35 = units.findIndex(u => u.level === 'A2'), floorAt = (n, ui) => TX.problems(sized(n), ui, K).filter(r => /^the text has \d+ words: at least/.test(r));
+    ok(first35 === 34, 'la première unité d’A2 n’est pas la 35 : ' + (first35 + 1));
+    ok(TX.count(sized(90), 34, K).words === 90 && TX.count(sized(85), 33, K).words === 85, 'garde des textes : sized(n) n’a pas n mots');
+    ok(floorAt(90, first35).join() === 'the text has 90 words: at least 100 in unit 35', 'garde des textes, 90 mots en unité 35 : attendu « at least 100 in unit 35 », obtenu ' + JSON.stringify(floorAt(90, first35)));
+    ok(floorAt(99, first35).length === 1 && floorAt(100, first35).length === 0, 'garde des textes : 99 mots refusés et 100 admis en unité 35 : ' + JSON.stringify([floorAt(99, first35), floorAt(100, first35)]));
+    ok(floorAt(85, first35 - 1).length === 0 && floorAt(79, first35 - 1).join() === 'the text has 79 words: at least 80 in unit 34', 'garde des textes : 85 mots admis et 79 refusés en unité 34 : ' + JSON.stringify([floorAt(85, first35 - 1), floorAt(79, first35 - 1)]));
+    ok(floorAt(100, units.length - 1).length === 0 && floorAt(99, units.length - 1).length === 1, 'garde des textes : le plancher de 100 tient jusqu’à la dernière unité : ' + JSON.stringify([floorAt(100, units.length - 1), floorAt(99, units.length - 1)]));
+    /* Les unités 36 à 55 : A2 est exactement l’ensemble des unités de la 35 à la dernière, et le plancher suit la place,
+       unité par unité (le niveau lu à l’exécution, aucun compte écrit). */
+    ok(units.every((u, i) => (u.level === 'A2') === (i >= first35)), 'garde des textes : A2 n’est pas exactement l’ensemble des unités ' + (first35 + 1) + ' à ' + units.length);
+    { const bad = units.map((u, i) => i).filter(i => TX.floor(i, units) !== (i < 6 ? 40 : i < first35 ? 80 : 100));
+      ok(!bad.length, 'garde des textes : le plancher ne suit pas la place aux unités ' + bad.map(i => i + 1).join()); }
     broken('trop long', t => { while (t.length < 38) t.push(JSON.parse(JSON.stringify(S1))); }, 'at most 150');
     /* Six mots hors des unités 1 à n : cinq gloses propres et un élément d'une unité ultérieure. */
     const later = [...K.items.keys()].find(id => K.items.get(id).ui > 0 && K.items.get(id).kind === 'word' && K.items.get(id).words.length === 1);
@@ -662,6 +721,8 @@ NL.state.open().then(() => {
     Object.keys(tb).forEach(k => ok(ids.has(k), 'src/content/texts.js : « ' + k + ' » n’est l’id d’aucune unité'));
     /* Chaque unité a son texte (D34) : la garde voit d'abord une table où il en manque un. */
     const lacking = t => units.filter(u => !Object.prototype.hasOwnProperty.call(t, u.id)).map(u => u.id);
+    /* Le Merge des textes de A2 (plan 5b4, D55) a rempli les 22 derniers : la table est entière, et la demande
+       redevient celle de `main`, sans budget. Une unité sans texte échoue, une par une. */
     { const t = Object.assign({}, tb); delete t[units[0].id];
       ok(lacking(t).join() === units[0].id, 'garde des textes, une unité sans texte : attendu « ' + units[0].id + ' », obtenu ' + JSON.stringify(lacking(t))); }
     lacking(tb).forEach(id => ok(false, 'src/content/texts.js : l’unité ' + id + ' n’a pas de texte (D34 : un texte par unité)'));
@@ -675,5 +736,7 @@ NL.state.open().then(() => {
   }
 
   console.log('\n' + checks + ' contrôles, ' + (fails === 0 ? 'CONTENU CONFORME' : fails + ' ÉCHEC(S)'));
-  process.exit(fails ? 1 : 0);
-}).catch(e => { console.log('CRASH ' + (e && e.stack || e)); process.exit(1); });
+  /* Le code de sortie est posé, et le processus finit quand sa boucle se vide : sous Node 24, process.exit
+     peut ne jamais rendre la main (nodejs/node#64274, test/tools/fanout.js). */
+  process.exitCode = fails ? 1 : 0;
+}).catch(e => { console.log('CRASH ' + (e && e.stack || e)); process.exitCode = 1; });

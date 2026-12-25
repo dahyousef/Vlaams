@@ -124,9 +124,11 @@ const report = r => ['ok .cache/' + OUT + ' ' + r.senses + ' senses, ' + r.lemma
 module.exports = { extract, belgian, senses, marks, report };
 
 if (require.main === module) {
+  /* Le code de sortie est posé, et le processus finit quand sa boucle se vide : sous Node 24,
+     process.exit peut ne jamais rendre la main (nodejs/node#64274, test/tools/fanout.js). */
   const repo = process.argv[2];
-  if (!repo) { console.log('usage: node tools/content/kaikki.js <repo>'); process.exit(1); }
-  extract(repo).then(r => {
+  if (!repo) { console.log('usage: node tools/content/kaikki.js <repo>'); process.exitCode = 1; }
+  else extract(repo).then(r => {
     report(r).forEach(l => console.log(l));
-  }, e => { console.log('fail ' + e.message); process.exit(1); });
+  }, e => { console.log('fail ' + e.message); process.exitCode = 1; });
 }

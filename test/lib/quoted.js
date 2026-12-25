@@ -45,14 +45,11 @@ const HTML_FIELDS = ['explain', 'say', 'title', 'h', 'g'];
    deux langues (6d.3). Cette table, SHARED_OK et SOUND_OK (test/lang.js) n'ont pas de prototype : un mot lu
    « constructor » ou « toString » n'y est pas listé. */
 const QUOTE_OK = Object.assign(Object.create(null), {
-  pardon: 'le nord pour excuseer, dans la note d’un choix de la conversation du train',
   jam: 'le nord pour de confituur, dans sa note d’emprunt',
   vrachtwagen: 'l’écrit pour de camion, dans sa note d’emprunt',
   bijgevoegd: 'le nord pour « in bijlage », dans une note de la fiche des mails',
   werke: 'werken tel qu’il se dit, n final tombé, dans la table des sons',
   lope: 'lopen tel qu’il se dit, n final tombé, dans la table des sons',
-  uiteindelijk: 'ce que veut dire eventually, dans le piège de eventueel',
-  slank: 'ce que veut dire slim (svelte), dans le piège de slim',
   zeldzaam: 'ce que veut dire rare, dans le piège de raar',
   merk: '« het merk », ce que veut dire brand (une marque), dans le piège de de brand',
   plattegrond: '« de plattegrond », ce que veut dire map (un plan), dans le piège de de map',
@@ -74,7 +71,11 @@ const SHARED_OK = Object.assign(Object.create(null), {
   t: 'la lettre t, nommée de même en français et en anglais, dans les notes de « Dat was plezant. », « Wat betekent dat? », « acht » et « komen »',
   s: 'la lettre s, nommée de même en français et en anglais, dans la note de « Niks speciaals, en bij u? »',
   o: 'la lettre o, nommée de même en français et en anglais, dans la note de « goedkoop »',
-  film: 'un film se regarde, en français comme en anglais, dans la note de « kijken »'
+  film: 'un film se regarde, en français comme en anglais, dans la note de « kijken »',
+  club: 'le club de foot, écrit de même en français et en anglais, dans l’explication du gij/ge (patterns[2])',
+  moment: 'le moment, écrit de même en français et en anglais, dans l’explication d’un motif (patterns[21]) et dans les notes de « Tot maandag. » et de « blij »',
+  agent: 'un agent immobilier, “estate agent”, écrit de même en français et en anglais, dans la consigne de la règle g-verkleinwoord',
+  plan: 'un plan, “the plan”, écrit de même en français et en anglais, dans la note de « tonen »'
 });
 
 /* Les mots des noms que {naam}, {stad} et {bedrijf} prennent par défaut, que l'en-tête montre. */
