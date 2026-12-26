@@ -181,7 +181,7 @@ const atSettings = launchArgv.indexOf('--settings');
 let launchSettings = null;
 try { launchSettings = JSON.parse(launchArgv[atSettings + 1]); } catch (e) { launchSettings = null; }
 ok(atSettings > 0 && launchArgv.lastIndexOf('--settings') === atSettings && launchSettings, 'le --settings du lancement arrive en un seul JSON, tel que PowerShell 5.1 le passe');
-ok(launchSettings && Object.keys(launchSettings).join() === 'env,permissions' && JSON.stringify(launchSettings.env) === '{"CLAUDE_CODE_AUTO_COMPACT_WINDOW":"200000"}', 'le --settings du lancement porte env et permissions, rien d\'autre');
+ok(launchSettings && Object.keys(launchSettings).join() === 'permissions', 'le --settings du lancement ne porte que les permissions : la fenêtre de compaction vient des réglages de l\'utilisateur, qu\'une variable d\'environnement passée ici écraserait');
 const runPush = (rc.match(/^\s*Push: (git push origin HEAD:<branch>)\s/m) || [])[1];
 ok(runPush && launchSettings && JSON.stringify(launchSettings.permissions) === JSON.stringify({ allow: ['Bash(' + runPush + ')', 'PowerShell(' + runPush + ')'] }), 'le lancement autorise la commande Push de run.md, elle seule, pour Bash et PowerShell');
 ok(!launchArgv.some(a => /^--(permission-mode|dangerously-skip-permissions|allow-dangerously-skip-permissions|allowedTools|allowed-tools|disallowedTools)$/.test(a)), 'le lancement ne change ni le mode ni d\'autres règles');
