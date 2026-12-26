@@ -22,7 +22,7 @@ goes in that list or it never runs. `TESTING.md` says what each suite covers —
 the suite cannot see. The learner pass (`tools/learner-pass/`) is not in that list: it plays the
 built folder in a real browser, or, with `LEARNER_PASS_URL`, a page already online.
 
-The suite takes about a hundred and ten minutes on the maintainer's desktop (it once took about two hours twenty) and about ninety on CI. While working, run the one file you are changing, for
+The suite takes about a hundred and ten minutes on the maintainer's desktop (it once took about two hours twenty) and about forty-five on CI. While working, run the one file you are changing, for
 example `node test/engine.js .`. A new suite loads the app through
 `test/lib/browser.js` and answers exercises through `test/lib/answer.js`, as a learner
 would. Grading through `NL.srs.grade()` directly is for `test/engine.js`, the scheduler's
