@@ -18,11 +18,11 @@ jobs:
     # dépasse de dix minutes au moins la plus longue suite mesurée (test/hooks.js, LONGEST_SUITE_MIN).
     timeout-minutes: 160
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Avant Node 26.15.1, un process.exit peut ne jamais rendre la main (nodejs/node#64274, #195). Une version
       # exacte : une majeure seule prendrait la 26 déjà en cache sur le runner, même plus ancienne.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '26.15.1'
 
