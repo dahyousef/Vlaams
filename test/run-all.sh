@@ -24,6 +24,7 @@ node test/sim.js      "$ROOT"
 node test/firstrun.js "$ROOT"
 node test/sync.js     "$ROOT"
 node test/hooks.js    "$ROOT"
+node test/spoken.js   "$ROOT"
 # Les contrôles de l'outil de la séance de contrôle de l'anglais, sans écrire ses fichiers :
 # une glose que owed() ne compte pas, ou un côté vide que le contenu n'explique pas.
 node test/tools/check-files.js "$ROOT"
