@@ -5,8 +5,8 @@
 > time to a task controller and runs gate 11 itself; do not use a skill's controller loop. Implementers read
 > `docs/agents/plan-runs/run-notes.md` before their brief; where the notes and a command here differ, the notes win.
 > The maintainer's decisions are D77–D92 (`docs/superpowers/plans/2026-12-26-phase-6-design-sitting.md`) and this
-> plan's D93–D96 and D98. Steps use checkbox (`- [ ]`) syntax for tracking. « How far to trust this plan » is a
-> record of what was proved and what was not: nothing in it, up to « Set-up decisions », is for the run to do.
+> plan's D93–D99. Steps use checkbox (`- [ ]`) syntax for tracking. « How far to trust this plan » is a record of
+> what was proved and what was not: nothing in it, up to « Set-up decisions », is for the run to do.
 
 **Goal:** the first of phase 6's two plans (D91). The course starts speaking from recordings made ahead of time by one
 synthetic Flemish voice (D77, D79, D81), for the first units only: units 1 to 3, the conversations and Luisteren, and
@@ -74,8 +74,8 @@ changes.
 
 D77–D92 were taken at the design sitting of 25 and 26 December 2026; each row below is a summary of what 6a does with
 it, and the design file holds the full text. D93–D97 were asked while this plan was written, one at a time with a
-recommendation: D93–D96 on 26 December 2026, D97 on the 27th. D98 was asked on the 28th, when the plan was handed
-over. The answer is quoted. The last column is this plan's tasks.
+recommendation: D93–D96 on 26 December 2026, D97 on the 27th. D98 and D99 were asked on the 28th, when the plan was
+handed over. The answer is quoted. The last column is this plan's tasks.
 
 | D | What 6a does with it | Task |
 |---|---|---|
@@ -101,6 +101,7 @@ over. The answer is quoted. The last column is this plan's tasks.
 | D96 | Question 4, how this plan is written (recommended: as planned, the whole suite after every code task, 11 runs, about 25–30 hours, against 5 runs and about 15–20; both estimates): « 1 ». So the plan's replay runs the whole suite eleven times: after each of tasks 1 to 9, at the end on the tip with task 10, and on task 12's branch; « How far to trust this plan » gives each run. | — |
 | D97 | Question 5, asked on 27 December after the plan's self-review changed committed files of four tasks: how many full suites run again on the rebuilt chain (recommended: stop after the suite then running; the other answer, one on each of the ten new commits, is D96 read by the letter): « 1 ». The question was put while the suite on task 4's new commit ran; when the answer came, three minutes later, that suite had passed and the next, on task 5's, had run for 71 seconds. The maintainer was told that it would run to its end, and how to stop it; it ran to its end. So the suites stop after task 5's. Seven of the ten new commits have a suite of their own, those of tasks 2 to 6, the new tip and task 12's; for tasks 7, 8 and 9 the suites are those of the first chain. « How far to trust this plan » gives each run, and the lines by which those three commits differ. | — |
 | D98 | Question at the hand-over, on 28 December 2026: call C36, where the plan departs from D81's list for two kinds of text. A recording is looked up by the exact text `say` receives, so a word a learner adds that is letter for letter a recorded text plays that recording, and the 118 strings that hold a name, town or company play theirs while the names are the default ones: « Yes to all ». The question was put in one line, « one call in the plan, C36, departs from your decision D81 and needs your yes », beside the other hand-over questions, and the one answer covered them. C36 holds the two readings; the other, D81's list read by the letter, would have been a task of its own after task 10. So the lookup of task 5 stands as written, and no task changes. | 5 |
+| D99 | Question at the hand-over, on 28 December 2026, put in one line beside the other hand-over questions (D98): « the run's launch line on this branch still sets a 200k window. The fix was merged on `phase-5b` only ». The one answer covered them: « Yes to all ». The line named no action. The plan's author read the answer as leave to bring the fix onto this branch before `phase-6` is cut; the maintainer is told so when the plan is handed over, and can have it reverted. The fix is the one commit of pull request #205 (`3527047` on `phase-5b`, merged there on 26 December 2026). It is brought alone, with its message, and sits directly under the commit that records this row. With the fix, a sitting launched with `run-controller.md`'s launch line takes the compaction window of the user settings. Nothing else of `phase-5b` is brought. Its two other pull requests that `main` does not hold yet are #203, new versions of the CI workflow's actions, which nobody asked to bring, and #204, which changes the sentence of `CLAUDE.md` on the suite's length that task 10 quotes word for word. The commit changes `docs/agents/plan-runs/run-controller.md`, `test/hooks.js` and `TESTING.md`, and no text that a task of this plan quotes or searches for. That was checked on 28 December 2026, before the commit was brought, on scratch clones of this branch, on which `node test/hooks.js .` passes with it. The suites of this plan's replay (« How far to trust this plan ») ran without it, and the whole suite has not run on it: the verify of task 1, which runs the whole suite, is the first. | set-up |
 
 ## How far to trust this plan
 
@@ -546,13 +547,16 @@ unconfirmed (6b's). The design file's « What nobody has measured » holds the r
 
 ## Set-up decisions
 
-- **Branches.** This plan's own commit is on `phase-6a-plan`, on `phase-6-design` at `c25b166`. The integration branch
-  `phase-6` is cut from it and reaches `origin` on the maintainer's word, a yes of its own given when this plan is
-  handed over, before the run starts (the run never pushes it), so that it holds `main`, the design file and this plan;
-  the set-up creates the run's branch `phase-6a` from `phase-6`'s tip, so that `Base:` is the plan's commit. The run
-  works in the worktree `.claude\worktrees\phase-6a` of the clone at `%USERPROFILE%\Desktop\Projects\Vlaams`
-  (`run-notes.md`) and pushes with `git push origin HEAD:phase-6a`. It opens one pull request, at gate 11 and only on
-  the maintainer's yes: `phase-6a` into `phase-6`, which the maintainer merges. The run never merges.
+- **Branches.** This plan's commits are on `phase-6a-plan`, on `phase-6-design` at `c25b166`. The branch
+  `phase-6a-plan` holds one commit of the kit as well: the launch line without a compaction window (D99), directly
+  under the plan's last commit, the one that records D99. The integration branch `phase-6` is cut from the tip of
+  `phase-6a-plan` and reaches `origin` on the maintainer's word, a yes of its own given when this plan is handed over,
+  before the run starts (the run never pushes it), so that it holds `main`, the design file, this plan and that one
+  commit of the kit; the set-up creates the run's branch `phase-6a` from `phase-6`'s tip, so that `Base:` is the
+  plan's last commit. The run works in the worktree `.claude\worktrees\phase-6a` of the clone at
+  `%USERPROFILE%\Desktop\Projects\Vlaams` (`run-notes.md`) and pushes with `git push origin HEAD:phase-6a`. It opens
+  one pull request, at gate 11 and only on the maintainer's yes: `phase-6a` into `phase-6`, which the maintainer
+  merges. The run never merges.
 - **Mode: one session** (D91): eleven tasks, one of them a gate, and task 12, which runs only on gate 11's word. No
   drafting lane.
 - **The run's sitting is launched with `run-controller.md`'s launch line at `Base:`,** `<branch>` = `phase-6a`, so
@@ -612,8 +616,8 @@ unconfirmed (6b's). The design file's « What nobody has measured » holds the r
   so task 10 then leaves the sentence and `test/hooks.js` as they are and returns `needs ruling`, because raising it
   moves the kit's waits, which `test/hooks.js` keeps ten minutes above it. After a cut-off, the next sitting starts
   only once `sh docs/agents/plan-runs/wait-suite.sh --running <WS>/tmp/suite.txt` says no suite runs.
-- **The set-up writes D93–D96 and D98, the rulings above and any answer given after the plan as the ledger's first
-  Rulings lines.**
+- **The set-up writes D93–D96, D98 and D99, the rulings above and any answer given after the plan as the ledger's
+  first Rulings lines.** D97 is not written there: it ruled on this plan's replay, which is over.
 
 ## Global Constraints
 
