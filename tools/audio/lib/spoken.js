@@ -82,11 +82,12 @@ function rows(NL, sites) {
    sans réglage (elle met Tom, Gent et Novatech) puis avec trois jetons : un texte qui en porte un
    est « à jeton » (appel C36 : la page ne le joue que tant que les noms sont ceux par défaut). */
 function strings(root, sites) {
-  const a = rows(page(root), sites);
+  const NLa = page(root);
+  const a = rows(NLa, sites);
   const b = rows(page(root, SENTINELS), sites);
   if (a.length !== b.length) throw new Error('les deux chargements ne donnent pas le même nombre de lignes : ' + a.length + ' et ' + b.length);
   const order = {};
-  page(root).content.units.forEach((u, i) => { order[u.id] = i; });
+  NLa.content.units.forEach((u, i) => { order[u.id] = i; });
   const byText = new Map();
   a.forEach((r, i) => {
     let s = byText.get(r.text);

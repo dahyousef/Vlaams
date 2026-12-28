@@ -134,7 +134,7 @@ NL.state.open().then(() => {
         else break;
         NL.screens.scenario.click({ dataset: d }, d);
       }
-      took('scenario', since);
+      took('scenario', mark());
     });
   });
 
