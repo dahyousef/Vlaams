@@ -5,8 +5,8 @@
 > time to a task controller and runs gate 11 itself; do not use a skill's controller loop. Implementers read
 > `docs/agents/plan-runs/run-notes.md` before their brief; where the notes and a command here differ, the notes win.
 > The maintainer's decisions are D77–D92 (`docs/superpowers/plans/2026-12-26-phase-6-design-sitting.md`) and this
-> plan's D93–D96. Steps use checkbox (`- [ ]`) syntax for tracking. « How far to trust this plan » is a record of
-> what was proved and what was not: nothing in it, up to « Set-up decisions », is for the run to do.
+> plan's D93–D96 and D98. Steps use checkbox (`- [ ]`) syntax for tracking. « How far to trust this plan » is a
+> record of what was proved and what was not: nothing in it, up to « Set-up decisions », is for the run to do.
 
 **Goal:** the first of phase 6's two plans (D91). The course starts speaking from recordings made ahead of time by one
 synthetic Flemish voice (D77, D79, D81), for the first units only: units 1 to 3, the conversations and Luisteren, and
@@ -74,8 +74,8 @@ changes.
 
 D77–D92 were taken at the design sitting of 25 and 26 December 2026; each row below is a summary of what 6a does with
 it, and the design file holds the full text. D93–D97 were asked while this plan was written, one at a time with a
-recommendation: D93–D96 on 26 December 2026, D97 on the 27th. The answer is quoted. The last column is this plan's
-tasks.
+recommendation: D93–D96 on 26 December 2026, D97 on the 27th. D98 was asked on the 28th, when the plan was handed
+over. The answer is quoted. The last column is this plan's tasks.
 
 | D | What 6a does with it | Task |
 |---|---|---|
@@ -83,7 +83,7 @@ tasks.
 | D78 | Nobody listens. A recording is checked by its bytes, never by ear; the phone check judges whether the voice is clear and the app behaves, never whether the Dutch is right. | 2, 4, 11 |
 | D79 | The course's voice is Piper `nl_BE-nathalie-medium`, 63,221,984 bytes, sha256 `2f12aea027806c24a0e9fb00080d2ee4cb0954604cc74e2fcdfe40b5d1015a09`; its config 6,251 bytes, sha256 `eb3acc456a61317d72c34a5ca97a047e60a6e7b8b31a9b9cb9318d5217374034`. | 2 |
 | D80 | A paid app stays possible: every audio source allows commercial use. The voice's credit in `ATTRIBUTION.md` and its card are in task 4's commit, with the first recordings (D95). The credits screen is 6b's (D87). | 2, 4 |
-| D81 | One voice. The device's voice speaks the words a learner adds, the 118 strings that hold a name, town or company (recorded with the default names only), and any string held back (D84), as the design file words it. 6a records the first units only: a string outside them has no recording yet and keeps the device's voice. Whether this list stands for the words a learner adds is put to the maintainer (call C36). | 1, 3, 5 |
+| D81 | One voice. The device's voice speaks the words a learner adds, the 118 strings that hold a name, town or company (recorded with the default names only), and any string held back (D84), as the design file words it. 6a records the first units only: a string outside them has no recording yet and keeps the device's voice. Whether this list stands for the words a learner adds was put to the maintainer, and the plan's reading stands (D98, call C36). | 1, 3, 5 |
 | D82 | The whole set downloads in the background the first time, and plays offline. | 6 |
 | D83 | The recordings live in the repository, served by the page's host: MP3, 48 kbit/s, mono, trimmed. The suite pins the total size. | 2, 3, 4, 8 |
 | D84 | Two machine checks: 6b's. In 6a every recording is `unchecked` and no string is held. | 3, 4 |
@@ -100,6 +100,7 @@ tasks.
 | D95 | Question 3, proposed unasked: the voice's credit in the repository already in 6a, in the commit that adds the first recordings (recommended: yes, a paragraph in `ATTRIBUTION.md` and the voice's card beside the other credit files, in task 4; the credits screen stays 6b's): « Yes ». The public repository never holds a recording without its credit; task 2 pins the card, task 4 commits it with the section, and 6b's docs then add only what 6b makes true. | 2, 4 |
 | D96 | Question 4, how this plan is written (recommended: as planned, the whole suite after every code task, 11 runs, about 25–30 hours, against 5 runs and about 15–20; both estimates): « 1 ». So the plan's replay runs the whole suite eleven times: after each of tasks 1 to 9, at the end on the tip with task 10, and on task 12's branch; « How far to trust this plan » gives each run. | — |
 | D97 | Question 5, asked on 27 December after the plan's self-review changed committed files of four tasks: how many full suites run again on the rebuilt chain (recommended: stop after the suite then running; the other answer, one on each of the ten new commits, is D96 read by the letter): « 1 ». The question was put while the suite on task 4's new commit ran; when the answer came, three minutes later, that suite had passed and the next, on task 5's, had run for 71 seconds. The maintainer was told that it would run to its end, and how to stop it; it ran to its end. So the suites stop after task 5's. Seven of the ten new commits have a suite of their own, those of tasks 2 to 6, the new tip and task 12's; for tasks 7, 8 and 9 the suites are those of the first chain. « How far to trust this plan » gives each run, and the lines by which those three commits differ. | — |
+| D98 | Question at the hand-over, on 28 December 2026: call C36, where the plan departs from D81's list for two kinds of text. A recording is looked up by the exact text `say` receives, so a word a learner adds that is letter for letter a recorded text plays that recording, and the 118 strings that hold a name, town or company play theirs while the names are the default ones: « Yes to all ». The question was put in one line, « one call in the plan, C36, departs from your decision D81 and needs your yes », beside the other hand-over questions, and the one answer covered them. C36 holds the two readings; the other, D81's list read by the letter, would have been a task of its own after task 10. So the lookup of task 5 stands as written, and no task changes. | 5 |
 
 ## How far to trust this plan
 
@@ -611,8 +612,8 @@ unconfirmed (6b's). The design file's « What nobody has measured » holds the r
   so task 10 then leaves the sentence and `test/hooks.js` as they are and returns `needs ruling`, because raising it
   moves the kit's waits, which `test/hooks.js` keeps ten minutes above it. After a cut-off, the next sitting starts
   only once `sh docs/agents/plan-runs/wait-suite.sh --running <WS>/tmp/suite.txt` says no suite runs.
-- **The set-up writes D93–D96, the rulings above and any answer given after the plan as the ledger's first Rulings
-  lines.**
+- **The set-up writes D93–D96 and D98, the rulings above and any answer given after the plan as the ledger's first
+  Rulings lines.**
 
 ## Global Constraints
 
@@ -985,22 +986,22 @@ plain command.
   944 s against 381 s; the two runs did not have the same work beside them). A time is never the reason a brief gives
   for a step, and every time in a brief says where it was measured. This holds for every brief from task 3 on; tasks
   1 and 2 have one sentence each saying when their times were measured.
-- **C36** (task 5): **For the maintainer:** a departure from D81 for two kinds of text, asked for your ruling together
-  with the plan's other calls when the plan is handed over. A recording is looked up by the exact text `say` receives,
-  and by nothing else. So a word a learner adds that is, letter for letter, a text the course has recorded plays that
-  recording: the same words in the course's voice. Every other added word has no recording and keeps the device's
-  voice. D81 says the device's voice « stays for text that cannot be recorded ahead: the words a learner adds, the
-  118 strings that hold their name, town or company (recorded with the default names only), and any string held back
-  »; the header's row says it « speaks the words a learner adds ». Read by its list, every added word is on the
-  device's voice, even one whose text has a recording. The plan reads D81 by its reason (« cannot be recorded ahead
-  »): such a text was recorded. The same lookup decides the 118 strings, which D81's list also gives to the device's
-  voice, with the parenthesis « recorded with the default names only »: the plan plays that recording while the
-  names are the default ones, and the device speaks once a name is the learner's own. That the recording plays is the
-  plan's reading of the parenthesis, which says only that it is made. The other reading of the learner's words would
-  need the places that speak an item to tell `say` whether the learner added it, where the plan changes `say` alone;
-  how many such places there are has not been counted. If you choose it, it can be a task of its own after task 10
-  (the docs), with tasks 5 to 12 unchanged: those places would pass `opts.device`, which the player honours already
-  (the doctor's third button uses it).
+- **C36** (task 5): **Ruled by the maintainer on 28 December 2026: the plan's reading stands (D98).** It is a
+  departure from D81 for two kinds of text, and it was put to the maintainer when the plan was handed over. A
+  recording is looked up by the exact text `say` receives, and by nothing else. So a word a learner adds that is,
+  letter for letter, a text the course has recorded plays that recording: the same words in the course's voice. Every
+  other added word has no recording and keeps the device's voice. D81 says the device's voice « stays for text that
+  cannot be recorded ahead: the words a learner adds, the 118 strings that hold their name, town or company (recorded
+  with the default names only), and any string held back »; the header's row says it « speaks the words a learner adds
+  ». Read by its list, every added word is on the device's voice, even one whose text has a recording. The plan reads
+  D81 by its reason (« cannot be recorded ahead »): such a text was recorded. The same lookup decides the 118 strings,
+  which D81's list also gives to the device's voice, with the parenthesis « recorded with the default names only »:
+  the plan plays that recording while the names are the default ones, and the device speaks once a name is the
+  learner's own. That the recording plays is the plan's reading of the parenthesis, which says only that it is made.
+  The other reading of the learner's words would need the places that speak an item to tell `say` whether the learner
+  added it, where the plan changes `say` alone; how many such places there are has not been counted. Had the
+  maintainer chosen it, it would have been a task of its own after task 10 (the docs), with tasks 5 to 12 unchanged:
+  those places would have passed `opts.device`, which the player honours already (the doctor's third button uses it).
 - **C37** (task 5): three points of the player that are settled here. (1) `say` of an empty text does nothing at all,
   as today: it stops neither voice. « As today » holds for the empty text only: with the flag on, a `say` of a text
   that has no recording stops a recording that plays and notes the device's voice, even on a device that cannot speak,
