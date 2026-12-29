@@ -3,7 +3,9 @@
 Plays the built page the way a learner does, in a real browser: headless Chrome dressed as
 Safari on iPhone (390×844, touch, `fr-BE`). Its fake recogniser behaves like Safari's did in
 October 2026: interim results only, never marked final, and no end until `stop()`. Speech
-synthesis is silent; each line it would speak is logged.
+synthesis is silent: each text the device's voice would speak is logged as `tts:<text>` (its start fires at once, then its end), and each recording that starts is logged as
+`rec: <playback rate> <text>`. The silent utterance of a page's first tap (the priming of the player) is logged nowhere: `window.__primes` counts it. A text that has a
+recording gives a `rec:` line and no `tts:` line.
 
 Run it before asking the maintainer for a learner's check: after a release, or after any
 change to a screen, the mic or the shell. The vm suite (`test/run-all.sh`) calls screens'
@@ -29,15 +31,16 @@ repository by default, and exits 1 with one `PROBLEM:` line per fault.
 | `node tools/learner-pass/corners.js` | listening (Comprendre, Répéter), every conversation in `NL.content.scenarios` (one `CONVERSATION <id>` block each, played once per choice position, so every choice of every step is tapped), the challenge | `LISTENING, CONVERSATION AND CHALLENGE PLAY THROUGH` |
 | `node tools/learner-pass/sweep.js` | every tappable thing on 18 screens: one that changes nothing, one a finger cannot reach, a sheet that jumps from where it was scrolled, overflow at 390 px, console errors | `EVERY TAP DOES SOMETHING` |
 | `node tools/learner-pass/rules.js` | the leerpad, then every grammar rule's chip (`data-act="gram"`) tapped and its sheet checked at 390 px: title, rule, explanation, up to three drill rows, nothing wider than the screen, a close button that works. One line `RULE <id>` per rule; the first line, `RULES <n> (<c> chips …)`, compares the chips on the page with the rules the course lists on its units (a rule listed on several units has one chip each and one sheet) | `EVERY RULE SHEET OPENS` |
+| `node tools/learner-pass/phone.js` | rows 1, 2, 3, 5 and 6 of the phone check (D89), in the browser: the doctor's four test buttons; a session, the first conversation whose lines are all recorded and its Luisteren clips; the slow button (`rec: 0.62`); the doctor's count at `n of n`, then offline and three speakers; a new page in the same browser context, where the count is still there. Every sentence is chosen from `audio/index.json` at run time: a text in the table is a `rec:` line, any other a `tts:` line. A host's answer to a byte range (206, or 200 with the whole pack) is printed as a measured line, never a fault. `LEARNER_PASS_ROWS=1,5` plays only those rows | `THE PHONE ROWS PLAY THROUGH` |
 | `node tools/learner-pass/release.js <folder> <backup.json>` | the release check (D54): the backup pasted in through Settings, the first day (nothing to review, only unit 46 new), one session, then the first, the middle and the last open text of units 35 to 45 (« . » is the repository's folder) | `THE RELEASE CHECK PLAYS THROUGH` |
 | `node tools/learner-pass/backup.js <repository> <out.json>` | makes that backup with the app's own `NL.state.exportAll()`: every item of units 1 to 45 at rung 3, due in 56 days, nothing of units 46 to 56, no name, town or company. It refuses an output inside any repository: the file goes to the system temp folder, never under the repository, never committed | `BACKUP WRITTEN: …` |
 
-`days.js` takes about a minute and a half, `corners.js` under three minutes (it plays every conversation once per choice position), `rules.js` about fifteen seconds, `sweep.js` a little over four minutes. Screenshots of
+`days.js` takes about a minute and a half, `corners.js` under four minutes (it plays every conversation once per choice position), `rules.js` a little over half a minute, `sweep.js` a little over six minutes, `phone.js` about half a minute. Screenshots of
 each step go to `shots/` (ignored): look at them, as a learner would see the screens.
 
 ### A page already online
 
-`LEARNER_PASS_URL=https://… node tools/learner-pass/release.js . <backup.json>` plays a page that is already
+`LEARNER_PASS_URL=https://… node tools/learner-pass/phone.js` (or `release.js . <backup.json>`) plays a page that is already
 online (a preview) instead of serving the folder. No header and no secret is sent: the maintainer's
 Deployment Protection Exception (D75) is the only way in. An address with a login, a token as a query or a
 fragment is refused, and the message never repeats it; a token written into the path cannot be told from a
@@ -50,4 +53,6 @@ Confirm a fault by hand before reporting it as an app bug. The known harness tra
 
 - the mic pulses for as long as it listens, so tapping it needs `force: true`, or
   Playwright waits for it to stop moving;
-- a tap must land on the element's centre: off-centre, it falls under the fixed nav.
+- a tap must land on the element's centre: off-centre, it falls under the fixed nav;
+- a line `rec: <rate> <text>` in `window.__log` is a recording that started (rate `0.62` is the slow button), a line `tts:<text>` is the device's voice, and a text of `audio/index.json` that gives `tts:` fell back to the device's voice;
+- a `PROBLEM:` line that expected `rec:` and saw `tts:` is true, since the learner would have heard the device's voice, and is not always a fault of the build: the page hands a text to the device's voice when its recording has not started within its own wait of 1.2 s, and a headless browser sometimes starts a sound later than that (seen on the maintainer's desktop, with a full suite running beside it and without one). Play the row again alone, twice (`LEARNER_PASS_ROWS=<row>`): the same line in both runs is a fault; a run without it shows a late start, no fault.

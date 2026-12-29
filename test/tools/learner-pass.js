@@ -100,6 +100,37 @@ function fakeConversation(spec, stuck) {
   ok(/pass: q/.test(corners) && /passesOf/.test(corners) && /has no step of yours/.test(corners),
     'corners.js must play one pass per choice position (passesOf), and report a conversation with no step of yours');
 
+  ok(/\^\(rec: \|tts:\)/.test(corners) && /lastSpoken\(n0\)/.test(corners) && /Date\.now\(\) - t0 > 3000/.test(corners) && !/lastTts|indexOf\('tts:'\)/.test(corners),
+    'corners.js must read the last sound as a « rec: » or a « tts: » line, waiting for the one that follows the previous sound: a text with a recording gives no tts: line');
+  const phone = fs.readFileSync(path.join(ROOT, 'tools', 'learner-pass', 'phone.js'), 'utf8');
+  ok(/fetch\('audio\/index\.json'/.test(phone) && /NL\.recordings\.has\(/.test(phone) && /data-doc="recordings"|data-doc="' \+ s \+ '"/.test(phone) && /LEARNER_PASS_ROWS/.test(phone),
+    'phone.js must take its table from the page it plays (audio/index.json, NL.recordings.has), find the doctor\'s block by its data-doc attribute, and offer LEARNER_PASS_ROWS');
+  ok(!/['"]s-[a-z]+['"]|Goeiemorgen|\b(511|183|157|25)\b/.test(phone),
+    'phone.js must name no conversation and no sentence, and pin no count of recordings: it chooses them from the table at run time');
+  ok(/not known yet|form === 'count'/.test(phone) && /CAP_MS/.test(phone) && /form === 'nostore'/.test(phone),
+    'phone.js must wait for the first line to read « n of N » (the unknown form keeps waiting up to a cap), and report a browser that keeps no recordings');
+  ok(/if \(wanted\.indexOf\(1\) < 0\) \{ const c0 = await waitCount\(p\);/.test(phone),
+    'phone.js: a slice of rows that leaves out row 1 must first wait for the doctor\'s count, as the full run does through row 1');
+  const loops = phone.split('\n').map((l, i, a) => (/\bfor \(;;\)|\bwhile \(/.test(l) ? a.slice(i, i + 6).join('\n') : null)).filter(Boolean);
+  ok(/fetch\('audio\/index\.json', \{ cache: 'no-store', signal: AbortSignal\.timeout\(\d+\) \}\)/.test(phone) && loops.length > 0 && loops.every(b => /Date\.now\(\) - t0/.test(b)),
+    'phone.js: no wait is without a limit: its own fetch of audio/index.json has a signal that times out, and every loop that polls compares the clock');
+  ok(/rows are 1, 2, 3, 5 and 6/.test(phone) && /process\.exit\(2\)/.test(phone) && /wanted\.indexOf\(n\) >= 0/.test(phone) && /const problem = \(row, m\) => problems\.push\('row ' \+ row \+ ': ' \+ m\)/.test(phone)
+    && /verdict\(problems, 'THE PHONE ROWS PLAY THROUGH'\)/.test(phone) && /the doctor has no recordings block \(data-doc="recordings"\)/.test(phone) && /console\.error\(e\); process\.exit\(1\)/.test(phone),
+    'phone.js: LEARNER_PASS_ROWS filters the rows and refuses another value with exit 2, a fault is a « row <n>: » problem, a page without the block and a crash exit 1, and the last line is THE PHONE ROWS PLAY THROUGH');
+  ok(/table\.reduce\(\(n, k\) => n \+ k\.texts\.length, 0\)/.test(phone) && /const total = ctx\.total;/.test(phone) && /c\.d\.total !== total/.test(phone),
+    'phone.js: row 6 compares the doctor\'s N with the sum of the packs\' lengths, as NL.packs.count() adds them');
+  ok(/let at = await logLength\(p\);\s*await p\.click\('\[data-act="begrijpen"\]'\);\s*for \(let i = 0; i < clips\.length; i\+\+\) \{\s*const own = await waitSound\(p, at, 3000\);/.test(phone) && /no sound within 3 s of its being shown/.test(phone)
+    && /at = await logLength\(p\);\s*await p\.click\('\[data-act="next"\]'\);/.test(phone),
+    'phone.js: Luisteren waits, 3 s at most, for the line of each clip\'s own sound before it answers and before it shows the next clip');
+  ok(/while \(c\.them\.some\(t => !cs\.some\(x => x\.text === t\)\) && Date\.now\(\) - t0 < 3000\)/.test(phone),
+    'phone.js: after a conversation it waits, 3 s at most, for the lines of the other person that have not sounded yet');
+  ok(/NL\.speech\.stop\(\)\);\s*const before = await logLength\(p\);\s*await p\.click\('\[data-say\]\[data-slow\]'\);/.test(phone),
+    'phone.js: the slow button\'s sound is judged from a log that no earlier sound can still write to (NL.speech.stop() first)');
+  ok(/NL\.speech\.stop\(\)\);\s*const f2 = await logLength\(p\);\s*await p\.click\('\[data-scn="' \+ c\.id \+ '"\]'\);/.test(phone),
+    'phone.js: row 2 reads the log\'s length before the tap that starts the conversation, the page\'s speech stopped first, so that no line of the conversation sounds before its baseline');
+  ok(/NL\.speech\.stop\(\)\);\s*const f3 = await logLength\(p\);\s*await p\.evaluate\(\(\) => NL\.ui\.go\('luisteren'\)\);/.test(phone),
+    'phone.js: Luisteren reads the log\'s length before its clips, the page\'s speech stopped first, so that no late line of the conversation is counted among the clips\' sounds');
+
   console.log('\nLES FICHES DE RÈGLE');
   const good = { title: 'Titre', rule: 'La règle', explain: 'Pourquoi', rows: 3, sw: 390, cardOver: 0, wide: [] };
   ok(rules.judgeSheet('g-x', good, { rows: 3 }).length === 0, 'a sheet with title, rule, explanation, 3 rows and no overflow has no fault');
@@ -137,15 +168,24 @@ function fakeConversation(spec, stuck) {
   /* common.js pour de vrai, devant un Playwright qui fait semblant : ce que la passe demande à la
      page, et rien d'autre. Le crochet de Module._load est défait dès que le fichier est chargé. */
   const Module = require('module');
-  const scene = { went: [], clicks: [], route: 'vandaag', sync: false };
+  const scene = { went: [], clicks: [], route: 'vandaag', sync: false, pages: 0, offline: [], init: '', handlers: [], waited: 0, drawn: true };
   const fakePage = {
-    on() {},
+    on(ev, f) { scene.handlers.push([ev, f]); },
     goto: async u => { scene.went.push(u); },
     evaluate: async (f, a) => f(a),
-    waitForFunction: async f => { if (!f()) throw new Error('Timeout 10000ms exceeded'); },
+    waitForFunction: async f => {
+      scene.waited++;
+      const was = global.document;
+      global.document = { querySelector: sel => (scene.drawn && sel === '#app > *' ? {} : null) };
+      try { if (!f()) throw new Error('Timeout 10000ms exceeded'); } finally { global.document = was; }
+    },
     click: async sel => { scene.clicks.push(sel); if (sel === '[data-act="skip"]') scene.route = 'vandaag'; }
   };
-  const fakePW = { chromium: { launch: async () => ({ newContext: async () => ({ addInitScript: async () => {}, newPage: async () => fakePage }), close: async () => {} }) } };
+  const fakePW = { chromium: { launch: async () => ({ newContext: async () => ({
+    addInitScript: async script => { scene.init = script; },
+    newPage: async () => { scene.pages++; return fakePage; },
+    setOffline: async on => { scene.offline.push(on); }
+  }), close: async () => {} }) } };
   const stubbed = require.cache[common];
   delete require.cache[common];
   const realLoad = Module._load;
@@ -153,7 +193,7 @@ function fakeConversation(spec, stuck) {
   let real;
   try { real = require(common); } finally { Module._load = realLoad; require.cache[common] = stubbed; }
   const playOpen = async (env, sc) => {
-    Object.assign(scene, { went: [], clicks: [], route: 'vandaag', sync: false }, sc);
+    Object.assign(scene, { went: [], clicks: [], route: 'vandaag', sync: false, pages: 0, offline: [], handlers: [], waited: 0, drawn: true }, sc);
     global.window = { NL: null };
     global.NL = global.window.NL = { ui: { get route() { return scene.route; } }, sync: { get enabled() { return scene.sync; } } };
     if (env === undefined) delete process.env.LEARNER_PASS_URL; else process.env.LEARNER_PASS_URL = env;
@@ -183,6 +223,82 @@ function fakeConversation(spec, stuck) {
     }
     const WANT = 'LEARNER_PASS_URL must be a plain http(s) address: no login or token belongs in it';
     ok(refused.every(m => m === WANT), 'an address that carries a login or a token is refused, and the message never repeats it: ' + JSON.stringify(refused));
+
+    console.log('\nLE DÉCOR : PLAGES, HORS LIGNE, « tts: » ET « rec: »');
+    /* Le serveur de la passe : une plage d'octets reçoit 206, comme un hôte qui les sert ; les paquets sont des octets, l'index du JSON. */
+    A = await playOpen(undefined, {});
+    ok(scene.pages === 1 && typeof A.offline === 'function' && typeof A.fresh === 'function', 'open() gives the offline switch and a way to open another page of the same context');
+    await A.offline(true); await A.offline(false);
+    await A.offline(1);
+    ok(JSON.stringify(scene.offline) === '[true,false,true]', 'offline(on) switches the context offline and back, and takes any truthy value for on: ' + JSON.stringify(scene.offline));
+    await A.fresh();
+    ok(scene.pages === 2 && scene.went.length === 2 && scene.waited === 2, 'fresh() opens a second page in the same context, takes it to the address and waits for NL: ' + scene.pages + ' page(s), ' + scene.went.length + ' address(es), ' + scene.waited + ' wait(s)');
+    const lastOn = ev => { const h = scene.handlers.filter(x => x[0] === ev); return h.length > 1 ? h.pop()[1] : () => {}; };
+    lastOn('console')({ type: () => 'error', text: () => 'boom' }); lastOn('pageerror')({ message: 'bam' });
+    ok(A.errors.join('|') === 'error: boom|pageerror: bam', 'the console errors of the page fresh() opens go to errors: ' + JSON.stringify(A.errors));
+    A = await playOpen(ADDR, { sync: true, route: 'compte' });
+    scene.clicks = []; scene.route = 'compte';
+    await A.fresh();
+    ok(scene.clicks.length === 1 && scene.clicks[0] === '[data-act="skip"]', 'fresh() on a page with sync taps « Continuer sans compte » as open() does: ' + JSON.stringify(scene.clicks));
+    /* La route de la page est posée dès que son module est lu, avant que le stockage soit ouvert et la racine liée : l'attente d'open() et de fresh() tient jusqu'au premier écran, l'élément #app a un enfant. */
+    let heldOpen = null, heldFresh = null;
+    try { await playOpen(ADDR, { drawn: false }); } catch (e) { heldOpen = e.message; }
+    A = await playOpen(ADDR, {});
+    scene.drawn = false;
+    try { await A.fresh(); } catch (e) { heldFresh = e.message; }
+    scene.drawn = true;
+    ok(/Timeout/.test(String(heldOpen)) && /Timeout/.test(String(heldFresh)), 'open() and fresh() wait for the first screen, the element #app having a child, and not only for NL.ui.route: ' + JSON.stringify([heldOpen, heldFresh]));
+    const http = require('http');
+    delete process.env.LEARNER_PASS_URL;
+    Object.assign(scene, { went: [] });
+    const S = await real.open();
+    const base = scene.went[0];
+    const get = (rel, headers) => new Promise((res, rej) => http.get(base + rel, { headers: headers || {} }, r => {
+      const c = []; r.on('data', d => c.push(d)); r.on('end', () => res({ status: r.statusCode, headers: r.headers, body: Buffer.concat(c) }));
+    }).on('error', rej));
+    try {
+      const pack = JSON.parse(fs.readFileSync(path.join(ROOT, 'audio', 'index.json'), 'utf8')).packs[0].file;
+      const bytes = fs.readFileSync(path.join(ROOT, 'audio', pack)), size = bytes.length;
+      const whole = await get('audio/' + pack);
+      ok(whole.status === 200 && whole.headers['content-type'] === 'application/octet-stream' && whole.headers['accept-ranges'] === 'bytes' && whole.headers['content-length'] === String(size) && whole.body.equals(bytes),
+        'a pack without Range: 200, application/octet-stream, Accept-Ranges bytes, the whole file: ' + whole.status + ' ' + whole.headers['content-type']);
+      const mid = await get('audio/' + pack, { Range: 'bytes=10-19' });
+      ok(mid.status === 206 && mid.headers['content-range'] === 'bytes 10-19/' + size && mid.headers['content-length'] === '10' && mid.body.equals(bytes.subarray(10, 20)),
+        'a pack with bytes=10-19: 206, Content-Range bytes 10-19/' + size + ', Content-Length 10, those ten bytes: ' + mid.status + ' ' + mid.headers['content-range'] + ' ' + mid.headers['content-length']);
+      const open = await get('audio/' + pack, { Range: 'bytes=' + (size - 5) + '-' });
+      ok(open.status === 206 && open.headers['content-range'] === 'bytes ' + (size - 5) + '-' + (size - 1) + '/' + size && open.body.equals(bytes.subarray(size - 5)), 'bytes=n- runs to the end of the file: ' + open.status + ' ' + open.headers['content-range']);
+      const tail = await get('audio/' + pack, { Range: 'bytes=-7' });
+      ok(tail.status === 206 && tail.headers['content-range'] === 'bytes ' + (size - 7) + '-' + (size - 1) + '/' + size && tail.body.equals(bytes.subarray(size - 7)), 'bytes=-7 is the last seven bytes: ' + tail.status + ' ' + tail.headers['content-range']);
+      const past = await get('audio/' + pack, { Range: 'bytes=' + (size + 10) + '-' });
+      ok(past.status === 416 && past.headers['content-range'] === 'bytes */' + size, 'a range past the end: 416 with Content-Range bytes */' + size + ': ' + past.status);
+      const ix = await get('audio/index.json');
+      ok(ix.status === 200 && ix.headers['content-type'] === 'application/json', 'audio/index.json is served as application/json: ' + ix.headers['content-type']);
+    } finally { await S.close(); }
+
+    /* Le décor de la page : on exécute le script d'initialisation devant une fausse fenêtre. Un énoncé noté part, puis sa fin ;
+       l'énoncé muet de l'amorce ne s'écrit pas ; « rec: » vient de NL.recordings.listen, avec le débit de l'élément. */
+    const order = [], doc = { readyState: 'loading', addEventListener: (ev, f) => { doc.fired = f; } };
+    class Media { constructor() { this.playbackRate = 1; } play() { return 'played'; } }
+    const win = { speechSynthesis: { speak() {} }, HTMLMediaElement: Media };
+    new Function('window', 'document', 'HTMLMediaElement', scene.init)(win, doc, Media);
+    win.speechSynthesis.speak({ text: 'hallo', onstart: () => order.push('start'), onend: () => order.push('end') });
+    win.speechSynthesis.speak({ text: ' ', onstart: () => order.push('silent start'), onend: () => order.push('silent end') });
+    win.speechSynthesis.speak({ text: 'zonder', onend: () => order.push('end without start') });
+    await new Promise(r => setTimeout(r, 90));
+    ok(win.__log.join('|') === 'tts:hallo|tts:zonder', 'the speech stub notes each spoken text and not the priming utterance: ' + JSON.stringify(win.__log));
+    ok(order.indexOf('start') >= 0 && order.indexOf('start') < order.indexOf('end'), 'the stub fires the utterance\'s start before its end: ' + JSON.stringify(order));
+    ok(order.indexOf('silent start') < 0 && order.indexOf('silent end') >= 0 && order.indexOf('end without start') >= 0, 'the silent utterance has no start, and an utterance with no onstart still ends: ' + JSON.stringify(order));
+    ok(win.__primes === 1, 'the silent utterance is counted in __primes: ' + win.__primes);
+    let last = { text: 'dag', source: 'stored', ms: 12 }, listener = null, registered = 0;
+    win.NL = { recordings: { listen: f => { registered++; listener = f; return () => {}; }, last: () => last } };
+    doc.fired(); doc.fired();
+    ok(typeof listener === 'function' && win.__recHooked === true && registered === 1, 'at DOMContentLoaded the script listens to NL.recordings, once: ' + registered + ' listener(s)');
+    const first = new Media(); first.play();
+    const media = new Media(); media.playbackRate = 0.62; media.play();
+    listener();
+    last = { text: 'goeiedag', source: 'device', ms: null }; listener();
+    last = { text: 'hallo', source: 'range', ms: 40 }; listener();
+    ok(win.__log.slice(2).join('|') === 'rec: 0.62 dag|rec: 0.62 hallo', 'a recording is logged as « rec: <rate> <text> » with the element\'s rate when it starts, and the device\'s voice is not: ' + JSON.stringify(win.__log.slice(2)));
   } finally {
     delete process.env.LEARNER_PASS_URL; delete global.window; delete global.NL;
   }

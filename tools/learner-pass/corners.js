@@ -8,7 +8,17 @@ const { playSession, playConversation, shot, passesOf, STUCK } = require('./sess
   const A = await open();
   const p = A.page, problems = [];
   p.setDefaultTimeout(4000);
-  const lastTts = () => p.evaluate(() => { const t = window.__log.filter(l => l.indexOf('tts:') === 0).pop(); return t ? t.slice(4) : ''; });
+  /* Un texte qui a un enregistrement s'écrit « rec: <débit> <texte> », les autres « tts:<texte> », et un enregistrement démarre
+     après la lecture du paquet gardé : on attend le son qui suit `after` (le nombre de sons notés avant), 3 s au plus. */
+  const spokenLines = () => p.evaluate(() => window.__log.filter(l => /^(rec: |tts:)/.test(l)).map(l => l.replace(/^rec: [^ ]+ /, '').replace(/^tts:/, '')));
+  const spokenCount = () => spokenLines().then(a => a.length);
+  const lastSpoken = async after => {
+    for (const t0 = Date.now(); ; await sleep(50)) {
+      const a = await spokenLines();
+      if (a.length > after) return a[a.length - 1];
+      if (Date.now() - t0 > 3000) return '';
+    }
+  };
   const screenText = () => p.evaluate(() => document.querySelector('.screen, main, body').innerText.replace(/\s+/g, ' ').slice(0, 140));
 
   /* 1. Comprendre : huit phrases entendues, une option touchée pour chacune. */
@@ -17,8 +27,9 @@ const { playSession, playConversation, shot, passesOf, STUCK } = require('./sess
   await sleep(200);
   await p.click('[data-act="begrijpen"]');
   for (let i = 0; i < 8; i++) {
+    const n0 = await spokenCount();
     await sleep(350);
-    const heard = await lastTts();
+    const heard = await lastSpoken(n0);
     await p.click('[data-opt="0"]', { timeout: 3000 });
     const shown = !!(await p.waitForSelector('[data-act="next"]', { timeout: 3000 }).catch(() => null));
     console.log('  ' + i + ' heard ' + JSON.stringify(heard) + (shown ? '' : ' -> NO VERDICT'));
@@ -36,8 +47,9 @@ const { playSession, playConversation, shot, passesOf, STUCK } = require('./sess
   await sleep(150);
   await p.click('[data-act="nazeggen"]');
   for (let i = 0; i < 8; i++) {
+    const n0 = await spokenCount();
     await sleep(350);
-    const said = await lastTts();
+    const said = await lastSpoken(n0);
     await p.evaluate(s => { window.__say = s; }, said);
     await p.click('[data-act="mic"]', { timeout: 3000 });
     await sleep(450);
