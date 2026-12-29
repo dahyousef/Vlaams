@@ -21,8 +21,10 @@ const same = (a, b) => !!a && Buffer.compare(Buffer.from(a), b) === 0;
 
 /* Cinq faux paquets de trois textes (octets qui ne sont pas du MP3), dans l'ordre donné pour index.json. */
 const UNIT = { overleven: 'overleven', ikengij: 'ikengij', tijd: 'tijd', scenarios: null, rest: null };
+const dirs = [];   // les dossiers temporaires de la suite, retirés à la fin
 function fixture(names) {
   const f = { dir: fs.mkdtempSync(path.join(os.tmpdir(), 'vlaams-store-')), packs: [], by: {}, bytes: {} };
+  dirs.push(f.dir);
   f.text = (name, i) => name + ' regel ' + i;
   const make = (name, salt) => {
     const parts = [], recordings = [];
@@ -74,15 +76,16 @@ block('sans drapeau ou sans Cache Storage : rien n\'est demandé ni gardé, les 
     const B = page(f, extra);
     await B.NL.packs.start();
     const R = B.recordings;
-    ok(R.fetches.length === 0 && (!R.data || R.data.size === 0) && !R.persistCalls, what + ' : start() a demandé ou gardé quelque chose : ' + JSON.stringify(R.fetches));
+    ok(R.fetches.length === 0 && (!R.data || R.data.size === 0) && !R.persistCalls, what + ' : start() a demandé ou gardé quelque chose : ' + JSON.stringify(R.fetches) + ', ' + (R.data ? R.data.size : 0) + ' cache(s), persist() ' + (R.persistCalls || 0) + ' fois');
     ok(online(B) === '0/0' && B.NL.packs.persisted() === null && await B.NL.packs.stored(f.text('rest', 0)) === null, what + ' : count() ' + online(B));
   }
   { /* des paquets gardés, mais le drapeau éteint : stored() ne les rend pas, count() n'a pas de total */
     const A = page(f); await A.NL.packs.start();
     const N = reload(f, A, { config: {} });
     await N.NL.packs.start();
-    ok(N.recordings.fetches.length === 0 && N.recordings.persistCalls === 0 && online(N) === '0/0' && await N.NL.packs.stored(f.text('rest', 0)) === null,
-      'sans drapeau, avec des paquets gardés : ' + online(N) + ', ' + N.recordings.fetches.length + ' demande(s)');
+    const got = await N.NL.packs.stored(f.text('rest', 0));
+    ok(N.recordings.fetches.length === 0 && N.recordings.persistCalls === 0 && online(N) === '0/0' && got === null,
+      'sans drapeau, avec des paquets gardés : ' + online(N) + ', ' + N.recordings.fetches.length + ' demande(s), persist() ' + N.recordings.persistCalls + ' fois, stored() ' + (got ? got.length + ' octet(s)' : got));
   }
   const B = page(f, { recordings: { folder: f.dir } });
   ok(B.ctx.caches === undefined && B.ctx.navigator.storage === undefined, 'la page sans store a Cache Storage');
@@ -107,7 +110,7 @@ block('l\'ordre : l\'unité de compose() d\'abord, les paquets sans unité, puis
   ok(JSON.stringify(packUrls(B).map(stem)) === '["overleven","scenarios","rest","ikengij","tijd"]', 'l\'ordre de la file : ' + JSON.stringify(packUrls(B).map(stem)));
   ok(asked.length === 1 && asked[0] === 'vandaag', 'la file n\'a pas demandé compose(\'vandaag\') une fois : ' + JSON.stringify(asked));
   const first = B.recordings.fetches[0];
-  ok(first.url === 'audio/index.json' && first.cache === 'no-store' && first.range === null && packUrls(B).every(u => B.recordings.fetches.find(x => x.url === u).cache === 'no-store'), 'l\'index d\'abord, sans cache : ' + JSON.stringify(first));
+  ok(first.url === 'audio/index.json' && first.cache === 'no-store' && first.range === null && packUrls(B).every(u => B.recordings.fetches.find(x => x.url === u).cache === 'no-store'), 'l\'index d\'abord, sans cache : ' + JSON.stringify(first) + ', paquets : ' + JSON.stringify(packUrls(B).map(u => B.recordings.fetches.find(x => x.url === u).cache)));
   ok(online(B) === '15/15', 'count() après la file : ' + online(B));
   const keptIndex = await B.recordings.caches.match('audio/index.json');
   ok(keptIndex && JSON.stringify(await keptIndex.json()) === fs.readFileSync(path.join(f.dir, 'index.json'), 'utf8'), 'l\'index n\'est pas gardé tel quel');
@@ -177,7 +180,7 @@ block('un paquet qui échoue n\'est pas gardé et arrête la file ; « online »
     await flush(); B.recordings.online(true); B.recordings.online(true);
     for (let i = 0; i < 40; i++) { await flush(); B.recordings.release(); }
     await done;
-    ok(packUrls(B).length === 5 && B.recordings.fetches.filter(x => x.url === 'audio/index.json').length === 2 && online(B) === '15/15', 'la file en cours est doublée : ' + packUrls(B).length + ' paquet(s), ' + online(B));
+    ok(packUrls(B).length === 5 && B.recordings.fetches.filter(x => x.url === 'audio/index.json').length === 2 && online(B) === '15/15', 'la file en cours est doublée : ' + packUrls(B).length + ' paquet(s), ' + online(B) + ', ' + B.recordings.fetches.filter(x => x.url === 'audio/index.json').length + ' index');
   }
 });
 
@@ -438,5 +441,6 @@ block('sw.js : vlaams-v3, rien sous audio/, vlaams-audio gardé', async () => {
     try { await b.fn(); } catch (e) { ok(false, b.name + ' : ' + String(e && e.stack || e).split(String.fromCharCode(10)).slice(0, 2).join(' ')); }
   }
   console.log('\n' + (fails ? fails + ' ÉCHEC(S) sur ' + checks : 'TOUT PASSE : ' + checks + ' vérifications'));
+  dirs.forEach(d => fs.rmSync(d, { recursive: true, force: true }));
   process.exitCode = fails ? 1 : 0;
 })();

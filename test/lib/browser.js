@@ -219,7 +219,7 @@ function fakeRecordings(cfg, listeners, spoken) {
        online(on)    coupe (false) ou rend (true) le réseau : navigator.onLine, l'événement offline ou online, et fetch qui
                      échoue tant qu'il est coupé (l'appel est compté dans fetches)
      et la page gagne Response, navigator.storage et crypto.subtle (le SHA-256 de Node, rendu dans le tour). Dans store :
-       persist       ce que répond persist() : true (défaut), false, ou 'reject'  ; persisted : la valeur de départ de
+       persist       ce que répond persist() : true (défaut), false, ou 'reject' ; persisted : la valeur de départ de
                      persisted() (défaut false) ; storage: false : pas de navigator.storage ; crypto: false : pas de crypto.subtle
    opts.worker              true, ou { data, network } ; B.worker :
        data, caches  comme ci-dessus, et le worker les voit comme window.caches (un worker n'a pas de page)
