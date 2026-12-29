@@ -10,9 +10,10 @@
 const fs = require('fs'), path = require('path');
 const P = require('./packs');
 const forms = require('./forms');
-const { mp3Header } = require('./voice');
+const { isMono48 } = require('./voice');
 
-const MONO48 = b => { const h = mp3Header(b); return !!h && h.channels === 1 && h.kbps === 48; };
+/* le nombre de voies, et de processus (make.js), sans --workers */
+const WORKERS = 4;
 const read = f => fs.existsSync(f) ? fs.readFileSync(f) : null;
 const put = (f, data) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.part', data); fs.renameSync(f + '.part', f); };
 
@@ -33,12 +34,12 @@ async function run(opts, deps) {
 
     /* ce que les fichiers disent déjà */
     const old = read(path.join(AUDIO, 'index.json'));
-    const oldRows = new Map(P.parseRecords((read(path.join(TOOL, 'records.tsv')) || '').toString()).map(r => [r.text, r]));
+    const oldRows = new Map(P.parseRecords((read(path.join(TOOL, 'records.tsv')) || '').toString()).map(r => [r.pack + '\t' + r.text, r]));   // un texte peut avoir changé de paquet
     const state = new Map();   // nom → { unit, file, length, sha256, recordings, rows }
     (old ? JSON.parse(old).packs : []).forEach(p => {
       const name = /^(.*)\.[0-9a-f]{8}\.pack$/.exec(p.file)[1];
       state.set(name, { unit: p.unit, file: p.file, length: p.bytes, sha256: p.sha256, recordings: p.recordings,
-        rows: p.recordings.map(r => oldRows.get(r[0])).filter(r => r && r.pack === name) });
+        rows: p.recordings.map(r => oldRows.get(name + '\t' + r[0])).filter(Boolean) });
     });
 
     const commit = () => {
@@ -75,7 +76,7 @@ async function run(opts, deps) {
       const upToDate = s => kept.has(s.text) && kept.get(s.text).stamp === stampOf.get(s.text);
       const owed = p.strings.filter(s => !upToDate(s));
       const scoped = opts.first ? owed.slice(0, opts.first) : owed;
-      const ready = s => { const b = read(work(stampOf.get(s.text))); return b && MONO48(b) ? b : null; };
+      const ready = s => { const b = read(work(stampOf.get(s.text))); return b && isMono48(b) ? b : null; };
       const todo = scoped.filter(s => !ready(s));
       const resumed = scoped.length - todo.length;
 
@@ -83,18 +84,19 @@ async function run(opts, deps) {
       fs.mkdirSync(WORK, { recursive: true });
       const lane = async k => {
         while (!error) {
+          if (next >= todo.length) return;
           if (deps.now() >= stopAt) { timeUp = true; return; }
           const s = todo[next++];
-          if (!s) return;
           try { await deps.make(s.text, work(stampOf.get(s.text)), k); made++; } catch (e) { error = error || e; }
         }
       };
-      await Promise.all(Array.from({ length: Math.max(1, Math.min(opts.workers || 4, todo.length)) }, (x, k) => lane(k)));
+      await Promise.all(Array.from({ length: Math.max(1, Math.min(opts.workers || WORKERS, todo.length)) }, (x, k) => lane(k)));
 
-      const done = scoped.every(s => ready(s));
+      const madeNow = new Map();
+      scoped.forEach(s => { const b = ready(s); if (b) madeNow.set(s.text, b); });
+      const done = madeNow.size === scoped.length;
       const head = 'pack ' + p.name + ': ' + p.strings.length + ' strings, ' + owed.length + ' owed' + (scoped.length < owed.length ? ', first ' + scoped.length + ' only' : '') +
         ', ' + made + ' made' + (resumed ? ', ' + resumed + ' resumed' : '');
-      const madeNow = new Map(scoped.filter(s => ready(s)).map(s => [s.text, ready(s)]));
       /* l'ordre : les places que le paquet avait (une chaîne refaite garde la sienne), puis les nouvelles, dans l'ordre du lister */
       const mine = new Set(p.strings.map(s => s.text));
       const slots = (cur ? cur.recordings.map(r => r[0]) : []).filter(t => mine.has(t));
@@ -106,7 +108,6 @@ async function run(opts, deps) {
       }).filter(Boolean);
       if (!done) { say(head + ', not written: ' + (scoped.length - madeNow.size) + ' still owed'); continue; }
       if (cur && made === 0 && resumed === 0 && items.length === cur.recordings.length) { say(head + ', up to date'); continue; }
-      if (!items.length) { say(head + ', nothing to write'); continue; }
       const pack = P.build(p.name, items);
       put(path.join(AUDIO, pack.file), pack.bytes);
       state.set(p.name, { unit: p.unit, file: pack.file, length: pack.length, sha256: pack.sha256, recordings: pack.recordings, rows: pack.rows });
@@ -125,4 +126,4 @@ async function run(opts, deps) {
   }
 }
 
-module.exports = { run, MONO48 };
+module.exports = { run, WORKERS };

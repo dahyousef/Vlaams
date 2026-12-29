@@ -184,6 +184,12 @@ function mp3Header(buf) {
   return { version, kbps: KBPS[version === 1 ? 1 : 2][bitrate], hz: HZ[version][rate], channels: (buf[3] >> 6) === 3 ? 1 : 2 };
 }
 
+/* Ce qu'un enregistrement doit être : une trame MPEG d'abord, mono, 48 kbit/s. */
+function isMono48(buf) {
+  const h = mp3Header(buf);
+  return !!h && h.channels === 1 && h.kbps === 48;
+}
+
 /* Les octets d'un MP3 décodés par ffmpeg : l'en-tête, les secondes, le silence de chaque bout. */
 function inspect(mp3, io) {
   const header = mp3Header(mp3);
@@ -328,13 +334,12 @@ async function makeOne(text, deps) {
   const cut = trim(raw.samples, raw.sr);
   if (!cut) throw new Error('no sound in the clip for ' + JSON.stringify(text));
   const mp3 = await deps.encode(wavBytes(cut.samples, raw.sr));
-  const h = mp3Header(mp3);
-  if (!h || h.channels !== 1 || h.kbps !== 48) throw new Error('the encoder gave no mono 48 kbit/s MPEG frame for ' + JSON.stringify(text));
+  if (!isMono48(mp3)) throw new Error('the encoder gave no mono 48 kbit/s MPEG frame for ' + JSON.stringify(text));
   return { mp3, spoken, ms: Number(process.hrtime.bigint() - t0) / 1e6, edges: silence(cut.samples, raw.sr) };
 }
 
 module.exports = {
   THRESHOLD, KEEP_S, FFMPEG_FLAGS, ffmpegArgs,
   splitClauses, phonemizeClauses, mergeClusters, toSentences, toIds, normalise, loud, silence, trim, wavBytes,
-  mp3Header, inspect, need, openVoice, makeOne
+  mp3Header, isMono48, inspect, need, openVoice, makeOne
 };

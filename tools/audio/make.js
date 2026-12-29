@@ -7,7 +7,7 @@
    Le code de sortie est posé, jamais process.exit (#195). */
 const fs = require('fs'), path = require('path');
 const v = require('./lib/voice');
-const { run } = require('./lib/run');
+const { run, WORKERS } = require('./lib/run');
 const { openPool } = require('./lib/pool');
 const { PINS } = require('./lib/pins');
 
@@ -39,7 +39,7 @@ async function main(args) {
   const res = await run(o, {
     strings: spoken.strings(o.root), unitOrder: spoken.page(o.root).content.units.map(u => u.id), pins: PINS,
     need: () => found, now: Date.now,
-    make: (text, out, lane) => (pool = pool || openPool(o.root, o.workers || 4)).make(text, out, lane),
+    make: (text, out, lane) => (pool = pool || openPool(o.root, o.workers || WORKERS)).make(text, out, lane),
     versions: { 'onnxruntime-web': pkg.dependencies['onnxruntime-web'], 'espeak-ng': pkg.dependencies['espeak-ng'] }
   });
   if (pool) pool.close();

@@ -286,6 +286,7 @@ async function main() {
   /* c. le texte change : une chaîne remplacée, une nouvelle, un paquet qui disparaît, un fichier d'un autre âge */
   const keep = Object.fromEntries(ra.map(r => [r.text, r.sha256]));
   fs.writeFileSync(at(R1, 'audio', 'zz.00000000.pack'), 'resté là');
+  fs.writeFileSync(at(R1, 'audio', 'yy.11111111.pack.part'), 'à moitié écrit');
   const oldU1 = pk[0].file;
   const COURSE2 = [S('hallo', 'u1'), S('goeiemorgen', 'u1'), S('hoi / doei', 'u1'), S('tot ziens', 'u2'), S('tot straks', 'u2'), S('goeiedag Tom', 'u2'), S('Mag ik?', null, 'scenario.them-line')];
   made = [];
@@ -296,7 +297,7 @@ async function main() {
     'c. une chaîne partie est ôtée, une nouvelle est ajoutée à la fin, le paquet sans chaîne disparaît de l\'index');
   same(['hallo', 'hoi / doei', 'tot ziens', 'goeiedag Tom', 'Mag ik?'].map(t => rc.find(r => r.text === t).sha256), ['hallo', 'hoi / doei', 'tot ziens', 'goeiedag Tom', 'Mag ik?'].map(t => keep[t]), 'c. les octets déjà faits sont gardés tels quels');
   same([rc.map(r => r.text).sort(), fs.readdirSync(at(R1, 'audio')).sort()], [['Mag ik?', 'goeiedag Tom', 'goeiemorgen', 'hallo', 'hoi / doei', 'tot straks', 'tot ziens'], ['index.json'].concat(ixc.packs.map(p => p.file)).sort()],
-    'c. la table ne garde que les chaînes du cours ; les paquets que l\'index ne nomme plus (l\'ancien u1, rest, un fichier resté là) sont ôtés');
+    'c. la table ne garde que les chaînes du cours ; les paquets que l\'index ne nomme plus (l\'ancien u1, rest, un fichier resté là, un .part) sont ôtés');
   ok(oldU1 !== ixc.packs[0].file && !fs.existsSync(at(R1, 'audio', oldU1)), 'c. l\'ancien fichier de u1 n\'est plus là');
 
   /* d. un autre cachet (la voix a changé) : tout est refait, chacun à sa place ; un octet changé à la main : cette chaîne seule */
@@ -362,6 +363,42 @@ async function main() {
   same([res, fs.existsSync(at(TMP, 'r6', 'audio')), fs.existsSync(at(TMP, 'r6', 'tools'))], [{ code: 1, lines: ['refused: ffmpeg is not on the PATH: install it (it is never vendored) and start a new shell'] }, false, false],
     'h. une machine à qui il manque quelque chose : une ligne, et rien n\'est écrit');
 
+  /* i. une chaîne change de paquet et seul le nouveau est refait : la table garde la ligne des deux */
+  const R8 = at(TMP, 'r8');
+  await R.run({ root: R8, workers: 1 }, fakeDeps());
+  const MOVED = COURSE.map(s => s.text === 'tot ziens' ? S('tot ziens', 'u1') : s);
+  const movedRows = () => rows(R8).filter(r => r.text === 'tot ziens').map(r => r.pack);
+  made = [];
+  await R.run({ root: R8, workers: 1, packs: ['u1'] }, fakeDeps({ strings: MOVED }));
+  same([made, movedRows()], [['tot ziens'], ['u1', 'u2']], 'i. la chaîne déplacée est faite dans son nouveau paquet, l\'ancien, non choisi, garde la sienne');
+  made = [];
+  res = await R.run({ root: R8, workers: 1, packs: ['u1'] }, fakeDeps({ strings: MOVED }));
+  same([made, movedRows(), res.lines[0]], [[], ['u1', 'u2'], 'pack u1: 4 strings, 0 owed, 0 made, up to date'], 'i. la seconde fois, rien n\'est dû et la table garde les deux lignes');
+
+  /* j. un fichier de travail qui n'est pas un MP3 mono à 48 kbit/s est refait */
+  const R9 = at(TMP, 'r9');
+  const workFile = at(R9, '.cache', 'audio-work', packs.stamp('hallo', 'hallo', [], fp) + '.mp3');
+  fs.mkdirSync(path.dirname(workFile), { recursive: true });
+  fs.writeFileSync(workFile, 'pas un MP3');
+  made = [];
+  res = await R.run({ root: R9, workers: 1, packs: ['u1'] }, fakeDeps());
+  same([made, slice(R9, index(R9), 'hallo').subarray(0, FRAME.length).equals(FRAME)], [['hallo', 'dag', 'hoi / doei'], true], 'j. un fichier de travail invalide est refait, jamais mis en paquet');
+
+  /* k. --first avec une autre voix : l'enregistrement périmé qui n'est pas refait quitte le paquet */
+  made = [];
+  await R.run({ root: R9, workers: 1, packs: ['u1'], first: 1 }, fakeDeps({ pins: PINS3 }));
+  same([made, index(R9).packs[0].recordings.map(r => r[0]), rows(R9).map(r => r.text)], [['hallo'], ['hallo'], ['hallo']], 'k. un paquet ne tient jamais un enregistrement que la table dirait périmé');
+
+  /* l. le temps passé alors que rien ne reste : pas d'arrêt, et les paquets suivants sont vus */
+  const R10 = at(TMP, 'r10');
+  const TWO = [S('hallo', 'u1'), S('tot ziens', 'u2')];
+  await R.run({ root: R10, workers: 1, packs: ['u2'] }, fakeDeps({ strings: TWO }));
+  made = []; clock = 0; ticks = 60000;
+  res = await R.run({ root: R10, workers: 1, minutes: 1 }, fakeDeps({ strings: TWO }));
+  ticks = 0;
+  same([made, res.lines.length, res.lines[1], report(R10).owed, res.lines.filter(l => /^stopped/.test(l))], [['hallo'], 3, 'pack u2: 1 strings, 0 owed, 0 made, up to date', 0, []],
+    'l. la dernière chaîne prend tout le temps : rien n\'est dit « stopped », le paquet suivant est vu');
+
   /* ==================================================== 14. les processus : un par voie */
   const { openPool } = require(path.join(AUDIO, 'lib', 'pool'));
   const FAKE = path.join(TMP, 'fake-worker.js');
@@ -385,6 +422,10 @@ async function main() {
   await rejects(() => pool.make('a', outs[0], 1), /^a worker stopped$/, 'pool : une voie arrêtée refuse la suite');
   same((await pool.make('a', outs[0], 0)).spoken, 'a', 'pool : l\'autre voie continue');
   pool.close();
+  /* le vrai worker.js, dans la copie sans paquet : son refus revient par le pool */
+  const real = openPool(TMP, 1, path.join(COPY, 'tools', 'audio', 'worker.js'));
+  await rejects(() => within(real.make('hallo', path.join(TMP, 'out-real'), 0)), /^tools\/audio\/node_modules lacks onnxruntime-web: run npm ci --ignore-scripts in tools\/audio$/, 'worker.js, sur une machine sans paquet : le refus d\'une ligne revient');
+  real.close();
 
   /* ==================================================== 15. make.js, comme une machine neuve le lance */
   same(['--first 0', '--bogus 1', '--packs', '--workers x', '--minutes 1.5'].map(a => run(COPY, 'make.js', [path.join(TMP, 'r7')].concat(a.split(' ')))), Array(5).fill({ code: 1, lines: ['usage: node tools/audio/make.js [<repo>] [--packs a,b] [--minutes n] [--first n] [--workers n]'] }),
