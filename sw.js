@@ -1,6 +1,8 @@
 /* Offline shell. One version bump invalidates everything, which is the right
    trade-off for a single-file app: there is nothing to partially update. */
-const CACHE = 'vlaams-v2';
+const CACHE = 'vlaams-v3';
+/* The recordings' packs (src/core/packs.js): this worker never answers for them and never deletes this cache. */
+const AUDIO = 'vlaams-audio';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg'];
 
 self.addEventListener('install', e => {
@@ -9,7 +11,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== AUDIO).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -17,6 +19,9 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+
+  /* Anything under audio/ goes to the network untouched: a Range request must reach the host, and the packs are kept by the page. */
+  if (/(^|\/)audio\//.test(url.pathname)) return;
 
   /* Google Fonts: cache on first success, then serve from cache forever. */
   if (url.hostname.indexOf('fonts.g') === 0 || url.hostname.indexOf('fonts.gstatic') === 0) {

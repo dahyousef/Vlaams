@@ -36,9 +36,15 @@ NL.recordings = (function () {
         .then(() => fetch('audio/index.json', { cache: 'no-store' }))
         .then(r => { if (!r.ok) throw new Error('status'); return r.json(); })
         .then(adopt)
-        .catch(() => { loading = null; return false; });
+        .catch(fromKept);
     }
     return loading;
+  }
+  /* Le réseau a échoué : la table gardée par NL.packs, si elle existe ; la prochaine load() demandera de nouveau le réseau. */
+  function fromKept() {
+    loading = null;
+    if (!NL.packs) return false;
+    return Promise.resolve(NL.packs.index()).then(ix => (ix ? adopt(ix) : false)).catch(() => false);
   }
   const canPlay = () => typeof Audio === 'function' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function';
   const has = text => on() && !!table && canPlay() && typeof text === 'string' && table.has(text);
@@ -52,8 +58,13 @@ NL.recordings = (function () {
     if (mem.length > MEMORY) mem.shift();
     return { bytes, source };
   }
-  /* Tâche 6 : le paquet gardé. Rend Promise<Uint8Array | null> ; null passe à la plage. */
-  function fromStore(text, opts) { return Promise.resolve(null); }
+  /* Le paquet gardé (NL.packs, Cache Storage). Rend Promise<Uint8Array | null>, et ne rejette jamais : null passe à la plage. */
+  function fromStore(text, opts) {
+    try {
+      if (!NL.packs) return Promise.resolve(null);
+      return Promise.resolve(NL.packs.stored(text)).then(b => b || null, () => null);
+    } catch (e) { return Promise.resolve(null); }
+  }
 
   function fromRange(text) {
     const e = table.get(text);

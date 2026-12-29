@@ -32,7 +32,8 @@
      B.spoken        ce que la synthèse vocale a prononcé — si `voices` est donné
      B.tick()        la fin du tour : les minuteurs mis de côté partent — si `timers` vaut 'held'
      B.waiting()     combien de minuteurs attendent B.tick() — si `timers` vaut 'held'
-     B.recordings    les doubles des enregistrements (voir fakeRecordings) — si `recordings` est donné */
+     B.recordings    les doubles des enregistrements (voir fakeRecordings) — si `recordings` est donné
+     B.worker        les doubles d'un worker (voir fakeWorker) — si `worker` est donné */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 
 /* Générateur déterministe : un test qui échoue au hasard vaut moins que pas de
@@ -205,6 +206,129 @@ function fakeRecordings(cfg, listeners, spoken) {
   return R;
 }
 
+/* Le stockage et le worker, sur demande seulement : opts.recordings.store (avec fakeRecordings) et opts.worker. Aucune suite
+   existante ne les demande. Les clés d'un cache sont les chemins depuis la racine du site (« audio/a.pack », « index.html »),
+   qu'on les donne relatifs ou absolus ; une réponse est lue autant de fois qu'on veut.
+
+   opts.recordings.store    true, ou { data, persist, persisted, storage, crypto } ; B.recordings gagne :
+       data          Map : nom du cache → Map(chemin → réponse). Le donner à une seconde page, c'est la recharger : les
+                     paquets gardés survivent (comme idb)
+       caches        window.caches : open, has, delete, keys, match ; un cache : match, put (un 206 est refusé, comme le
+                     vrai), delete, keys (→ [{ url }]), addAll
+       persistCalls  combien de fois navigator.storage.persist() a été appelé
+       online(on)    coupe (false) ou rend (true) le réseau : navigator.onLine, l'événement offline ou online, et fetch qui
+                     échoue tant qu'il est coupé (l'appel est compté dans fetches)
+     et la page gagne Response, navigator.storage et crypto.subtle (le SHA-256 de Node, rendu dans le tour). Dans store :
+       persist       ce que répond persist() : true (défaut), false, ou 'reject'  ; persisted : la valeur de départ de
+                     persisted() (défaut false) ; storage: false : pas de navigator.storage ; crypto: false : pas de crypto.subtle
+   opts.worker              true, ou { data, network } ; B.worker :
+       data, caches  comme ci-dessus, et le worker les voit comme window.caches (un worker n'a pas de page)
+       network       (url) → réponse ; défaut : le réseau est coupé. response(body, status) en fait une
+       requests      les URL que le worker a demandées au réseau
+       fire(type, init)  distribue un événement (install, activate, fetch…) avec { waitUntil, respondWith, …init } ; rend une
+                     promesse de { answered, response } une fois les waitUntil finis. fire('fetch', { request: { url, method } }) */
+function fakeResponse(body, init) {
+  init = init || {};
+  const bytes = body == null ? Buffer.alloc(0) : typeof body === 'string' ? Buffer.from(body)
+    : ArrayBuffer.isView(body) ? Buffer.from(body.buffer, body.byteOffset, body.byteLength) : Buffer.from(body);
+  const headers = {};
+  Object.keys(init.headers || {}).forEach(k => { headers[k.toLowerCase()] = init.headers[k]; });
+  const status = init.status || 200;
+  return {
+    status, ok: status >= 200 && status < 300, bytes, headers: { get: n => headers[String(n).toLowerCase()] || null },
+    clone: () => fakeResponse(bytes, init),
+    arrayBuffer: () => Promise.resolve(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length)),
+    json: () => Promise.resolve(JSON.parse(bytes.toString('utf8'))),
+    text: () => Promise.resolve(bytes.toString('utf8'))
+  };
+}
+function fakeCaches(data, net) {
+  const key = r => String(r && r.url !== undefined ? r.url : r).replace(/^https?:\/\/[^\/]+\//, '').replace(/^\.\//, '');
+  const cache = name => {
+    if (!data.has(name)) data.set(name, new Map());
+    const m = data.get(name);
+    return {
+      match: r => Promise.resolve(m.has(key(r)) ? m.get(key(r)).clone() : undefined),
+      put: (r, res) => {
+        if (res.status === 206) return Promise.reject(new TypeError('Cache.put() ne garde pas un 206'));
+        m.set(key(r), res.clone());
+        return Promise.resolve();
+      },
+      delete: r => Promise.resolve(m.delete(key(r))),
+      keys: () => Promise.resolve(Array.from(m.keys()).map(url => ({ url }))),
+      addAll: urls => Promise.all(urls.map(u => net(u))).then(rs => { urls.forEach((u, i) => m.set(key(u), rs[i].clone())); })
+    };
+  };
+  return {
+    open: name => Promise.resolve(cache(name)),
+    has: name => Promise.resolve(data.has(name)),
+    delete: name => Promise.resolve(data.delete(name)),
+    keys: () => Promise.resolve(Array.from(data.keys())),
+    match: r => {
+      for (const m of data.values()) if (m.has(key(r))) return Promise.resolve(m.get(key(r)).clone());
+      return Promise.resolve(undefined);
+    }
+  };
+}
+function fakeStore(cfg, R, ctx, listeners) {
+  cfg = cfg === true ? {} : cfg;
+  let up = true, persisted = !!cfg.persisted;
+  R.data = cfg.data || new Map();
+  R.persistCalls = 0;
+  ctx.caches = R.caches = fakeCaches(R.data, () => Promise.reject(new TypeError('Failed to fetch')));
+  ctx.Response = function (body, init) { return fakeResponse(body, init); };
+  if (cfg.crypto !== false) {
+    const buf = d => (ArrayBuffer.isView(d) ? Buffer.from(d.buffer, d.byteOffset, d.byteLength) : Buffer.from(d));
+    /* Le SHA-256 de Node, rendu dans le tour même : le digest de webcrypto finit sur un autre fil, un tour plus tard, et un test
+       qui attend la fin de la file par des tours de boucle y serait aléatoire. */
+    ctx.crypto = { subtle: { digest: (alg, d) => {
+      if (!/^sha-?256$/i.test(String(alg))) return Promise.reject(new Error('seul SHA-256 est simulé'));
+      const h = require('crypto').createHash('sha256').update(buf(d)).digest();
+      return Promise.resolve(h.buffer.slice(h.byteOffset, h.byteOffset + h.length));
+    } } };
+  }
+  if (cfg.storage !== false) {
+    ctx.navigator.storage = {
+      persisted: () => Promise.resolve(persisted),
+      persist: () => {
+        R.persistCalls++;
+        if (cfg.persist === 'reject') return Promise.reject(new Error('persist'));
+        persisted = cfg.persist !== false;
+        return Promise.resolve(persisted);
+      }
+    };
+  }
+  const fetch0 = R.fetch;
+  R.fetch = ctx.fetch = (url, init) => {
+    if (up) return fetch0(url, init);
+    const h = (init && init.headers) || {};
+    R.fetches.push({ url: String(url), range: h.Range || h.range || null, cache: (init && init.cache) || null });
+    return Promise.reject(new TypeError('Failed to fetch'));
+  };
+  R.online = on => {
+    up = !!on; ctx.navigator.onLine = up;
+    (listeners[up ? 'online' : 'offline'] || []).slice().forEach(f => f({ type: up ? 'online' : 'offline' }));
+  };
+}
+function fakeWorker(cfg, ctx, listeners) {
+  cfg = cfg === true ? {} : cfg;
+  const W = { data: cfg.data || new Map(), requests: [], network: cfg.network || (() => Promise.reject(new TypeError('Failed to fetch'))) };
+  W.response = (body, status) => fakeResponse(body, { status });
+  const net = r => { const u = String(r && r.url !== undefined ? r.url : r); W.requests.push(u); return Promise.resolve().then(() => W.network(u)); };
+  ctx.caches = W.caches = fakeCaches(W.data, net);
+  ctx.fetch = net; ctx.URL = URL;
+  ctx.clients = { claim: () => Promise.resolve() };
+  ctx.skipWaiting = () => Promise.resolve();
+  W.fire = (type, init) => {
+    const waited = [];
+    let answered = false, answer = null;
+    const ev = Object.assign({ type, waitUntil: p => { waited.push(Promise.resolve(p)); }, respondWith: p => { answered = true; answer = Promise.resolve(p); } }, init);
+    (listeners[type] || []).slice().forEach(f => f(ev));
+    return Promise.all(waited).then(() => (answered ? answer.then(response => ({ answered, response })) : { answered, response: null }));
+  };
+  return W;
+}
+
 /* L'ordre de chargement est celui de build.sh, lu dans build.sh : une seule liste. */
 const sources = root => fs.readFileSync(path.join(root, 'build.sh'), 'utf8')
   .match(/SRC="([\s\S]*?)"/)[1].split('\n').map(s => s.trim()).filter(Boolean);
@@ -253,6 +377,9 @@ function failLoad(e) {
      idb        true → un IndexedDB vide ; un objet → celui d'une page précédente (B.idb) ;
                 absent, indexedDB n'existe pas et l'app se rabat sur localStorage
      recordings { folder, fail } → fetch, Blob, URL, Audio et B.recordings (voir fakeRecordings) ; absent, rien de tout cela
+     recordings.store  true ou { data, persist, persisted, storage, crypto } → Cache Storage, Response, navigator.storage, crypto.subtle,
+                B.recordings.online(on) (voir fakeStore) ; absent, la page n'a rien de tout cela
+     worker     true ou { data, network } → caches, fetch, clients, skipWaiting, URL et B.worker (voir fakeWorker), pour files: ['sw.js']
      config     window.NL_CONFIG ; supabase : window.supabase */
 function open(opts) {
   const store = opts.store || {};
@@ -393,6 +520,8 @@ function open(opts) {
     if (ctx.speechSynthesis) ctx.speechSynthesis.speak = R.speak;
     ctx.document.removeEventListener = R.removeListener;
   }
+  if (R && opts.recordings.store) fakeStore(opts.recordings.store, R, ctx, listeners);
+  const W = opts.worker ? fakeWorker(opts.worker, ctx, listeners) : null;
   /* iOS expose l'API même là où elle ne marche pas : le stub aussi. */
   if (opts.recogniser) {
     ctx.webkitSpeechRecognition = function () {
@@ -459,7 +588,7 @@ function open(opts) {
     (listeners.click || []).forEach(f => f({ target }));
   };
 
-  return { ctx, NL: ctx.NL, app, store, idb, listeners, spoken, scrolls, clock, mkEl, tap, tick, waiting, fields, events, random: M.random, recordings: R };
+  return { ctx, NL: ctx.NL, app, store, idb, listeners, spoken, scrolls, clock, mkEl, tap, tick, waiting, fields, events, random: M.random, recordings: R, worker: W };
 }
 
 module.exports = { open, rng, sources, UA, SEED, APP };

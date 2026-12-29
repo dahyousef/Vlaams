@@ -22,6 +22,7 @@ src/core/state.js
 src/core/srs.js
 src/core/speech.js
 src/core/recordings.js
+src/core/packs.js
 src/core/audio.js
 src/core/sync.js
 src/content/lexicon.a1.js
