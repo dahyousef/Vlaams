@@ -9,6 +9,7 @@
      await cache.fetchPinned(repo, pins, names, { from })   le même, pour d'autres épingles que PINS
      cache.get(repo, key, pins)         le chemin d'un fichier en cache, à la bonne taille ; sinon
                                         une erreur qui dit la commande à lancer
+     cache.sha256(file)                 l'empreinte d'un fichier, celle qu'une épingle porte
 
    Un téléchargement se décompresse avec bzip2 (Git Bash et ubuntu l'ont), et un .tar se lit
    ici : aucun autre programme ne s'exécute sur ces fichiers. Un fichier dont le sha256
@@ -143,4 +144,4 @@ async function fetchPinned(repo, pins, names, opts) {
 
 const fetch = (repo, names, opts) => fetchPinned(repo, (opts && opts.pins) || PINS, names, opts);
 
-module.exports = { PINS, select, get, fetch, fetchPinned };
+module.exports = { PINS, select, get, fetch, fetchPinned, sha256 };

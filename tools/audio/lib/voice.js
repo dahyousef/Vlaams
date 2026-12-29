@@ -9,9 +9,10 @@
    WebAssembly seulement (onnxruntime-web sur son backend wasm, un fil ; espeak-ng et son wasm) : aucun module
    natif, donc rien que Smart App Control bloque. Aucun paquet n'est chargé en tête d'un module : ils le sont
    dans les fonctions qui s'en servent. Personne n'écoute un enregistrement (D78) : on le juge à ses octets. */
-const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const fs = require('fs'), path = require('path');
 const { spawnSync } = require('child_process');
 const { pathToFileURL } = require('url');
+const { sha256 } = require(path.join(__dirname, '..', '..', 'content', 'lib', 'cache'));
 const forms = require('./forms');
 const pins = require('./pins');
 
@@ -198,7 +199,6 @@ function inspect(mp3, io) {
 /* ---------- ce que la machine doit avoir ---------- */
 
 const cacheFile = (repo, key) => path.join(path.resolve(repo), '.cache', key);
-const sha256 = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 
 /* Refuse d'une ligne, avant tout travail : les paquets, la voix dans .cache/ (taille et sha256), ffmpeg.
    Rend { ffmpeg } : la première ligne de `ffmpeg -version`, pour le rapport. `io` injecte pour les tests. */
