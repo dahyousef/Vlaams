@@ -6,6 +6,7 @@
      await cache.fetch(repo, names, { from, pins })   { ok, lines } : les fichiers nommés dans
                                         .cache/, vérifiés ; `from` copie d'un dossier au lieu de
                                         télécharger ; un nom est une clé ou son préfixe (« tatoeba »)
+     await cache.fetchPinned(repo, pins, names, { from })   le même, pour d'autres épingles que PINS
      cache.get(repo, key, pins)         le chemin d'un fichier en cache, à la bonne taille ; sinon
                                         une erreur qui dit la commande à lancer
 
@@ -130,12 +131,16 @@ async function one(repo, key, pin, from) {
   }
 }
 
-async function fetch(repo, names, opts) {
-  const pins = (opts && opts.pins) || PINS, from = opts && opts.from;
+/* Les fichiers de `pins` que `names` désignent, dans .cache/ : le kit passe ses PINS, l'outil des
+   enregistrements (tools/audio/) les siennes. */
+async function fetchPinned(repo, pins, names, opts) {
+  const from = opts && opts.from;
   const { keys, unknown } = select(names || [], pins);
   const lines = unknown.map(n => 'fail ' + n + ': no such pin');
   for (const key of keys) lines.push(await one(repo, key, pins[key], from));
   return { ok: !lines.some(l => /^fail /.test(l)), lines };
 }
 
-module.exports = { PINS, select, get, fetch };
+const fetch = (repo, names, opts) => fetchPinned(repo, (opts && opts.pins) || PINS, names, opts);
+
+module.exports = { PINS, select, get, fetch, fetchPinned };

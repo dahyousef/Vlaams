@@ -36,6 +36,9 @@ node test/tools/fanout.js "$ROOT"
 node test/tools/sources.js "$ROOT"
 # Les outils de la passe d'apprenant, sans navigateur : une passe qui s'arrête en route le dit.
 node test/tools/learner-pass.js "$ROOT"
+# L'outil des enregistrements (tools/audio/) : forme parlée, rognage, MP3, refus et téléchargement de la voix,
+# sans paquet, sans .cache/ ni ffmpeg : la voix et ffmpeg y sont des doubles.
+node test/tools/audio.js "$ROOT"
 
 # Une voix et un navigateur par ligne : c'est là que vivent les vrais problèmes.
 for c in "nl-BE OPR" "nl-NL OPR" "none OPR" "nl-BE EDG" "nl-NL EDG" "none EDG" "nl-BE IOS" "nl-BE SAF"; do

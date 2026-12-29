@@ -57,15 +57,15 @@ const throws = (f, re, m) => {
 
 /* La copie du dépôt. */
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'vlaams-fanout-'));
-['build.sh', 'src', 'test/lib', 'tools'].forEach(p => fs.cpSync(path.join(ROOT, p), path.join(TMP, p), { recursive: true }));
+/* Les pièces d'une copie du dépôt où les outils du kit se lancent, et l'outil lancé comme un agent le lance. Les copies sont sans node_modules : les paquets d'un outil (tools/audio) ne servent à aucun contrôle d'ici, et les recopier à chaque copie prenait plus de dix minutes. */
+const KIT = ['build.sh', 'src', 'test/lib', 'test/data', 'tools'];
+const copyKit = (from, dest, pieces) => { (pieces || KIT).forEach(p => fs.cpSync(path.join(from, p), path.join(dest, p), { recursive: true, filter: s => path.basename(s) !== 'node_modules' })); return dest; };
+copyKit(ROOT, TMP, ['build.sh', 'src', 'test/lib', 'tools']);
 const KINDS = path.join(TMP, 'tools', 'content', 'kinds');
 fs.mkdirSync(KINDS, { recursive: true });
 const kindFile = (name, text) => fs.writeFileSync(path.join(KINDS, name + '.js'), text);
 const text = f => fs.readFileSync(f, 'utf8');
 const put = (dir, file, v) => fs.writeFileSync(path.join(dir, file), typeof v === 'string' ? v : JSON.stringify(v, null, 2) + '\n');
-/* Les pièces d'une copie du dépôt où les outils du kit se lancent, et l'outil lancé comme un agent le lance. */
-const KIT = ['build.sh', 'src', 'test/lib', 'test/data', 'tools'];
-const copyKit = (from, dest, pieces) => { (pieces || KIT).forEach(p => fs.cpSync(path.join(from, p), path.join(dest, p), { recursive: true })); return dest; };
 const runIn = (dir, script, args) => {
   const r = spawnSync(process.execPath, [path.join(dir, 'tools', 'content', script)].concat(args), { encoding: 'utf8' });
   return { code: r.status, lines: (r.stdout || '').split(/\r?\n/).filter(Boolean) };
@@ -186,6 +186,16 @@ module.exports = {
 
 async function main() {
   console.log('KIT DE RÉPARTITION');
+  /* Les copies sont sans node_modules : un outil qui a ses paquets (tools/audio) ne les fait pas recopier à chaque copie. */
+  const PAQ = fs.mkdtempSync(path.join(os.tmpdir(), 'vlaams-paquets-'));
+  fs.mkdirSync(path.join(PAQ, 'src', 'tools', 'audio', 'node_modules', 'x'), { recursive: true });
+  fs.writeFileSync(path.join(PAQ, 'src', 'tools', 'audio', 'node_modules', 'x', 'index.js'), 'module.exports = 1;\n');
+  fs.writeFileSync(path.join(PAQ, 'src', 'tools', 'audio', 'package.json'), '{}\n');
+  fs.mkdirSync(path.join(PAQ, 'copie'));
+  copyKit(path.join(PAQ, 'src'), path.join(PAQ, 'copie'), ['tools']);
+  ok(!fs.existsSync(path.join(PAQ, 'copie', 'tools', 'audio', 'node_modules')), 'copyKit copie node_modules : les paquets d\'un outil ne se copient pas');
+  ok(fs.existsSync(path.join(PAQ, 'copie', 'tools', 'audio', 'package.json')), 'copyKit ne garde pas le reste de l\'outil');
+  fs.rmSync(PAQ, { recursive: true, force: true });
 
   /* ==================================================== 1. le cours des outils */
   const C = course(TMP);
