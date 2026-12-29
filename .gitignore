@@ -5,6 +5,8 @@ _site/
 Thumbs.db
 desktop.ini
 dist/
+/index.html.new
+/artifact.html.new
 .vercel/
 .superpowers/
 .cache/

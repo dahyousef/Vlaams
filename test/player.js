@@ -814,6 +814,24 @@ block('opts.range : le réseau, ni la mémoire ni le paquet gardé, et ce qu\'il
   ok(B.heard().slice(-1)[0] === 'zebrapad', 'opts.range sur un texte sans enregistrement ne dit rien');
 });
 
+/* ------------------------------------------------------------------------------------------------------------------
+   Tâche 8 : artifact.html n'a pas de NL_CONFIG. La page entière, sans aucun NL_CONFIG, par un haut-parleur de l'écran
+   (data-say) et non par say() appelé à la main, sur un texte que le vrai audio/ enregistre : la voix de l'appareil, rien
+   au réseau. Les blocs plus haut posent le drapeau absent ou faux et appellent say() ; ils ne passent pas par l'écran. */
+block('la page entière sans NL_CONFIG, comme artifact.html : un haut-parleur de l\'écran parle sur la voix de l\'appareil', async () => {
+  const dir = path.join(ROOT, 'audio'), ix = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'));
+  const text = ix.packs[0].recordings[0][0];
+  const B = page({ skip: [], config: undefined, recordings: { folder: dir } });
+  await flush(); await flush();
+  ok(B.ctx.NL_CONFIG === undefined && B.NL.recordings.on() === false, 'la page a un NL_CONFIG ou le lecteur est allumé');
+  B.tap({ say: text });
+  B.tap({ say: text, slow: '1' });
+  await flush();
+  ok(JSON.stringify(B.heard()) === JSON.stringify([text, text]) && B.spoken[1].rate === 0.62, 'un haut-parleur de l\'écran ne parle pas sur la voix de l\'appareil : ' + JSON.stringify(B.heard()));
+  ok(B.recordings.fetches.length === 0 && B.recordings.elements.length === 0, 'sans NL_CONFIG, quelque chose est demandé ou construit : ' + JSON.stringify(B.recordings.fetches));
+  ok(B.NL.recordings.last() === null && B.spoken.every(s => s.started === false), 'sans NL_CONFIG, last() ou un départ écouté');
+});
+
 (async () => {
   for (const b of blocks) {
     console.log(b.name);
