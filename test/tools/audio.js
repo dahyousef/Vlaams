@@ -1,5 +1,7 @@
 /* L'outil des enregistrements, tools/audio/ : ce qui fait un enregistrement (pins de la voix, forme parlée,
-   clauses, rognage, WAV, en-tête MP3, drapeaux de ffmpeg, refus) et la commande de téléchargement.
+   clauses, rognage, WAV, en-tête MP3, drapeaux de ffmpeg, refus) et la commande de téléchargement ; puis ce qui les
+   range (la règle des paquets, l'empreinte et les cachets, index.json, la table, la commande de fabrication,
+   ses processus), jouée avec une voix de pacotille.
      node test/tools/audio.js .
    Sans paquet, sans voix, sans ffmpeg, sans .cache/ et sans réseau : la voix et ffmpeg sont des doubles
    injectés par `deps` et `io`, et chaque fichier est écrit dans un dossier temporaire. Personne n'écoute un
@@ -198,6 +200,197 @@ async function main() {
   ok(!fs.existsSync(path.join(TMP, 'x.mp3')), 'et n\'écrit rien');
   const pkg = JSON.parse(fs.readFileSync(path.join(AUDIO, 'package.json'), 'utf8'));
   same([pkg.private, pkg.dependencies, pkg.scripts], [true, { 'espeak-ng': '1.0.2', 'onnxruntime-web': '1.22.0' }, undefined], 'package.json : privé, deux versions exactes, aucun script');
+
+  /* ==================================================== 10. le paquet d'une chaîne */
+  const packs = require(path.join(AUDIO, 'lib', 'packs'));
+  const spoken = require(path.join(AUDIO, 'lib', 'spoken'));
+  const E = (unit, ...sites) => ({ text: 'x', sites, unit, token: false });
+  same([E('tijd', 'ex.recall'), E(null, 'library.words', 'listen.clip'), E(null, 'scenario.them-line'), E(null, 'library.words'), E(null, 'doctor.test'), E('ikengij', 'listen.clip')].map(packs.packOf),
+    ['tijd', 'scenarios', 'scenarios', 'rest', 'rest', 'ikengij'], 'le paquet : l\'unité ; sinon scenarios si un site est une conversation ou un clip (l\'un, pas tous) ; sinon rest');
+  const course = spoken.strings(ROOT), order = spoken.page(ROOT).content.units.map(u => u.id);
+  const split = packs.split(course, order);
+  ok(order.indexOf('scenarios') < 0 && order.indexOf('rest') < 0, 'un identifiant d\'unité est « scenarios » ou « rest »');
+  same([course.length, split.length, split.map(p => p.name).slice(-2), split.map(p => p.unit).slice(-2), split.slice(0, -2).map(p => p.name).join() === order.join()],
+    [3842, 58, ['scenarios', 'rest'], [null, null], true], 'le cours : 3 842 chaînes en 58 paquets, les 56 unités dans l\'ordre du cours, puis scenarios, puis rest');
+  same([split.slice(0, -2).reduce((n, p) => n + p.strings.length, 0), split[split.length - 2].strings.length, split[split.length - 1].strings.length], [3502, 183, 157], 'la répartition : 3 502 dans une unité, 183 dans scenarios, 157 dans rest');
+  const five = split.filter(p => ['overleven', 'ikengij', 'tijd', 'scenarios', 'rest'].indexOf(p.name) >= 0);
+  same([five.map(p => p.strings.length), five.reduce((n, p) => n + p.strings.length, 0), five.reduce((n, p) => n + p.strings.filter(s => s.token).length, 0)], [[53, 51, 67, 183, 157], 511, 18], 'les cinq paquets de 6a : 511 chaînes, dont 18 portent un nom');
+  same(forms.formsTsv(course.map(s => s.text)).split('\n').length - 2, 11, 'sur tout le cours, 11 chaînes ont une forme parlée qui diffère');
+
+  /* ==================================================== 11. l'empreinte de la voix et le cachet d'une chaîne */
+  same(packs.fingerprint(pins.PINS), '548f604cdb246d5c', 'l\'empreinte de la voix épinglée : 16 caractères de sha256(sha256 du .onnx, « \\n », sha256 de la config)');
+  const PINS2 = { [pins.ONNX]: { sha256: 'a'.repeat(64) }, [pins.CONFIG]: { sha256: 'b'.repeat(64) } };
+  const fp = packs.fingerprint(PINS2);
+  same(fp, sha('a'.repeat(64) + '\n' + 'b'.repeat(64)).slice(0, 16), 'empreinte : la formule');
+  same(packs.stamp('hallo', 'hallo', [], fp), sha(JSON.stringify(['hallo', 'hallo', [], fp])).slice(0, 16), 'cachet : sha256(JSON de [texte, forme parlée, corrections, empreinte]), 16 caractères');
+  const base = packs.stamp('hoi / doei', 'hoi, doei', [], fp);
+  same([packs.stamp('hoi / doei', 'hoi, doei', [], fp) === base, packs.stamp('hoi / dag', 'hoi, doei', [], fp) !== base, packs.stamp('hoi / doei', 'hoi doei', [], fp) !== base,
+    packs.stamp('hoi / doei', 'hoi, doei', [['doei', 'dui']], fp) !== base, packs.stamp('hoi / doei', 'hoi, doei', [], packs.fingerprint(Object.assign({}, PINS2, { [pins.CONFIG]: { sha256: 'c'.repeat(64) } }))) !== base],
+    [true, true, true, true, true], 'le cachet ne change qu\'avec le texte, la forme parlée, les corrections ou l\'empreinte');
+
+  /* ==================================================== 12. un paquet, sa table, ses enregistrements */
+  const two = Buffer.concat([FRAME, FRAME]);
+  const bp = packs.build('tijd', [{ text: 'a', mp3: FRAME, stamp: 's1' }, { text: 'b b', mp3: two, stamp: 's2' }]);
+  same([bp.recordings, bp.length, bp.bytes.length, bp.file], [[['a', 0, 8], ['b b', 8, 16]], 24, 24, 'tijd.' + sha(bp.bytes).slice(0, 8) + '.pack'], 'un paquet : les MP3 bout à bout, [texte, début, longueur] qui s\'additionnent, le nom porte 8 caractères du sha256');
+  same(bp.rows[1], { text: 'b b', pack: 'tijd', sha256: sha(two), bytes: 16, state: 'unchecked', reason: '', heard: '', stamp: 's2' }, 'une ligne de la table : état « unchecked », ni raison ni transcription');
+  const tsv = packs.recordsTsv(bp.rows);
+  same(tsv, 'text\tpack\tsha256\tbytes\tstate\treason\theard\tstamp\na\ttijd\t' + sha(FRAME) + '\t8\tunchecked\t\t\ts1\nb b\ttijd\t' + sha(two) + '\t16\tunchecked\t\t\ts2\n', 'records.tsv : huit colonnes, LF');
+  same(packs.parseRecords(tsv), bp.rows, 'la table se relit telle qu\'elle a été écrite');
+  throws(() => packs.recordsTsv([Object.assign({}, bp.rows[0], { text: 'a\tb' })]), /^a record holds a tab or a line break: "a\\tb"$/, 'une tabulation dans un texte est refusée');
+  const ix = packs.indexJson([{ unit: 'tijd', file: bp.file, length: bp.length, sha256: bp.sha256, recordings: bp.recordings }, { unit: null, file: 'rest.00000000.pack', length: 0, sha256: '0', recordings: [] }]);
+  same([JSON.parse(ix), ix.indexOf('\n') === ix.length - 1], [{ version: 1, voice: 'nl_BE-nathalie-medium', packs: [
+    { file: bp.file, unit: 'tijd', bytes: 24, sha256: bp.sha256, recordings: [['a', 0, 8], ['b b', 8, 16]] }, { file: 'rest.00000000.pack', unit: null, bytes: 0, sha256: '0', recordings: [] }] }, true],
+  'index.json : version, voix, un paquet par entrée (unit null pour scenarios et rest), une seule ligne, LF');
+
+  /* ==================================================== 13. la commande, avec une voix de pacotille */
+  const R = require(path.join(AUDIO, 'lib', 'run'));
+  const S = (text, unit, ...sites) => ({ text, sites: sites.length ? sites : ['ex.recall'], unit, token: false });
+  const COURSE = [S('hallo', 'u1'), S('dag', 'u1'), S('hoi / doei', 'u1'), S('tot ziens', 'u2'), S('goeiedag Tom', 'u2'), S('Mag ik?', null, 'scenario.them-line'), S('Woordenboek', null, 'library.words')];
+  let made = [], count = 0, clock = 0, ticks = 0;
+  const fakeDeps = over => Object.assign({
+    strings: COURSE, unitOrder: ['u1', 'u2', 'u3'], pins: PINS2, need: () => ({ ffmpeg: 'ffmpeg version fake' }), now: () => clock, versions: { 'onnxruntime-web': '1.22.0', 'espeak-ng': '1.0.2' },
+    make: async (text, out) => { made.push(text); clock += ticks; fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, Buffer.concat([FRAME, Buffer.from(text + '#' + (++count))])); }
+  }, over);
+  const at = (r, ...p) => path.join(r, ...p);
+  const index = r => JSON.parse(fs.readFileSync(at(r, 'audio', 'index.json'), 'utf8'));
+  const rows = r => packs.parseRecords(fs.readFileSync(at(r, 'tools', 'audio', 'records.tsv'), 'utf8'));
+  const slice = (r, ix, text) => { const p = ix.packs.find(q => q.recordings.some(x => x[0] === text)), x = p.recordings.find(y => y[0] === text); return fs.readFileSync(at(r, 'audio', p.file)).subarray(x[1], x[1] + x[2]); };
+  const report = r => JSON.parse(fs.readFileSync(at(r, 'tools', 'audio', 'report.json'), 'utf8'));
+  const wrote = (p, n, o, m) => 'pack ' + p.file.split('.')[0] + ': ' + n + ' strings, ' + o + ' owed, ' + m + ' made, written ' + p.file + ' (' + p.bytes + ' bytes, ' + n + ' recordings)';
+
+  /* a. la première fabrication, tout le cours de pacotille */
+  const R1 = at(TMP, 'r1');
+  let res = await R.run({ root: R1, workers: 1 }, fakeDeps());
+  let ixa = index(R1), pk = ixa.packs;
+  same([res.code, made], [0, ['hallo', 'dag', 'hoi / doei', 'tot ziens', 'goeiedag Tom', 'Mag ik?', 'Woordenboek']], 'a. tout est dû : chaque chaîne est faite une fois, dans l\'ordre du lister');
+  same(res.lines, [wrote(pk[0], 3, 3, 3), wrote(pk[1], 2, 2, 2), wrote(pk[2], 1, 1, 1), wrote(pk[3], 1, 1, 1),
+    'report: 7 recorded, 0 held, 0 owed, ' + pk.reduce((n, p) => n + p.bytes, 0) + ' bytes; partial: none'], 'a. une ligne par paquet, puis le rapport');
+  same([pk.map(p => p.file.split('.')[0]), pk.map(p => p.unit), ixa.version, ixa.voice], [['u1', 'u2', 'scenarios', 'rest'], ['u1', 'u2', null, null], 1, 'nl_BE-nathalie-medium'], 'a. index.json : les unités dans l\'ordre, puis scenarios, puis rest');
+  ok(pk.every(p => { const b = fs.readFileSync(at(R1, 'audio', p.file)); return sha(b) === p.sha256 && b.length === p.bytes && p.file === p.file.split('.')[0] + '.' + p.sha256.slice(0, 8) + '.pack'
+    && p.recordings.every((r, k) => r[1] === (k ? p.recordings[k - 1][1] + p.recordings[k - 1][2] : 0)) && p.recordings.reduce((n, r) => n + r[2], 0) === b.length; }), 'a. chaque paquet : son sha256, sa longueur, son nom et ses décalages');
+  const ra = rows(R1);
+  ok(ra.length === 7 && ra.every(r => r.state === 'unchecked' && r.reason === '' && r.heard === '' && r.stamp === packs.stamp(r.text, forms.spoken(r.text), [], fp) && sha(slice(R1, ixa, r.text)) === r.sha256),
+  'a. records.tsv : sept lignes « unchecked », le cachet de la formule, le sha256 de la tranche');
+  same([fs.readFileSync(at(R1, 'tools', 'audio', 'spoken-forms.tsv'), 'utf8'), fs.readFileSync(at(R1, 'tools', 'audio', 'held.tsv'), 'utf8'), fs.readdirSync(at(R1, '.cache', 'audio-work'))],
+    ['text\tspoken\nhoi / doei\thoi, doei\n', 'text\treason\tdate\n', []], 'a. spoken-forms.tsv, held.tsv (l\'en-tête seul) ; le dossier de travail est vide quand les paquets sont écrits');
+  same(report(R1), { version: 1, strings: 7, recorded: 7, held: 0, owed: 0, bytes: pk.reduce((n, p) => n + p.bytes, 0), states: { unchecked: 7 }, reasons: {}, partial: [],
+    versions: { node: process.version, 'onnxruntime-web': '1.22.0', 'espeak-ng': '1.0.2', ffmpeg: 'ffmpeg version fake', voice: fp } }, 'a. report.json : les comptes, les octets, les versions et l\'empreinte');
+
+  /* b. une seconde fabrication : rien n'est dû, rien ne bouge */
+  const snap = r => JSON.stringify([fs.readdirSync(at(r, 'audio')).sort(), fs.readFileSync(at(r, 'audio', 'index.json'), 'utf8'), fs.readFileSync(at(r, 'tools', 'audio', 'records.tsv'), 'utf8')]);
+  const before = snap(R1);
+  made = [];
+  res = await R.run({ root: R1 }, fakeDeps());
+  same([made, snap(R1) === before, res.lines.slice(0, 4)], [[], true, ['u1', 'u2', 'scenarios', 'rest'].map((n, k) => 'pack ' + n + ': ' + [3, 2, 1, 1][k] + ' strings, 0 owed, 0 made, up to date')], 'b. rien n\'est dû : aucune fabrication, aucun fichier ne change');
+
+  /* c. le texte change : une chaîne remplacée, une nouvelle, un paquet qui disparaît, un fichier d'un autre âge */
+  const keep = Object.fromEntries(ra.map(r => [r.text, r.sha256]));
+  fs.writeFileSync(at(R1, 'audio', 'zz.00000000.pack'), 'resté là');
+  const oldU1 = pk[0].file;
+  const COURSE2 = [S('hallo', 'u1'), S('goeiemorgen', 'u1'), S('hoi / doei', 'u1'), S('tot ziens', 'u2'), S('tot straks', 'u2'), S('goeiedag Tom', 'u2'), S('Mag ik?', null, 'scenario.them-line')];
+  made = [];
+  res = await R.run({ root: R1, workers: 1 }, fakeDeps({ strings: COURSE2 }));
+  const rc = rows(R1), ixc = index(R1);
+  same(made, ['goeiemorgen', 'tot straks'], 'c. seules les chaînes nouvelles sont faites');
+  same([ixc.packs.map(p => p.file.split('.')[0]), ixc.packs[0].recordings.map(r => r[0]), ixc.packs[1].recordings.map(r => r[0])], [['u1', 'u2', 'scenarios'], ['hallo', 'hoi / doei', 'goeiemorgen'], ['tot ziens', 'goeiedag Tom', 'tot straks']],
+    'c. une chaîne partie est ôtée, une nouvelle est ajoutée à la fin, le paquet sans chaîne disparaît de l\'index');
+  same(['hallo', 'hoi / doei', 'tot ziens', 'goeiedag Tom', 'Mag ik?'].map(t => rc.find(r => r.text === t).sha256), ['hallo', 'hoi / doei', 'tot ziens', 'goeiedag Tom', 'Mag ik?'].map(t => keep[t]), 'c. les octets déjà faits sont gardés tels quels');
+  same([rc.map(r => r.text).sort(), fs.readdirSync(at(R1, 'audio')).sort()], [['Mag ik?', 'goeiedag Tom', 'goeiemorgen', 'hallo', 'hoi / doei', 'tot straks', 'tot ziens'], ['index.json'].concat(ixc.packs.map(p => p.file)).sort()],
+    'c. la table ne garde que les chaînes du cours ; les paquets que l\'index ne nomme plus (l\'ancien u1, rest, un fichier resté là) sont ôtés');
+  ok(oldU1 !== ixc.packs[0].file && !fs.existsSync(at(R1, 'audio', oldU1)), 'c. l\'ancien fichier de u1 n\'est plus là');
+
+  /* d. un autre cachet (la voix a changé) : tout est refait, chacun à sa place ; un octet changé à la main : cette chaîne seule */
+  const PINS3 = { [pins.ONNX]: { sha256: 'a'.repeat(64) }, [pins.CONFIG]: { sha256: 'c'.repeat(64) } };
+  made = [];
+  await R.run({ root: R1, workers: 1 }, fakeDeps({ strings: COURSE2, pins: PINS3 }));
+  const rd = rows(R1), ixd = index(R1);
+  same([made.length, ixd.packs.map(p => p.recordings.map(r => r[0])), rd.every(r => r.stamp === packs.stamp(r.text, forms.spoken(r.text), [], packs.fingerprint(PINS3))), rd.every(r => r.sha256 !== keep[r.text])],
+    [7, ixc.packs.map(p => p.recordings.map(r => r[0])), true, true], 'd. une autre empreinte : les sept chaînes sont refaites, chacune à sa place, avec le nouveau cachet');
+  const u2 = at(R1, 'audio', ixd.packs[1].file), u2b = fs.readFileSync(u2);
+  u2b[ixd.packs[1].recordings[1][1] + 9] ^= 0xFF;
+  fs.writeFileSync(u2, u2b);
+  made = [];
+  await R.run({ root: R1, workers: 1 }, fakeDeps({ strings: COURSE2, pins: PINS3 }));
+  same(made, ['goeiedag Tom'], 'd. un octet changé à la main dans un paquet : la chaîne dont la tranche ne correspond plus à la table est refaite, et elle seule');
+
+  /* e. --first, puis la suite */
+  const R2 = at(TMP, 'r2');
+  made = [];
+  res = await R.run({ root: R2, workers: 1, first: 1 }, fakeDeps());
+  const ixe = index(R2);
+  same([made, res.lines[0], res.lines[4], report(R2).partial, report(R2).owed], [['hallo', 'tot ziens', 'Mag ik?', 'Woordenboek'],
+    'pack u1: 3 strings, 3 owed, first 1 only, 1 made, written ' + ixe.packs[0].file + ' (' + ixe.packs[0].bytes + ' bytes, 1 recordings)',
+    'report: 4 recorded, 0 held, 3 owed, ' + ixe.packs.reduce((n, p) => n + p.bytes, 0) + ' bytes; partial: u1, u2', ['u1', 'u2'], 3], 'e. --first 1 : la première chaîne due de chaque paquet, des paquets partiels, et le rapport le dit');
+  const firstSha = rows(R2).find(r => r.text === 'hallo').sha256;
+  made = [];
+  res = await R.run({ root: R2, workers: 1 }, fakeDeps());
+  same([made, index(R2).packs[0].recordings.map(r => r[0]), rows(R2).find(r => r.text === 'hallo').sha256 === firstSha, res.lines[0].replace(/written .*/, ''), report(R2).partial], [['dag', 'hoi / doei', 'goeiedag Tom'],
+    ['hallo', 'dag', 'hoi / doei'], true, 'pack u1: 3 strings, 2 owed, 2 made, ', []], 'e. la suite ne fait que le reste, et garde la première chaîne telle quelle');
+
+  /* f. --packs, et un nom inconnu */
+  const R3 = at(TMP, 'r3');
+  made = [];
+  res = await R.run({ root: R3, workers: 3, packs: ['u2'] }, fakeDeps());
+  same([made.sort(), index(R3).packs.map(p => p.unit), res.lines.length, report(R3).owed], [['goeiedag Tom', 'tot ziens'], ['u2'], 2, 5], 'f. --packs u2 : un seul paquet, plusieurs voies, une chaîne faite une fois chacune');
+  made = [];
+  res = await R.run({ root: at(TMP, 'r3b'), packs: ['u2', 'zz'] }, fakeDeps());
+  same([res, made, fs.existsSync(at(TMP, 'r3b', 'audio'))], [{ code: 1, lines: ['refused: no pack named zz: a pack is a unit\'s id, scenarios or rest'] }, [], false], 'f. un nom de paquet inconnu : refusé avant tout, rien n\'est fait ni écrit');
+
+  /* g. --minutes : on s'arrête avant la chaîne suivante, et la suite reprend les MP3 faits */
+  const R4 = at(TMP, 'r4');
+  made = []; clock = 0; ticks = 60000;
+  const c0 = count;
+  res = await R.run({ root: R4, workers: 1, minutes: 2 }, fakeDeps());
+  same([res.code, made, res.lines, fs.readdirSync(at(R4, '.cache', 'audio-work')).length, fs.existsSync(at(R4, 'audio', 'u1.00000000.pack')), index(R4).packs],
+    [0, ['hallo', 'dag'], ['pack u1: 3 strings, 3 owed, 2 made, not written: 1 still owed', 'report: 0 recorded, 0 held, 7 owed, 0 bytes; partial: none', 'stopped: --minutes 2 is spent; run it again to go on'], 2, false, []],
+    'g. --minutes 2 : deux chaînes faites, le paquet n\'est pas écrit, les deux MP3 attendent, l\'arrêt est dit');
+  made = []; ticks = 0;
+  res = await R.run({ root: R4, workers: 1 }, fakeDeps());
+  const pu1 = index(R4).packs[0];
+  same([made.slice(0, 1), res.lines[0].replace(/written .*/, ''), slice(R4, index(R4), 'hallo').toString('latin1', 8), fs.readdirSync(at(R4, '.cache', 'audio-work'))],
+    [['hoi / doei'], 'pack u1: 3 strings, 3 owed, 1 made, 2 resumed, ', 'hallo#' + (c0 + 1), []], 'g. la reprise : seul le reste est fait, les MP3 déjà faits entrent dans le paquet, le dossier de travail est vidé');
+
+  /* h. un refus de la voix arrête la commande à sa ligne ; ce qui est fait reste */
+  const R5 = at(TMP, 'r5');
+  const LINE = 'the voice has no id for the phonemes "ʔ" of "goeiedag Tom": nothing recorded';
+  made = [];
+  res = await R.run({ root: R5, workers: 1 }, fakeDeps({ strings: COURSE.concat([S('tot straks', 'u2')]), make: async (text, out) => { if (text === 'goeiedag Tom') { made.push(text); throw new Error(LINE); } return fakeDeps().make(text, out); } }));
+  same([res.code, made, res.lines.slice(-3), index(R5).packs.map(p => p.unit), fs.readdirSync(at(R5, '.cache', 'audio-work')).length], [1, ['hallo', 'dag', 'hoi / doei', 'tot ziens', 'goeiedag Tom'],
+    ['pack u2: 3 strings, 3 owed, 1 made, not written: 2 still owed', 'report: 3 recorded, 0 held, 5 owed, ' + index(R5).packs[0].bytes + ' bytes; partial: none', 'refused: ' + LINE], ['u1'], 1],
+  'h. un refus : la commande s\'arrête à sa ligne, code 1, le paquet fini est écrit, les suivants ne sont pas commencés, le MP3 déjà fait reste dans .cache/audio-work/');
+  res = await R.run({ root: at(TMP, 'r6'), workers: 1 }, fakeDeps({ need: () => { throw new Error('ffmpeg is not on the PATH: install it (it is never vendored) and start a new shell'); } }));
+  same([res, fs.existsSync(at(TMP, 'r6', 'audio')), fs.existsSync(at(TMP, 'r6', 'tools'))], [{ code: 1, lines: ['refused: ffmpeg is not on the PATH: install it (it is never vendored) and start a new shell'] }, false, false],
+    'h. une machine à qui il manque quelque chose : une ligne, et rien n\'est écrit');
+
+  /* ==================================================== 14. les processus : un par voie */
+  const { openPool } = require(path.join(AUDIO, 'lib', 'pool'));
+  const FAKE = path.join(TMP, 'fake-worker.js');
+  fs.writeFileSync(FAKE, [
+    "const fs = require('fs');",
+    "process.on('message', m => {",
+    "  if (m.text === 'stop') { setImmediate(() => { process.exitCode = 3; process.removeAllListeners('message'); process.disconnect(); }); return; }",
+    "  if (m.text === 'boom') { process.send({ error: LINE }); return; }",
+    "  fs.writeFileSync(m.out, process.argv[2] + '|' + m.text);",
+    "  process.send({ spoken: m.text, ms: 1, edges: { lead: 0.05, trail: 0.05 } });",
+    "});"
+  ].join('\n').replace('LINE', JSON.stringify(LINE)) + '\n');
+  const within = p => new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('rien après 10 s')), 10000); p.then(x => { clearTimeout(t); res(x); }, e => { clearTimeout(t); rej(e); }); });
+  const pool = openPool(TMP, 2, FAKE);
+  const outs = ['a', 'b', 'c'].map(n => path.join(TMP, 'out-' + n));
+  const got = await Promise.all([pool.make('a', outs[0], 0), pool.make('b', outs[1], 1)]);
+  await pool.make('c', outs[2], 0);
+  same([got.map(g => g.spoken), outs.map(o => fs.readFileSync(o, 'utf8'))], [['a', 'b'], [TMP + '|a', TMP + '|b', TMP + '|c']], 'pool : chaque voie écrit le fichier qu\'on lui donne, et reçoit le dépôt en argument');
+  await rejects(() => within(pool.make('boom', outs[0], 1)), new RegExp('^' + LINE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'), 'pool : le refus d\'un processus revient tel quel, sur une ligne');
+  await rejects(() => within(pool.make('stop', outs[0], 1)), /^a worker stopped \(exit code 3\)$/, 'pool : un processus qui s\'arrête rejette son travail');
+  await rejects(() => pool.make('a', outs[0], 1), /^a worker stopped$/, 'pool : une voie arrêtée refuse la suite');
+  same((await pool.make('a', outs[0], 0)).spoken, 'a', 'pool : l\'autre voie continue');
+  pool.close();
+
+  /* ==================================================== 15. make.js, comme une machine neuve le lance */
+  same(['--first 0', '--bogus 1', '--packs', '--workers x', '--minutes 1.5'].map(a => run(COPY, 'make.js', [path.join(TMP, 'r7')].concat(a.split(' ')))), Array(5).fill({ code: 1, lines: ['usage: node tools/audio/make.js [<repo>] [--packs a,b] [--minutes n] [--first n] [--workers n]'] }),
+    'make.js : un drapeau inconnu, sans valeur ou d\'une valeur qui n\'est pas un entier positif : l\'usage, code 1');
+  same(run(COPY, 'make.js', [path.join(TMP, 'r7'), '--packs', 'overleven', '--first', '5']), { code: 1, lines: ['refused: tools/audio/node_modules lacks onnxruntime-web: run npm ci --ignore-scripts in tools/audio'] }, 'make.js, sur une machine sans paquet, refuse d\'une ligne');
+  ok(!fs.existsSync(path.join(TMP, 'r7')), 'et n\'écrit rien');
 
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log('\n' + checks + ' contrôles, ' + (fails === 0 ? 'OUTIL AUDIO CONFORME' : fails + ' ÉCHEC(S)'));
