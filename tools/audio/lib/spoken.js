@@ -52,7 +52,7 @@ const SITES = [
   { id: 'scenario.reply-line', where: { 'src/ui/scenario.js': 1 }, list: NL => [].concat(...NL.content.scenarios.map(s => [].concat(...s.steps.filter(st => st.you).map(st => st.you.choices.filter(ch => ch.reply).map(ch => ({ text: ch.reply.be || ch.reply.nl, unit: null })))))) },
   { id: 'listen.clip', where: { 'src/ui/listen.js': 1 }, list: NL => NL.content.listenClips().map(c => ({ text: c.be || c.nl, unit: null })) },
   { id: 'listen.shadow-model', where: {}, list: NL => NL.content.listenClips().map(c => ({ text: c.nl, unit: null })) },
-  { id: 'doctor.test', where: { 'src/ui/doctor.js': 1 }, list: () => [{ text: DOCTOR_TEST, unit: null }] }
+  { id: 'doctor.test', where: { 'src/ui/doctor.js': 2 }, list: () => [{ text: DOCTOR_TEST, unit: null }] }
 ];
 
 /* La page, chargée comme les suites la chargent ; avec des réglages, elle est rafraîchie. */

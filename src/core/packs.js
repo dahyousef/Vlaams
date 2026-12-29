@@ -18,6 +18,8 @@ NL.packs = (function () {
 
   const on = () => !!(NL.recordings && NL.recordings.on());
   const store = () => (window.caches && typeof window.caches.open === 'function' ? window.caches : null);
+  /* La condition que pose start(), et celle que lit le docteur : le drapeau et Cache Storage. */
+  const canKeep = () => !!(on() && store());
   const online = () => !(typeof navigator !== 'undefined' && navigator.onLine === false);
   const tell = () => { fns.slice().forEach(f => { try { f(); } catch (e) {} }); };
   const open = () => store().open(NAME);
@@ -127,7 +129,7 @@ NL.packs = (function () {
 
   function start() {
     try {
-      if (!on() || !store()) return Promise.resolve();
+      if (!canKeep()) return Promise.resolve();
       if (!bound) { bound = true; window.addEventListener('online', run); }
       return Promise.all([persist(), run()]).then(() => {});
     } catch (e) { return Promise.resolve(); }
@@ -160,5 +162,5 @@ NL.packs = (function () {
     return () => { const i = fns.indexOf(fn); if (i >= 0) fns.splice(i, 1); };
   }
 
-  return { start, stored, index, count, persisted: () => persistedNow, listen, NAME };
+  return { start, stored, index, count, persisted: () => persistedNow, listen, canKeep, NAME };
 })();

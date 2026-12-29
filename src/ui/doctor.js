@@ -5,7 +5,8 @@ NL.screens.doctor = (function () {
   'use strict';
   const esc = NL.util.esc, t = NL.t;
   const TEST = 'Goeiemorgen, alles goed met u?';
-  let S = { heard: null, mic: null, micKey: '', rec: 'idle' };
+  const LATE_MS = 1500;      // le quatrième bouton : la voix de l'appareil, après ce délai
+  let S = { heard: null, mic: null, micKey: '', rec: 'idle', notStored: false, late: null };
 
   /* Le titre et la note de ce que l'appareil sait faire de la parole : deux clés de NL.t,
      lues au dessin comme home.js et shell.js lisent t[v.noteKey], car la langue a pu changer. */
@@ -36,6 +37,79 @@ NL.screens.doctor = (function () {
       '<textarea class="backup-box" id="err-out" readonly spellcheck="false">' + esc(NL.errlog.text()) + '</textarea>' +
       '<div class="row"><button class="btn btn-blue" data-act="errcopy">' + t.errCopy + '</button>' +
       '<button class="btn btn-ghost" data-act="errclear">' + t.errClear + '</button></div>';
+  }
+
+  /* ---------------- les enregistrements du cours (tâche 7) ----------------
+     Le bloc et ses quatre boutons n'existent qu'avec le drapeau (NL.recordings.on()) : sans lui, l'écran est celui
+     d'avant. La phrase test est la dernière de audio/index.json ; une table qui ne la porte pas (ou pas encore) laisse
+     les deux boutons d'enregistrement sans effet, et le bloc le dit. */
+  /* La source du dernier son, dite par une clé de NL.t lue au dessin (la langue a pu changer). */
+  const SOURCES = { stored: 'docRecSrcStored', range: 'docRecSrcRange', whole: 'docRecSrcWhole', device: 'docRecSrcDevice' };
+  const recOn = () => !!(NL.recordings && NL.recordings.on());
+  const hasSentence = () => recOn() && NL.recordings.has(TEST);
+  const canStored = () => hasSentence() && NL.packs.canKeep();
+  const dis = ok => (ok ? '' : ' disabled');
+  let tableAsked = false;
+  /* Le docteur se redessine s'il est à l'écran. */
+  const again = () => { if (NL.ui.route === 'doctor') NL.ui.render(); };
+
+  function recordingsBlock() {
+    if (!recOn()) return '';
+    /* La table des enregistrements, une fois pour la page : load() est mémorisée, elle ne redemande rien ; sans Cache Storage
+       personne d'autre ne dit au docteur qu'elle est arrivée. */
+    if (!tableAsked) { tableAsked = true; NL.recordings.load().then(again); }
+    const canKeep = NL.packs.canKeep(), c = NL.packs.count(), kept = NL.packs.persisted(), last = NL.recordings.last();
+    const form = !canKeep ? 'nostore' : c.total > 0 ? 'count' : 'unknown';
+    const line = (doc, text, attrs) => '<p class="doc-line" data-doc="' + doc + '"' + (attrs || '') + '>' + esc(text) + '</p>';
+    let lastLine;
+    if (!last) lastLine = line('last', t.docRecLastNone, ' data-source="none" data-ms="none"');
+    else {
+      const src = t[SOURCES[last.source]] || last.source;
+      lastLine = line('last', last.ms === null ? t.docRecLastWait(src) : t.docRecLast(src, last.ms),
+        ' data-source="' + esc(last.source) + '" data-ms="' + (last.ms === null ? 'wait' : last.ms) + '" data-text="' + esc(last.text) + '"');
+    }
+    return '<section class="doc-block" data-doc="recordings">' +
+      '<h4>' + t.docRecTitle + '</h4>' +
+      line('count', form === 'nostore' ? t.docRecNoStore : form === 'count' ? t.docRecCount(c.stored, c.total) : t.docRecUnknown,
+        ' data-form="' + form + '"') +
+      (canKeep ? line('storage', kept === true ? t.docRecKept : kept === false ? t.docRecNotKept : t.docRecKeptUnknown,
+        ' data-kept="' + (kept === null ? 'unknown' : kept ? 'yes' : 'no') + '"') : '') +
+      lastLine +
+      (hasSentence() ? '' : line('nosentence', t.docRecNoSentence)) +
+      (S.notStored ? line('notstored', t.docRecNotStored) : '') +
+      '<div class="row">' +
+      '<button class="btn" data-act="rec-stored"' + dis(canStored()) + '>' + t.docRecBtnStored + '</button>' +
+      '<button class="btn" data-act="rec-range"' + dis(hasSentence()) + '>' + t.docRecBtnRange + '</button>' +
+      '<button class="btn" data-act="rec-device">' + t.docRecBtnDevice + '</button>' +
+      '<button class="btn" data-act="rec-late">' + t.docRecBtnLate + '</button>' +
+      '</div></section>';
+  }
+
+  /* Un son d'essai : opts dit lequel (rien : le chemin ordinaire ; range : le réseau ; device : la voix de l'appareil). */
+  function hear(opts) {
+    clearTimeout(S.late); S.late = null; S.notStored = false;
+    NL.speech.say(TEST, opts);
+    NL.ui.render();
+  }
+  function hearStored() {
+    clearTimeout(S.late); S.late = null;
+    if (!canStored()) return;
+    NL.packs.stored(TEST).then(b => {
+      if (NL.ui.route !== 'doctor') return;
+      if (b) hear({}); else { S.notStored = true; NL.ui.render(); }
+    });
+  }
+  function hearLate() {
+    clearTimeout(S.late);
+    S.late = setTimeout(() => { S.late = null; if (NL.ui.route === 'doctor') hear({ device: true }); }, LATE_MS);
+  }
+  /* Le docteur apprend ici que le dernier son ou le nombre de paquets a changé, et se redessine s'il est à l'écran. */
+  if (recOn() && NL.packs) {
+    NL.recordings.listen(again);
+    NL.packs.listen(() => {
+      if (!S.notStored) { again(); return; }
+      NL.packs.stored(TEST).then(b => { if (b) S.notStored = false; again(); });
+    });
   }
 
   function render() {
@@ -74,6 +148,8 @@ NL.screens.doctor = (function () {
         (S.heard ? t.docHeardYes : t.docHeardNo) + '</p>') +
       '</section>' +
 
+      recordingsBlock() +
+
       '<section class="doc-block">' +
       '<h4>' + t.docMic + '</h4>' +
       '<div class="row">' +
@@ -104,6 +180,10 @@ NL.screens.doctor = (function () {
     click(el, d) {
       if (d.act === 'back') { NL.ui.go('meer'); return; }
       if (d.act === 'play') { S.heard = null; NL.speech.say(TEST); NL.ui.render(); return; }
+      if (d.act === 'rec-stored') { hearStored(); return; }
+      if (d.act === 'rec-range') { if (hasSentence()) hear({ range: true }); return; }
+      if (d.act === 'rec-device') { if (recOn()) hear({ device: true }); return; }
+      if (d.act === 'rec-late') { if (recOn()) hearLate(); return; }
       if (d.act === 'heard-yes') { S.heard = true; NL.ui.render(); return; }
       if (d.act === 'heard-no') { S.heard = false; NL.ui.render(); return; }
       if (d.act === 'recheck') { NL.speech.rescanVoices(); S.heard = null; NL.ui.render(); NL.ui.toast(t.docRechecked); return; }

@@ -8,7 +8,7 @@
    page sans drapeau, qui ne demande rien au réseau. Ce qu'elle ne voit pas : un vrai Safari, ni comment un enregistrement
    sonne (personne n'écoute, D78).
      node test/player.js . */
-const fs = require('fs'), os = require('os'), path = require('path');
+const fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 const browser = require('./lib/browser');
 const ROOT = path.resolve(process.argv[2] || '.');
 
@@ -407,6 +407,385 @@ block('un index d\'une autre version : pas de table ; une amorce refusée : rien
   ok(k.plays.length === 2 && k.plays[1].src.indexOf('data:audio/wav') === 0, 'l\'amorce refusée : ' + k.plays.length + ' son(s)');
 });
 
+/* ------------------------------------------------------------------------------------------------------------------
+   Le docteur (tâche 7) : le bloc des enregistrements et ses quatre boutons, sur la page entière (app.js lit la table et
+   lance NL.packs). La phrase test est la dernière du paquet « rest » dans le vrai audio/ de la course, mais pas dans
+   celui du rejeu (cinq textes par paquet) : ces blocs écrivent leurs propres dossiers, l'un qui la porte, l'autre non. */
+const SENTENCE = TEXTS[3];
+const docDirs = [];
+function docFolder(withSentence) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vlaams-doctor-'));
+  docDirs.push(dir);
+  const bytes = {}, packs = [];
+  [['d1', 'overleven', TEXTS.slice(0, 3)], ['d2', null, [withSentence ? SENTENCE : 'tot ziens']]].forEach(([name, unit, texts], k) => {
+    let at = 0;
+    const parts = [], recordings = [];
+    texts.forEach((t, i) => {
+      const b = Buffer.alloc(30 + 7 * i + 11 * k, 0x50 + i + 8 * k);
+      b[0] = 0xFF; b[1] = 0xFB;
+      bytes[t] = b; parts.push(b); recordings.push([t, at, b.length]); at += b.length;
+    });
+    const all = Buffer.concat(parts), sha = crypto.createHash('sha256').update(all).digest('hex');
+    const file = name + '.' + sha.slice(0, 8) + '.pack';
+    fs.writeFileSync(path.join(dir, file), all);
+    packs.push({ file, unit, bytes: at, sha256: sha, recordings });
+  });
+  fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify({ version: 1, voice: 'fixture', packs }));
+  return { dir, bytes };
+}
+const settle = async n => { for (let i = 0; i < (n || 40); i++) await flush(); };
+/* La page entière, comme index.html (le drapeau, les doubles de Cache Storage), puis ce qu'app.js lance a le temps de finir. */
+async function docPage(f, extra) {
+  const B = browser.open(Object.assign({
+    root: ROOT, seed: browser.SEED, timers: 'held', now: 1e12, voices: VOICES,
+    recordings: { folder: f.dir, store: true }, config: { recordings: true }
+  }, extra));
+  B.say = (t, o) => B.NL.speech.say(t, o);
+  B.heard = () => B.spoken.map(s => s.text).filter(t => t !== ' ');
+  await settle();
+  return B;
+}
+const docLine = (B, doc) => {
+  const m = new RegExp('<p class="doc-line" data-doc="' + doc + '"([^>]*)>([^<]*)</p>').exec(B.app.innerHTML);
+  return m && { text: m[2], attrs: m[1] };
+};
+const docText = (B, doc) => { const l = docLine(B, doc); return l ? l.text : null; };
+const docButton = (B, act) => { const m = new RegExp('<button class="btn" data-act="' + act + '"( disabled)?>').exec(B.app.innerHTML); return m && { disabled: !!m[1] }; };
+const blobs = el => el.plays.filter(p => /^blob:/.test(p.src));
+const toFr = B => { B.NL.state.setMeta({ displayLang: 'fr' }); B.NL.lang.apply(); };
+const ACTS = ['rec-stored', 'rec-range', 'rec-device', 'rec-late'];
+
+block('le docteur sans drapeau : l\'écran d\'avant, ni bloc ni bouton, et rien de demandé', async () => {
+  const f = docFolder(true), B = await docPage(f, { config: {} });
+  B.NL.ui.go('doctor');
+  const html = B.app.innerHTML, t = B.NL.t;
+  ok(html.indexOf('data-doc=') < 0 && !ACTS.some(a => html.indexOf(a) >= 0) && html.indexOf(t.docRecTitle) < 0, 'le docteur sans drapeau montre le bloc ou un bouton');
+  ok(html.indexOf('</section><section class="doc-block"><h4>' + t.docMic + '</h4>') >= 0 && html.indexOf('data-act="play"') >= 0, 'l\'écran d\'avant a changé : la section des voix ne touche plus celle du micro');
+  const w = B.waiting();
+  ACTS.forEach(a => B.tap({ act: a }));
+  await settle();
+  ok(B.spoken.length === 0 && B.recordings.fetches.length === 0 && B.recordings.elements.length === 0 && B.waiting() === w, 'sans drapeau, un bouton du bloc a fait quelque chose : ' + JSON.stringify(B.heard()));
+  B.tap({ act: 'play' });
+  ok(JSON.stringify(B.heard()) === '["' + SENTENCE + '"]', 'sans drapeau, « Jouer la phrase test » ne dit pas la phrase : ' + JSON.stringify(B.heard()));
+  ok(B.NL.packs.canKeep() === false, 'canKeep() sans drapeau');
+});
+
+block('canKeep() : la condition de start(), sur une page sans Cache Storage, avec, et sans drapeau', async () => {
+  const f = docFolder(true);
+  const none = await docPage(f, { recordings: { folder: f.dir } });
+  ok(none.ctx.caches === undefined && none.NL.packs.canKeep() === false, 'sans Cache Storage, canKeep() n\'est pas faux');
+  const kept = await docPage(f);
+  ok(kept.NL.packs.canKeep() === true, 'avec Cache Storage et le drapeau, canKeep() n\'est pas vrai');
+  const off = await docPage(f, { config: {} });
+  ok(off.ctx.caches !== undefined && off.NL.packs.canKeep() === false, 'sans drapeau, canKeep() n\'est pas faux');
+});
+
+block('la première ligne du bloc : n sur N, pas encore connu, ou un navigateur qui ne garde rien', async () => {
+  const f = docFolder(true);
+  /* Le réseau retient l'index : la page peut garder des paquets, aucune table n'est connue. */
+  const H = await docPage(f, { recordings: { folder: f.dir, store: true, fail: { index: 'hold' } } });
+  H.NL.ui.go('doctor');
+  ok(docText(H, 'count') === 'Recordings on this device: not known yet' && /data-form="unknown"/.test(docLine(H, 'count').attrs), 'avant la table : ' + docText(H, 'count'));
+  H.recordings.release(); await settle();
+  ok(docText(H, 'count') === 'Recordings on this device: 4 of 4' && /data-form="count"/.test(docLine(H, 'count').attrs), 'la table arrivée : ' + docText(H, 'count') + ' (sans appui : la page se redessine seule)');
+  toFr(H); H.NL.ui.go('doctor');
+  ok(docText(H, 'count') === 'Enregistrements sur cet appareil : 4 sur 4', 'en français : ' + docText(H, 'count'));
+  const U = await docPage(f, { recordings: { folder: f.dir, store: true, fail: { index: 'hold' } } });
+  toFr(U); U.NL.ui.go('doctor');
+  ok(docText(U, 'count') === 'Enregistrements sur cet appareil : pas encore connus', 'avant la table, en français : ' + docText(U, 'count'));
+  /* Un paquet qui échoue : le total est connu, le compte reste vrai. */
+  const P = await docPage(f, { recordings: { folder: f.dir, store: true, fail: { pack: '404' } } });
+  P.NL.ui.go('doctor');
+  ok(docText(P, 'count') === 'Recordings on this device: 0 of 4', 'un paquet qui échoue : ' + docText(P, 'count'));
+  P.recordings.fail.pack = null; P.recordings.online(false); P.recordings.online(true); await settle();
+  ok(docText(P, 'count') === 'Recordings on this device: 4 of 4', 'après « online » : ' + docText(P, 'count'));
+  /* Sans Cache Storage : une phrase, jamais « 0 sur 0 ». */
+  const N = await docPage(f, { recordings: { folder: f.dir } });
+  N.NL.ui.go('doctor');
+  const c = docLine(N, 'count');
+  ok(c.text === 'This browser keeps no recordings: they play while you are online.' && /data-form="nostore"/.test(c.attrs) && !/ of /.test(c.text), 'sans Cache Storage : ' + c.text);
+  ok(docLine(N, 'storage') === null, 'sans Cache Storage, la ligne du stockage est là');
+  toFr(N); N.NL.ui.go('doctor');
+  ok(docText(N, 'count') === 'Ce navigateur ne garde pas les enregistrements : ils se jouent tant que tu es en ligne.', 'sans Cache Storage, en français : ' + docText(N, 'count'));
+});
+
+block('la ligne du stockage : oui, non, pas connu, dans les deux langues', async () => {
+  const f = docFolder(true);
+  const cases = [[{}, 'yes', 'Storage kept by the browser: yes', 'Stockage gardé par le navigateur : oui'],
+    [{ persist: false }, 'no', 'Storage kept by the browser: no', 'Stockage gardé par le navigateur : non'],
+    [{ storage: false }, 'unknown', 'Storage kept by the browser: not known', 'Stockage gardé par le navigateur : pas connu']];
+  for (const [store, kept, en, fr] of cases) {
+    const B = await docPage(f, { recordings: { folder: f.dir, store } });
+    B.NL.ui.go('doctor');
+    const l = docLine(B, 'storage');
+    ok(l && l.text === en && l.attrs.indexOf('data-kept="' + kept + '"') >= 0, JSON.stringify(store) + ' : ' + (l && l.text));
+    ok(B.NL.packs.persisted() === (kept === 'yes' ? true : kept === 'no' ? false : null), JSON.stringify(store) + ' : persisted() ' + B.NL.packs.persisted());
+    toFr(B); B.NL.ui.go('doctor');
+    ok(docText(B, 'storage') === fr, JSON.stringify(store) + ' en français : ' + docText(B, 'storage'));
+  }
+});
+
+block('la dernière ligne : aucun son, une source et son délai, ou pas encore démarré, dans les deux langues', async () => {
+  const f = docFolder(true), B = await docPage(f);
+  B.NL.ui.go('doctor');
+  ok(docText(B, 'last') === 'Last sound: none yet' && /data-source="none" data-ms="none"/.test(docLine(B, 'last').attrs), 'sans son : ' + docText(B, 'last'));
+  toFr(B); B.NL.ui.go('doctor');
+  ok(docText(B, 'last') === 'Dernier son : aucun pour l’instant', 'sans son, en français : ' + docText(B, 'last'));
+  const FORMS = [['stored', 'kept on this device', 'gardé sur cet appareil'], ['range', 'a range from the network', 'une plage du réseau'],
+    ['whole', 'the whole pack from the network', 'tout le paquet du réseau'], ['device', 'the device’s voice', 'la voix de l’appareil']];
+  for (const [lang, to] of [['en', b => { b.NL.state.setMeta({ displayLang: 'en' }); b.NL.lang.apply(); }], ['fr', toFr]]) {
+    to(B);
+    FORMS.forEach(([src, en, fr]) => {
+      const label = lang === 'en' ? en : fr;
+      B.NL.recordings.note(SENTENCE, src, 312);
+      B.NL.ui.go('doctor');
+      const want = lang === 'en' ? 'Last sound: ' + label + ', started after 312 ms' : 'Dernier son : ' + label + ', démarré après 312 ms';
+      const l = docLine(B, 'last');
+      ok(l.text === want && l.attrs.indexOf('data-source="' + src + '"') >= 0 && l.attrs.indexOf('data-ms="312"') >= 0 && l.attrs.indexOf('data-text="' + SENTENCE + '"') >= 0, lang + ' ' + src + ' : ' + l.text + ' ' + l.attrs);
+      B.NL.recordings.note(SENTENCE, src, null);
+      B.NL.ui.go('doctor');
+      const wait = lang === 'en' ? 'Last sound: ' + label + ', has not started' : 'Dernier son : ' + label + ', pas encore démarré';
+      ok(docText(B, 'last') === wait && /data-ms="wait"/.test(docLine(B, 'last').attrs), lang + ' ' + src + ', sans départ : ' + docText(B, 'last'));
+    });
+  }
+});
+
+block('les quatre boutons : la source de chacun, le compte, le délai, et l\'ordre qui change ce que le premier lit', async () => {
+  const f = docFolder(true), B = await docPage(f);
+  B.NL.ui.go('doctor');
+  ok(ACTS.every(a => docButton(B, a) && !docButton(B, a).disabled), 'un des quatre boutons manque ou est éteint');
+  const html = B.app.innerHTML, at = a => html.indexOf('data-act="' + a + '"');
+  ok(html.indexOf('<h4>' + B.NL.t.docRecTitle + '</h4>') >= 0, 'le titre du bloc manque');
+  ok(ACTS.every((a, i) => i === 0 || at(ACTS[i - 1]) < at(a)) && html.indexOf('</section><section class="doc-block" data-doc="recordings">') >= 0 && html.indexOf('<h4>' + B.NL.t.docVoices + ' <span class="muted">') >= 0 && html.indexOf('<h4>' + B.NL.t.docVoices + ' <span class="muted">') < at(ACTS[0]) && at('rec-late') < html.indexOf('<h4>' + B.NL.t.docMic + '</h4>'), 'l\'ordre des boutons, ou la place du bloc entre les voix et le micro');
+  const labels = ws => ws.every((w, i) => B.app.innerHTML.indexOf('data-act="' + ACTS[i] + '">' + w + '</button>') >= 0);
+  ok(labels(['Kept recording', 'Recording by range', 'Device voice', 'Device voice, 1.5 s later']), 'les textes des boutons, en anglais');
+  toFr(B); B.NL.ui.go('doctor');
+  ok(labels(['Enregistrement gardé', 'Enregistrement par plage', 'Voix de l’appareil', 'Voix de l’appareil, 1,5 s après']), 'les textes des boutons, en français');
+  B.NL.state.setMeta({ displayLang: 'en' }); B.NL.lang.apply(); B.NL.ui.go('doctor');
+  B.tap({});                                                   // l'amorce du premier toucher, avant les sons à lire
+  const el = B.recordings.elements[0];
+  const ranged = () => B.recordings.fetches.filter(x => x.range && /d2\./.test(x.url)).length;
+  /* 1. Gardé. */
+  B.tap({ act: 'rec-stored' }); await settle();
+  ok(blobs(el).length === 1 && same(blobs(el)[0].bytes, f.bytes[SENTENCE]) && ranged() === 0, 'gardé : les octets joués ne viennent pas du paquet gardé : ' + blobs(el).length + ', ' + ranged() + ' plage(s)');
+  B.clock.advance(250); el.start();
+  let l = docLine(B, 'last');
+  ok(l.text === 'Last sound: kept on this device, started after 250 ms' && /data-source="stored"/.test(l.attrs) && /data-ms="250"/.test(l.attrs), 'gardé : ' + l.text);
+  el.finish();
+  /* 2. Par plage : le réseau, la mémoire et le paquet gardé laissés de côté. */
+  B.tap({ act: 'rec-range' }); await settle();
+  ok(ranged() === 1 && blobs(el).length === 2 && same(blobs(el)[1].bytes, f.bytes[SENTENCE]), 'par plage : ' + ranged() + ' plage(s) demandée(s), ' + blobs(el).length + ' son(s)');
+  B.clock.advance(120); el.start();
+  l = docLine(B, 'last');
+  ok(l.text === 'Last sound: a range from the network, started after 120 ms' && /data-source="range"/.test(l.attrs) && /data-ms="120"/.test(l.attrs), 'par plage : ' + l.text);
+  el.finish();
+  /* Le premier bouton après le deuxième : la mémoire passe avant le paquet gardé et tient les octets de la plage, avec leur source. */
+  B.tap({ act: 'rec-stored' }); await settle();
+  ok(ranged() === 1 && blobs(el).length === 3, 'gardé après plage : ' + ranged() + ' plage(s), ' + blobs(el).length + ' son(s)');
+  el.start();
+  ok(docLine(B, 'last').attrs.indexOf('data-source="range"') >= 0, 'gardé après plage : la mémoire ne garde pas la source de la plage : ' + docLine(B, 'last').attrs);
+  el.finish();
+  /* 3. La voix de l'appareil : pas un octet demandé, et la ligne le dit dans le même tour. */
+  const asked = B.recordings.fetches.length, before = B.heard().length;
+  B.tap({ act: 'rec-device' });
+  l = docLine(B, 'last');
+  ok(B.heard().length === before + 1 && B.heard()[before] === SENTENCE && B.recordings.fetches.length === asked, 'voix de l\'appareil : ' + JSON.stringify(B.heard()));
+  ok(l.text === 'Last sound: the device’s voice, started after 0 ms' && /data-source="device"/.test(l.attrs), 'voix de l\'appareil : ' + l.text);
+  /* 4. La voix de l'appareil 1,5 s après le toucher, dont le départ tarde. */
+  B.recordings.holdStart = true;
+  const spoken = B.heard().length;
+  B.tap({ act: 'rec-late' });
+  ok(/const LATE_MS = 1500;/.test(fs.readFileSync(path.join(ROOT, 'src/ui/doctor.js'), 'utf8')) && B.heard().length === spoken, 'quatrième bouton : le délai n’est pas de 1500 ms, ou un énoncé part avant lui : ' + (B.heard().length - spoken));
+  B.clock.advance(1500); B.tick();
+  ok(B.heard().length === spoken + 1 && B.heard()[spoken] === SENTENCE && B.NL.recordings.last().ms === null, 'quatrième bouton : rien n\'a été dit après le délai, ou le départ est déjà compté');
+  l = docLine(B, 'last');
+  ok(l.text === 'Last sound: the device’s voice, has not started' && /data-ms="wait"/.test(l.attrs), 'avant le départ : ' + l.text);
+  B.clock.advance(400); B.recordings.releaseStart();
+  ok(docText(B, 'last') === 'Last sound: the device’s voice, started after 400 ms', 'après le départ, sans appui : ' + docText(B, 'last'));
+  /* Un autre bouton avant la fin du délai l'annule ; quitter l'écran aussi. */
+  for (const act of ['rec-device', 'rec-stored', 'rec-range']) {
+    B.tap({ act: 'rec-late' }); B.tap({ act }); await settle();
+    if (act !== 'rec-device') el.start();                        // l'enregistrement part : sa propre attente tombe
+    const n = B.heard().length; B.tick();
+    ok(B.heard().length === n, 'le bouton ' + act + ' ne défait pas le quatrième en attente');
+  }
+  /* Un deuxième toucher le recommence : la phrase n'est dite qu'une fois. */
+  const twice = B.heard().length;
+  B.tap({ act: 'rec-late' }); B.tap({ act: 'rec-late' }); B.tick();
+  ok(B.heard().length === twice + 1, 'deux touchers du quatrième bouton : ' + (B.heard().length - twice) + ' énoncé(s)');
+  B.tap({ act: 'rec-late' }); B.NL.ui.go('vandaag');
+  const m = B.heard().length; B.tick();
+  ok(B.heard().length === m, 'le quatrième bouton parle sur un autre écran');
+});
+
+block('la rangée des quatre boutons passe à la ligne : la règle de styles.css, et la rangée qu\'elle atteint', async () => {
+  /* La page factice ne mesure aucune largeur : on tient la règle et ce à quoi elle s'accroche, pas un nombre de pixels. */
+  const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+  const rule = /\.doc-block\[data-doc=["']?recordings["']?\]\s+\.row\s*\{([^}]*)\}/.exec(css);
+  ok(!!rule && /flex-wrap\s*:\s*wrap/.test(rule[1]), 'styles.css : la rangée des quatre boutons du docteur ne passe pas à la ligne (.doc-block[data-doc="recordings"] .row{flex-wrap:wrap})');
+  const f = docFolder(true), B = await docPage(f);
+  B.NL.ui.go('doctor');
+  const sec = /<section class="doc-block" data-doc="recordings">[\s\S]*?<\/section>/.exec(B.app.innerHTML);
+  const row = sec && /<div class="row">((?:<button class="btn" data-act="[a-z-]+"[^>]*>[^<]*<\/button>)+)<\/div>/.exec(sec[0]);
+  const acts = row ? (row[1].match(/data-act="[a-z-]+"/g) || []).map(s => s.slice(10, -1)) : [];
+  ok(JSON.stringify(acts) === JSON.stringify(ACTS), 'les quatre boutons ne sont pas les enfants d\'une seule .row de la section data-doc="recordings" : ' + JSON.stringify(acts));
+});
+
+block('un bouton gardé qui dit « pas encore gardé » tant que le paquet de la phrase manque', async () => {
+  const f = docFolder(true), B = await docPage(f, { recordings: { folder: f.dir, store: true, fail: { pack: '404' } } });
+  B.NL.ui.go('doctor');
+  B.tap({}); B.tap({ act: 'rec-stored' }); await settle();
+  ok(docText(B, 'notstored') === 'Not stored yet.' && blobs(B.recordings.elements[0]).length === 0 && B.heard().length === 0, 'paquet absent : ' + docText(B, 'notstored') + ', ' + blobs(B.recordings.elements[0]).length + ' son(s)');
+  B.recordings.fail.pack = null; B.recordings.online(false); B.recordings.online(true); await settle();
+  ok(docLine(B, 'notstored') === null, 'le paquet gardé, « pas encore gardé » reste à l\'écran');
+  B.tap({ act: 'rec-stored' }); await settle();
+  ok(blobs(B.recordings.elements[0]).length === 1, 'le paquet gardé, le bouton ne joue pas');
+  toFr(B);
+  const G = await docPage(f, { recordings: { folder: f.dir, store: true, fail: { pack: '404' } } });
+  toFr(G); G.NL.ui.go('doctor'); G.tap({ act: 'rec-stored' }); await settle();
+  ok(docText(G, 'notstored') === 'Pas encore gardé.', 'en français : ' + docText(G, 'notstored'));
+});
+
+block('« pas encore gardé » : un autre bouton qui parle l\'efface, partir et revenir le laisse, un paquet gardé ailleurs l\'efface', async () => {
+  const f = docFolder(true), B = await docPage(f, { recordings: { folder: f.dir, store: true, fail: { pack: '404' } } });
+  B.NL.ui.go('doctor');
+  B.tap({}); B.tap({ act: 'rec-stored' }); await settle();
+  ok(docLine(B, 'notstored') !== null, 'la ligne manque');
+  for (const act of ['rec-device', 'rec-range', 'rec-late']) {
+    B.tap({ act }); if (act === 'rec-late') { B.NL.ui.go('doctor'); ok(docLine(B, 'notstored') !== null, 'rec-late a défait « pas encore gardé » au toucher'); B.tick(); } await settle();
+    ok(docLine(B, 'notstored') === null, 'le bouton ' + act + ' laisse « pas encore gardé » à l\'écran');
+    B.tap({ act: 'rec-stored' }); await settle();
+  }
+  B.tap({ act: 'rec-late' }); B.tap({ act: 'rec-stored' }); await settle();      // rien de gardé : ce bouton ne parle pas, mais défait l'attente
+  const spoken = B.heard().length; B.tick();
+  ok(B.heard().length === spoken, 'le bouton gardé, sans rien de gardé, ne défait pas le quatrième en attente');
+  B.NL.ui.go('vandaag'); B.NL.ui.go('doctor');
+  ok(docLine(B, 'notstored') !== null, 'partir et revenir sans paquet gardé efface la ligne');
+  B.NL.ui.go('vandaag');
+  B.recordings.fail.pack = null; B.recordings.online(false); B.recordings.online(true); await settle();
+  B.NL.ui.go('doctor');
+  ok(docLine(B, 'notstored') === null && docText(B, 'count') === 'Recordings on this device: 4 of 4', 'un paquet gardé ailleurs : « pas encore gardé » reste : ' + docText(B, 'count'));
+});
+
+block('une table sans la phrase (le rejeu) : les deux boutons d\'enregistrement attendent, les deux de l\'appareil parlent', async () => {
+  const f = docFolder(false), B = await docPage(f);
+  ok(B.NL.packs.count().total === 4 && !B.NL.recordings.has(SENTENCE) && B.NL.recordings.has('hallo'), 'la table de ce bloc');
+  B.NL.ui.go('doctor');
+  ok(docText(B, 'nosentence') === 'No recording of the test sentence is known on this page: the first two buttons wait.', 'la ligne : ' + docText(B, 'nosentence'));
+  ok(docButton(B, 'rec-stored').disabled && docButton(B, 'rec-range').disabled && !docButton(B, 'rec-device').disabled && !docButton(B, 'rec-late').disabled, 'les boutons éteints : ' + JSON.stringify(ACTS.map(a => docButton(B, a))));
+  ok(docText(B, 'count') === 'Recordings on this device: 4 of 4', 'le compte reste vrai : ' + docText(B, 'count'));
+  const asked = B.recordings.fetches.length;
+  B.tap({}); B.tap({ act: 'rec-stored' }); B.tap({ act: 'rec-range' }); await settle();
+  ok(B.heard().length === 0 && blobs(B.recordings.elements[0]).length === 0 && B.recordings.fetches.length === asked && docLine(B, 'notstored') === null, 'sans la phrase, un bouton d\'enregistrement a fait quelque chose : ' + JSON.stringify(B.heard()));
+  B.tap({ act: 'rec-device' });
+  ok(JSON.stringify(B.heard()) === '["' + SENTENCE + '"]' && docLine(B, 'last').attrs.indexOf('data-source="device"') >= 0, 'la voix de l\'appareil : ' + JSON.stringify(B.heard()));
+  B.tap({ act: 'rec-late' }); B.tick();
+  ok(B.heard().length === 2 && B.heard()[1] === SENTENCE, 'le quatrième bouton : ' + JSON.stringify(B.heard()));
+  toFr(B); B.NL.ui.go('doctor');
+  ok(docText(B, 'nosentence') === 'Aucun enregistrement de la phrase test n’est connu sur cette page : les deux premiers boutons attendent.', 'en français : ' + docText(B, 'nosentence'));
+  /* Avant la table : même chose, la table n'est pas arrivée. */
+  const H = await docPage(f, { recordings: { folder: f.dir, store: true, fail: { index: 'hold' } } });
+  H.NL.ui.go('doctor');
+  ok(docLine(H, 'nosentence') !== null && docButton(H, 'rec-range').disabled, 'avant la table, le bouton par plage est allumé');
+  /* La phrase là, la ligne s'en va. */
+  const S = await docPage(docFolder(true));
+  S.NL.ui.go('doctor');
+  ok(docLine(S, 'nosentence') === null && !docButton(S, 'rec-stored').disabled, 'la phrase est connue et la ligne reste');
+});
+
+block('sans Cache Storage : le bouton gardé est éteint, la plage joue', async () => {
+  const f = docFolder(true), B = await docPage(f, { recordings: { folder: f.dir } });
+  B.NL.ui.go('doctor');
+  ok(docButton(B, 'rec-stored').disabled && !docButton(B, 'rec-range').disabled, 'les boutons sans Cache Storage');
+  B.tap({}); B.tap({ act: 'rec-stored' }); await settle();
+  ok(blobs(B.recordings.elements[0]).length === 0 && docLine(B, 'notstored') === null, 'le bouton gardé a joué ou parlé sans Cache Storage');
+  B.tap({ act: 'rec-range' }); await settle();
+  B.recordings.elements[0].start();
+  ok(blobs(B.recordings.elements[0]).length === 1 && docLine(B, 'last').attrs.indexOf('data-source="range"') >= 0, 'la plage sans Cache Storage : ' + docText(B, 'last'));
+});
+
+block('sans Cache Storage, la table arrive quand le docteur est déjà à l\'écran : il se redessine, sans une deuxième demande', async () => {
+  const f = docFolder(true), B = await docPage(f, { recordings: { folder: f.dir, fail: { index: 'hold' } } });
+  B.NL.ui.go('doctor');
+  ok(docLine(B, 'nosentence') !== null && docButton(B, 'rec-range').disabled, 'avant la table : ' + JSON.stringify(docButton(B, 'rec-range')));
+  B.recordings.release(); await settle();
+  ok(docLine(B, 'nosentence') === null && !docButton(B, 'rec-range').disabled && docButton(B, 'rec-stored').disabled, 'la table arrivée, le docteur garde « aucune phrase » : ' + JSON.stringify(docButton(B, 'rec-range')));
+  ok(B.recordings.fetches.filter(x => /index\.json/.test(x.url)).length === 1, 'l\'index a été demandé plus d\'une fois');
+});
+
+block('le docteur se redessine seul, et seulement quand il est à l\'écran', async () => {
+  const f = docFolder(true), B = await docPage(f, { recordings: { folder: f.dir, store: true, fail: { pack: '404' } } });
+  let drawn = 0;
+  const render = B.NL.ui.render;
+  B.NL.ui.render = () => { drawn++; return render(); };
+  B.NL.ui.go('vandaag');
+  const base = drawn;
+  B.say('zebrapad');                                          // le son change : une autre page que le docteur
+  B.recordings.fail.pack = null; B.recordings.online(false); B.recordings.online(true); await settle();   // des paquets arrivent
+  ok(drawn === base, 'hors du docteur, ses écouteurs ont redessiné ' + (drawn - base) + ' fois');
+  B.NL.ui.go('doctor');
+  const shown = drawn;
+  B.say('zebrapad');
+  ok(drawn > shown && docLine(B, 'last').attrs.indexOf('data-source="device"') >= 0, 'le dernier son change, le docteur ne se redessine pas');
+  B.recordings.fail.pack = null; B.recordings.online(false); B.recordings.online(true); await settle();
+  ok(docText(B, 'count') === 'Recordings on this device: 4 of 4', 'des paquets arrivent, le docteur ne se redessine pas : ' + docText(B, 'count'));
+  B.NL.ui.render = render;
+});
+
+block('NL.recordings.listen : appelé à chaque changement de last(), arrêté par la fonction rendue, sans effet sans drapeau', async () => {
+  const B = await ready();
+  let calls = 0, args = 0;
+  const wait = B.waiting();
+  const stop = B.NL.recordings.listen((...a) => { calls++; args += a.length; });
+  ok(B.waiting() === wait, 'listen() arme un minuteur');
+  const bad = B.NL.recordings.listen(() => { throw new Error('écouteur qui échoue'); });
+  B.recordings.holdStart = true;
+  B.say('zebrapad');
+  ok(calls === 1 && B.NL.recordings.last().ms === null, 'le son demandé : ' + calls + ' appel(s)');
+  B.recordings.releaseStart();
+  ok(calls === 2 && B.NL.recordings.last().ms === 0, 'le départ de la voix de l\'appareil : ' + calls + ' appel(s)');
+  B.recordings.releaseStart();
+  ok(calls === 2, 'un départ de trop a appelé l\'écouteur');
+  B.say('hallo'); await flush();
+  ok(calls === 2, 'un enregistrement demandé n\'est pas encore un son : ' + calls);
+  B.recordings.elements[0].start();
+  ok(calls === 3 && B.NL.recordings.last().source === 'range', 'le « playing » : ' + calls + ' appel(s)');
+  B.NL.recordings.note('x', 'device', 5);
+  ok(calls === 4 && args === 0 && B.waiting() === wait, 'note() avec un délai : ' + calls + ', ' + args + ' argument(s), ' + (B.waiting() - wait) + ' minuteur(s)');
+  stop(); stop(); bad();
+  B.say('zebrapad');
+  ok(calls === 4, 'l\'écouteur arrêté est encore appelé');
+  const O = page({ config: {} });
+  let off = 0; O.NL.recordings.listen(() => { off++; });
+  O.say('zebrapad'); O.say('hallo');
+  ok(off === 0 && O.NL.recordings.last() === null, 'sans drapeau, listen() est appelé');
+});
+
+block('opts.range : le réseau, ni la mémoire ni le paquet gardé, et ce qu\'il rend remplace la mémoire', async () => {
+  const B = await ready();
+  B.recordings.fail.pack = 'whole';
+  B.say('hallo'); await flush(); B.recordings.elements[0].start();
+  ok(B.NL.recordings.last().source === 'whole', 'la première source : ' + B.NL.recordings.last().source);
+  B.recordings.fail.pack = null;
+  const asked = B.recordings.fetches.length;
+  B.say('hallo', { range: true }); await flush();
+  const f = B.recordings.fetches;
+  ok(f.length === asked + 1 && /^bytes=\d+-\d+$/.test(f[f.length - 1].range) && f[f.length - 1].cache === 'no-store', 'opts.range ne demande pas le réseau : ' + (f.length - asked) + ' requête(s)');
+  const el = B.recordings.elements[0];
+  ok(blobs(el).length === 2 && same(blobs(el)[1].bytes, FIX.bytes.hallo), 'les octets de la plage');
+  el.start();
+  ok(B.NL.recordings.last().source === 'range', 'la source de opts.range : ' + B.NL.recordings.last().source);
+  B.say('hallo'); await flush(); el.start();
+  ok(B.recordings.fetches.length === asked + 1 && B.NL.recordings.last().source === 'range', 'la mémoire n\'a pas pris la plage : ' + B.recordings.fetches.length + ', ' + B.NL.recordings.last().source);
+  /* Un hôte qui répond 200 à la plage : tout le paquet, et la source le dit. */
+  B.recordings.fail.pack = 'whole';
+  B.say('hallo', { range: true }); await flush(); el.start();
+  ok(B.NL.recordings.last().source === 'whole', 'opts.range, l\'hôte répond 200 : ' + B.NL.recordings.last().source);
+  /* Un texte que la table ne porte pas : la voix de l'appareil, même avec opts.range. */
+  B.say('zebrapad', { range: true }); await flush();
+  ok(B.heard().slice(-1)[0] === 'zebrapad', 'opts.range sur un texte sans enregistrement ne dit rien');
+});
+
 (async () => {
   for (const b of blocks) {
     console.log(b.name);
@@ -414,5 +793,6 @@ block('un index d\'une autre version : pas de table ; une amorce refusée : rien
   }
   console.log('\n' + (fails ? fails + ' ÉCHEC(S) sur ' + checks : 'TOUT PASSE : ' + checks + ' vérifications'));
   fs.rmSync(FIX.dir, { recursive: true, force: true });
+  docDirs.forEach(d => fs.rmSync(d, { recursive: true, force: true }));
   if (fails) process.exitCode = 1;
 })();

@@ -17,6 +17,8 @@ NL.recordings = (function () {
 
   let table = null, loading = null, el = null, cur = null, last = null, pending = null;
   const mem = [];            // { text, bytes, source }, le plus récent à la fin
+  const fns = [];            // les écouteurs de last() : listen(fn)
+  const tell = () => { fns.slice().forEach(f => { try { f(); } catch (e) {} }); };
 
   /* ---------------- la table ---------------- */
   function adopt(ix) {
@@ -83,6 +85,8 @@ NL.recordings = (function () {
       });
   }
   function bytesFor(text, opts) {
+    // la plage du docteur passe la mémoire et le paquet gardé, et ce qu'elle rend remplace l'entrée en mémoire
+    if (opts && opts.range) return fromRange(text).then(r => remember(text, r.bytes, r.source));
     const m = mem.find(x => x.text === text);
     if (m) return Promise.resolve(remember(text, m.bytes, m.source));
     return fromStore(text, opts).then(b => (b ? remember(text, b, 'stored') : fromRange(text).then(r => remember(text, r.bytes, r.source))));
@@ -103,7 +107,7 @@ NL.recordings = (function () {
       if (el.src !== p.url) return;                   // l'amorce silencieuse, ou une source plus ancienne
       clearTimeout(p.timer);
       setRate(el, p.rate);
-      if (!p.started) { p.started = true; pending = null; last = { text: p.text, source: p.source, ms: Date.now() - p.t0 }; }
+      if (!p.started) { p.started = true; pending = null; last = { text: p.text, source: p.source, ms: Date.now() - p.t0 }; tell(); }
     });
     el.addEventListener('ended', () => {
       const p = cur;
@@ -166,10 +170,11 @@ NL.recordings = (function () {
     if (!on()) return null;
     const e = last = { text, source, ms };
     pending = null;
-    if (ms !== null) return null;
+    if (ms !== null) { tell(); return null; }
     pending = e;
+    tell();
     const t0 = since === undefined ? Date.now() : since;
-    return () => { if (pending === e) { pending = null; e.ms = Date.now() - t0; } };
+    return () => { if (pending === e) { pending = null; e.ms = Date.now() - t0; tell(); } };
   }
 
   /* ---------------- l'amorce : le premier toucher libère l'élément et la voix ---------------- */
@@ -216,5 +221,8 @@ NL.recordings = (function () {
     document.addEventListener('keydown', primeOnce, true);
   }
 
-  return { on, load, has, play, stop, prime, note, last: () => last && { text: last.text, source: last.source, ms: last.ms }, WAIT_MS };
+  /* fn() est appelée, sans argument, à chaque changement de last() ; rend la fonction qui l'arrête. Aucune scrutation. */
+  function listen(fn) { fns.push(fn); return () => { const i = fns.indexOf(fn); if (i >= 0) fns.splice(i, 1); }; }
+
+  return { on, load, has, play, stop, prime, note, listen, last: () => last && { text: last.text, source: last.source, ms: last.ms }, WAIT_MS };
 })();
