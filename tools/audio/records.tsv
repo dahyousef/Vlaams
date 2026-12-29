@@ -1,0 +1,512 @@
+text	pack	sha256	bytes	state	reason	heard	stamp
+hallo	overleven	bd02281ec66612704b61bf0615dfd80f00462841e3a3e627be45fe628fc045fe	4075	unchecked			0b1040b9f0442a7c
+goeiedag	overleven	07de95e2b0bf9f3e61f0507f83aa73246319a9d56b63c672369a89742285d0d4	4859	unchecked			8e1b505b82b7178e
+dag	overleven	11620cd85c08ab9fa10c81bc3b3c04529d3d94990c71b48bb99bbc09d9a59bb0	3291	unchecked			d82f4a968da08bf3
+tot ziens	overleven	33a7fda7cb49dd7b5d72b1a0dc34b4e724c00689d3d5529a26796c79bea6fb13	4859	unchecked			8e5b2eb08ea8ba13
+alstublieft	overleven	d5220c82f6473935ed630ed9969768828171250b4dee740abf80de2325b7b7a3	5642	unchecked			915c3abc5a64be25
+dank u wel	overleven	11d6a815f21802a9030f9fc039248654bd8a2750897c4e50028af28a3a3c9e64	6112	unchecked			ec4ec13e09411fed
+sorry	overleven	0182980985b2b20678f6867496d099188f157e6ca8fad5efc8d7c29b5c06f039	4232	unchecked			1c62641ad65fb85e
+ja	overleven	f415117f2ab4a82e82466d420ee7cbc8761635386d15a603b0baff13a76ad21a	3291	unchecked			93c9df844beac204
+nee	overleven	f080c282ce172025514a4a1087662b2eee2d7244e07f12b7ed64ccd0a5c4f1ae	3448	unchecked			10e82fca3923f364
+misschien	overleven	e7a027148942e844bde2351c041c713c6a194259131409b89d1ad142f2f1c558	4388	unchecked			c1a755c686925f27
+graag	overleven	94b9043c7c3f6378f7de84acf983d991b6fddbefdff33014436464029c8b0fa4	3761	unchecked			8d1e0e953c6dc6c7
+goed	overleven	89b2157db4acc57f4c84406cb5f35b7104cc8da5c61404fbfc7b85e2f735e3c4	3291	unchecked			1c88192258fcf5fe
+niet	overleven	ef17f924ba8a56f20057dc354b5c22686e1757ac4f44a5eba0c484e138e8abe0	3291	unchecked			ced694bc91353db7
+beetje	overleven	5fc9c7859cadf6008d1384f300c6d4e2bab2e2a668d1467fbf9ee801e366af80	5329	unchecked			6741ccffa93a9a3c
+nog eens	overleven	a61343bc683ec0b43cde7121e3bb33c5c839e52703f4f8e13f191ded81b8929d	5485	unchecked			f4d5b72b30d04d94
+trager	overleven	9e13ed3dfd78c1b864318966493079a994a3739d6977e5b0881ecb5a3473d82c	4075	unchecked			95174c0867c5319f
+verstaan	overleven	82185df26580146750cad5fc1c610ad8655a3e83043570acefb6fdf92aa27905	5329	unchecked			8705dd615fdcde03
+herhalen	overleven	91d6f2d8d98ae9ec755942c37022462858aba1ffe51d5c5675ee143e3385e21c	5015	unchecked			3e190a301979f828
+betekenen	overleven	b7582ad2decc15649410855bee8d0e3002b0f733f94dd39831bbbbbc99ccb6f8	5329	unchecked			c603685be7ea5353
+proberen	overleven	af38af25c40f6715c71590893053a2b10dd5901f6c289703e06f95b8fa50b0b6	5015	unchecked			a383b039d672c0d5
+spreken	overleven	7356d618c1017dd3935ed8dd00d196bbc816da5af20cde373d272bf54b8ed777	5172	unchecked			677733ef31d89a56
+leren	overleven	e31e4e4554ac91bb70ab5e07c6e02c18443f801fbdb5cb9a2433ef7a23fa515b	4388	unchecked			8ff23a78be6a7d42
+zeggen	overleven	f01f2d542aba9b1da06537094b7be4aa4126237461ee8515f48883690f2d01c7	4075	unchecked			d16a9d202188996d
+helpen	overleven	5a90e3e24680d732d34297c1e39682f7172d6254cec19cb42552391ae27a9e66	4075	unchecked			7ed4a7419324182b
+natuurlijk	overleven	3782fdfe6d75c2d0f817df00ef7b3fb68acf48860f473e1cbd8211172fb19a44	5485	unchecked			f88fb01273ec5ca3
+geen probleem	overleven	18481331c2e006b97d85ac53f68d6028f079662acaf0945d00650f048c48f88c	6583	unchecked			7a2611d33f3aba07
+Ik ben Nederlands aan het leren.	overleven	83db8c89e6685842c5d654f2480b7c3208848ef1f88fe8975572a88cd3c52af9	10188	unchecked			300dff47d2f52849
+Mag ik het in het Nederlands proberen?	overleven	5ec201bd19d2ac2543164fcd443fb199bca334d896bd192f7ad9d4381d83fe9b	10971	unchecked			a0495674b0b5dc84
+Kunt u wat trager spreken, alstublieft?	overleven	3631337b5649e6f75a3049f0c4d2fb6c36c3ad90bd50e9434e0c11424cec4f39	14733	unchecked			88fe49f67bca8749
+Sorry, ik heb dat niet verstaan.	overleven	5ef1acc4184e1002fbafa0e3d4fe3da9c385d0d72232742060b641c1c4b03c00	13009	unchecked			885ee555c3d5e813
+Kunt u dat herhalen?	overleven	9acdb8100dcb1225304e10ab24620d8eeb9cbfa18cc9948be11466846afdd586	7366	unchecked			3ce68ba0eef027be
+Hoe zeg je dat in het Nederlands?	overleven	f757ea63641ca134b09e93725cf0c0e8acd3a05f369065cc5b2e0c01f0eae41c	10814	unchecked			f88b1d0924853742
+Wat betekent dat?	overleven	e7b4468830cd5f5ba4d40f42e6c8ca8a5e6ac9d736b93431d8db827cdf1aa709	6896	unchecked			85dd5a0fbece9d18
+Ik spreek nog niet goed Nederlands.	overleven	087b3a64819847f2e9cb0bca68f9805bfc9dce3065ba107faf3068db4d4c1998	11598	unchecked			a5cb4d512c0ec0d0
+Ik versta een beetje Nederlands.	overleven	6c09f0431a52b05b164eae2e706be9a29b84186bc9e0e4f1c84fe26d2913818c	12068	unchecked			b7ca746cbff519b5
+Kunt u mij helpen?	overleven	b8e4c49b99d91eea8b605a694af14daf808cff95486cf524a2917c614ce96b30	6426	unchecked			b7f30939476b5e97
+Nog eens, alstublieft.	overleven	eaced0aa789351f7fff05ba5d9f81300b9e21903cba513a0bcce1896a17dea75	11128	unchecked			86a937b9feec7e84
+Dat is goed, merci.	overleven	f2cf05eff3ba70070fce95086087083fc797bbb20ecab8bc284ad95036308bb0	8777	unchecked			80268da850a83a2e
+Ik heet Tom.	overleven	1b730a43c36300ccfa5108e862ad887ac8b15b04082d99fb4844cc9ba6c9066b	5956	unchecked			3cfae902fa18b027
+Hoe heet je?	overleven	67c1ee60e9f9bcf77033990cdd126a62a8faf7cb07af2bdabf06bc5a6fd2f47b	5015	unchecked			945ef9c81d65da94
+Morgen ga ik naar Brussel.	overleven	b313473973ea70a648413e36d05d64b18b1c05bb4309e4e318a8f1a25b33eb96	9717	unchecked			0207c7ddffe46be9
+Vandaag werk ik van thuis.	overleven	a05fe8ca3e0ef12008ac11ea795fd77c2ecf1a689e56a6338c6834b53c2f3994	11128	unchecked			859d425d704fb9b1
+Om acht uur vertrekt de trein.	overleven	2b371e811ab4313cd65c622e30de1b33d5eb506c1ce34d935a732970f44e060e	11128	unchecked			b8843cb083e25bd1
+Goeiedag!	overleven	521abd46518ddfa98789ab0a3df69d5151d1b4e6703173cc1095a28a8857f737	5015	unchecked			853f883e92f2e06f
+Ja, natuurlijk.	overleven	d19d5bdb9b39405fa1b3358f9d523ec3d47a134f077aeacdd7b6f30bef6d4d29	7993	unchecked			654b6a4acadc16fa
+Dag, Tom!	overleven	66af3e118f667e0bba8dbb404f441172ebe7d8f2ebb19ea628da3a890474f611	6896	unchecked			066fd7dfd9e89e9a
+Spreek je Frans?	overleven	b35d6c05dd021e9b24fc18b1734c196e4c7537c10f3ddecfbf2220550da11335	7366	unchecked			ff9fd617b3e56dfe
+Ja. Ik ben Nederlands aan het leren.	overleven	e9ac4fb9d3b90bc4c193722cb06f7b98c3989cf0273ca85b4adcef1b4b4bc257	15987	unchecked			9156d4521987dde1
+Geen probleem!	overleven	16308031319f706d3a34a4f4eb3573140f4fee98160a3b659e7731df08ed9d01	6583	unchecked			afeef02452fa4bab
+Dank u wel.	overleven	9aeba8772562250f1fba5231b1360ad569de2a01729220055991412ae5b7be3b	5642	unchecked			717f66ce416fe6dd
+Alstublieft.	overleven	7203f5bb59697cb6635337bdaa3abaf3e8a8e9d12e41e3ec8f1873ea6ec31d63	5642	unchecked			669e8bb4d54bfa42
+Tot ziens, Tom!	overleven	e825ea63dfcc6b11091bf216f14582a38336fec41e704b5689fbc75144f15aa6	7523	unchecked			0f0b7b2cbae9bc15
+Dag!	overleven	5e4b07c0b6e984083777c69cea67728de30770abddc0dac9379a465d44465ce2	3448	unchecked			8f18bcdb36f4b55d
+ik	ikengij	ca30f0fa7dc58af9a3d22996ab1503e68616a63d6fd1cadeac5b81c2f13410e1	2508	unchecked			16fe0e71fb8ed516
+jij	ikengij	9ec1174cd06d0a6388d53c5b04dc03cb3becfae92318fa4d89977cf51bbf58e5	3448	unchecked			b4f5fac0012936fb
+u	ikengij	0c7b3ce0b9cb1c6af0c90cacabd25ee53afb2966e80dca2b706b8eed7a9976f0	2194	unchecked			0a5b51519276cb76
+hij	ikengij	9926dc094f897dbab6dafb0c926772b19a929c07b4c10ee6da4f3980a1c6bd75	3605	unchecked			4594cf7235c46ff0
+zij	ikengij	9420d8c3385dc5c6ab601b191be4423443ff07191f82e09ed01f0fef40522749	3448	unchecked			2878961fe4c2524c
+wij	ikengij	4df71b5035d4da449653cf23fda61f7e5fd3b9b1bea6b77dc60ec468e3aeee61	4075	unchecked			20d6f20b996ebf4e
+zijn	ikengij	cac93ac562923d144c3e03fcd7db2e863e57e17abfd5c072fadc2ead6d118b3c	3918	unchecked			d4ba82613212c64a
+hebben	ikengij	ce76832bbd2d76dbb023acf072dc6afc26789d8c29b41078fa892d0956b3d1d2	3291	unchecked			2ed459a7215bcca1
+heten	ikengij	61b985bbf397c1bff2b886880623fb2a442ca96e5f0cd32cf142ac827278c3f6	4232	unchecked			d4774e162a519466
+wonen	ikengij	c625a47aa3451b80b337f5de69053e2471d3f0acc8cd786b392329d01b5b0959	3761	unchecked			742b84ba9857c064
+komen	ikengij	49a2d61800a232dfc749deafe79ae825bc3ed9706fae8dd120939836db19c76c	3761	unchecked			01d505ad4a38ce73
+werken	ikengij	ce2f3ca03ef98a9ddad325a75fef1b2bc33cf879a80a81d22259e62474465df6	4388	unchecked			f450416bdc019fc1
+naam	ikengij	6b38d330176899adcfda41dd9b2b100460da7dbfd3a9aa8bea376d8c357df347	4075	unchecked			ce6717c01ad2741e
+jaar	ikengij	409dd011042d62fdfbaa73875d4e3fd3c08f9e7f6905d42fdaa17ef5f36211fa	3291	unchecked			9e590925b4edcf89
+oud	ikengij	f90f339098157638b1248d8214024b0d62aa9fe60056e8a1de98570457743c55	3605	unchecked			785cefb4cc78b79e
+getrouwd	ikengij	24686b9880be98c68e4f90ebda030c6a69e0cbb000eebe781ce98d160f8c62dd	4859	unchecked			d30b66aaed99d594
+samen	ikengij	cc1aaa4db805c8ab6d40c6dbea245e9493b8191ee6eadc0f2064c909759f2184	4075	unchecked			9223d6efd11dc890
+hier	ikengij	a138e74e7e54523a52799c863b03b6182a44dc39767827c1bee83887294767bb	4075	unchecked			1a88c9bcd835bfae
+daar	ikengij	d910265da53fb7ceeebc34c70071324da2dc38a9602b56653cb9d3e0c12fa3c7	3605	unchecked			30167730c5a7bf8f
+al	ikengij	88bdbd95e9a86c171cc672361e1462ab21126458d064641559b6461e6f63a382	2978	unchecked			15a3c2647fe3f029
+ook	ikengij	dcb3301b0842eb9d2f217fdbb373ef2424416db7aaa03f11c9defc9ed2de6b37	2978	unchecked			1db49b8b75aa2cd6
+mijn	ikengij	8225b4196eb564f8348420b51d03f8bb926db5363165928ff1cfd8c1a2d05f14	4232	unchecked			5460c39b7a032058
+uw	ikengij	c440fb317cef8e47f002360f0976b9f0305258c39d4f5a59121d30198ae1bc4b	2664	unchecked			a44d70c37e64c6ec
+Nederlands	ikengij	e082d51cda473d313e4e712b1d1ff7e36b30ebc1cffabe393c01720ee2620a53	5642	unchecked			aeb3c2e1b6206ef9
+Engels	ikengij	c156f6b129f9cf12a06758aa3da95590776a7713352f006a2b110e48f95c9ae6	3918	unchecked			e2d7d5bbb0185310
+Frans	ikengij	fcc5ba360705480979085d01e2712e232c3a419c21223f13420237d509da680b	4232	unchecked			eea3af55c799b850
+Ik woon in Gent.	ikengij	4d3de92bb5d6dcb1438bc47e15c9be531277337be84f5d807c6262137f363955	7366	unchecked			85c066a840133fc2
+Wij wonen hier al vijf jaar.	ikengij	acd480ddf274b23bcca5a34876e3e2829678d1928cc8ecb203d365723dbb9481	10814	unchecked			f9281dd63b0a18d9
+Ik werk bij Novatech.	ikengij	3ba0e5ae60622eac42e72785c52450fbc8be83300872134086ecc71536162346	9247	unchecked			3a2be5407f07645d
+Hoe oud ben je?	ikengij	f154cfa47a8030c7636343c17d73594bcd35c3c8a43170e0d6720a3693c2df77	7366	unchecked			462869b30862511d
+Ik ben veertig jaar.	ikengij	5276a347e3e945d9a0995b84d4f04b8e0f78f9195c3a206a928fd5eb6f3e89f4	7993	unchecked			98151ef43b5f64b2
+Ik ben getrouwd en ik heb twee kinderen.	ikengij	37746633a6e6549ff9b4600aee84b74736fda5c7f102c9703233a571287edf14	13322	unchecked			29b47b5f6fc044bd
+Spreekt u Frans?	ikengij	509a07e4548b03bad523b5254468d56524605051ac28939b9ee2cd50cea5f6e3	7366	unchecked			d60b03be4d65a45a
+Aangenaam.	ikengij	6244e7f593a005657621dfe6241aabae55fffde6b64e2117152ad4e5844dbf40	5172	unchecked			ed9c2561fdfd6d97
+Hebt ge dat verstaan?	ikengij	a9c8c8fab32533d8ce6966e081577fcb0badb579046139af8215f2679632ab2a	7523	unchecked			88b926580bf92a31
+de naam	ikengij	21dddc79673f9526758234ebdb997226a0af7724094c8462804595142a5716fa	4702	unchecked			1284cd57d1736588
+het jaar	ikengij	9de5b6e8c49a83da9935f613c917f4369fa802042b842361e7b7c633e40ffae8	4545	unchecked			1b9a89e9151acbef
+het Nederlands	ikengij	ce0f5145d4860f1f889283e247ab4d89764b5a63406432c82a23c4846a2d4c53	6426	unchecked			fd98d98228a3c18b
+het Engels	ikengij	199eb512a28b7653b47c029293b5f8020113afc7cb35580ae3f6725807d11e9e	5329	unchecked			e4f77beb4090f95d
+het Frans	ikengij	e729c055c61b2cd652f0e1f05d77525bc3958f77ee6eafc872840af08289cee7	5485	unchecked			9e48a59f60837fae
+Hij woont in Aalst.	ikengij	ae742a43ae9e2db5a27df565889d79af0eaad8d72b1be6759af8fac91cd84768	8620	unchecked			665846d6d0449f97
+Wij wonen in Gent.	ikengij	c4069898d434b19734a6b22cbb2cce2943cac259756c53e86029da74769275b7	8307	unchecked			f4a169b5ef2eb0f9
+Zijt ge klaar?	ikengij	69c00a7f8b2b4b52caf5e005ab2c0d55b87336ba25a8486f4d2370e8bd710a9f	6583	unchecked			e777f2007d6d8c9c
+Kunt ge mij helpen?	ikengij	fa1bdcda3e43ff753c1bf91743812d4840ca4f593902fe57d531410178660f77	6583	unchecked			ec14123abdd89396
+Hallo! Hoe heet je?	ikengij	4614c1a6dabdcb87a87d867e662a72a345e08250b8b71d673576196de2111e8f	10501	unchecked			1ac77a9eb927c362
+Aangenaam, Tom!	ikengij	64ad855c4e98ac0075b7a3b89aa1fbb6d41ec181fb866a2505ef83927f093aad	8307	unchecked			436459d2fc71957f
+Woon je hier?	ikengij	f19334ebb35f0d12cafcedc6e22e71a3b74cdcbace5fc860a2079d8460dc6d4b	6426	unchecked			f7b0bff4ad86be8d
+Ja, ik woon in Gent.	ikengij	856087fdeb990199e02899e3a7215b5fe824f3623677502bc892286f65d50fdf	10658	unchecked			3877e78d0aaf33f6
+Spreek je Engels?	ikengij	3225117125221f6d87c3665c9ded5d7fe7d9bfc7bddd009e78873ba3fd7a8109	7210	unchecked			348ca021767361db
+Ja, ik spreek ook een beetje Frans.	ikengij	8b509b99c620a255434fa588b7b33fe0297430417b9cc024828a54cd4d7a6c70	13009	unchecked			6e60748845745960
+Mijn Nederlands is nog niet goed.	ikengij	526e4478e70d264ad90a7b697bf479c39bf15f592212c9e4049a65663ed57ace	10188	unchecked			891289c8c9a5c580
+nul	tijd	25d90a455b5a06cb2e143ed7543ac9d56c74fc7edd36622c0bb10d3f504e0ba2	3448	unchecked			5830da2d088bf5e0
+een	tijd	a7e2f733379bf60a54f9efd136a0f33edd63f667ea85a1f0d8827cd2988c3b4d	3448	unchecked			2860cfbc2a53ea89
+twee	tijd	ea2af03a16fb7db079d1c5e825e8540b1b004fa2e16d2c2f1e12c438fd9ffba9	3605	unchecked			931bba9b540e14c1
+drie	tijd	616d0da10a34886b794ae6747ca46e5b8519f9c8fe0ce2caa3a858ad441c0ac8	3761	unchecked			1033136013fe28fa
+vier	tijd	0d819d524cc56a0681d3b122f8f73a3efb903ff148c5b3800e57d967a9a02ab2	4075	unchecked			eaa246b3050572af
+vijf	tijd	4ed56e719b4ee8781085d032fc8357491adba643d4c442f7a4d0e2d56034acec	3761	unchecked			373742129792dca6
+zes	tijd	11cac996c52f88f03eb8ce33f8e65052dab00ed3c2aaebe09ca44c4e1302df7b	3448	unchecked			7e8851fd532eb0ae
+zeven	tijd	82f83cd3e218e426da0cae3905c003c97a7ee256472660d421a0ee69e41af427	4388	unchecked			d5c43cd3a7ca611b
+acht	tijd	bae3e07c582a312a01f3958b0c046c70c01111e6f5b8f695c6b99d2c61eb216d	3134	unchecked			5bf2f8fd052eb10d
+negen	tijd	dd961e95c70eeb2c9a1307b2c7539758d6577302d8f637c22d89bb11a994c077	4388	unchecked			ebf15137102871d4
+tien	tijd	d1be3f8170f9610d2e10d89315bda268fb53df1fd0af30050aa924e8396c2a3c	2978	unchecked			319cbc5529bb6b1d
+elf	tijd	5d2bcd46a39db66b76ed6e2b1211bdc3300f4c493f92d38221ddb75dff4253ea	3134	unchecked			2a73e21f3c8baddf
+twaalf	tijd	7e4a85d1910561093b60986ae02114d54788a389a5c22550b67c176f9d8ad619	4075	unchecked			dfe96f8fab0958b5
+twintig	tijd	ad9536915d55dc2325a4b4b26c4b7a0c7dcb12609dc6eeb8936f324f61e83c10	4545	unchecked			375f109cefe3db61
+dertig	tijd	95ac843f72eb56d01f4708e9dc70323fb2465aa41d0ac1bc6a77d80903a2a7cc	4859	unchecked			8969f4781fbe3984
+veertig	tijd	0ed9f95a7abf1eb4bbfb34a89818b5d53d4a09fc9a47508081bd53a0493d4ac5	5172	unchecked			48744d50f2d121de
+vijftig	tijd	99fc887b97a027e7892a1e8a85de64c3cdd0110c96e8a31e8f4aa0ef88e67bcb	4859	unchecked			0ccbbddc8a35f76e
+zeventig	tijd	c8634ac02feb378b40664e75eea78cf01fd785ee53701ff171ca8f4b4f5677b2	5799	unchecked			ac3edb2cabc041d5
+negentig	tijd	7740caa59ce3d27386e687bbc646551bc80a1c4e048d26ee2f26f0cd1e93d04b	5172	unchecked			779ced176918eac3
+honderd	tijd	075338bfba4f74ec4e0b61de26f383bad93eb1e2bd3427a14863f83c5fdc9cce	4232	unchecked			c9227d7809517c79
+uur	tijd	62d7735632bec86e7fcbc2edcc0f7a7fca8de92dc5f644478d195abb34b7effd	2664	unchecked			8c58aa2c1ecc49fb
+half	tijd	ef30dda69826f9cddad7d0288d46e4e5931f2be197bb19175b9a2f9174649162	3448	unchecked			9bab83aa4254a48e
+kwart	tijd	946a49158a1be84c9f798f900e0b12edb0a7d0ae3fa437dbec95511777c79201	3605	unchecked			d989edfabb6aa6e4
+minuut	tijd	a4a537ef9dbe085be0dbf7c454c03de248f24c5daa5c1fc4c976613c87bf522a	4075	unchecked			ccc8d8c55e674e60
+week	tijd	a39a3100f7645981c8098f0d9def8f16ccf8b4703917277caa54d2535cfd810f	3605	unchecked			aa752b4882e2e608
+maand	tijd	88b63592a09dd9659f64aeaaed86d094835b74b7a16d02817617ac0ec46949c7	3761	unchecked			61be3afb02fbee1a
+vandaag	tijd	7c0d9334411a909806e771997bb75e7640098b3a183709bd404b1056af3ee34b	4388	unchecked			26a806a2c395ed37
+morgen	tijd	3165cf4e5a9d294ffb25015b67cf6770e94d24caaffa9a2d1099ed8a2759ac9d	4388	unchecked			00af65e9e1c65b11
+gisteren	tijd	f0a3efb4bd8bd29876cd869b88110231822238bebc27bed1a3e8b67bc0bef120	4702	unchecked			f2bc996297216a84
+maandag	tijd	45f0e0d8e99b452ee520e5589175c304d699cdda2c59e6005dac25a8909f1ba3	4545	unchecked			268fc86baa3553cd
+dinsdag	tijd	6f4ca8ae70efe4b6f79c6f62d263bf278c6b6769890cdd27422eb55dfdcf86d9	5015	unchecked			783e0359f77acd6f
+woensdag	tijd	b90abc7dbbb44480d65b91aa2b20ed21cc8b05dff48592d73b7461d2310b731c	4702	unchecked			0f1aa489fa87336c
+donderdag	tijd	30c69ce56cf46dc3e948947d183fed2076d939ab280cffd305c57efbc14b0f96	5329	unchecked			240c12681935a4aa
+vrijdag	tijd	275c9b7ebf7fbd65cf8e22324739d893a4d891137d6a3097378835d9f737b9ae	4859	unchecked			f6763a532d6ec7b3
+zaterdag	tijd	b6b9a869a595e239e8e09db1ebe435ab5dbc4cc55923821d10029dd6dc8f6536	5485	unchecked			008fda9818752b1f
+zondag	tijd	12a61edeb281be88f69ffbae1f4c0ba806d9a0d02a6214bbef4452e45dfd46ba	4388	unchecked			6d4e392259934188
+vroeg	tijd	3cf6366839486558750728b771e9a9de761bcb7134e8d3fc93454d2d2ba20b29	3918	unchecked			48d4816414f5bef2
+laat	tijd	2650413da851328b342cb0d1bc709dfc087db30b8831114ef26af72a19ccb9cf	3918	unchecked			110f90610e1ef12b
+straks	tijd	32090cabeb6c4eff74fc46fe46b4de9dcc451759f374704a664274c4b3fd7528	4545	unchecked			f1a6b915995f0e6d
+Hoe laat is het?	tijd	7e604e138bc31fea885317b0cfa1268d8947e30c186745873b318c0f2f4e3641	6739	unchecked			4e8a1bc0b3497401
+Het is half drie.	tijd	66682f51ef34b3a07d515c1c4ff1a1acda2177a504f026181e04f9208199b5f4	7053	unchecked			8d61cde32ac3e46c
+Het is kwart voor acht.	tijd	b67738d2428fc02fe15f875f5f7ed37c7fa9338e1e3a7014884982334e596886	7993	unchecked			317979daf420b1d3
+Om negen uur.	tijd	cc4955e33bacd75fa076f58994dfcb1b2eb5a45bc15bd5fd8d1d2fa3f781c234	6896	unchecked			097af03c0fee3632
+Ik kom om tien uur.	tijd	6320d7c4502c16bdaea22d31bcc171e02795201b063d58b677df8b9bcf3a5b5c	7210	unchecked			f1b618f67eb63b20
+Tot straks!	tijd	93000bfb1cf7b4924287ef2e0efa95b69dee1c4acbb6a07e8b348b856394f329	5642	unchecked			aff55f5674bad75b
+Tot maandag.	tijd	a26e5bc05cfe7e4b02859ecd3aefd556c8976e441fd286aecc8810fb8bb08a9b	5642	unchecked			5a7cd5eed5f6bbfd
+Ik heb tijd op dinsdag.	tijd	46c20066f028cdf08d81764cbb00404ab2336ce9f741db61c84e4e57565b505c	9717	unchecked			1c72a6f5c42803c7
+Dat duurt een half uur.	tijd	3dafffa89d575311badd77eac2a982b0fe0732c5451765e3e5ab24bfb03374e4	9874	unchecked			92362ac0eef7d563
+Ik ben te laat.	tijd	2d9aa3fdb9b3bba7ac84a9c07f8b02708edcce2ebe34b03d0b866eb5c5f1c442	6269	unchecked			32875ca687481546
+Het kost eenentwintig euro.	tijd	77344461219b19e1b97952f55270a8d059f02a1e5c251bc0a8ffd38893bb4004	11285	unchecked			f9736fee8ceabcc3
+De vergadering begint om half drie.	tijd	d40e32930db10c2c9196d466538e0e44fe28943a9e837e8828466d7e750f6a69	12382	unchecked			2883bccc51e14f4e
+het uur	tijd	c4a0b80f1301d77c48a35bc8ed71195e5201f385a5cc2b613afc3eb23e36048b	4702	unchecked			521b2c9d4cc50cfb
+het kwart	tijd	9db572ad99347c713533f2f6ac0f3c9d41fbd17813764c8baed322876f981394	4545	unchecked			daa51531064dd15b
+de minuut	tijd	a4fc705e995d27258081a32d5cdc60b39275125d040dda46ae814de75a892bec	4545	unchecked			75676ccb7a865dac
+de dag	tijd	046e302f4e73fcb5f9f4f5edb2b1f33a72d84d7e6d0d6034bd8a5d74735142a7	3918	unchecked			2a73e7c0ac9b879f
+de week	tijd	1a8d8c7c0c14ba852c23340885325568d385f5928aacc3c42d44915b04addec1	4388	unchecked			d52a6fce8a0d46c1
+de maand	tijd	caff3330d8b232ab0f559748beb44bc8868d03785174301bd4174feca0fc1ae5	4702	unchecked			b97f10ba1af2daf0
+Ik ben tweeënveertig jaar.	tijd	1efb11609406d414c4c61b8b20c62b60ec208e46b9c5a3809035af3a89bf2029	9404	unchecked			9897872ea277ca10
+Dat is vijfenzestig euro.	tijd	64b4b418e3dde144c262403774a5f9356ee1e27d0b88d4611133599376212ed4	10814	unchecked			5e13e39a29b7256a
+Ik vertrek om half negen.	tijd	81d15e282d49e3a3149fa06148039f81caa934cdb902c214f5dbf889f4deb59f	10031	unchecked			c3af5356bd00b163
+Hallo Tom, ik ben al bij Novatech.	tijd	0f252374e6da5c50778193c52f822e9f71d1c78b1cdfc03fea21bc43bd9d237e	14890	unchecked			577d86a82fe23f86
+Het is nog vroeg.	tijd	0b92b6b6b61c3b6a4b5a5932bffbbc7fa82432325e54cc4d8a68cd0f9809ceab	5956	unchecked			58424002115c635d
+Om half negen heb ik een vergadering.	tijd	53228a859c08b89346e524fe5ab997f50cd12957694f16cad844f7f21d41a3e0	12852	unchecked			fb687de16c9e38c2
+Dat is acht uur dertig, niet negen uur dertig.	tijd	7728ae09c0a8e110132c753e83ecd75ffb060a55288d53f87ce4d3813ab3c08c	18338	unchecked			804ea61f8cd6c337
+Om negen uur heb ik tijd.	tijd	cb773ad1102dee885ac8171e960087fee47cbabc081d8663a5ff0af8fa657056	10188	unchecked			c00958563fa0eea5
+Kom je dan?	tijd	8bd3c1a4c06027eea12456d7704b2802e49638dd0ef1f6055b9f2f958a091b11	4702	unchecked			682b6d23f7f9b838
+Tot straks, Tom!	tijd	57201b1aeec8d2be67f62509b14cb3b02d0922d3396af6d03dd20a126894f5d5	7210	unchecked			12a5722a91d36ec6
+Vandaag ga ik verder met de tests.	scenarios	0752f0a98b2482bd445776c7b382659766fa08c79093ece7efed76a4baed7500	12225	unchecked			b005536ef4d159e2
+Ik wacht op de klant.	scenarios	46c11ae05bd8fabd991866a96c5c1cc739797cbfb01d363b7460dc47cf33edac	7680	unchecked			37f8e4c67fe22ed2
+En, hoe was het weekend?	scenarios	f0a62f953fac5872cdef2b6366405fdd3c1adbe65a8beb99233f1e8396a4be66	10344	unchecked			04891e435fe047b0
+Rustig gebleven, gelukkig.	scenarios	b6d9e95d238fa6d8902f263fa0798433e10f902338db332bc6c30c7ece3f6b42	11441	unchecked			6eeedbda4de3988b
+We hebben gewandeld met de kinderen.	scenarios	d46dabab8c337ffc0a05dabf8c277a0851a5b4266a061a244caa86797457162a	10814	unchecked			dd3305397ca6a6e9
+Kan ik met bancontact betalen?	scenarios	fb226466bbc10741c62c0a81a6d8c200c086efa19efc9b94696e269fc4fd27c0	10814	unchecked			316bc70716dc8e20
+Merci, tot ziens!	scenarios	9a81db78bd423d1e51be6149787b013f98e8beaf73d55f0d296e27fac700b5d8	9090	unchecked			02820e19b1ee1422
+Goeiedag! Zegt het maar.	scenarios	1358422d6208216977fecd15f19157b83db2ca5485ee5ff31c0a47a95090b54c	13165	unchecked			579a50bfe7d65c6a
+Gesneden, ja. Nog iets anders?	scenarios	3262aa627901ef5938a8bc9992623aadaaf3fcc50e734971c3f968b577be9981	17241	unchecked			3c9ceb0fd1d9e5de
+Da’s vier euro tachtig.	scenarios	ba011db06bd009a10a34230ba6dc2ab7b3a75a8925abdfbb5a88c3b492365128	10501	unchecked			0139515f59aa45c1
+Tuurlijk. Asteblieft, en nog een goeie dag!	scenarios	4a674dab45bfb272560cdce418d2b706b565ed3d35f71772d1bbfbff4d08ffb1	18808	unchecked			5f2bf9a8cf116c16
+Hey! Alles goed?	scenarios	9eeb3f28577709aaa9a3e9a8a36bee29ca215f3b1cff2a1fb65f7f2cefeb890e	10658	unchecked			741b17ad0be27e70
+Jaja, ’t gaat wel. Amai, wat een weer, hè.	scenarios	59b4175df8fe50ac5ea3f1df210351a7f9cbb83119a9515955cd312a8b4be767	22413	unchecked			4706c114504c2293
+Zeg, der ligt hier een pakske veur u. Da’s gisteren gekomen.	scenarios	641b0e9ba112a7a5398c936249b740605afd50ff9673266660cdaf62c255ff4f	25234	unchecked			abcf3a2219394e04
+Geen probleem, hè. ’k Zet het wel aan de deur.	scenarios	6df2d6e5e66b61bbae06fd40067147d1e2bb5e0c36668b540983528694b0d0de	21316	unchecked			d9ca2d1ffc33df83
+De trein naar Brussel-Zuid van acht uur twaalf heeft tien minuten vertraging.	scenarios	aff6bc6da65752bb4ef4ddfa46004bf96e7024e34de1bef68574fbd5423c3735	23040	unchecked			e44fe64f1522b596
+Ja, maar ge moet op spoor vier zijn, nie hier.	scenarios	2a1e2b8d04c35909bf0c778363c0bbd5262a788cd0618d20a83d070bccb5efbf	18024	unchecked			c26c9357f0e724b5
+Goeiemorgen allemaal. Tom, wilde gij beginnen?	scenarios	d32031658262a7d2831d9b5d7911b18a764b10f4e4eb2e9c3847c1a3beb0291e	20532	unchecked			05972f3a838a6cfd
+En vandaag?	scenarios	fb3af0d7767399606f6ff13020f3c990280f43b27b590d558e1555a3565ed712	5329	unchecked			71184cd7f465b704
+Zijn der blokkers?	scenarios	aae080998033bb95753371c8a5538ac7f958460519ee391bc12c54e318d41a4e	7680	unchecked			ba3233b20099a3ba
+Hey! Alles goed? Druk vandaag?	scenarios	0f5bc88a733eb28772c66d842622569b7bc31dee8470ea2dc4d6310e6fa42d9a	20532	unchecked			ab91afcb4478a9ea
+En, hoe was ’t weekend?	scenarios	19ec2ee811fadcee9c40a792fb7c91d80c6c94feb2e792449fb359d03d71643b	10814	unchecked			8ab8dfa79f1fbc7c
+Amai, wij zijn naar de match geweest. Zot spannend was da.	scenarios	3daf21811076c9b4801b26d64d525772e99d23a6b0db302b74e68f9cbcc96146	24450	unchecked			56cfa44f89beffd2
+Allez, ’k ga der weer in. Tot straks!	scenarios	8dac44697100ac2462b3f30e3434a1f389c26b988c07b742cf4d9ad3b32e40ad	20062	unchecked			c36084f98325233a
+Dag Tom. Kunde ons een korte status geven?	scenarios	7b4e48c414c9809a7018931fc555fd0e1f10214a2bde55ee960ca78476980d77	19435	unchecked			d71d0f04ba8d8b64
+En de deadline van volgende week?	scenarios	c3b82756bb5ca50638998ccb18495c979b4b57f2e8a8dd0a191739cd8d6776db	11441	unchecked			4ff231670435b494
+Oké. Kunnen we da offline bespreken?	scenarios	0dee9e0e697d9e523ba3b1c9dabdd415805bdcfc9d12ec58bb16bce951777fd5	15516	unchecked			e0061a4343f2f091
+Perfect, merci. Tot volgende week.	scenarios	d75b071fec374ed989ea1889097377566dba001cfd294896f409a47c6f8a84c4	16614	unchecked			891de87d7ac58d61
+Dag! Wat mag het zijn?	scenarios	43631fef2deb9642a2fcee1b2383054f2b9cc6870bdbc84bc5bd1deaf6a4cc82	12225	unchecked			c0dbcad9ceacbf6f
+En om te eten?	scenarios	07b4d31a7eca98eb48efc8206b565624e32f4ec1a2c9c607892943b0cc6b0094	6112	unchecked			5fe45f5ab1c772bc
+Was het lekker? Nog iets?	scenarios	cb5d4ebf51beea3728c3cb3c16042c75b9e040f72615a0a5a0776528cc512030	12695	unchecked			3e91875342392929
+Da’s veertien euro. Cash of met de kaart?	scenarios	754a14d8ccdd3a4ca781d1b728d8a72253f20d604db82d61a9d70276534bb6b8	19905	unchecked			b39253d35dd3bb12
+Goeiedag, bij dokter Peeters, met Sofie.	scenarios	e476605c086cc575d5c9b60125b6f21e5e09bab9128552560a922e5159ccd484	17397	unchecked			ec86e218e83727af
+Dag! Wat kan ik voor u doen?	scenarios	9730562633ae7c77f5115074effd9f6112ced7c17d796422bc4e1e3da750d14c	13322	unchecked			252671a923a39ceb
+Ik heb donderdag om tien uur. Past dat voor u?	scenarios	0064adab798a42e9576ad6aed967948c77d56ce941fd2d7722f906d53e957f37	18494	unchecked			3eb19fb9255a3294
+Oké, ik zet het in de agenda.	scenarios	ed0f8196ca3a8f861232e0b596af0cdc0475308631338365b716c6e725326ac3	11755	unchecked			2b507ea8f1212416
+Daar komen de kinderen al.	scenarios	efdfdc78f606176623f16ab8ae7cfc7a87a65a7decb42aa5c8089163ea087a7f	9561	unchecked			6ae0406637eae25d
+’t Is goed gegaan! Ze heeft mooi getekend in de klas.	scenarios	74931c7b9a4d817fafe8bbf15f773e64e945cacb740e5376b30d4eb69ff85ef7	21786	unchecked			0cfc9a873a662f7d
+Da’s goed, bedankt!	scenarios	ca484b663044b1834ee9a669ae905338566f6e5007657a775b5aa899857493fe	9247	unchecked			1c8fdfa9de13cdec
+Goeiedag! Wat kan ik voor u doen?	scenarios	23e90d0c86a148f35b015270abe54964dbed803edbe7dcb8df41059416a20517	15203	unchecked			bc4a0df16b763db1
+Hebt ge uw identiteitskaart bij?	scenarios	67b7ccf6416a2b158e1992980c543532b1658e57b778f6ec63fd70a3910ca309	12382	unchecked			8ff1f3d063d62285
+Goeienavond, met Peeters. Zegt u het maar.	scenarios	35f1948d721f17dd069e68bd08873972416354b3bfbd3275f01159f625baa9d7	20845	unchecked			8f6d6af16a7d1891
+Sinds wanneer is dat zo? En is het erg?	scenarios	dcde25a5a8eb31859cab3d826240cca7250a238340658d716370f9ff4840b4b5	17711	unchecked			dcb4575fa7df1bc9
+Dat komt in orde. De loodgieter kan morgen om negen uur komen. Past dat?	scenarios	6f4c81d9e6e95626921dc970545b5d0d5905442844bc4dcc2f6393146505cfdc	31817	unchecked			acf80750ff81012d
+Goedemorgen, wat kan ik voor u doen?	scenarios	5b8706655d96633b3052b58ebdadace178f9cc9a30cb1e08d918c52203cd0c07	12695	unchecked			d4451e6a509591a8
+Is er een probleem met de auto?	scenarios	a350d6fba7e614dc572ecd0131716a86a81655bb0f5afa83fd8f7bf6841ea626	9561	unchecked			4cedbcd910854f24
+Tegen vier uur. Het kost ongeveer honderd euro. Ik bel u.	scenarios	4b7cf41a4fa8e97c09c17e52f7071aec900b56634c8a032ab0455dd7dc78276d	29309	unchecked			f020235330b18623
+Goedemorgen, welkom bij de klantendienst. Kan ik u helpen?	scenarios	3522246860250e498dd891de775e0b4db04085729a71080870a8a378ffa2de79	23510	unchecked			38f80636ba9814a0
+Hebt u het kasticket bij u? Dan kijk ik de garantie na.	scenarios	14aa286cd1a8857ddd590214c3aede41d1a2639d15b73470f9b15cb01eac047f	21472	unchecked			84c4ea7a2ee543d8
+Hij is nog onder garantie. We houden hem hier en bellen u maandag.	scenarios	9f3f2e7cb60e128636f3b0c917b1a35f66493b26ece489afcb58c840ec7147fc	26958	unchecked			5510683762f01ac4
+Hoe staat het met het werk?	scenarios	f90f38a88bb63d99229f14c81947b7d419c84f8fffa54679aa31ef59b1b91764	7993	unchecked			8f27091024a418bc
+Da’s jammer. Wat stelt ge voor?	scenarios	f579555270d4d22acf82e15fc946d0e774c7d673a7ddccb3f2c5b1c1ff9e5688	15046	unchecked			057792e3db097851
+Akkoord, vrijdag is goed. Kunde samenvatten wie wat regelt?	scenarios	420679ac7d20a73bb657da3dadc8cabf45fc7f1c9c3df576d671e0258fcfece3	24607	unchecked			edd0edfc6d6f1b38
+Nee, dat is alles, merci.	scenarios	b17e095680aed6bbb4164e631aac7b348c730948e04c48de70e7aaba5d9b96d4	11912	unchecked			d67d1488670945d3
+Ja, ook twee koffiekoeken alstublieft.	scenarios	6352e0becbc3e71af3da0b3614c0444fd66ebc1f3474dce2b4447d2ebcead7e0	13949	unchecked			1ed20f6cdd7f7353
+Ik betaal cash, alstublieft.	scenarios	6ff1b721729056ebab3dc5db6d766f82d4971a6cf16064c94299ba3b76322bb0	11598	unchecked			4d8e564ddb6681ba
+Dank u wel, nog een fijne dag!	scenarios	8402d0dd5a91dafab0cd4ae6163c2cd2f6ac033724f5db4ab51bc17b46ff9471	11912	unchecked			0b728edaa0e59ac8
+Ja, alles goed. En bij u?	scenarios	c4adec09a52acd0bf8947f073d249516fb2fea0c4faad71f612aa71b40629d49	15516	unchecked			77e382ea227d4883
+’t Gaat wel, een beetje moe. En bij u?	scenarios	416c5ea1a374a04d5d321b00a4fab23de2f943b75f39faa5e82caf5f3452baed	18181	unchecked			8f30182ccc8f1ade
+Ja, het regent alweer.	scenarios	98986ac44a993c402503ea6f4dda8e2133fc62316a2a79b9e1edab889dd19cba	10344	unchecked			1630b1dc122971ea
+Ik hoop op beter weer dit weekend.	scenarios	f4d8479437b42aa64820f97e3fa05055ac98da40c008a5ff4e172183f770892f	11755	unchecked			d1e78b8e5df73f3a
+Amai, merci! Dat is vriendelijk.	scenarios	e7dbc3cdd43271549810abab254518e70018ba9a4f1981dc33ba9de60ebce712	16770	unchecked			abcd8262a263215b
+O, dank u wel! Ik kom het straks halen.	scenarios	82e434d85b4ea1b383952d2a7aa5723a6c767ae7cf24d16f86b8272cbcdff7c4	18494	unchecked			1b67337739682952
+Merci, tot later!	scenarios	d89a738933ed095bffefbdee877e36c550b5478a52bed53cd9f4cefe05d8a832	8777	unchecked			359bb539ca78e1ae
+Dat is vriendelijk, nog een goede avond!	scenarios	f31f328162b1f0ab0adae3a2ee7629805ac611b9c830acd1a975c271a6bb2cb0	13949	unchecked			7ab7bc04fc8b0947
+Sorry, rijdt deze trein naar Brussel?	scenarios	78b884274f86de5f602686f82bc88973198153052414b82209219020ff127c21	13949	unchecked			e0d16d9df99ea618
+Excuseer, is dit de trein naar Brussel?	scenarios	991ef31c0bba206f907ade6941e4018d288deea1e126e6193ca9feb8f19cedfa	14733	unchecked			9bb6c86fc481d02d
+Sorry, kunt u dat herhalen? Ik ben Nederlands aan het leren.	scenarios	83c78d8c5665a74135168596cce862ea1947a90759700203cfa2b4a3100af5d5	24137	unchecked			03d613286df3af4f
+Sorry, op welk spoor?	scenarios	06343f4c15640a70c8fc53f1f22598abebd1e7597f8be2bf5bfccad520902b13	10971	unchecked			f0f2f87bfd4f8674
+Merci, dat is vriendelijk!	scenarios	bb79c1057aa697c067580add95c2bc85bcfaa9bcb042c16d8c8a959b190923ef	9561	unchecked			ed13707217aa02ff
+Ah, merci. Ik vind het wel.	scenarios	d394008493fcef4991975c56c09bbaa74686051e84a678e7e09b51bbf958358b	13949	unchecked			876530b68f3bbea1
+Ja. Gisteren heb ik aan het ticket gewerkt.	scenarios	a214dd8628650d3663846b4d9519ec52282c288c75461508b58376a28a8fe31f	18024	unchecked			cd9353c79507fecd
+Ja. Gisteren heb ik de testen afgewerkt.	scenarios	7a9287ffdd4cc3392e80b29b972b314980786f8f136c18cc4e0550dee0901cd8	18494	unchecked			1ad13236d65248f6
+Vandaag begin ik aan het nieuwe ticket.	scenarios	0c5056d636211b863936b57b6f32e6af01e9e750ac562bf2dc6233e0663b1048	11755	unchecked			28c635d619c87339
+Nee, geen blokkers.	scenarios	289f34cf220530c0000dfb4581d9c8a6deb5b96ddbed18eb129dc97a990ac1ea	9090	unchecked			b42b23f79b07a2b9
+Ik zit vast op één ding, kunnen we dat offline bespreken?	scenarios	d7e45bf94058f1b2536e854050cf98c2c71e3978999cb409a00db003b097422b	18965	unchecked			3403a69eaa86a5e7
+Ja, redelijk druk. En bij u?	scenarios	cc6ca73d8980b0b0e31dc1258ddc42115980ae0d8973f0c57da5071a5e547fb4	15830	unchecked			878506de75bbd454
+Ah, ik heb de match ook gezien!	scenarios	5b1c75a4cda85033783e1b99a21bd4b368981c772fec10e8ee6bd750df4d562b	11598	unchecked			9c766656e1c0a798
+Ik volg het voetbal niet zo, eerlijk gezegd.	scenarios	f56e2e4415cfa19c26045c80ea062b6003562c58403ace3d467dd335d450ed82	15673	unchecked			382af869f2b644e7
+Ja, tot later. Nog een goede dag!	scenarios	d87bf524518b18998888c3fa07ede4eb5c7c77f36ea58d195ce0ed14de2a9367	17241	unchecked			b84c1cedfaf6c93e
+Ja, natuurlijk. Het project loopt goed.	scenarios	ed970b2a4ce6c5b06ce31c18a1a87805437397c602682ce52c84fc66e19c08bf	18965	unchecked			446facbc7718cfa4
+Ja. We liggen ongeveer op schema.	scenarios	1724ed5e249790b36e28e6a51c5f54c045fbd75058040a7d7a7dd113b8f60cd9	15830	unchecked			3e139d125fbe55b0
+Dat wordt krap, denk ik.	scenarios	d8a804272010cf795d9c91d5e446e908217c307fbf5838a424b9c93a915d3a1a	9874	unchecked			f0e35685d2f8a04d
+Dat gaat lukken.	scenarios	4287191c373aaa1bff638b9c5f388781df3bd9b4acd8cd99b21a4c1d8549b60d	6426	unchecked			f2a44b8415c96873
+Er was een probleem met de tests.	scenarios	005cd3e1b3a0fd48db79e5273984e16595b2fb25cd7bc972080ad5d263fc7881	10971	unchecked			d709a079a31d6cc0
+We wachten nog op input van uw team.	scenarios	ed5210b7fcaba896c938d42ab401c4700c1136e16a765f3c517b24bacaaea98f	11912	unchecked			ad6d66456cfb734c
+Ja, ik stuur u een mail met de details.	scenarios	cc6280004afb3fb54b27f99f3a8c1a99bd950d70122bcc5c83ff6eabcf788908	14733	unchecked			331e82d691bec821
+Zeker. Ik neem dat op mij.	scenarios	54fcf5925d9d7933a8727f24a01cbc8cf296aa7b8e021b8f11294e5b845fb280	14106	unchecked			0fd79ac5b122b62d
+Een pintje, alstublieft. Wat raadt u aan?	scenarios	50a7e0d13be4192c41aa3c511b3cece6ffbdfb6504baf1256f68703810376e86	18494	unchecked			6f80e70827db45f9
+Een koffie, alstublieft. Is de soep vegetarisch?	scenarios	5933853d9d42eac293bf3d9cdf1c6ecbd84be153d269f890d4f8459ce63566c2	21786	unchecked			a14146dd14daf2be
+Een kaaskroket, alstublieft.	scenarios	5a7949965b557ddb1e87403433f82835bb2bb03b3fa737ab396ad5c14dce691c	12225	unchecked			d1e8b29e8c2ea9a1
+De soep, alstublieft.	scenarios	998f86f15943114ea4cdb68d630adc80fde184fecaaf6062e9863ec35ef05e55	10188	unchecked			ab251f1499ebabec
+Ja, heel lekker. De rekening, alstublieft.	scenarios	0411f22bc50f3ecdd6ad6e340c92a4610a837dc2b5a25b7a7377d4b7f2def82d	21472	unchecked			e650cbb53efb0883
+Ja, heel lekker. Mag ik betalen?	scenarios	f9cbe21bce7009f9f4a1b621b0dba586ab9566168fd354e52b253437b365b57a	17084	unchecked			6eb729d5149d2181
+Met de kaart, alstublieft.	scenarios	82b6eb669116a82807f505ed2c79823fa4630c5a2e64dae9c002d3503f121945	10344	unchecked			f9c84abcf7305c65
+Cash. Houd het maar.	scenarios	33ea6eb63e98b9191b51bf365e4dae26798937efbdc680d9a9a37dd8da04a56a	10658	unchecked			05701baf0b7fedd7
+Dag, met Tom.	scenarios	fd435917b0a1407024671c1e18b7e3d47d8cafaa8b5cbf4e5572bea04bbc1a2a	7210	unchecked			74e295f459629e74
+Ik had graag mijn afspraak verplaatst.	scenarios	43d461f3db72e909f603c222adb4ecddd2df6303c343a65c3e0d83262ff9d557	13479	unchecked			b2d1f8a74740cd17
+Mijn afspraak van vandaag past niet.	scenarios	68f76d2f92edcb64167a08145227496bd735b342a89af01a415fe153696ad59c	12852	unchecked			6864277e1f2717c3
+Ja, dat is goed.	scenarios	2ce18ce3b9a9fa0a59fa869ee92139f941c7ed98ccd8ad77553b649656fba71e	7366	unchecked			59d9c4595a228443
+Nee, dat past niet. Hebt u vrijdag?	scenarios	9ccc8f2e8ad6b0bcde3e010ad8c7836c01845415eb4ea92b95df63b8f7f1cb8c	15987	unchecked			7c0768fb8c043e45
+Dank u wel. Tot dan!	scenarios	ac1fead9a9451e37684bea82391ff8d9a1b0bec512be17efa236324b2ebb54ef	11912	unchecked			0213d9cf8481b226
+Bedankt, tot ziens!	scenarios	26c150e561dc93b2a11bb3b18d429fbd9fcfd001a2c25c858d696f751cc44417	9874	unchecked			3005a6bcd1724a55
+Dag, juf!	scenarios	cf3b11172f714ceeae7283d3f52168eb6c22961a97bbc56a45519faaed4910e9	6896	unchecked			4f86982bed6ee1db
+Hoe was het vandaag?	scenarios	bf2ac10aface4ab1280c51177b10be249aaf84ea09986b9e009c5634cc805195	7366	unchecked			05b54e9b7e13c577
+Is het goed gegaan?	scenarios	f0abbca91f9b87b9a76ebcb9e1a95e15cde75db85e4dd7f41f97d7e0cd742fb3	6583	unchecked			03e324bd7e994be2
+Morgen blijft ze thuis.	scenarios	30eb0ddffe6e41dc021ec106703923e8ce920d3472fc85ece78f210fd0257e4d	9874	unchecked			310e1e0ad95d969b
+Morgen blijft ze in de opvang.	scenarios	8ec40ac33f3051700f897c87b2bf118d1b0816b210554670ab35ecda27f03be3	10501	unchecked			31aa4a660cf92a76
+Morgen haalt haar opa haar af.	scenarios	ab16bf50be52194de5b22883513507a2204a8ee6c71f81836d22e62170cc5f4b	11755	unchecked			902603f277b43554
+Ik heb een attest nodig.	scenarios	f12d61dfab65f71cccd950c562adc889455eef52a17467abe9090c7ca0ea4f7b	9090	unchecked			0da7e1446fbacd09
+Ik wil graag een attest.	scenarios	9d79e92e603c187a084e096ec028dbcd434ed68b21a6d1a2641f13e67cf397af	9404	unchecked			c956b5e0e4856f42
+Ja, alstublieft.	scenarios	45288def07c71bc6db04075ca8ca22d10babba4db424408ab53cab5f9f83e592	8307	unchecked			8d8edacb27f3bfea
+Ja, hier is mijn identiteitskaart.	scenarios	283a6efd656d488f6425971c009efcec47c3404f3665d43e6963956766774ff9	14890	unchecked			036bada8aa9a02b3
+Wanneer is het klaar?	scenarios	02596b09bd510429db716112f6629db59c07ab0181b94f53f7fe4875aac2035e	7993	unchecked			c04deb8f2fe8ac08
+Is het vandaag klaar?	scenarios	ec7af320967dbfb8f7fddd2a7e06356e20f66b08848775851fe1d592f9d5a370	7523	unchecked			d5a91a2d9f5cd010
+Goeienavond, met Tom. De verwarming werkt niet.	scenarios	f73c0ed49c44d3bea8087d68ba2cfefe90bc4a0ca94d3091ca01df420c57869a	21786	unchecked			8ba8f9ab93ecec4d
+Goeienavond, met Tom. Er is een lek in de badkamer.	scenarios	6b8d97184018db5ef3c70cb22bd534e4ae1fb88c823df71945d68b38406eee42	23510	unchecked			2a12f5f5ea75d140
+Sinds gisteren. Het is niet zo erg, maar wilt u de loodgieter bellen voor de herstelling?	scenarios	4aa0e36aaaf60d633d9f141445935063d7f83f2a1047413d0356021faa425a04	28839	unchecked			7fee4131050a50ef
+Sinds drie dagen. Het is erg. Wanneer kan de loodgieter komen?	scenarios	ed1122f27a61edfdbdf9e763ccf68a9dd6a5eac19952d97892974d42534957d9	28369	unchecked			ccf1feec82a0cd82
+Ja, dat past goed. Dank u wel.	scenarios	c3026cbb7984fbeaa1a86103a06dac857a6017ac9e2e365bfbc46cfe061e8101	16457	unchecked			7d25557b5d1d566e
+Ja, morgen om negen uur is goed. Bedankt, tot dan!	scenarios	e5ed9306b7ffceee5ee102d639bb595cf776166a15f3fa82789dcbd663c5edcf	24607	unchecked			44f3c65c937e4520
+Ik breng mijn auto voor het onderhoud.	scenarios	c80d76f09cc06984aaa7187c4564a8fc1cf60e598ecef66c65e50fb189474ee2	12225	unchecked			d41358810a37d747
+Mijn auto moet voor de keuring.	scenarios	80bbee379f805c472f654377422dfca13d74ced11c5ec891eb22806e528f8b57	10031	unchecked			29f2b07adab2b236
+De remmen maken lawaai. Wanneer is de auto klaar en wat kost het?	scenarios	1e33c49f1ef04dd470ccd085e54a7959db1d1f399692719c5e165970fea38012	24450	unchecked			0fba893bfa1a4ce4
+Ik heb pech met de motor. Wanneer is de auto klaar en wat kost het?	scenarios	8d4ef978c0533b36d46ffe2dc53a8bd547985ae84e718eab71d9c7edb78ef5af	23980	unchecked			57cdf52fa5387451
+Goed, dank u wel. Belt u mij maar.	scenarios	8115ea4155114434a9479bb34f4c45aba378e7e45958a1d84dd76d7c53c8e90b	17868	unchecked			2e9d66585c41bd5c
+Prima, belt u mij maar. Tot straks!	scenarios	b1a4630a9bb0326f99cb58b164294292415b729f0e6b2e2830351ba5a8a73616	17554	unchecked			d18c1d6981a4007d
+Ik heb een klacht: mijn printer is defect. Ik heb hem vorige week gekocht.	scenarios	81d9886ee2b8d1cf7a4644d27ac701bbf5a60fedfd3dc03624dd522be83349b6	28839	unchecked			3358d8d29bc9498b
+Ik breng mijn telefoon terug: hij is defect. Ik heb hem twee weken geleden gekocht.	scenarios	59265103f3fa4d290ee621b8e905e105a5ccedef0334b66d472d624e9bfa8fd7	32130	unchecked			a5298954a0f6ae23
+Hier is het kasticket. Kunt u hem herstellen?	scenarios	933b78adfd8051dc5bbd626f366204f46504360fa566ef10ad3cf9c9d77407de	18494	unchecked			a9dc48836d643852
+Hier is het kasticket. Kunt u hem vervangen?	scenarios	52f5d403cbf588bcf18d560ee0fb05425ef759f132426f7532d0a2e013babb4b	18181	unchecked			79385efa08982475
+Hier is het kasticket. Ik wil graag mijn geld terug.	scenarios	ed5a2a0bebf25297996625620f185a1f9ee887f28a4fea065c2031722ff5dd24	21629	unchecked			13266479344bf82b
+Goed, dank u wel. Tot ziens!	scenarios	4c02560ca429bbdea14706369fe680e73d8c5894aa0b9c84f035358037599a6b	15673	unchecked			e5abc795d99920a3
+Prima, bedankt. Tot ziens!	scenarios	e93dd5330952d601f27a339154b47d1563937700f5afc45c0be6b07c49235afe	15360	unchecked			cb01ae4379c679ec
+We halen het niet. Het testen is nog niet klaar, want we hebben te weinig tijd.	scenarios	df1028725dda05b0666a7815d3c590c767551a3e28e98306a0e6806cbaf05ba2	26645	unchecked			67351b90e9480bc4
+Het is niet op tijd klaar. Ik wacht nog op de informatie, dus ik ben niet klaar.	scenarios	b286d6a3d6d62ef29a032c5d409626c26e4a14ed759ea18a626917eb273a2601	28369	unchecked			4467f8544125d91a
+Mijn voorstel is vrijdag. Kun je mij helpen met het testen?	scenarios	23d048aca234ca1ba91f748caf3493e41f60f5064f89ace127d560c6f7595f1d	21786	unchecked			51d3606112c4e8b8
+Ik stel vrijdag voor. Kun je de beslissing snel nemen?	scenarios	477ee072b71ec860b0b34d99a27dc748bcbebcc281849151c2ccf9ae103d4890	22570	unchecked			a21592efa68e419a
+Ik werk het af en jij helpt met het testen. Dan is het vrijdag klaar.	scenarios	997e90a18f8bf83d6e98e4c5861f5444f0a08bf0cb8e9537825665e869aa00fe	23510	unchecked			c0389f62e9c840c7
+Ik werk het af en jij hebt de beslissing genomen. Vrijdag is het klaar.	scenarios	19508eff3070d6376ebc71c0321d8f686e2d84baae410693b9338a344ef3f21b	25391	unchecked			b13d26c46d307cb4
+Twee pistolets, komt in orde.	scenarios	6bc232ea6059a96d4a31fbe9b76711b22ff140ac3ac8a0ed8d944b74b1917dc3	13009	unchecked			f8ab14ae13912d47
+Twee koffiekoeken erbij. Anders nog iets?	scenarios	d5688d94fb9c94bbe2fdbe226ffd3db52f9664bfb180ae4fc617f63f415e05f1	18808	unchecked			cfbc4f55744db730
+Tuurlijk. Spoor vier. Daar, de trap af en dan rechts.	scenarios	6d2f930c30195974696e377e4c9f4bdb533816c75d0ac2ffe42a3ddd6b4a72a5	29309	unchecked			0fd3742b58331a34
+Spoor vier. De trap af en dan rechts.	scenarios	bfcd482e407ed0fe389c81e027740e1f8d59086b8313d48dd50aaac91bc7e5b7	19592	unchecked			6c0b6fdfd26a1a49
+Oké, ik neem contact op. Merci.	scenarios	9f406d8609b73d5a500a7e721c408fe05ead8614e7273c6d7b658d795526fea8	16770	unchecked			f1f8ecae87ba222d
+Perfect. Dan is ’t aan Sofie.	scenarios	39b5e62d0db4ecd621ef36a05ff7c9ef3ae3b6c7e14e9bf5bc7d690fb0d2172c	14890	unchecked			74c2d427fce20d9b
+Goe idee. We doen da na de stand-up.	scenarios	a76f78380a77c364f8d0ab9ebee3f9eac2205b30d10146dac8b68bff3e4f8faa	16770	unchecked			48167005fcf692b7
+Krap? Hoezo?	scenarios	551f813551efa824df76d4cbac30029b83c2904d59b5530236c8a7d795b78928	8934	unchecked			0270379f5a1651f7
+Goe om te horen. Blijfde ’t opvolgen?	scenarios	44aa9100dfda3c1891ea9bbf4e5db66984dd8a9dd7a8179d75461ad9bb679fb6	17711	unchecked			9524046da18f1de9
+De kaaskroket is heel lekker.	scenarios	44807fa4ce8be026432a05526f6943263d6ca620b78db471e8f9abe94a26fcd6	12225	unchecked			f9247d0fee3c578b
+Ja, de soep is vegetarisch.	scenarios	1ef1215c9401fdc2c468b5e89619bfeada1b72eff0fda6b1269be8ed10e3f3b8	11912	unchecked			2dc245625de43b66
+Komt eraan!	scenarios	31eaf958b7aed729d92dd32694862edbd367a7e17ceab5875a19be8fdcba8551	6269	unchecked			8570cdac07d30ea8
+Direct.	scenarios	70ad257de868d0b59c3e0d3799910cc1a01cfa013b9e6dfd01be53289f0d92fa	5015	unchecked			273d89f8e7594d63
+Dank u wel!	scenarios	86ce4fbd5e20c8ae26907d2a5c21848293c21809b6e48bae5f6ebc6fe4bc60f4	5799	unchecked			339f3a6457129383
+Dank u wel, hè!	scenarios	92441d71185b07ebf7b24da34a816ef86b35e5ec226b681af7f57068e73d8d6a	8777	unchecked			d0474b444b970790
+Da’s goed.	scenarios	b6b899703080c0096b56fe24273410b381109ccf5cb765ba8ffe5a65aae9c8c1	4859	unchecked			9c31480f5471cb70
+Da’s niet erg.	scenarios	bc09e52981087295b5078d1d7107b77b31a6c00312a9623c1700180c55a5a6e3	6739	unchecked			79d95a447aaa7459
+Vrijdag om negen uur is de dokter beschikbaar.	scenarios	6b25f3583f02acfcc633cd615b574b58f17829ef85efea3d0b777b3d90f8907f	17711	unchecked			8b7533d646a8d4ea
+Allee, tot dan!	scenarios	d7414194c295fa9d8dfe65d4c3a03e580ef027f731f5c96e8697e4f4cd6dcad4	6739	unchecked			808a574329a6c01b
+Allee, tot ziens!	scenarios	70c657ee1f5028e73acca073ca7452d062580540ba34f141f6c0794b2da81436	8777	unchecked			56f3de18d96c70e6
+Dat kan.	scenarios	1404792efc99fa8e9cbb3a6f507874f73c55d11694695d4c3b242ac30553f535	4859	unchecked			b0b3777151c9a067
+Het is direct klaar. Wilt ge even wachten?	scenarios	7ff380705ee8529189231b771ed651780906c37b5c581b574431b6b66896da39	18338	unchecked			00bfad55403ec5e5
+Ja, het is direct klaar.	scenarios	6d69718a0a0759de230b60a95b280232f9a27a7dd3cc52ccb8bbafc3fc8289b9	10188	unchecked			9f77376dd9af1db0
+Tot ziens en een fijn weekend!	scenarios	9608db432a35238ca2c0a5e186df21094f72f0cfbe02067a2e973b1babd4c693	10814	unchecked			16c6517e7fd570a9
+Dat is vier euro tachtig.	scenarios	78436f16495305180d9ab3d46576b0eba3653a065bd5ec05ad62170fe942239c	10188	unchecked			71a7a03e90ff5312
+Natuurlijk. Alstublieft, en nog een goede dag!	scenarios	167047a902d9bd3bf07cc0eb6e1759c4a497f1bbb523c90e89069e1964de87ce	20375	unchecked			907e60f4b5fb7d6a
+Ja ja, ’t gaat wel. Amai, wat een weer, hè.	scenarios	2f90ffc2d9c23212b9d96a87ee7f2af5cfbb5e5525720fbe5d243bd3fac5dea8	22570	unchecked			7330d852587c945c
+Zeg, er ligt hier een pakje voor u. Dat is gisteren gekomen.	scenarios	acdce54d5ec479e10b9d89b752dd69d10f2529cf8dbe07e2698a34f50526a8bd	23040	unchecked			d47d717d4eb64789
+Geen probleem, hè. Ik zet het wel aan de deur.	scenarios	ba753dac32194a2257b0b80a0af633c51f8b70ac7810bdec9f1a8dc7bce452ed	21002	unchecked			05d1d58c28f90642
+Ja, maar ge moet op spoor vier zijn, niet hier.	scenarios	559c268ffc282e7fbd2c2c6ce8ac6e38efbddbbe0d95943a4747eda03422e3c0	17868	unchecked			2dcbcab1e4a80db3
+Goeiemorgen allemaal. Tom, wilt gij beginnen?	scenarios	543f13b39073a5d7171560022485c89f7c75c4bbf8fd4298fc1d29314cac7bf3	19905	unchecked			3f831a5d84f51782
+Zijn er blokkers?	scenarios	57bd998dbad483588e66b34484c0578adc5c24460ff4397ae2b6254c926b76e8	7053	unchecked			740119f40202850b
+Amai, wij zijn naar de match geweest. Zot spannend was dat.	scenarios	dc52f5a0d9c5e105d44e3c1c3975e1ad65c361e59456e220b30d02fedada91d6	24137	unchecked			6a812c65e3b6c7d7
+Allez, ik ga er weer in. Tot straks!	scenarios	adbb3a1fd9a06a94a5d63ad9d95c5eab01f9fbc552ca5fd890f27abc5b94fc46	19592	unchecked			ee0f475538148260
+Dag Tom. Kunt ge ons een korte status geven?	scenarios	4d6735236630180871da3fa30579591ec75ccdd7439446560cae29c83c79c6dd	19278	unchecked			02710b6a9ed800bd
+Oké. Kunnen we dat offline bespreken?	scenarios	7b4b2ab1be4b7218f96748c1ff77b30efc08025043f32f0792cabf6121437f26	15673	unchecked			3edc561eae20e251
+Dat is veertien euro. Cash of met de kaart?	scenarios	72427f0c2b32d614013413b6910c319e2f1be5ff30709011d70a3c3fd35b9473	19435	unchecked			56f532da4982b678
+Goed, ik zet het in de agenda.	scenarios	e2c3348bd5b299f913def87de46d79c37614c4fac74173d699bc624679c6d9bd	11441	unchecked			ad5b91adc5aa3ed9
+Het is goed gegaan! Ze heeft mooi getekend in de klas.	scenarios	059f783e54068825b8442425866afdf869f772d1027dc6af0b902926a21ca694	21943	unchecked			24a61cba20351927
+Dat is goed, bedankt!	scenarios	76c49996006ff3c5ae76a5fd78f058e79735693a4f65889811c1eff2b4817ef3	9561	unchecked			141e7c381dbb964a
+Hebt u uw identiteitskaart bij u?	scenarios	40568979f9d85d027882aa1ba3dd52cc40755d9a74e6ce92d58fe79b71abbf3d	12695	unchecked			37be2c340ee758c2
+Dat is jammer. Wat stel je voor?	scenarios	d5cc4df3ee8955ecd683cb2b14af575cf3bc0506d03b299cd9aa260238293a7b	15046	unchecked			c4ad283543b8d6c7
+Akkoord, vrijdag is goed. Kun je samenvatten wie wat regelt?	scenarios	df6ae39a0f6627223cf8cc40abcc2e051e83744980c85763a2119497ba07625c	24764	unchecked			5037125f1864150f
+Liever in het Nederlands, als het mag.	rest	2d96116caa8dfe369498bbe8506e2e839c8f2e9327af53aae12319b741f11d34	13949	unchecked			8828a85bbcba9363
+Ik oefen graag.	rest	17e95397dc745b92b06e7f40980de3315f240c666b5caeb30d51dd723aa6513a	6896	unchecked			073faa306321ef39
+Kunt u wat trager spreken?	rest	8bb2d4b07b497f3ac066a502aa9e184d95c8e4b0099743ca5f85eb1a3cd42be9	9247	unchecked			2b740b342625fa24
+Kunt u het opschrijven?	rest	2f057491d6a90c8defb57fd1d5b3d46dd04767e860c953c573fb19b960ddab3f	7210	unchecked			2431b00f8142deae
+Een momentje.	rest	40629916c93cb8a4f2e5947149efa711d4787286ad47a586d7e5b9d770cceaf4	5799	unchecked			b3a01029fc42a8df
+Hoe zeg ik dat ook alweer...	rest	023d65f4095a0315eea871c46d44b671e2ef27e5d3a3e38a7e9d8b669378dd85	9561	unchecked			90f9647c30e433cd
+Ik zoek even het woord.	rest	30d91e0a1c31b60dc80466e785d9cde169e59b91c6941333b13c6d86d4fa706e	8307	unchecked			071fca263c73b89e
+Awel...	rest	c72777d0589a8f2558d87c30f62eacaf97d6f9f0cbd0c112dcfc968ac9208c6b	3918	unchecked			7cbdab498fdaea27
+Gisteren heb ik aan het ticket gewerkt.	rest	64efce6898edd7ef11fa8610d3d3726a352fcd2319b89acb99a23c01bfc9d448	12539	unchecked			3e1520124a2f56e5
+Ik heb de bug opgelost.	rest	c27e3188c44d27ca1d42c9a6cf27979e3545889c8deb8f857f15497726dc429a	9247	unchecked			b639cae615f9f2cd
+Ik heb de testen afgewerkt.	rest	fda6957038c670c3bba13e4e80640bbbb41296688343d37a21249176fcdd7547	10188	unchecked			47bfc893f0589b0f
+Ik heb de pull request gereviewd.	rest	3ce68770c69d5edf9e597a51629a0b476070e80a7f2bc5391f6be9393aada345	11285	unchecked			6b4b0be9ca6c92c2
+Ik begin aan het nieuwe ticket.	rest	e7cac39ff89ff3ebd11a52dc62cfc859b734da1d063e7212ed81d111b982dc2f	8777	unchecked			e88459c71a418be9
+Ik zit vast op één ding.	rest	69a598f7a7b5454cd66d4fb9ba213b63f580f8bf4482a8fdb8b7c68e04b19f17	9717	unchecked			a962b9139718918d
+Ik heb hulp nodig van iemand.	rest	bec4a6a07aa52a9be9d99cfd1cff0935f6b04a5f3fd8775928769ccbe76f8a1b	10814	unchecked			70c4a734233fce7d
+Geen blokkers.	rest	75fe9e4216dca7d62414aed94c7e2f92881ad3e2cff10f96a5c3e9ba708c5274	6426	unchecked			b3d5b01bd7d75d64
+Kunnen we dat offline bespreken?	rest	09120a2debe243223c78aa73eb6ac1ed33232a7e3ef37395c400b6ac2a58d4dc	10031	unchecked			5f4728533c46bc52
+Mag ik daar iets over zeggen?	rest	5367a6a194cd33aa73cc1f4b21bcb0147983018743c9ee9761f54d8e06aea3ef	9247	unchecked			6b3c26f2103c6ed2
+Ik wil daar even op inpikken.	rest	e3a282c0a9f08d7595b19aa3cf881c34a076faff55602a210498fe6aa91b70d9	10501	unchecked			49c54f0987181bb7
+Kort nog iets daarover.	rest	d6c77b8e517eb43e629552aeffd5f80f23a8e5a95a635283885d8e27d5e34311	8934	unchecked			6578efd96e45fab1
+Sorry dat ik onderbreek, maar...	rest	07134f2b6ae5c2a924cee6e82f2e969996b90e26fc126279f2abd6320aec295a	12695	unchecked			d4121a0752432d2f
+Sorry, ik volg even niet meer.	rest	a76cf23310185e8166d6859674c5f498941bee42c222426267c8346bed2dd783	13009	unchecked			77cc7820ecac56e2
+Kunt u dat even samenvatten?	rest	5e561e54c7ccfdc459055467aa0641faac1b202523353b27eaa2cbeccb56a8d1	9561	unchecked			894e35df50d491f6
+Bedoelt u dat...?	rest	f6db5e13c2150843c38c4bdec593799ed4ca87fed8da1c4f342aa2912878a952	6269	unchecked			644894685a84de58
+Als ik het goed begrijp, ...	rest	7b3acd47696bc74f8e88d75d943ad335b618a13f31318f35cb747c68f9d0daa9	7836	unchecked			5abffd38db090d37
+Daar ben ik het mee eens.	rest	f1a7658ba232209ff532f5317571956bf10d48891ee29108feb81ebe6b974af1	9090	unchecked			f78f4f76b78c03a3
+Ik denk er een beetje anders over.	rest	2447e66446c83d52d4eef370bbeba3850e2494dff34fd3506c78be05f8d53193	11128	unchecked			cdc1118879c51017
+Dat klopt, maar...	rest	76fb7557d2522a6b40e6e94419482c9df0e4bdba68181448cc772ddf7ac09a8a	8620	unchecked			307ae8920d62627a
+Ik zou eerder zeggen dat...	rest	7a93e90db1d16d37a90298570324e132d397eb2928e7df7342350e09f14d96ca	9247	unchecked			6fcd030b684ec09e
+Laten we dat nog eens bekijken.	rest	c33b8699cc3786f7ec429016af8d42173e4d0592731a03a5c3add4793bf1ebf4	10188	unchecked			e32d6eb42cb8c385
+Wie doet wat?	rest	512d3b9d29824e99c0183f3ba519ce06eeeefc3190d1fac52cdfd67597511702	6112	unchecked			29e100fefc6dcf0b
+Ik neem dat op mij.	rest	0d79ec7c69128d7bee4ac57435c956971f16f7dad887510f8c46e87279a5ac36	7210	unchecked			9df104565950df92
+Ik stuur een samenvatting.	rest	75b0af86ef239bbd959e67e244886ed5067378595e1c975fbb646ae6299f6405	10188	unchecked			a170cf64c3a2682e
+Tegen wanneer moet dat klaar zijn?	rest	e115d0cfde6067e0d6e58bbfdb048cd04665af58dc990dd1ed103b9ccebcbfe6	10814	unchecked			48ecce6d8a6c028a
+Kleine opmerking, geen blocker.	rest	d33415a3519ca72f6c4c9c0bf3b43146a6a19a3a2d5bf792022de21097bde678	12225	unchecked			ec95aa684751e160
+Kunnen we dit niet beter apart zetten?	rest	31ed12ab00356e698bb9c8156b3b42bba4391d5168a7f4da801a0f83743a449d	11128	unchecked			a56bb833d4a51cf4
+Waarom heb je hiervoor gekozen?	rest	d0c30c732c7697c145ef201f82f52f22e2a54d57ad2c7698bfc44d28707b7845	10971	unchecked			1a7daf965246ac1f
+Ziet er goed uit voor mij.	rest	c1745d86469b6c595137a5390279736b3e04d5c3129228945f2ba7c5a4eca9d7	8620	unchecked			200bca3f5a3f61c7
+Ik keur het goed, maar kijk nog even naar de testen.	rest	918ec4552c714074bbbfbb8dcf7cabeb619f118f1568d10bcb4c307b826f3056	15987	unchecked			654e5447a0aa1764
+De build is gebroken.	rest	03a4b56ea4930d31cb777854234055fe386ea2a641804b0267654e8a8da38e9b	9247	unchecked			56a4e669bca49e8c
+Er is een probleem op productie.	rest	b3064a399c4411592d7abf69d66af5c77c96e9e7df5537ecbf9667ced1118e5f	11441	unchecked			2133f9217cb708ef
+Dat komt door mijn wijziging, sorry.	rest	f463aff2cc95ce367fa24dda5a311655c51f4f530c6b2126c619fae436ebec12	13322	unchecked			e3cd1c64a2ad70a7
+We moeten terugrollen.	rest	3d4eb161a54334f5c382e8408089ae791eff36a0f42d1b899dba24e2d35937c9	7523	unchecked			31e9c74785b77663
+Ik kijk er direct naar.	rest	a9f57a440e63280361d65b48aed3abf6ebc7ead48faa17fa08745a6fdd4e960e	8463	unchecked			cfd904e3c93d0259
+Ik leg het even simpel uit.	rest	2c9cbe5f60098d04ef82fe2bd2cd33a7e0b50ec4f6cf9e30cd9961bb35ca4def	10188	unchecked			cd62d6c8c4808e5e
+Technisch kan dat, maar het kost tijd.	rest	08764ebbd9cd3d61f308ac0edf1e9bda2a5e25169ace2f2b40f1cc8470d95e23	12539	unchecked			6d998ed6e53c1105
+Dat is niet zo eenvoudig als het lijkt.	rest	95ad866f804e747b380c1477124a6a02fc81620178527d04b77def7c81ca48a7	12852	unchecked			e90a8577fb488348
+Wat is precies de bedoeling?	rest	9a09d2c8b0df36af0bfa2034ee6f0cf8c21ce7b9d414ac6671bc71d440e5d3e1	10658	unchecked			35c5d73a88755949
+Dat wordt krap.	rest	cb95159d9ebbd54355275b7164cb4b05b0a9ad3b9b6f145af3c00ddf86c07f00	6269	unchecked			25f3aad16c05bd77
+Ik schat twee tot drie dagen.	rest	ddbb7c04c5f628c47d072dc3b0b997a95a09145d66b3f8f14e52c55a209e8c2d	9717	unchecked			715c2bb6d719fb88
+Die story is te groot.	rest	3711198fcb9e4f20e675d8955142e50d3fa1f27c891074ededcf5c6416be0ed7	9717	unchecked			bdf5e313fe2ce762
+Kunnen we dat opsplitsen?	rest	8c9fb3308a0997c3e2e8a6fa959c4478f1ae16485e8755bdae2939dda043724f	8307	unchecked			93d5897317579e62
+Beste collega’s,	rest	35d775b79f96c83266100cdbb9cb6dfa411ed791264eefc6c7cb2ccac6535091	7836	unchecked			164298828d2585dc
+Beste meneer Janssens,	rest	2ab754c50a7bb5cdc832675d220211c7c8bda58d00852429578ee4efb5569869	9561	unchecked			57a82f661901e2af
+Dag Kris,	rest	51db2aac69b1757f7186707ded0e770657ef53c4066430e70cff34d4d7fd4ee3	5485	unchecked			a453eefcf95ee01d
+Hallo allemaal,	rest	c116441116e776b48bd7ee78ab0b9e0d6ee97281126938606ced288f9bf99743	6739	unchecked			8b07b0ca9809cb39
+Ik kom even terug op uw mail van gisteren.	rest	0cb54891cf700c83b3fbcb9d2f4c246da944bd8dcfea932d1f81cbb1f720d75d	13636	unchecked			37e3bf8a152528e9
+In bijlage vindt u het verslag.	rest	26b67f2cb8b2e7d54c23133f5a7e6f32aaa6bf50c91ac53ea55b9bba0b007c46	10971	unchecked			6eca75a52092e756
+Kunt u mij laten weten of dat lukt?	rest	cdeeeeef2a8e53eb72ba8d8b325e828509b0461b0b9343a8606cefd84bc2ddab	12539	unchecked			0f875da2b8003c4a
+Alvast bedankt.	rest	bf09a69904d201bbb212a1e2031c907b07e779ebae701ff5b66d8cc09b865745	6896	unchecked			5cea9382b5a2340e
+Laat maar weten.	rest	f3a93cc56b3fec4ddfb2291fb225d05741d0b6befedd54a3d285c980d849f6f6	6896	unchecked			8f07d292275d4658
+Met vriendelijke groeten,	rest	6a26cbdda434ebe73b002cfe475c5939ee1ad29e60b7c0670e63318f61612e2f	8307	unchecked			d6b5548e39d03390
+Vriendelijke groeten,	rest	2c7b2213c53dd5a62b2ee8d8fdf4df6b66152655f51d51a46face8a2f0468c14	7210	unchecked			b572c4499cbf9b7c
+Groetjes,	rest	c4785c4e7975c315dbfea4e8595b5c72089d38056b2b4508878da42ab87e12de	5015	unchecked			7d03f8ec6218fe98
+Fijne dag nog!	rest	6e247b7a1b3041cfedff95612ceca5644524fdc7ee073117ee6dd63e437b04e0	6426	unchecked			7903ae8498138c82
+u — klanten, onbekenden, eerste mail	rest	65f69d306abe503c602a11dcaaee622e91104097515a8472d44d36a036a59c69	16300	unchecked			5de2e9eda2ed42f6
+je — collega’s, na de eerste keer	rest	a7fa639bb751a109bec7756dc6c2e68782da5faafe09a6cf83b4f6d92f6d4ea1	13949	unchecked			33eaaae4f95b9ddf
+Zeg gerust je.	rest	789eada39da1ccd28b50d34df35da91e4956b9dc4c0a214bc9e639b393eafa4d	5956	unchecked			5551d4590e06b968
+Alles goed?	rest	42f4d97f6407740d89f859a31d528fc551df9b9f5fe84d523ccad8219743a67a	4702	unchecked			5354c95e8c9f0552
+Amai, wat een weer, hè.	rest	d2138f25e7774d422bdd06b984615ddf6fb8c3cb831fd789f6ab15ff1b140175	11755	unchecked			5fb8f094958bd50c
+Druk vandaag?	rest	03e2a0af006eb891559c9af15d3a2bb7da51f8b0221b7f12dbedd1a8d33e247b	7053	unchecked			58a74a49d4cb5c06
+Veel file gehad?	rest	56eed76d85e937b5e72940546ac220dc85eea87cd5e0f33929bf0459a8210b7c	7523	unchecked			e0e79e3d2d6c5a0e
+Het was plezant.	rest	360cbb77603288de9216671e889245ccb36ab3f23ca24cddbaa566bca2aea9b1	6896	unchecked			47c3dd1c2f279229
+’t Gaat wel, een beetje moe.	rest	195a682668276a0ae4ceb8ff4120daf90bea21abebe55173debdf995b7e8c916	11441	unchecked			07dacc157ca4b71d
+Allez, ik ga er weer in.	rest	1bbabf524f8ec152cf42dc87386dc19ed557064d43c8f2908994a627f7786497	11598	unchecked			215d7b1ee87725ee
+Ik zou graag ... hebben.	rest	c1cc8a421b65f901d1cdd736f53ad1801da8b3ffc4c64c8e6ba50d32097b1af5	7053	unchecked			203c639f8d0676d3
+Doe mij maar een koffiekoek.	rest	d858374ab6172af60340aea50b6d7a42e6f679742e3d27e510376e8f1ce99bfe	8777	unchecked			3459446c12b02e86
+Nog iets anders?	rest	4ae882c86b6bba03ac8dc4f0ffdfbea66576d8aede9e3b7d0c92f8929abbf5ff	7366	unchecked			a16f008199d6f6b8
+Met de kaart of cash?	rest	204522235ba7ff588f3d2e5ceb1a139a90c4329785c23fc55b89d668034b725d	7836	unchecked			88bf5d8fab477fd0
+Hebt u een klantenkaart?	rest	5362670e373b4b03b9cc86a1961dde0a6bc9d4f836ec7ac58d41f4fbf99b498b	8307	unchecked			1a88abb54531b68d
+Mag ik een zakje?	rest	18ff784bc3dccfcd5c7648a55ab08508fc32ab751a0f9051fa731e5a5738a4ea	6112	unchecked			b6bb383189c1ee31
+ik ben / ik heb	rest	95631c9e5795f22d04d95ce50a0a4f01dbfa6b6894d6c6e27dc2500fadde802e	7993	unchecked			4347e536d56f1925
+jij bent / jij hebt	rest	ebec9b17875bba487154431117ccc2e8f5efad48599b2bb1d78640f852db44c4	8307	unchecked			ad7a63469d316bb6
+hij is / hij heeft	rest	1287da74ed10eae17a671e89c5e06af8a0353a7d6d9cfbc3c358684f6f58bbd9	8620	unchecked			5d61e5df841e3a34
+wij zijn / wij hebben	rest	a4bc5076119d86f32fb59d8577dbecb6c3e9345bca072aa3fa6407c6f9cf2c69	9247	unchecked			b0a7a3ab9904c5d7
+ik werk	rest	8460ca41c971ebdb0199f44ea31807f062cfd46aa8ec02b2871a8a49e2d37e30	4232	unchecked			0bdfd122ab60efe7
+jij werkt / hij werkt	rest	005b7d7e43de3a83959993c9d6901a4dca9a4a7cfc62248f69b3dbe045d950c0	8150	unchecked			655bec35ab4db2ff
+werk jij?	rest	b53e389954d9295eb2eef7f7da848d119e1627534fdef29c346d5f8650e72289	4702	unchecked			347c4c9532a018ed
+wij / jullie / zij werken	rest	a69b0e08606da350ab6505c92de3b3bc749b921ab888da93146e0a2d01c7cd85	11441	unchecked			9004444ffbd65e9c
+Ik ga morgen met de trein naar Brussel.	rest	40cb657ff699a9b40d4f1ceea6c64b1fa969f923a5c086ee0edecf0bd3927f0d	12539	unchecked			512ef7ef7e3fb1e6
+..., omdat ik moe ben.	rest	cd12bacb56026b3fd75e3f4f6a06c51331a70f5eff166c7a95bd33b1bf229e9b	6739	unchecked			f06da7ede5ca64b9
+Ik heb gewerkt.	rest	9abfadec9be3aaa356c7ce2103845d4ee1bb90f25e80221ddb98b5bde3865dcd	6269	unchecked			db574e0ad9353449
+Ik ben geweest.	rest	861fa1e3b6241b43ee24eba4b2bd06e8362b1008b46f82ee2cac199bcace588f	6426	unchecked			4eb67cad7e6a136b
+Ik heb gezien / gedaan / gehad.	rest	01d02478247f5df2ac8ef97b01c031d0b8a450fd16e5d6f7b48d97c08bb390da	14106	unchecked			f518dc1a68b75815
+jij / je bent	rest	5a61105dfdfa9cd7e9a21c2f819fcd714e7e1eb30dbe9acad1df16596ca2390e	6896	unchecked			60fd8300a4a90e6a
+jij hebt	rest	2b6dec07bb4b51b421247b18bbd558022fc372777c834ee2035f204afc55a8b1	4232	unchecked			716bdbbd1032632b
+kun je?	rest	db9a1e4601f6066f00ee8d48132644a509f0518f80a394625cfab0bbe2c2e948	3134	unchecked			ffbc36b6d8f1ed42
+heb je?	rest	607e11c88215cbdfa871240ab3241208f685d448b058b64c4850808ab3d31eb8	3918	unchecked			f2833bcf4473c0f1
+ben je?	rest	3261badd45c42f6293b8127b322b01e0720cec6bda1e2108688cc81eea313f19	3918	unchecked			f897634dd9c5364f
+zin hebben in	rest	f52da6b30b60c49958eca24d0d11c97c8a3bac060537204506fcf525709b7bf4	6739	unchecked			7070a157ac345f3e
+vervelend	rest	de6a124955ab027e8d05b0d1ba5981632920534945b9cdca47d41b174f454067	5956	unchecked			7ab0ac8f312b9d91
+hoi / doei	rest	00f9ff27dc42ffe5e5b171b1d234915a38acea1d081e7cd1d6de08df9411783f	6112	unchecked			0f6856ff9c26a7f1
+dank je wel	rest	bb303fcbba2292962154e278f314352feb7042988076ae6a1d7a513c5cfe4407	5642	unchecked			e10daef3c62b284e
+de slager	rest	e279b0993125401c27835f2eb453a9d8f524f6dd9b6222138c9812c37e5ccc75	5642	unchecked			d32b78cac8b07534
+de ham	rest	41daf9f8452d307c730f08e98307c71b31eb51d49d53d9e36c5530249abee9dd	4545	unchecked			bc035f6bee84c0a5
+de woonkamer	rest	f5e092464d11c731197da9c611d2e1427282029d5206d0c0a54851fa7b613f7f	6896	unchecked			abbe837f775704f1
+de milieustraat	rest	e3ef9d1da2b2ccf2ed26f1bb3102485d5f140ac487ffb585d74ccae3787782ce	7680	unchecked			257e72291250aab7
+langzamer	rest	b26c00d93834094c625a4c67cac4168fd29252e5d7a7777603223d97674063b8	4859	unchecked			add044b582bde0de
+het recept (arts)	rest	966f2f2db9a32081a761506cc1a24e6f23634a66e13555df324c028e70fe12fa	5485	unchecked			d0801779b455f99c
+pinnen	rest	c4e92278a37c9aa1f60ad14020b62b657fdfbacb288da9d97a838bbbc4066bb8	3448	unchecked			d8c805103a6a5ae6
+wat vervelend!	rest	c274926dbfb728cbe105229daf677eeafa6f032825e34d1e3358aa10062521aa	7053	unchecked			80a10d8758337912
+de database	rest	a720d7c1a6d07e168f7a093daceb56a41dc7cf2ca9514a7b7817c97616002d55	7366	unchecked			17103c66f647b41c
+gij / ge zijt	rest	66b781feba22a47c12b2de6904c64c04268921aba7d14b420a4b209b5b08f4f4	7523	unchecked			1588f7a606210dcd
+gij hebt, g’hebt	rest	417ce0c250fe44235455c4c7ad4f16d2b7ad07140f912c8399444d55f0f2db0e	5799	unchecked			d0eb216ec94b6cf9
+kunde?	rest	c0f63220a1a26f8ab1b620ae32d504462ee4d644cd99336e7c4779dc39633f9b	3134	unchecked			60b029b5bd64a6d3
+hebde?	rest	bd4f2c88d7c6334a7deb680e5dbddc94f410e0da551398edabe13e8e30e77fd0	3605	unchecked			d50143720755f719
+zijde?	rest	57b27150ee11da28a6f6f03aea3370aa51e29aad370ce927c87bb3eec8a29260	3918	unchecked			c9b94e3e3c0132d0
+plezant, tof	rest	7853bcaaef5faf1102817edbd2b02f6dffcc5685ddfc20cc52cd508295a11ff0	7053	unchecked			8c1f909be625314f
+goesting hebben in	rest	9f29e2dbe8e864e411dc0473130369ee5a8f22c1aea0fb7fcedc9e1c6f004804	8307	unchecked			1247a64b40f1ea81
+hey, salut, de groeten	rest	59a3a33fdc6b17035c133ed505f35f7e36c7800e289c878b0b5957b4eae8c6d5	11598	unchecked			0824c5241df13b47
+merci	rest	3079e283bcc58fdb641fc7c6f78c651322d658fbfc99341ff408ab352f23e3bd	3918	unchecked			825498d90f203c16
+betalen met bancontact	rest	14a7834a6da4041b4d1fae738d49e096bcbc469bc926fea619d63f36e2e36e66	9561	unchecked			b295767bd3b6b627
+amai, dat is ambetant!	rest	47f7caaf1c4f8bd9b706685493ec40dece8c6ab97ae39c929616f02f9653b476	10188	unchecked			872a9a5c5abd3860
+allez	rest	3158fd0411843fbad3c7dbc4ae36cf040508cdf44b53e02ed5d4f4c89c11bb1b	3605	unchecked			4bb55224bdc5c90d
+sjiek	rest	a722ed01461f68927450a9e479f44e01cdf3072fb508570356647e7b52d9f5b6	3291	unchecked			eedd2c265157750f
+sjans	rest	24247262a1c89a062cede10c46956d0fcbc62a2bb45cecf5257cb6924f628f4e	4075	unchecked			7cbf7e7f4f4cb861
+een tas koffie	rest	c4901fe06465c5b53a457dfacb8777593867adcfeea766b6f9e7df9b07bae8a1	6112	unchecked			84c1ae296c5b93dd
+de confituur	rest	ec9cf1b67b6932fc5d6c4371b14539e2014869595f7f60cccbf1edd07a4f50e5	7053	unchecked			4d588b52806d1b5c
+het trottoir	rest	b7d7c31749b26bb63d518d1c11b1e6b9c96ce118988459385ff4abbfb7aa9b3c	4859	unchecked			72dd19d3e2e0135a
+de paraplu	rest	4e41e2bce1efe3933577b3ace53432c1779bb903bc38929157aff3a76c00bd6b	5799	unchecked			a141e55cace26f63
+de portefeuille	rest	13fc385e3ca2c1df6fad89a48f0955d5f9a9d875fbe11d76c2396b5740164134	6426	unchecked			4915043feda41cd2
+de camion	rest	9f4311a3a0c8986619dad2bf459475be2a70701ad84e0720c39cbebb4121a091	5642	unchecked			810d03096ff0cb2f
+de fourchet	rest	de6b46878ee5ea3415538f867d640f3f9033b5d76ec0452f4f5c01a8caa3581b	5329	unchecked			84d2ad49b86eb5f5
+de tas	rest	c0ccbe347a684e3035d47cc09002056e99c58fee0303e0f5d421779276997d96	4075	unchecked			acb45706b552decd
+blaffen	rest	f5c5994176d571f1f221c95cc0455d13679e8977122c7d8635d5ddea7373cff7	4702	unchecked			3ab95b5c5bb4db9a
+de wagen	rest	242ddee7e66f3ed7b6ad14f8e3b5dd83ec357bac72b5a5b8be2fe835fa7906e9	5172	unchecked			66649f4c6ff5ba49
+de fabriek	rest	3e52f4e4ba9890c79c1f525e1c925b2ffa7232daf94a8f5b42e58b763728d67c	4859	unchecked			4574940249e16ce6
+eventueel	rest	2fb3a1916cba8ec83ad52fc84536bbbe6f416ee3614589d4d4095c21de3e1047	5642	unchecked			6711b8271f2be32d
+actueel	rest	3de9e21dbf7db1af55023b7e2815a4da864349d482776b93f01d336e4bee65f8	5015	unchecked			0279fbb2ace7ff42
+de map	rest	c1ca8f2e4f4762188d4f741a0435795812a8d3205d070234e4b51f1742af3a1f	3761	unchecked			0a12e9b67d38113f
+het meisje, het broodje, het pakje, het zakje	rest	8156ce0fc1afb55cd51f7327a05849b98cbc3a7618c68df9cdf61f02ff179f9c	17868	unchecked			3e4565b36b2c6b6b
+het Nederlands, het Frans, het Engels	rest	10a530ca666c8e1377c124a7cad03efb4363c0d47654e92dc80298decf18f9de	15203	unchecked			a1df15fd27c1e8ba
+het gebouw, het begin, het verhaal, het ontbijt	rest	929a9fcd9abe3ea4634c92b9f17e41a1175a0fc5be8bcd935c6875e76dc849c7	16927	unchecked			6800821a908563ed
+het eten, het werken, het wandelen	rest	9b022793a28db4e13b6b53edc257a05e643887b3a1b2a413de34e00fc2a010cb	13636	unchecked			4481d5558e9a0b04
+het goud, het zilver, het ijzer	rest	87ff3eec7eb05f15a22fbb25d6b07235032fa49bc7c73cbf6598e73c70825a15	12382	unchecked			a0378b4aa5b16d48
+het noorden, het zuiden, het westen	rest	e75f14d349b1e87141d580c7d6ba1a145f12f2567762f307dd1ce3d6962e1ef4	13792	unchecked			c2030b84dd70f69c
+het voetbal, het schaken, het tennis	rest	70383f09c81ef84a321d1ff79366c485c82f68912b557cbe7f3cce0e41978151	13636	unchecked			5a4be8a98e919639
+het rood, het groen, het blauw	rest	e30b52bd65ffcb0882c32df14e7d44ca863cf945fb4f6ed4fe73d85a81fca167	11598	unchecked			24576b8d3ab947f6
+het museum, het resultaat, het deksel	rest	7b3472608203483bb498b1b19c7b4c7fb502e6110a113e127e7b2849487fbc09	16614	unchecked			5e70daa9e281506a
+het mooie Gent, het grote Brussel	rest	186e797311d170d697b8f297c22048fe544cfa731685cc307b88f4e3725f9864	13165	unchecked			cb56fb3d33531a9f
+de huizen, de kinderen, de boeken	rest	3b125be57eaa27a338e44dd3ee4152e53b040cf7638ce0abfdcb98a9fbc332d0	14576	unchecked			32aa3c03d49ec03e
+de bakker, de collega, de dokter	rest	266a96c5624ca32bdb2feb7dce8370bf2ca88b683e8bf49de99c84de808aa42f	13165	unchecked			1ea1324c22eed972
+de regering, de waarheid, de politie	rest	99932e2f348392ff154c124f5ce79ace68b529f14e4453112fa732668cb38db6	14576	unchecked			5358f9667972ee66
+de liefde, de hoogte, de bakkerij	rest	e15b5d5c2a52a31a951390f3ab12c96018f77bc2be863e52741df066e9f6ac4f	13479	unchecked			79efb7009d31c225
+de appel, de eik, de roos	rest	77f3a553883af62efe2bdb7fc826fc7838e95914cd3d2ee7b7780d4efdccafdd	12852	unchecked			8b1d1ea2cb0dd6ce
+de drie, de a	rest	b27463d392f81712bbd2cd180d24507155aa17fbb7762d6244025a9d72a83f21	7993	unchecked			e8c60a65b0dfb88b
+Goeiemorgen, alles goed met u?	rest	f79b93c665fccdff28434dd06581034901135795634d43e22ca75a881bd6076d	12225	unchecked			01710d779d6a774f
