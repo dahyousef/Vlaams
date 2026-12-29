@@ -124,6 +124,7 @@ function credit() {
    (la suite le lance à la ligne 13 de test/run-all.sh) : cette suite ne construit rien dans le dossier du dépôt. */
 const BUILD_FIRST = ' : lancer sh build.sh d\'abord (la suite le fait, ligne 13 de test/run-all.sh)';
 const countOf = (s, t) => s.split(t).length - 1;
+const list = (base, d) => fs.existsSync(path.join(base, d)) ? fs.readdirSync(path.join(base, d)).sort() : null;
 /* Les deux pages provisoires de build.sh : .gitignore les nomme (un build tué les laisse, et git status ne doit pas les montrer). */
 const TEMP_PAGES = ['index.html.new', 'artifact.html.new'];
 
@@ -136,14 +137,13 @@ function pages() {
   /* dist/ est ce que Vercel sert : sa page est celle du dossier, et audio/ y est, fichier pour fichier (jamais un nombre). */
   const dist = read('dist/index.html');
   ok(!!dist && !!read('index.html') && dist.equals(read('index.html')), 'dist/index.html n\'est pas index.html' + BUILD_FIRST);
-  const list = d => fs.existsSync(path.join(ROOT, d)) ? fs.readdirSync(path.join(ROOT, d)).sort() : null;
-  const want = list('audio'), got = list('dist/audio');
+  const want = list(ROOT, 'audio'), got = list(ROOT, 'dist/audio');
   same(got, want, 'dist/audio/ n\'a pas les fichiers de audio/' + BUILD_FIRST);
   const differ = (want || []).filter(f => { const a = read('audio/' + f), b = read('dist/audio/' + f); return !a || !b || !a.equals(b); });
   none(differ, 'dist/audio/ : un fichier diffère de audio/' + BUILD_FIRST);
   /* Le reste de dist/ : la page, le manifeste et sw.js sont ceux du dossier, icons/ y est, et artifact.html n'y est pas. */
   none(['index.html', 'manifest.webmanifest', 'sw.js'].filter(f => !read(f) || !read('dist/' + f) || !read(f).equals(read('dist/' + f))), 'dist/ : la page, le manifeste ou sw.js manque ou diffère du dossier' + BUILD_FIRST);
-  same(list('dist/icons'), list('icons'), 'dist/icons/ n\'a pas les fichiers de icons/' + BUILD_FIRST);
+  same(list(ROOT, 'dist/icons'), list(ROOT, 'icons'), 'dist/icons/ n\'a pas les fichiers de icons/' + BUILD_FIRST);
   ok(!fs.existsSync(path.join(ROOT, 'dist', 'artifact.html')), 'dist/ contient artifact.html : Vercel ne sert que index.html' + BUILD_FIRST);
   const ignored = (read('.gitignore') || Buffer.alloc(0)).toString('utf8').split(/\r?\n/);
   none(TEMP_PAGES.filter(n => ignored.indexOf('/' + n) < 0), '.gitignore ne nomme pas, ligne entière, les pages provisoires du build (/index.html.new, /artifact.html.new)');
@@ -187,8 +187,7 @@ function build() {
     ok(r1.status === 0 && /^built \(local only\) index\.html \(\d+ bytes\), artifact\.html \(\d+ bytes\)$/.test(last(r1)), 'un build sans clés : ' + r1.status + ', ' + last(r1) + ' ' + String(r1.stderr).slice(0, 200));
     const idx = mine('index.html'), art = mine('artifact.html'), dist = mine('dist/index.html'), names = top();
     ok(idx.toString().indexOf(',recordings:true};') > 0 && art.toString().indexOf('window.NL_CONFIG=') < 0 && dist.equals(idx), 'le build sans clés : le drapeau dans index.html seul, et dist/ a la page');
-    const flat = d => fs.existsSync(path.join(T, d)) ? fs.readdirSync(path.join(T, d)).sort() : null;
-    same(flat('dist/audio'), flat('audio'), 'dist/audio/ après le build de la copie');
+    same(list(T, 'dist/audio'), list(T, 'audio'), 'dist/audio/ après le build de la copie');
     ok(idx.indexOf(13) < 0 && art.indexOf(13) < 0, 'une page construite de sources en CRLF a un retour chariot');
 
     /* Une page que ce processus tient ouverte, comme une suite qui la lit : le déplacement passe, la page est celle d'avant. */
@@ -239,6 +238,16 @@ function build() {
     ok(r4.status === 0 && /^built \(sync on\) /.test(last(r4)), 'un build avec clés : ' + r4.status + ', ' + last(r4));
     ok(/window\.NL_CONFIG=\{supabaseUrl:"https:\/\/example\.invalid",supabaseAnonKey:"cle-de-test",recordings:true\};<\/script>/.test(withKeys) && mine('artifact.html').toString().indexOf('recordings:true') < 0, 'le build avec clés : NL_CONFIG sans le drapeau, ou artifact.html qui l\'a');
     ok(withKeys.indexOf('\r') < 0, 'le build avec clés : un retour chariot dans index.html');
+
+    /* Le build avec clés dont vendor/supabase.js manque : seule la page index.html le lit, et seulement avec les clés (le
+       build de Vercel). Les trois pages sont celles du build d'avant, octet pour octet, et le code de sortie n'est pas 0. */
+    const keyed = [mine('index.html'), mine('artifact.html'), mine('dist/index.html')];
+    const vendor = path.join(T, 'vendor', 'supabase.js'), away = path.join(T, 'supabase.js.aside');
+    fs.renameSync(vendor, away);
+    let r7;
+    try { r7 = run(keys); } finally { fs.renameSync(away, vendor); }
+    ok(r7.status !== 0, 'un build avec clés sans vendor/supabase.js sort avec ' + r7.status);
+    ok([mine('index.html'), mine('artifact.html'), mine('dist/index.html')].every((b, i) => b.equals(keyed[i])), 'un build avec clés sans vendor/supabase.js a changé index.html, artifact.html ou dist/index.html : index.html fait ' + mine('index.html').length + ' octets au lieu de ' + keyed[0].length);
   } finally {
     fs.rmSync(T, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
   }

@@ -17,6 +17,7 @@
 # place only when both are complete (#170): a reader sees the old page or the new one, never
 # half of one, and a build that stops leaves the pages it found. The trap below takes the
 # temporary names away whenever the script ends.
+#
 # No bundler: every source file is a plain script that hangs off the NL.* namespace,
 # so the only thing that matters is the order below.
 set -e
