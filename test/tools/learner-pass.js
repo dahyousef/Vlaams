@@ -100,7 +100,7 @@ function fakeConversation(spec, stuck) {
   ok(/pass: q/.test(corners) && /passesOf/.test(corners) && /has no step of yours/.test(corners),
     'corners.js must play one pass per choice position (passesOf), and report a conversation with no step of yours');
 
-  ok(/\^\(rec: \|tts:\)/.test(corners) && /lastSpoken\(n0\)/.test(corners) && /Date\.now\(\) - t0 > 3000/.test(corners) && !/lastTts|indexOf\('tts:'\)/.test(corners),
+  ok(/\^\(rec: \|tts:\)/.test(corners) && (corners.match(/const n0 = await spokenCount\(\);\s*await sleep\(350\);\s*const \w+ = await lastSpoken\(n0\);/g) || []).length === 2 && /Date\.now\(\) - t0 > 3000/.test(corners) && !/lastTts|indexOf\('tts:'\)/.test(corners),
     'corners.js must read the last sound as a « rec: » or a « tts: » line, waiting for the one that follows the previous sound: a text with a recording gives no tts: line');
   const phone = fs.readFileSync(path.join(ROOT, 'tools', 'learner-pass', 'phone.js'), 'utf8');
   ok(/fetch\('audio\/index\.json'/.test(phone) && /NL\.recordings\.has\(/.test(phone) && /data-doc="recordings"|data-doc="' \+ s \+ '"/.test(phone) && /LEARNER_PASS_ROWS/.test(phone),
@@ -122,6 +122,8 @@ function fakeConversation(spec, stuck) {
   ok(/let at = await logLength\(p\);\s*await p\.click\('\[data-act="begrijpen"\]'\);\s*for \(let i = 0; i < clips\.length; i\+\+\) \{\s*const own = await waitSound\(p, at, 3000\);/.test(phone) && /no sound within 3 s of its being shown/.test(phone)
     && /at = await logLength\(p\);\s*await p\.click\('\[data-act="next"\]'\);/.test(phone),
     'phone.js: Luisteren waits, 3 s at most, for the line of each clip\'s own sound before it answers and before it shows the next clip');
+  ok(/'Luisteren clip ' \+ \(i \+ 1\) \+ ': no verdict after an option'/.test(phone),
+    'phone.js: the two problems of Luisteren\'s loop number a clip the same way, from 1');
   ok(/while \(c\.them\.some\(t => !cs\.some\(x => x\.text === t\)\) && Date\.now\(\) - t0 < 3000\)/.test(phone),
     'phone.js: after a conversation it waits, 3 s at most, for the lines of the other person that have not sounded yet');
   ok(/NL\.speech\.stop\(\)\);\s*const before = await logLength\(p\);\s*await p\.click\('\[data-say\]\[data-slow\]'\);/.test(phone),

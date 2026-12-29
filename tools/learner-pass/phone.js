@@ -68,7 +68,7 @@ async function waitCount(p) {
 }
 const countProblem = (row, c) => problem(row, c.why + '; the first line read « ' + (c.d ? c.d.countText : '(no block)') + ' » (form ' + (c.d && c.d.form) + ')');
 
-/* Le texte exact du dernier son, la table et la source, après une touche. */
+/* Les sons notés depuis `from`, dès qu'il y en a ; [] après `ms` (5 s par défaut). */
 async function waitSound(p, from, ms) {
   const t0 = Date.now();
   for (;;) {
@@ -174,7 +174,7 @@ async function row1(A, p, seen, ctx) {
 }
 
 /* ---------------------------------------------------------------- ligne 2 : une séance, une conversation et son clip */
-function expectKind(got, row, label, hasText, texts) {
+function expectKind(got, row, label, hasText) {
   /* chaque son est « rec: » si la table a le texte, « tts: » sinon */
   got.forEach((s, i) => {
     const want = hasText[s.text] ? 'rec' : 'tts';
@@ -232,7 +232,7 @@ async function row2(A, p, ctx) {
   let cs = await spoken(p, f2);
   const t0 = Date.now();
   while (c.them.some(t => !cs.some(x => x.text === t)) && Date.now() - t0 < 3000) { await sleep(100); cs = await spoken(p, f2); }
-  const cm = await hasMap(p, cs.map(x => x.text).concat(c.lines ? [] : []));
+  const cm = await hasMap(p, cs.map(x => x.text));
   expectKind(cs, 2, 'conversation ' + c.id + ' sound', cm);
   const heard = new Set(cs.map(x => x.text));
   const missing = c.them.filter(t => !heard.has(t));
@@ -263,7 +263,7 @@ async function row2(A, p, ctx) {
     if (!own.length) problem(2, 'Luisteren clip ' + (i + 1) + ' of ' + clips.length + ' (' + c.id + '): no sound within 3 s of its being shown');
     await p.click('[data-opt="0"]', { timeout: 3000 });
     const shown = !!(await p.waitForSelector('[data-act="next"]', { timeout: 3000 }).catch(() => null));
-    if (!shown) { problem(2, 'Luisteren clip ' + i + ': no verdict after an option'); break; }
+    if (!shown) { problem(2, 'Luisteren clip ' + (i + 1) + ': no verdict after an option'); break; }
     at = await logLength(p);
     await p.click('[data-act="next"]');
   }
