@@ -125,11 +125,12 @@ function fakeIndexedDB(data) {
                    Blob derrière l'URL), refuse (vrai :
                    play() est refusé), fire(type), start() = fire('playing'), finish() = fire('ended') et
                    fail() = fire('error'). Aucun événement ne part seul.
-     urls          Map : les URL blob vivantes → leurs octets ; revoked : celles qu'on a révoquées
+     urls          Map : les URL blob vivantes → leurs octets ; types : Map, URL blob → le type de son Blob ; revoked : celles qu'on a révoquées
      holdStart     vrai : la voix de l'appareil ne démarre plus d'elle-même ; l'énoncé attend releaseStart(), qui
                    lance le plus ancien : son « start », puis son « end » (sinon, les deux partent dans speak(), le
-                   « start » d'abord). B.spoken gagne alors, pour chaque énoncé, son volume (volume) et started (vrai si un écouteur de départ y est posé).
-   Blob garde ses octets (bytes) et son type, URL les rend par createObjectURL, document gagne removeEventListener. */
+                   « start » d'abord).
+   Blob garde ses octets (bytes) et son type, URL les rend par createObjectURL, document gagne removeEventListener.
+   B.spoken gagne, pour chaque énoncé, son volume (volume) et started (vrai si un écouteur de départ y est posé), que holdStart soit vrai ou non. */
 function fakeRecordings(cfg, listeners, spoken) {
   const R = { fail: Object.assign({ index: null, pack: null }, cfg.fail), fetches: [], elements: [], urls: new Map(), types: new Map(), revoked: [], held: [], holdStart: false, starts: [] };
   let blobs = 0;
@@ -251,8 +252,8 @@ function failLoad(e) {
      store      un localStorage existant (rechargement de page)
      idb        true → un IndexedDB vide ; un objet → celui d'une page précédente (B.idb) ;
                 absent, indexedDB n'existe pas et l'app se rabat sur localStorage
-     config     window.NL_CONFIG ; supabase : window.supabase
-     recordings { folder, fail } → fetch, Blob, URL, Audio et B.recordings (voir fakeRecordings) ; absent, rien de tout cela */
+     recordings { folder, fail } → fetch, Blob, URL, Audio et B.recordings (voir fakeRecordings) ; absent, rien de tout cela
+     config     window.NL_CONFIG ; supabase : window.supabase */
 function open(opts) {
   const store = opts.store || {};
   const idb = opts.idb ? (opts.idb === true ? {} : opts.idb) : null;

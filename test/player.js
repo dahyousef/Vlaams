@@ -73,7 +73,7 @@ block('sans drapeau : rien au réseau, la voix de l\'appareil comme avant', asyn
     B.tap({}); B.listeners.keydown && B.listeners.keydown.forEach(f => f({}));
     ok(B.heard().length === 2, 'sans drapeau, un toucher amorce une voix : ' + JSON.stringify(B.heard()));
     ok(B.recordings.fetches.length === 0 && B.recordings.elements.length === 0, 'sans drapeau, quelque chose est demandé ou construit : ' + JSON.stringify(B.recordings.fetches));
-      ok(B.NL.recordings.last() === null && B.spoken.every(s => s.started === false), 'sans drapeau, ni last() ni départ écouté');
+    ok(B.NL.recordings.last() === null && B.spoken.every(s => s.started === false), 'sans drapeau, ni last() ni départ écouté');
   }
   /* La page entière, comme index.html : app.js ne lit la table que si le drapeau y est. */
   for (const flag of [false, true]) {
@@ -387,11 +387,32 @@ block('le vrai audio/ : le premier texte de index.json arrive par une plage, oct
   ok(el.plays.length === 1 && same(el.plays[0].bytes, want) && el.plays[0].bytes[0] === 0xFF, 'les octets du premier enregistrement : ' + JSON.stringify(r));
 });
 
+block('un say remplacé dont les octets échouent ensuite : rien de lui ne sonne, le plus récent joue', async () => {
+  const B = await ready();
+  const el = await started(B, 'goeiedag'); el.start(); el.finish();          // goeiedag en mémoire
+  let ends = 0;
+  B.recordings.fail.pack = 'reject';
+  B.say('hallo', { onend: () => ends++ }); B.say('goeiedag'); await flush();
+  ok(B.heard().length === 0 && !el.paused && ends === 0, 'un say remplacé, sa requête en échec : ' + JSON.stringify(B.heard()) + ', en pause ' + el.paused + ', onend ' + ends);
+});
+
+block('un index d\'une autre version : pas de table ; une amorce refusée : rien de plus', async () => {
+  const dir = path.join(FIX.dir, 'v2'); fs.mkdirSync(dir, { recursive: true });
+  const ix = JSON.parse(fs.readFileSync(path.join(FIX.dir, 'index.json'), 'utf8')); ix.version = 2;
+  fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify(ix));
+  const V = page({ recordings: { folder: dir } });
+  ok(await V.NL.recordings.load() === false && !V.NL.recordings.has('hallo'), 'un index de version 2 donne une table');
+  const K = await ready(); const k = await started(K, 'hallo'); k.start(); k.finish();
+  k.refuse = true; K.tap({}); await flush();                                  // l'amorce du premier toucher est refusée
+  ok(k.plays.length === 2 && k.plays[1].src.indexOf('data:audio/wav') === 0, 'l\'amorce refusée : ' + k.plays.length + ' son(s)');
+});
+
 (async () => {
   for (const b of blocks) {
     console.log(b.name);
     try { await b.fn(); } catch (e) { ok(false, b.name + ' : ' + String(e && e.stack || e).split(String.fromCharCode(10)).slice(0, 2).join(' ')); }
   }
   console.log('\n' + (fails ? fails + ' ÉCHEC(S) sur ' + checks : 'TOUT PASSE : ' + checks + ' vérifications'));
+  fs.rmSync(FIX.dir, { recursive: true, force: true });
   if (fails) process.exitCode = 1;
 })();

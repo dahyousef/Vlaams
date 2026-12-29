@@ -3077,8 +3077,8 @@ NL.recordings = (function () {
       });
   }
   function bytesFor(text, opts) {
-    const i = mem.findIndex(m => m.text === text);
-    if (i >= 0) { const m = mem.splice(i, 1)[0]; mem.push(m); return Promise.resolve({ bytes: m.bytes, source: m.source }); }
+    const m = mem.find(x => x.text === text);
+    if (m) return Promise.resolve(remember(text, m.bytes, m.source));
     return fromStore(text, opts).then(b => (b ? remember(text, b, 'stored') : fromRange(text).then(r => remember(text, r.bytes, r.source))));
   }
 
