@@ -4,11 +4,11 @@
 encodes each, and packs them into `audio/`, which the page plays (`NL.recordings`, `src/core/recordings.js`). One
 synthetic Flemish voice, Piper `nl_BE-nathalie-medium`, run as WebAssembly; the MP3 by the desktop's ffmpeg.
 
-A session runs it on the maintainer's desktop. CI never runs it and never makes or checks a sound: the three
-suites that read its files (`test/spoken.js`, `test/tools/audio.js` and `test/recordings.js`) need no package, no
-voice, no ffmpeg, no `.cache/` and no network. Its packages belong to this folder alone: nothing of them reaches
-`src/`, `index.html`, `artifact.html` or `dist/`. The voice's credit is in `ATTRIBUTION.md`, in its section « Piper — la voix des
-enregistrements »; this file says nothing more about licences.
+A session runs it on the maintainer's desktop. CI never runs it and never makes or checks a sound: the suites that
+read its files or `audio/` need none of its packages, no voice, no ffmpeg, no `.cache/` and no network. Its packages
+belong to this folder alone: nothing of them reaches `src/`, `index.html`, `artifact.html` or `dist/`. The voice's
+credit is in `ATTRIBUTION.md`, in its section « Piper — la voix des enregistrements »; this file says nothing more
+about licences.
 
 Nobody listens to a recording (D78). It is judged by its bytes: an MPEG frame first and never an `ID3` tag, mono,
 48 kbit/s, and a decoded duration above zero (`ffmpeg -i`). Two makings of one string are never compared: the voice
@@ -35,8 +35,10 @@ install does not see it. Its first `ffmpeg -version` line goes into `report.json
 
 ## The voice, and `.cache/`
 
-The voice is two files, `nl_BE-nathalie-medium.onnx` and its `.onnx.json` config, and its card, `MODEL_CARD`. They are
-pinned in `lib/pins.js` (address, date, size, sha256), never committed, and kept in `.cache/voice/` (git-ignored).
+The voice is two files, `nl_BE-nathalie-medium.onnx` and its `.onnx.json` config, and its card, `MODEL_CARD`. All
+three are pinned in `lib/pins.js` (address, date, size, sha256) and kept in `.cache/voice/` (git-ignored). The two
+voice files are never committed; the card is copied to `docs/attribution/piper-nl_BE-nathalie-medium.MODEL_CARD` and
+committed.
 
 ```
 usage: node tools/audio/fetch.js <repo> [<name>...] [--from <folder>]
@@ -78,7 +80,8 @@ and the decoder add some: only the clip given to the encoder is held to 0.05 s.
 usage: node tools/audio/make.js [<repo>] [--packs a,b] [--minutes n] [--first n] [--workers n]
 ```
 
-`<repo>` defaults to `.`; each value is a positive integer; a flag it does not know prints the usage line, exit code 1.
+`<repo>` defaults to `.`; `--minutes`, `--first` and `--workers` take a positive integer; a flag it does not know
+prints the usage line, exit code 1.
 
 - Without `--packs`, every pack is selected. A pack is a unit's id, `scenarios` (the conversations and Luisteren
   clips) or `rest` (the reference pages); a name that is none of them is refused before anything is made. The five
@@ -134,8 +137,9 @@ in `src/` that hands text to `say` fails `test/spoken.js` until it is declared t
 
 ## The files it writes
 
-All written through a `.part` name and a rename, in LF (`.gitattributes` keeps them so). Never by hand: remake, do not
-edit.
+All written through a `.part` name and a rename, the text files in LF. `.gitattributes` keeps `audio/index.json` and
+the `.tsv` files in LF and the packs binary; it has no rule for `report.json`, which a checkout with
+`core.autocrlf=true` turns into CRLF. Never by hand: remake, do not edit.
 
 - `audio/index.json`, on one line: `{ version: 1, voice, packs: [{ file, unit, bytes, sha256, recordings: [[text,
   offset, length], …] }] }`. The units come first in the course's order, then `scenarios`, then `rest`; `unit` is
