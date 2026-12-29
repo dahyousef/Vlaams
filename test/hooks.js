@@ -272,7 +272,7 @@ const vfLongest = waitOf(oneLine('verifier.md'), /a suite of up to ([\w-]+) minu
 ok(rcLongest === LONGEST_SUITE_MIN && tcLongest === LONGEST_SUITE_MIN && vfLongest === LONGEST_SUITE_MIN, 'run-controller.md (' + rcLongest + '), task-controller.md (' + tcLongest + ') et verifier.md (' + vfLongest + ') donnent la plus longue suite mesurée, ' + LONGEST_SUITE_MIN + ' min');
 ok(!/half an hour/.test(oneLine('run-controller.md')) && !/half an hour/.test(tc), 'le kit ne compte plus la suite en demi-heure');
 const claudeMd = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8').replace(/\s+/g, ' ');
-ok(/The suite takes about a hundred and ten minutes on the maintainer's desktop \(it once took about two hours twenty\) and about ninety on CI\./.test(claudeMd), 'CLAUDE.md donne la durée mesurée de la suite');
+ok(/The suite takes about sixty minutes on the maintainer's desktop \(it once took about two hours twenty\) and about ninety on CI\./.test(claudeMd), 'CLAUDE.md donne la durée mesurée de la suite');
 // La limite de silence de wait-suite.sh (#200). Un fichier de test qui n'écrit qu'à sa fin reste muet jusqu'à sa limite de
 // temps, aujourd'hui celle de fanout.js : un silence permis plus court fait passer une suite qui tourne pour une suite
 // pendue (924 s de silence pendant la tâche 3 du plan 5b4, pour 900 s permises). Les deux nombres sont lus dans leurs
