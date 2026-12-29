@@ -1,15 +1,19 @@
-/* Le lecteur d'enregistrements dans say (NL.recordings, src/core/recordings.js, tâche 5) : la page jouée avec des doubles,
-   sans réseau, sans son et sans outil de son (D90). Le dossier que fetch sert est écrit ici, dans un dossier temporaire,
-   avec des octets qui ne sont pas du MP3 : la suite ne lit ni .cache, ni tools/audio/node_modules, et ne compte aucun
-   enregistrement versionné. Un seul bloc lit le vrai audio/ : le premier texte de index.json, choisi à l'exécution.
+/* Le lecteur d'enregistrements dans say (NL.recordings, src/core/recordings.js, tâche 5) et le bloc du docteur (tâches 7
+   et 8) : la page jouée avec des doubles, sans réseau, sans son et sans outil de son (D90). Le dossier que fetch sert
+   est écrit par test/lib/fakepacks.js dans un dossier temporaire, avec des octets qui ne sont pas du MP3 : la suite ne
+   lit ni .cache, ni tools/audio/node_modules, et ne compte aucun enregistrement versionné. Deux blocs lisent le vrai
+   audio/ : le premier texte de index.json, choisi à l'exécution, arrive par une plage, et la page sans NL_CONFIG dit
+   un texte qu'il enregistre sur la voix de l'appareil.
 
    Ce qu'elle voit : l'enregistrement quand il y en a un, la voix de l'appareil quand il n'y en a pas ou quand il échoue,
-   les trois débits, onend une fois, stop(), un say plus récent devant un plus ancien, l'amorce du premier toucher, et la
-   page sans drapeau, qui ne demande rien au réseau. Ce qu'elle ne voit pas : un vrai Safari, ni comment un enregistrement
-   sonne (personne n'écoute, D78).
+   les trois débits, onend une fois, stop(), un say plus récent devant un plus ancien, l'amorce du premier toucher, la
+   page sans drapeau ou sans NL_CONFIG (comme artifact.html), qui ne demande rien au réseau, et le docteur : son bloc,
+   ses quatre boutons, et le bouton d'avant qui défait un son d'essai en attente. Ce qu'elle ne voit pas : un vrai
+   Safari, ni comment un enregistrement sonne (personne n'écoute, D78).
      node test/player.js . */
-const fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
+const fs = require('fs'), os = require('os'), path = require('path');
 const browser = require('./lib/browser');
+const fakepacks = require('./lib/fakepacks');
 const ROOT = path.resolve(process.argv[2] || '.');
 
 let fails = 0, checks = 0;
@@ -20,24 +24,18 @@ const flush = () => new Promise(r => setImmediate(r));
  textes (« woord 1 » à « woord 52 »), de quoi remplir la mémoire du lecteur (50) et la dépasser. */
 const TEXTS = ['hallo', 'Ik heet Tom.', 'goeiedag', 'Goeiemorgen, alles goed met u?'];
 const MANY = Array.from({ length: 52 }, (_, i) => 'woord ' + (i + 1));
-/* Un dossier de paquets écrit dans un dossier temporaire : fill(i, k) donne les octets du texte i du paquet k (le premier
-   est mis à 0xFF 0xFB, comme une trame), seal(nom, octets) le nom du fichier et le sha256 que dit l'index. */
+/* Un dossier de paquets écrit dans un dossier temporaire (test/lib/fakepacks.js) : fill(i, k) donne les octets du texte
+   i du paquet k, seal(nom, octets) le nom du fichier et le sha256 que dit l'index. */
 function writeFolder(prefix, list, fill, seal) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   const bytes = {}, packs = [];
   list.forEach(([name, unit, texts], k) => {
-    let at = 0;
-    const parts = [], recordings = [];
-    texts.forEach((t, i) => {
-      const b = fill(i, k);
-      b[0] = 0xFF; b[1] = 0xFB;
-      bytes[t] = b; parts.push(b); recordings.push([t, at, b.length]); at += b.length;
-    });
-    const all = Buffer.concat(parts), { file, sha256 } = seal(name, all);
-    fs.writeFileSync(path.join(dir, file), all);
-    packs.push({ file, unit, bytes: at, sha256, recordings });
+    const p = fakepacks.pack(texts, i => fill(i, k)), { file, sha256 } = seal(name, p.all);
+    Object.assign(bytes, p.bytes);
+    fs.writeFileSync(path.join(dir, file), p.all);
+    packs.push({ file, unit, bytes: p.all.length, sha256, recordings: p.recordings });
   });
-  fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify({ version: 1, voice: 'fixture', packs }));
+  fakepacks.writeIndex(dir, packs);
   return { dir, bytes };
 }
 const FIX = writeFolder('vlaams-player-',
@@ -424,10 +422,7 @@ function docFolder(withSentence) {
   const f = writeFolder('vlaams-doctor-',
     [['d1', 'overleven', TEXTS.slice(0, 3)], ['d2', null, [withSentence ? SENTENCE : 'tot ziens']]],
     (i, k) => Buffer.alloc(30 + 7 * i + 11 * k, 0x50 + i + 8 * k),
-    (name, all) => {
-      const sha256 = crypto.createHash('sha256').update(all).digest('hex');
-      return { file: name + '.' + sha256.slice(0, 8) + '.pack', sha256 };
-    });
+    fakepacks.sealed);
   docDirs.push(f.dir);
   return f;
 }
@@ -462,6 +457,16 @@ block('le docteur sans drapeau : l\'écran d\'avant, ni bloc ni bouton, et rien 
   B.tap({ act: 'play' });
   ok(JSON.stringify(B.heard()) === '["' + SENTENCE + '"]', 'sans drapeau, « Jouer la phrase test » ne dit pas la phrase : ' + JSON.stringify(B.heard()));
   ok(B.NL.packs.canKeep() === false, 'canKeep() sans drapeau');
+});
+
+block('le drapeau posé, sans NL.packs : le docteur s\'affiche sans le bloc des enregistrements', async () => {
+  const f = docFolder(true), B = await docPage(f);
+  B.NL.packs = undefined;
+  let err = null;
+  try { B.NL.ui.go('doctor'); } catch (e) { err = e; }
+  const html = B.app.innerHTML;
+  ok(err === null && html.indexOf('<h4>' + B.NL.t.docVoices) >= 0 && html.indexOf('data-doc="recordings"') < 0 && !ACTS.some(a => html.indexOf('data-act="' + a + '"') >= 0),
+    'sans NL.packs, le docteur : ' + (err ? String(err.message) : 'le bloc ou un bouton est là'));
 });
 
 block('canKeep() : la condition de start(), sur une page sans Cache Storage, avec, et sans drapeau', async () => {
@@ -598,7 +603,7 @@ block('les quatre boutons : la source de chacun, le compte, le délai, et l\'ord
   B.clock.advance(400); B.recordings.releaseStart();
   ok(docText(B, 'last') === 'Last sound: the device’s voice, started after 400 ms', 'après le départ, sans appui : ' + docText(B, 'last'));
   /* Un autre bouton avant la fin du délai l'annule ; quitter l'écran aussi. */
-  for (const act of ['rec-device', 'rec-stored', 'rec-range']) {
+  for (const act of ['rec-device', 'rec-stored', 'rec-range', 'play']) {
     B.tap({ act: 'rec-late' }); B.tap({ act }); await settle();
     if (act !== 'rec-device') el.start();                        // l'enregistrement part : sa propre attente tombe
     const n = B.heard().length; B.tick();
@@ -716,6 +721,14 @@ block('le paquet gardé lu en retard : l\'écran quitté ou un bouton plus réce
     B.tap({ act: 'rec-stored' });
   });
   ok(plays(S) === 1 && asked === 1, 'deux touchers du bouton gardé : ' + plays(S) + ' son(s), ' + asked + ' appel(s) au lecteur');
+  /* Le bouton d'avant, « Jouer la phrase test », plus récent : la lecture du paquet gardé ne joue rien après lui. */
+  let calls = 0;
+  await after(B => {
+    const say = B.NL.speech.say;
+    B.NL.speech.say = (t, o) => { calls++; return say(t, o); };
+    B.tap({ act: 'play' });
+  });
+  ok(calls === 1, 'gardé puis « Jouer la phrase test » : ' + calls + ' appel(s) au lecteur');
   /* Rien de gardé, mais un bouton plus récent a déjà parlé : pas de « pas encore gardé » après lui. */
   const N = await after(B => B.tap({ act: 'rec-device' }), { recordings: { folder: f.dir, store: true, fail: { pack: '404' } } });
   ok(docLine(N, 'notstored') === null, 'une lecture dépassée écrit « pas encore gardé »');
@@ -833,6 +846,7 @@ block('la page entière sans NL_CONFIG, comme artifact.html : un haut-parleur de
 });
 
 (async () => {
+  process.exitCode = 1;   // un bloc qui ne finit jamais ne doit pas passer : le code ne tombe à 0 qu'à la fin
   for (const b of blocks) {
     console.log(b.name);
     try { await b.fn(); } catch (e) { ok(false, b.name + ' : ' + String(e && e.stack || e).split(String.fromCharCode(10)).slice(0, 2).join(' ')); }
@@ -840,5 +854,5 @@ block('la page entière sans NL_CONFIG, comme artifact.html : un haut-parleur de
   console.log('\n' + (fails ? fails + ' ÉCHEC(S) sur ' + checks : 'TOUT PASSE : ' + checks + ' vérifications'));
   fs.rmSync(FIX.dir, { recursive: true, force: true });
   docDirs.forEach(d => fs.rmSync(d, { recursive: true, force: true }));
-  if (fails) process.exitCode = 1;
+  process.exitCode = fails ? 1 : 0;
 })();

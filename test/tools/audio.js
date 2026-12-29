@@ -46,6 +46,11 @@ const FRAME = Buffer.from([0xFF, 0xF3, 0x60, 0xC0, 1, 2, 3, 4]);
 
 async function main() {
   const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'vlaams-audio-'));
+  try { await suite(TMP); } finally { fs.rmSync(TMP, { recursive: true, force: true }); }
+  console.log('\n' + checks + ' contrôles, ' + (fails === 0 ? 'OUTIL AUDIO CONFORME' : fails + ' ÉCHEC(S)'));
+}
+/* Le corps de la suite, dans le dossier temporaire TMP, que main() retire quoi qu'il arrive. */
+async function suite(TMP) {
 
   /* ==================================================== 1. les pins de la voix */
   const keys = Object.keys(pins.PINS);
@@ -432,10 +437,8 @@ async function main() {
     'make.js : un drapeau inconnu, sans valeur ou d\'une valeur qui n\'est pas un entier positif : l\'usage, code 1');
   same(run(COPY, 'make.js', [path.join(TMP, 'r7'), '--packs', 'overleven', '--first', '5']), { code: 1, lines: ['refused: tools/audio/node_modules lacks onnxruntime-web: run npm ci --ignore-scripts in tools/audio'] }, 'make.js, sur une machine sans paquet, refuse d\'une ligne');
   ok(!fs.existsSync(path.join(TMP, 'r7')), 'et n\'écrit rien');
-
-  fs.rmSync(TMP, { recursive: true, force: true });
-  console.log('\n' + checks + ' contrôles, ' + (fails === 0 ? 'OUTIL AUDIO CONFORME' : fails + ' ÉCHEC(S)'));
 }
 
 /* Le code de sortie est posé, jamais process.exit (#195). */
+process.exitCode = 1;   // une attente qui ne finit jamais ne doit pas passer : main() le pose à la fin
 main().then(() => { process.exitCode = fails ? 1 : 0; }, e => { console.log('CRASH ' + (e && e.stack || e)); process.exitCode = 1; });

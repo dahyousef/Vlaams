@@ -188,10 +188,12 @@ page un `fetch` qui honore `Range`, `Blob`, `URL` et un `Audio` à part (`test/p
 `opts.recordings.store`, le Cache Storage, `navigator.storage` et `crypto.subtle`
 (`test/store.js`, et le docteur de `test/player.js`) ; `opts.worker`, le `self` du service
 worker, que `browser.open({ files: ['sw.js'], worker })` charge. Le docteur n'en ajoute
-aucun. Ce sont des doubles : le condensé de `crypto.subtle` y est celui de `createHash`,
-rendu dans le même tour, quand le vrai finit un tour plus tard sur un autre fil. Le vrai Cache
-Storage, ce vrai condensé, un vrai `Audio`, le vrai service worker et, sur une page déjà en
-ligne (`LEARNER_PASS_URL`), ce que son hôte répond à une plage d'octets ne se voient que par la
+aucun. Les faux paquets de `test/player.js` et de `test/store.js` (des octets qui ne sont
+pas du MP3, et leur `index.json`) s'écrivent par `test/lib/fakepacks.js`. Ce sont des
+doubles : le condensé de `crypto.subtle` y est celui de `createHash`, rendu dans le même
+tour, quand le vrai finit un tour plus tard sur un autre fil. Le vrai Cache Storage, ce vrai
+condensé, un vrai `Audio`, le vrai service worker et, sur une page déjà en ligne
+(`LEARNER_PASS_URL`), ce que son hôte répond à une plage d'octets ne se voient que par la
 passe d'apprenant dans un vrai navigateur, Chrome ou Edge (`phone.js`), et par le téléphone.
 
 `B.tap` passe par les sélecteurs du shell, comme un vrai clic : un `data-*` que le

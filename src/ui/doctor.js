@@ -45,7 +45,7 @@ NL.screens.doctor = (function () {
      les deux boutons d'enregistrement sans effet, et le bloc le dit. */
   /* La source du dernier son, dite par une clé de NL.t lue au dessin (la langue a pu changer). */
   const SOURCES = { stored: 'docRecSrcStored', range: 'docRecSrcRange', whole: 'docRecSrcWhole', device: 'docRecSrcDevice' };
-  const recOn = () => !!(NL.recordings && NL.recordings.on());
+  const recOn = () => !!(NL.recordings && NL.recordings.on() && NL.packs);   // le bloc lit NL.packs : sans lui, pas de bloc
   const hasSentence = () => recOn() && NL.recordings.has(TEST);
   const canStored = () => hasSentence() && NL.packs.canKeep();
   const dis = ok => (ok ? '' : ' disabled');
@@ -107,7 +107,7 @@ NL.screens.doctor = (function () {
     S.late = setTimeout(() => { S.late = null; if (NL.ui.route === 'doctor') hear({ device: true }); }, LATE_MS);
   }
   /* Le docteur apprend ici que le dernier son ou le nombre de paquets a changé, et se redessine s'il est à l'écran. */
-  if (recOn() && NL.packs) {
+  if (recOn()) {
     NL.recordings.listen(again);
     NL.packs.listen(() => {
       if (!S.notStored) { again(); return; }
@@ -182,7 +182,7 @@ NL.screens.doctor = (function () {
     render,
     click(el, d) {
       if (d.act === 'back') { NL.ui.go('meer'); return; }
-      if (d.act === 'play') { S.heard = null; NL.speech.say(TEST); NL.ui.render(); return; }
+      if (d.act === 'play') { S.heard = null; S.taps++; hear({}); return; }   // comme les quatre : un son d'essai en attente tombe
       if (d.act === 'rec-stored') { hearStored(); return; }
       if (d.act === 'rec-range') { if (hasSentence()) { S.taps++; hear({ range: true }); } return; }
       if (d.act === 'rec-device') { if (recOn()) { S.taps++; hear({ device: true }); } return; }

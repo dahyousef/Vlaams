@@ -188,14 +188,15 @@ async function main() {
   console.log('KIT DE RÉPARTITION');
   /* Les copies sont sans node_modules : un outil qui a ses paquets (tools/audio) ne les fait pas recopier à chaque copie. */
   const PAQ = fs.mkdtempSync(path.join(os.tmpdir(), 'vlaams-paquets-'));
-  fs.mkdirSync(path.join(PAQ, 'src', 'tools', 'audio', 'node_modules', 'x'), { recursive: true });
-  fs.writeFileSync(path.join(PAQ, 'src', 'tools', 'audio', 'node_modules', 'x', 'index.js'), 'module.exports = 1;\n');
-  fs.writeFileSync(path.join(PAQ, 'src', 'tools', 'audio', 'package.json'), '{}\n');
-  fs.mkdirSync(path.join(PAQ, 'copie'));
-  copyKit(path.join(PAQ, 'src'), path.join(PAQ, 'copie'), ['tools']);
-  ok(!fs.existsSync(path.join(PAQ, 'copie', 'tools', 'audio', 'node_modules')), 'copyKit copie node_modules : les paquets d\'un outil ne se copient pas');
-  ok(fs.existsSync(path.join(PAQ, 'copie', 'tools', 'audio', 'package.json')), 'copyKit ne garde pas le reste de l\'outil');
-  fs.rmSync(PAQ, { recursive: true, force: true });
+  try {
+    fs.mkdirSync(path.join(PAQ, 'src', 'tools', 'audio', 'node_modules', 'x'), { recursive: true });
+    fs.writeFileSync(path.join(PAQ, 'src', 'tools', 'audio', 'node_modules', 'x', 'index.js'), 'module.exports = 1;\n');
+    fs.writeFileSync(path.join(PAQ, 'src', 'tools', 'audio', 'package.json'), '{}\n');
+    fs.mkdirSync(path.join(PAQ, 'copie'));
+    copyKit(path.join(PAQ, 'src'), path.join(PAQ, 'copie'), ['tools']);
+    ok(!fs.existsSync(path.join(PAQ, 'copie', 'tools', 'audio', 'node_modules')), 'copyKit copie node_modules : les paquets d\'un outil ne se copient pas');
+    ok(fs.existsSync(path.join(PAQ, 'copie', 'tools', 'audio', 'package.json')), 'copyKit ne garde pas le reste de l\'outil');
+  } finally { fs.rmSync(PAQ, { recursive: true, force: true }); }
 
   /* ==================================================== 1. le cours des outils */
   const C = course(TMP);

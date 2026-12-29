@@ -61,6 +61,14 @@ const B = browser.open({
   voices: [{ name: 'Microsoft Bart - Dutch (Belgium)', lang: 'nl-BE', localService: true }]
 });
 const NL = B.NL, S = NL.screens.sessie, DAY = 86400000, PAT = NL.content.patterns || [];
+/* Un micro qui enregistre (celui de browser.js refuse), pour qu'un tour de parole se joue comme le joue une personne.
+   Le « then » répond dans le tour même, et les minuteurs 'sync' arrêtent l'enregistrement au bout de son temps limite. */
+B.ctx.navigator.mediaDevices.getUserMedia = () => ({ then: done => { done({ getTracks: () => [] }); return { catch() {} }; } });
+B.ctx.MediaRecorder = function () {
+  this.state = 'inactive';
+  this.start = () => { this.state = 'recording'; };
+  this.stop = () => { this.state = 'inactive'; this.onstop(); };
+};
 const answer = require('./lib/answer')(B);
 const NAMES = ['recall', 'dictation', 'speak', 'article', 'match', 'fouten', 'woorden', 'spiek', 'register', 'dehet', 'lezen', 'grammaire', 'scenario', 'luisteren', 'shadow', 'doctor'];
 
@@ -73,6 +81,7 @@ const tapAll = kind => {
   buttons(B.app.innerHTML).forEach(v => { const m = mark(); B.tap({ say: v }); took(kind, m); });
 };
 
+process.exitCode = 1;   // une attente qui ne finit jamais ne doit pas passer : le code ne tombe à 0 qu'à la fin
 NL.state.open().then(() => {
   NL.content.refresh();
 
@@ -118,23 +127,28 @@ NL.state.open().then(() => {
     NL.ui.go('leerpad'); B.tap({ act: 'gram', id: PAT[k].id }); tapAll('grammaire'); NL.ui.closeSheet();
   });
 
-  /* 3. Les conversations, deux fois : le premier choix, puis le dernier. */
+  /* 3. Les conversations, deux fois : le premier choix, puis le dernier. Ce que la scène dit d'elle-même (la réplique
+     de l'autre à l'ouverture et après chaque pas, la réponse à un choix) est pris depuis le dernier pas, et chaque
+     haut-parleur par tapAll : chaque son une seule fois. */
   [0, 1].forEach(pass => {
     NL.content.scenarios.forEach(s => {
+      let last = mark();
       NL.ui.go('scenario', s.id);
-      const since = mark();
       for (let i = 0; i < 60; i++) {
+        took('scenario', last);
         tapAll('scenario');
+        last = mark();
         const html = B.app.innerHTML;
         let d;
         if (html.indexOf('data-step="next"') >= 0) d = { step: 'next' };
         else if (html.indexOf('data-choice=') >= 0) d = { choice: pass === 0 ? '0' : String((html.match(/data-choice="/g) || []).length - 1) };
         else if (html.indexOf('data-self=') >= 0) d = { self: '1' };
+        else if (html.indexOf('data-rec="start"') >= 0) d = { rec: 'start' };
         else if (html.indexOf('data-act="accept"') >= 0) d = { act: 'accept' };
         else break;
         NL.screens.scenario.click({ dataset: d }, d);
       }
-      took('scenario', mark());
+      took('scenario', last);
     });
   });
 
@@ -177,5 +191,5 @@ NL.state.open().then(() => {
   ok(lost.length > 0 && lost.some(s => all.some(h => h.text === s.text)), 'la garde échoue quand une entrée manque : un texte perdu a bien été entendu');
   console.log('  ' + NAMES.length + ' sortes d’écran, ' + all.length + ' textes entendus, ' + new Set(all.map(h => h.text)).size + ' distincts, ' + (out.length === 0 ? '' : 'PAS ') + 'tous dans la liste');
   console.log(fails ? fails + ' ÉCHEC(S) sur ' + checks : 'TOUT PASSE : ' + checks + ' vérifications');
-  if (fails) process.exitCode = 1;
+  process.exitCode = fails ? 1 : 0;
 }).catch(e => { console.log('  FAIL: ' + (e && e.stack || e)); console.log('1 ÉCHEC(S) sur ' + (checks + 1)); process.exitCode = 1; });

@@ -1,7 +1,7 @@
 /* Les paquets gardés sur l'appareil (NL.packs, src/core/packs.js, tâche 6) et le service worker (sw.js) : la page jouée avec
-   des doubles, sans réseau, sans son et sans outil de son (D90). Les paquets sont des faux, écrits ici dans un dossier
-   temporaire, avec le vrai SHA-256 de leurs octets : la suite ne lit ni .cache, ni tools/audio/node_modules, et ne compte
-   aucun enregistrement versionné.
+   des doubles, sans réseau, sans son et sans outil de son (D90). Les paquets sont des faux, écrits par
+   test/lib/fakepacks.js dans un dossier temporaire, avec le vrai SHA-256 de leurs octets : la suite ne lit ni .cache,
+   ni tools/audio/node_modules, et ne compte aucun enregistrement versionné.
 
    Ce qu'elle voit : l'ordre de la file (compose() d'abord), la reprise après un rechargement, les paquets que l'index ne
    nomme plus, un paquet de mauvaise longueur ou de mauvais SHA-256, un paquet qui manque ou un réseau qui tombe (la file
@@ -9,8 +9,9 @@
    les autres caches nettoyés, un magasin qui échoue (le lecteur passe à la plage), ce que listen() et index() rendent, la
    longueur seule sans crypto.subtle, et le worker : vlaams-v3, rien sous audio/, vlaams-audio gardé. Ce qu'elle ne voit pas : un vrai Safari, un vrai quota, un vrai Cache Storage.
      node test/store.js . */
-const fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
+const fs = require('fs'), os = require('os'), path = require('path');
 const browser = require('./lib/browser');
+const fakepacks = require('./lib/fakepacks');
 const ROOT = path.resolve(process.argv[2] || '.');
 
 let fails = 0, checks = 0;
@@ -27,20 +28,14 @@ function fixture(names) {
   dirs.push(f.dir);
   f.text = (name, i) => name + ' regel ' + i;
   const make = (name, salt) => {
-    const parts = [], recordings = [];
-    let at = 0;
     const h = Array.from(name).reduce((n, c) => n + c.charCodeAt(0), 0);     // des octets propres à chaque paquet
-    [0, 1, 2].forEach(i => {
-      const b = Buffer.alloc(24 + 5 * i + salt + (h % 7), (h + i + salt) % 200 + 0x20);
-      b[0] = 0xFF; b[1] = 0xFB;
-      f.bytes[f.text(name, i)] = b; parts.push(b); recordings.push([f.text(name, i), at, b.length]); at += b.length;
-    });
-    const all = Buffer.concat(parts), sha = crypto.createHash('sha256').update(all).digest('hex');
-    const file = name + '.' + sha.slice(0, 8) + '.pack';
-    fs.writeFileSync(path.join(f.dir, file), all);
-    return { file, unit: UNIT[name], bytes: all.length, sha256: sha, recordings };
+    const p = fakepacks.pack([0, 1, 2].map(i => f.text(name, i)), i => Buffer.alloc(24 + 5 * i + salt + (h % 7), (h + i + salt) % 200 + 0x20));
+    const { file, sha256 } = fakepacks.sealed(name, p.all);
+    Object.assign(f.bytes, p.bytes);
+    fs.writeFileSync(path.join(f.dir, file), p.all);
+    return { file, unit: UNIT[name], bytes: p.all.length, sha256, recordings: p.recordings };
   };
-  f.save = () => fs.writeFileSync(path.join(f.dir, 'index.json'), JSON.stringify({ version: 1, voice: 'fixture', packs: f.packs }));
+  f.save = () => fakepacks.writeIndex(f.dir, f.packs);
   (names || Object.keys(UNIT)).forEach(n => { f.by[n] = make(n, 0); f.packs.push(f.by[n]); });
   f.save();
   f.url = name => 'audio/' + f.by[name].file;

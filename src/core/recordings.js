@@ -61,7 +61,7 @@ NL.recordings = (function () {
     return { bytes, source };
   }
   /* Le paquet gardé (NL.packs, Cache Storage). Rend Promise<Uint8Array | null>, et ne rejette jamais : null passe à la plage. */
-  function fromStore(text, opts) {
+  function fromStore(text) {
     try {
       if (!NL.packs) return Promise.resolve(null);
       return Promise.resolve(NL.packs.stored(text)).then(b => b || null, () => null);
@@ -89,7 +89,7 @@ NL.recordings = (function () {
     if (opts && opts.range) return fromRange(text).then(r => remember(text, r.bytes, r.source));
     const m = mem.find(x => x.text === text);
     if (m) return Promise.resolve(remember(text, m.bytes, m.source));
-    return fromStore(text, opts).then(b => (b ? remember(text, b, 'stored') : fromRange(text).then(r => remember(text, r.bytes, r.source))));
+    return fromStore(text).then(b => (b ? remember(text, b, 'stored') : fromRange(text).then(r => remember(text, r.bytes, r.source))));
   }
 
   /* ---------------- l'élément, un seul pour la page ---------------- */
