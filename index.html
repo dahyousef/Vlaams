@@ -15916,7 +15916,7 @@ NL.screens.doctor = (function () {
   const esc = NL.util.esc, t = NL.t;
   const TEST = 'Goeiemorgen, alles goed met u?';
   const LATE_MS = 1500;      // le quatrième bouton : la voix de l'appareil, après ce délai
-  let S = { heard: null, mic: null, micKey: '', rec: 'idle', notStored: false, late: null };
+  let S = { heard: null, mic: null, micKey: '', rec: 'idle', notStored: false, late: null, taps: 0 };
 
   /* Le titre et la note de ce que l'appareil sait faire de la parole : deux clés de NL.t,
      lues au dessin comme home.js et shell.js lisent t[v.noteKey], car la langue a pu changer. */
@@ -16003,14 +16003,17 @@ NL.screens.doctor = (function () {
   }
   function hearStored() {
     clearTimeout(S.late); S.late = null;
+    const tap = ++S.taps;
     if (!canStored()) return;
     NL.packs.stored(TEST).then(b => {
-      if (NL.ui.route !== 'doctor') return;
+      /* La lecture d'un paquet prend du temps : un des quatre boutons touché depuis, ou l'écran quitté, elle ne fait rien. */
+      if (tap !== S.taps || NL.ui.route !== 'doctor') return;
       if (b) hear({}); else { S.notStored = true; NL.ui.render(); }
     });
   }
   function hearLate() {
     clearTimeout(S.late);
+    S.taps++;
     S.late = setTimeout(() => { S.late = null; if (NL.ui.route === 'doctor') hear({ device: true }); }, LATE_MS);
   }
   /* Le docteur apprend ici que le dernier son ou le nombre de paquets a changé, et se redessine s'il est à l'écran. */
@@ -16091,8 +16094,8 @@ NL.screens.doctor = (function () {
       if (d.act === 'back') { NL.ui.go('meer'); return; }
       if (d.act === 'play') { S.heard = null; NL.speech.say(TEST); NL.ui.render(); return; }
       if (d.act === 'rec-stored') { hearStored(); return; }
-      if (d.act === 'rec-range') { if (hasSentence()) hear({ range: true }); return; }
-      if (d.act === 'rec-device') { if (recOn()) hear({ device: true }); return; }
+      if (d.act === 'rec-range') { if (hasSentence()) { S.taps++; hear({ range: true }); } return; }
+      if (d.act === 'rec-device') { if (recOn()) { S.taps++; hear({ device: true }); } return; }
       if (d.act === 'rec-late') { if (recOn()) hearLate(); return; }
       if (d.act === 'heard-yes') { S.heard = true; NL.ui.render(); return; }
       if (d.act === 'heard-no') { S.heard = false; NL.ui.render(); return; }

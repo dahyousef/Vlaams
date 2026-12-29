@@ -20,23 +20,30 @@ const flush = () => new Promise(r => setImmediate(r));
  textes (« woord 1 » à « woord 52 »), de quoi remplir la mémoire du lecteur (50) et la dépasser. */
 const TEXTS = ['hallo', 'Ik heet Tom.', 'goeiedag', 'Goeiemorgen, alles goed met u?'];
 const MANY = Array.from({ length: 52 }, (_, i) => 'woord ' + (i + 1));
-const FIX = (() => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vlaams-player-'));
+/* Un dossier de paquets écrit dans un dossier temporaire : fill(i, k) donne les octets du texte i du paquet k (le premier
+   est mis à 0xFF 0xFB, comme une trame), seal(nom, octets) le nom du fichier et le sha256 que dit l'index. */
+function writeFolder(prefix, list, fill, seal) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   const bytes = {}, packs = [];
-  [['a.00000000.pack', 'u1', TEXTS.slice(0, 3)], ['b.00000000.pack', null, TEXTS.slice(3)], ['c.00000000.pack', null, MANY]].forEach(([file, unit, texts], k) => {
+  list.forEach(([name, unit, texts], k) => {
     let at = 0;
     const parts = [], recordings = [];
     texts.forEach((t, i) => {
-      const b = Buffer.alloc(30 + 7 * i + 3 * k, 0x40 + i + 8 * k);
+      const b = fill(i, k);
       b[0] = 0xFF; b[1] = 0xFB;
       bytes[t] = b; parts.push(b); recordings.push([t, at, b.length]); at += b.length;
     });
-    fs.writeFileSync(path.join(dir, file), Buffer.concat(parts));
-    packs.push({ file, unit, bytes: at, sha256: '0'.repeat(64), recordings });
+    const all = Buffer.concat(parts), { file, sha256 } = seal(name, all);
+    fs.writeFileSync(path.join(dir, file), all);
+    packs.push({ file, unit, bytes: at, sha256, recordings });
   });
   fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify({ version: 1, voice: 'fixture', packs }));
   return { dir, bytes };
-})();
+}
+const FIX = writeFolder('vlaams-player-',
+  [['a.00000000.pack', 'u1', TEXTS.slice(0, 3)], ['b.00000000.pack', null, TEXTS.slice(3)], ['c.00000000.pack', null, MANY]],
+  (i, k) => Buffer.alloc(30 + 7 * i + 3 * k, 0x40 + i + 8 * k),
+  file => ({ file, sha256: '0'.repeat(64) }));
 
 const VOICES = [{ name: 'Nathalie', lang: 'nl-BE', localService: true }];
 function page(extra) {
@@ -414,33 +421,20 @@ block('un index d\'une autre version : pas de table ; une amorce refusée : rien
 const SENTENCE = TEXTS[3];
 const docDirs = [];
 function docFolder(withSentence) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vlaams-doctor-'));
-  docDirs.push(dir);
-  const bytes = {}, packs = [];
-  [['d1', 'overleven', TEXTS.slice(0, 3)], ['d2', null, [withSentence ? SENTENCE : 'tot ziens']]].forEach(([name, unit, texts], k) => {
-    let at = 0;
-    const parts = [], recordings = [];
-    texts.forEach((t, i) => {
-      const b = Buffer.alloc(30 + 7 * i + 11 * k, 0x50 + i + 8 * k);
-      b[0] = 0xFF; b[1] = 0xFB;
-      bytes[t] = b; parts.push(b); recordings.push([t, at, b.length]); at += b.length;
+  const f = writeFolder('vlaams-doctor-',
+    [['d1', 'overleven', TEXTS.slice(0, 3)], ['d2', null, [withSentence ? SENTENCE : 'tot ziens']]],
+    (i, k) => Buffer.alloc(30 + 7 * i + 11 * k, 0x50 + i + 8 * k),
+    (name, all) => {
+      const sha256 = crypto.createHash('sha256').update(all).digest('hex');
+      return { file: name + '.' + sha256.slice(0, 8) + '.pack', sha256 };
     });
-    const all = Buffer.concat(parts), sha = crypto.createHash('sha256').update(all).digest('hex');
-    const file = name + '.' + sha.slice(0, 8) + '.pack';
-    fs.writeFileSync(path.join(dir, file), all);
-    packs.push({ file, unit, bytes: at, sha256: sha, recordings });
-  });
-  fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify({ version: 1, voice: 'fixture', packs }));
-  return { dir, bytes };
+  docDirs.push(f.dir);
+  return f;
 }
 const settle = async n => { for (let i = 0; i < (n || 40); i++) await flush(); };
 /* La page entière, comme index.html (le drapeau, les doubles de Cache Storage), puis ce qu'app.js lance a le temps de finir. */
 async function docPage(f, extra) {
-  const B = browser.open(Object.assign({
-    root: ROOT, seed: browser.SEED, timers: 'held', now: 1e12, voices: VOICES,
-    recordings: { folder: f.dir, store: true }, config: { recordings: true }
-  }, extra));
-  B.say = (t, o) => B.NL.speech.say(t, o);
+  const B = page(Object.assign({ skip: [], recordings: { folder: f.dir, store: true } }, extra));
   B.heard = () => B.spoken.map(s => s.text).filter(t => t !== ' ');
   await settle();
   return B;
@@ -595,7 +589,8 @@ block('les quatre boutons : la source de chacun, le compte, le délai, et l\'ord
   B.recordings.holdStart = true;
   const spoken = B.heard().length;
   B.tap({ act: 'rec-late' });
-  ok(/const LATE_MS = 1500;/.test(fs.readFileSync(path.join(ROOT, 'src/ui/doctor.js'), 'utf8')) && B.heard().length === spoken, 'quatrième bouton : le délai n’est pas de 1500 ms, ou un énoncé part avant lui : ' + (B.heard().length - spoken));
+  const doctorSrc = fs.readFileSync(path.join(ROOT, 'src/ui/doctor.js'), 'utf8');
+  ok(/const LATE_MS = 1500;/.test(doctorSrc) && /\}, LATE_MS\);/.test(doctorSrc) && B.heard().length === spoken, 'quatrième bouton : le délai n’est pas de 1500 ms, ou un énoncé part avant lui : ' + (B.heard().length - spoken));
   B.clock.advance(1500); B.tick();
   ok(B.heard().length === spoken + 1 && B.heard()[spoken] === SENTENCE && B.NL.recordings.last().ms === null, 'quatrième bouton : rien n\'a été dit après le délai, ou le départ est déjà compté');
   l = docLine(B, 'last');
@@ -691,6 +686,39 @@ block('une table sans la phrase (le rejeu) : les deux boutons d\'enregistrement 
   const S = await docPage(docFolder(true));
   S.NL.ui.go('doctor');
   ok(docLine(S, 'nosentence') === null && !docButton(S, 'rec-stored').disabled, 'la phrase est connue et la ligne reste');
+});
+
+block('le paquet gardé lu en retard : l\'écran quitté ou un bouton plus récent, il ne joue rien', async () => {
+  const f = docFolder(true);
+  /* Toucher « gardé » puis faire autre chose avant que la lecture du paquet revienne (aucun settle() entre les deux). */
+  const after = async (then, extra) => {
+    const B = await docPage(f, extra);
+    B.NL.ui.go('doctor'); B.tap({}); B.tap({ act: 'rec-stored' });
+    then(B);
+    await settle();
+    return B;
+  };
+  const plays = B => blobs(B.recordings.elements[0]).length;
+  const L = await after(B => B.NL.ui.go('vandaag'));
+  ok(plays(L) === 0 && L.heard().length === 0, 'le docteur quitté, le paquet gardé joue encore : ' + plays(L) + ' son(s)');
+  const D = await after(B => B.tap({ act: 'rec-device' }));
+  ok(plays(D) === 0 && D.heard().length === 1, 'gardé puis voix de l\'appareil : ' + plays(D) + ' son(s) gardé(s), ' + D.heard().length + ' énoncé(s)');
+  const T = await after(B => B.tap({ act: 'rec-late' }));
+  T.tick();
+  ok(plays(T) === 0 && T.heard().length === 1, 'gardé puis 1,5 s après : ' + plays(T) + ' son(s) gardé(s), ' + T.heard().length + ' énoncé(s)');
+  const R = await after(B => B.tap({ act: 'rec-range' }));
+  ok(plays(R) === 1 && R.recordings.fetches.filter(x => x.range && /d2\./.test(x.url)).length === 1, 'gardé puis par plage : ' + plays(R) + ' son(s)');
+  /* Deux fois le même bouton : la première lecture ne demande plus rien, le lecteur n'est appelé qu'une fois. */
+  let asked = 0;
+  const S = await after(B => {
+    const say = B.NL.speech.say;
+    B.NL.speech.say = (t, o) => { asked++; return say(t, o); };
+    B.tap({ act: 'rec-stored' });
+  });
+  ok(plays(S) === 1 && asked === 1, 'deux touchers du bouton gardé : ' + plays(S) + ' son(s), ' + asked + ' appel(s) au lecteur');
+  /* Rien de gardé, mais un bouton plus récent a déjà parlé : pas de « pas encore gardé » après lui. */
+  const N = await after(B => B.tap({ act: 'rec-device' }), { recordings: { folder: f.dir, store: true, fail: { pack: '404' } } });
+  ok(docLine(N, 'notstored') === null, 'une lecture dépassée écrit « pas encore gardé »');
 });
 
 block('sans Cache Storage : le bouton gardé est éteint, la plage joue', async () => {
