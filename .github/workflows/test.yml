@@ -28,6 +28,8 @@ jobs:
 
       # Une seule liste de tests, la même qu'en local : test/run-all.sh.
       - name: Build and test
+        env:
+          FANOUT_LIMIT: '2400'   # quatre suites à la fois sur le runner : la plus longue y met plus que sa limite locale
         run: sh test/run-all.sh
 
       - name: Build with sync switched on
