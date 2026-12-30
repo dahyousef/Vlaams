@@ -172,7 +172,7 @@ function fakeConversation(spec, stuck) {
   /* common.js pour de vrai, devant un Playwright qui fait semblant : ce que la passe demande à la
      page, et rien d'autre. Le crochet de Module._load est défait dès que le fichier est chargé. */
   const Module = require('module');
-  const scene = { went: [], clicks: [], route: 'vandaag', sync: false, pages: 0, offline: [], init: '', handlers: [], waited: 0, drawn: true };
+  const scene = { went: [], clicks: [], route: 'vandaag', sync: false, pages: 0, offline: [], init: '', handlers: [], waited: 0, drawn: true, inits: [], stored: null };
   const fakePage = {
     on(ev, f) { scene.handlers.push([ev, f]); },
     goto: async u => { scene.went.push(u); },
@@ -186,7 +186,7 @@ function fakeConversation(spec, stuck) {
     click: async sel => { scene.clicks.push(sel); if (sel === '[data-act="skip"]') scene.route = 'vandaag'; }
   };
   const fakePW = { chromium: { launch: async () => ({ newContext: async () => ({
-    addInitScript: async script => { scene.init = script; },
+    addInitScript: async script => { scene.init = script; scene.inits.push(script); },
     newPage: async () => { scene.pages++; return fakePage; },
     setOffline: async on => { scene.offline.push(on); }
   }), close: async () => {} }) } };
@@ -197,8 +197,9 @@ function fakeConversation(spec, stuck) {
   let real;
   try { real = require(common); } finally { Module._load = realLoad; require.cache[common] = stubbed; }
   const playOpen = async (env, sc) => {
-    Object.assign(scene, { went: [], clicks: [], route: 'vandaag', sync: false, pages: 0, offline: [], handlers: [], waited: 0, drawn: true }, sc);
+    Object.assign(scene, { went: [], clicks: [], route: 'vandaag', sync: false, pages: 0, offline: [], handlers: [], waited: 0, drawn: true, inits: [], stored: null }, sc);
     global.window = { NL: null };
+    global.localStorage = { getItem: k => (k === 'vlaams/noaccount' ? scene.stored : null) };
     global.NL = global.window.NL = { ui: { get route() { return scene.route; } }, sync: { get enabled() { return scene.sync; } } };
     if (env === undefined) delete process.env.LEARNER_PASS_URL; else process.env.LEARNER_PASS_URL = env;
     const A = await real.open();
@@ -217,6 +218,16 @@ function fakeConversation(spec, stuck) {
     A = await playOpen(ADDR, { sync: true, route: 'vandaag' });
     ok(scene.clicks.length === 0 && A.errors.indexOf('error: the account screen did not open within 10 s') >= 0,
       'a page with sync on that never opens the account screen is reported: ' + JSON.stringify(A.errors));
+    /* Une préversion de Vercel porte sa barre de retours : elle est écartée de la page, sans route de Playwright (qui couperait le cache) ; une page locale n'a rien à écarter. */
+    await playOpen(ADDR, {});
+    const hider = scene.inits.filter(x => /vercel-live-feedback/.test(x));
+    ok(hider.length === 1 && /display: none/.test(hider[0]) && /pointer-events: none/.test(hider[0]) && /\.remove\(\)/.test(hider[0]) && /MutationObserver/.test(hider[0]),
+      'a page online has the vercel-live-feedback element hidden, removed and kept removed: ' + scene.inits.length + ' init script(s)');
+    ok(!/context\.route|\.route\(/.test(fs.readFileSync(common, 'utf8')), 'common.js sets no Playwright route: it would switch the browser cache off');
+    await playOpen(undefined, {});
+    ok(scene.inits.filter(x => /vercel-live-feedback/.test(x)).length === 0, 'the folder served here hides nothing');
+    A = await playOpen(ADDR, { sync: true, route: 'vandaag', stored: '1' });
+    ok(scene.clicks.length === 0 && scene.waited === 1 && A.errors.length === 0, 'a « without an account » already chosen is not waited for, nor tapped, nor reported: ' + scene.waited + ' wait(s), ' + JSON.stringify(A.errors));
     await playOpen(undefined, {});
     ok(scene.went.length === 1 && /^http:\/\/127\.0\.0\.1:\d+\/$/.test(scene.went[0]), 'without the variable the folder is served on 127.0.0.1: went to ' + JSON.stringify(scene.went));
     const refused = [];
