@@ -32,6 +32,8 @@ async function suite(TMP) {
     .forEach(t => same(v(t[0], t[1]), ['agrees', t[0]], 'même son : ' + t[2]));
 
   /* ==================================================== 2. l'accent */
+  same(v('mˈoːjɛp', '/moːˈjɛp/'), ['stress', 'moːjˈɛp'], 'l\'accent va sur la voyelle, jamais sur le j qui la précède');
+  same(v('ˈaːjœyf', '/aːˈjœyf/'), ['stress', 'aːjˈœyf'], 'de même au début du mot');
   same(v('mˈuləfˌɑp', '/mu.lə.ˈfɑp/'), ['stress', 'muləfˈɑp'], 'l\'accent va sur la voyelle que le dictionnaire accentue, et prend la place de la marque secondaire');
   same(v('hˈɑmoː', E('[ɦɑˈmoː]', 'x', 'Belgium')), ['stress', 'hɑmˈoː'], 'de même sans marque secondaire');
   same(v('fˈɑp', '/fɑp/')[0], 'agrees', 'un dictionnaire sans marque ne contredit pas l\'accent');

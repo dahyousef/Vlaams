@@ -46,8 +46,9 @@ const write = list => list.map(s => s.mark + s.u).join('');
 const settle = ph => ph.replace(/ɾ(?=[ˈˌ]?r)/g, '').replace(/ɲ/g, 'nj');
 
 /* Deux façons d'écrire un même son ne sont pas une différence : les deux côtés sont mis sous une forme commune.
-   → { segs: [{ u, at }], stress } ; `at` est la place du son dans la ligne d'origine, `stress` la place, dans segs, du
-   son qui porte l'accent principal, ou -1. */
+   → { segs: [{ u, at, glide }], stress } ; `at` est la place du son dans la ligne d'origine, `glide` un j devant une
+   voyelle, que la forme commune écrit i après une autre, `stress` la place, dans segs, du son qui porte l'accent
+   principal, ou -1. */
 function common(list) {
   const wide = [];
   let stress = -1;
@@ -83,14 +84,14 @@ function common(list) {
     if (VOICELESS[u] && (next === '' || consonant(next) || consonant(prev))) u = VOICELESS[u];
     if (u === 'i' && prev === 'i' && isVowel(next)) return;
     if (!isVowel(u) && u === prev) return;
-    segs.push({ u, at: s.at });
+    segs.push({ u, at: s.at, glide: s.u === 'j' && isVowel(next) });
   });
   return { segs, stress: moved };
 }
-/* La voyelle qui porte l'accent : la première à partir de la marque. */
+/* La voyelle qui porte l'accent : la première à partir de la marque ; un j devant une voyelle n'en est pas une. */
 const nucleus = c => {
   if (c.stress < 0) return -1;
-  for (let i = c.stress; i < c.segs.length; i++) if (isVowel(c.segs[i].u)) return i;
+  for (let i = c.stress; i < c.segs.length; i++) if (isVowel(c.segs[i].u) && !c.segs[i].glide) return i;
   return c.stress;
 };
 
