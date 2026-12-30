@@ -15,6 +15,9 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const browser = require('./lib/browser');
 const fakepacks = require('./lib/fakepacks');
 const { text: words } = require('./lib/langs');
+const { dutchWords } = require('./lib/dutch');
+const { PROSE } = require('./lib/prose');
+const tree = require('./lib/tree');
 const ROOT = path.resolve(process.argv[2] || '.');
 
 let fails = 0, checks = 0;
@@ -872,8 +875,9 @@ block('la voix du cours est créditée et dite de synthèse, dans les réglages 
 });
 
 /* Avec les enregistrements, la voix de l'appareil n'est plus que le filet : le prénom, la commune, l'employeur et les
-   mots de l'apprenant. Les avis qui la décrivent le disent (l'accueil, les réglages, le docteur), dans les deux langues
+   mots de l'apprenant, et les chaînes que l'outil a tenues (tools/audio/held.tsv). Les avis qui la décrivent le disent (l'accueil, les réglages, le docteur), dans les deux langues
    et pour les trois voix possibles ; sans enregistrements, ils disent mot pour mot ce qu'ils disaient. */
+const HELD = fs.readFileSync(path.join(ROOT, 'tools/audio/held.tsv'), 'utf8').trim().split(/\r?\n/).slice(1).map(l => l.split('\t')[0]);
 const DEVICES = {
   be: { voices: VOICES, note: 'voiceNoteBe', title: null, capability: 'capabilityFull' },
   nl: { voices: [{ name: 'Xander', lang: 'nl-NL', localService: true }], note: 'voiceNoteNl', title: 'voiceNorthTitle', capability: 'capabilityScored' },
@@ -888,6 +892,8 @@ block('les avis sur la voix de l\'appareil : le filet des enregistrements, ou, s
       if (rec) ok(words(String(t.docHeardNoRec)).indexOf(words(String(t.docRecTitle))) >= 0, where + 'docHeardNoRec nomme une partie que l\'écran n\'a pas');
       const pick = k => { const v = t[rec ? k + 'Rec' : k]; ok(typeof v === 'string' && v.length > 0, where + 'la clé ' + (rec ? k + 'Rec' : k) + ' manque'); return words(String(v)); };
       const note = pick(D.note);
+      if (rec) ok((note.indexOf(l === 'fr' ? 'mots et phrases du cours' : 'the course’s words and sentences') >= 0) === HELD.length > 0,
+        where + 'l\'avis dit que des chaînes du cours n\'ont pas d\'enregistrement, tant qu\'il y en a de tenues (' + HELD.length + ') : ' + note);
       B.NL.ui.go('vandaag');
       const notice = (/<button class="notice"[\s\S]*?<\/button>/.exec(B.app.innerHTML) || [''])[0];
       if (!D.title) ok(notice === '', where + 'une voix flamande, et l\'accueil prévient quand même');
@@ -903,6 +909,47 @@ block('les avis sur la voix de l\'appareil : le filet des enregistrements, ou, s
       ok(words(B.app.innerHTML).indexOf(pick('docHeardNo')) >= 0, where + '« non, rien »');
     }
   }
+});
+
+/* Ce que l'écran montre quand la page a ses enregistrements vient tout entier de la table de texte : chaque texte de NL.t
+   devient ⟦clé⟧, et il ne reste que du néerlandais et le crédit de la voix. test/lang.js fait ce contrôle sur tous les
+   écrans, mais sur une page sans enregistrements : il ne voit ni les avis en Rec ni la voix sur l'écran des sources. */
+block('avec les enregistrements, aucun mot hors de la table sur les sources, le docteur, l\'accueil et les réglages', async () => {
+  const B = await docPage(docFolder(true), { voices: [], recogniser: true, ua: browser.UA.EDG }), T = B.NL.t;
+  Object.keys(T).forEach(k => {
+    T[k] = tree.rewrite(T[k], (x, key, where) => key === 'id' || key === 'nl' ? x
+      : typeof x === 'string' ? '⟦' + where + '⟧' : typeof x === 'function' ? () => '⟦' + where + '⟧' : x, '', k);
+  });
+  tree.rewriteCourse(B.NL.content, (s, key) => typeof s === 'string' && (key === 'fr' || key === 'en' || PROSE.indexOf(key) >= 0) ? '⟪⟫' : s);
+  const dutch = dutchWords(B.NL), SYSTEM = ['edge', 'localstorage'];   // le navigateur et le stockage, par leur nom
+  const strays = html => words(html.replace(/<p class="credit-line"[\s\S]*?<\/p>/g, ' ')
+    .replace(/\s(aria-label|placeholder|title|alt)="([^"]*)"/g, ' > $2 <').replace(/&[a-z]+;/g, ' ')).replace(/⟦[^⟧]*⟧/g, ' ')
+    .split(/[^\p{L}\p{N}]+/u).map(w => w.toLowerCase())
+    .filter(w => w.length > 1 && !/\p{N}/u.test(w) && !dutch.has(w) && SYSTEM.indexOf(w) < 0);
+  const views = [['bronnen', 'creditsVoiceBody'], ['doctor', 'docFixRec'], ['vandaag', 'voiceNoteNoneRec'], ['instellingen', 'setVoiceRec']];
+  for (const [name, key] of views) {
+    B.NL.ui.go(name === 'instellingen' ? 'vandaag' : name);
+    if (name === 'instellingen') B.NL.ui.openSheet(name);
+    const html = B.app.innerHTML;
+    ok(html.indexOf('⟦' + key + '⟧') >= 0, name + ' : le texte ' + key + ' n\'est pas à l\'écran, le contrôle ne voit pas ce qu\'il doit voir');
+    ok(strays(html).length === 0, name + ' : mots hors de la table : ' + strays(html).join(', '));
+  }
+});
+
+/* Une chaîne tenue (tools/audio/held.tsv) n'a pas d'enregistrement : touchée à l'écran, la voix de l'appareil la dit, au
+   débit normal et au débit lent, même hors ligne, et la page ne demande rien au réseau. Sur le vrai audio/. */
+block('une chaîne tenue, touchée à l\'écran : la voix de l\'appareil, le bouton lent compris, sans rien demander au réseau', async () => {
+  const held = HELD[0];
+  const B = page({ skip: [], recordings: { folder: path.join(ROOT, 'audio') } });
+  await flush(); await flush();
+  ok(B.NL.recordings.on() && !B.NL.recordings.has(held), 'la chaîne tenue « ' + held + ' » a un enregistrement');
+  const asked = B.recordings.fetches.length;
+  B.ctx.navigator.onLine = false;
+  B.tap({ say: held }); B.tap({ say: held, slow: '1' });
+  await flush();
+  const said = B.spoken.filter(s => s.text === held);
+  ok(said.length === 2 && said[0].rate !== 0.62 && said[1].rate === 0.62, 'la voix de l\'appareil : ' + JSON.stringify(said.map(s => s.rate)));
+  ok(B.recordings.fetches.length === asked && B.recordings.elements.every(e => e.plays.every(p => !/^blob:/.test(p.src))), 'une chaîne tenue demande ou joue un enregistrement');
 });
 
 block('Lezen : un haut-parleur par phrase dès que la page a ses enregistrements, même sans voix néerlandaise', async () => {
