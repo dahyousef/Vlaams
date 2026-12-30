@@ -39,12 +39,12 @@ async function suite(TMP) {
   same(v('fˈɑp', '/fɑp/')[0], 'agrees', 'un dictionnaire sans marque ne contredit pas l\'accent');
 
   /* ==================================================== 3. les cinq sons corrigés, et ceux qui ne le sont pas */
-  same(v('tˈɪkɛt', '/ˈtɪkət/'), ['rewritten', 'tˈɪkət'], 'une voyelle pleine où le dictionnaire a un schwa');
+  same(v('pˈɪkɛl', '/ˈpɪkəl/'), ['rewritten', 'pˈɪkəl'], 'une voyelle pleine où le dictionnaire a un schwa');
   same(v('ʋˈɔmən', '/ˈʋoːmə(n)/'), ['rewritten', 'ʋˈoːmən'], 'ɔ où il a oː');
   same(v('ˌɑlspɵklˈif', '/ˌɑ(l)spyˈklif/'), ['rewritten', 'ˌɑlspyklˈif'], 'ɵ où il a y');
-  same(v('pˈɪzaː', '/ˈpi.zaː/'), ['rewritten', 'pˈizaː'], 'ɪ où il a i');
+  same(v('lˈɪvaː', '/ˈli.vaː/'), ['rewritten', 'lˈivaː'], 'ɪ où il a i');
   same(v('wˈeːkər', '/ˈʋeːkər/'), ['rewritten', 'ʋˈeːkər'], 'w où il a ʋ');
-  same(v('mˈɛvrʌʊ', '/məˈvrɑu/'), ['rewritten+stress', 'məvrˈʌʊ'], 'un son et l\'accent ensemble');
+  same(v('dˈɛvlʌʊ', '/dəˈvlɑu/'), ['rewritten+stress', 'dəvlˈʌʊ'], 'un son et l\'accent ensemble');
   same(v('pˈɑnkən', '/ˈpɛŋkə(n)/'), ['differs', 'pˈɑnkən'], 'un son que la règle ne nomme pas reste tel quel, et compte contre la lecture');
   same(v('jˈɔf', '/dʒɔf/')[0], 'misread', 'un son d\'emprunt (ʒ) lu à la néerlandaise : mal lu');
   same(v('bˈɵx', '/bɵɡ/')[0], 'misread', 'un son d\'emprunt (ɡ) : mal lu');
@@ -56,62 +56,62 @@ async function suite(TMP) {
   same(v('pˈivɪp', '/ˈpɪvɪp/')[0], 'differs', 'i où le dictionnaire a ɪ : la règle ne va que dans l\'autre sens');
 
   /* ==================================================== 4. quelle prononciation compte */
-  same(v('tˈɪkət', '/dʒɔf/', '/ˈtɪkət/')[0], 'agrees', 'la prononciation qui laisse le moins de différences');
+  same(v('pˈɪkəl', '/dʒɔf/', '/ˈpɪkəl/')[0], 'agrees', 'la prononciation qui laisse le moins de différences');
   same(v('hˈɑmoː', '/ɦɑˈmoː/', '/ˈɦɑmoː/')[0], 'agrees', 'à différences égales, celle dont l\'accent s\'accorde');
-  same(v('tˈɪkɛtɛn', '/ˈtɪpɛtɛn/', '/ˈtikətən/')[0], 'rewritten', 'moins de différences sans règle passe avant moins de différences en tout');
+  same(v('pˈɪkɛlɛn', '/ˈpɪpɛlɛn/', '/ˈpikələn/')[0], 'rewritten', 'moins de différences sans règle passe avant moins de différences en tout');
   same(R.judge('x', 'fˈɑp', [E('/fɑp/', 'nord'), E('/fɑp/', 'ici', 'Belgium')]).entry, 'ici', 'puis une prononciation belge : son entrée est nommée');
 
   /* ==================================================== 5. la correction dans une proposition */
-  const moved = R.judge('moelefap', 'mˈuləfˌɑp', [E('/mu.lə.ˈfɑp/')]).change, ticket = R.judge('ticket', 'tˈɪkɛt', [E('/ˈtɪkət/')]).change;
+  const moved = R.judge('moelefap', 'mˈuləfˌɑp', [E('/mu.lə.ˈfɑp/')]).change, pikkel = R.judge('pikkel', 'pˈɪkɛl', [E('/ˈpɪkəl/')]).change;
   same(R.apply('mˌuləfɑp', moved), 'muləfˌɑp', 'la marque que le mot porte là est celle qui bouge');
   same(R.apply('muləfɑp', moved), 'muləfɑp', 'un mot sans marque n\'en reçoit pas');
-  same(R.apply('dˈɪkɛt', ticket), 'dˈɪkət', 'un son différent au bord du mot n\'empêche rien');
-  same([R.apply('tˈɪkɛtə', ticket), R.apply('tˈɪkɑt', ticket)], [null, null], 'un autre nombre de sons, ou un autre son à la place changée : pas de correction');
+  same(R.apply('bˈɪkɛl', pikkel), 'bˈɪkəl', 'un son différent au bord du mot n\'empêche rien');
+  same([R.apply('pˈɪkɛlə', pikkel), R.apply('pˈɪkɑl', pikkel)], [null, null], 'un autre nombre de sons, ou un autre son à la place changée : pas de correction');
 
   /* ==================================================== 6. le plan des chaînes */
-  const LINES = { fap: 'fˈɑp', ticket: 'tˈɪkɛt', het: 'hˈət', jof: 'jˈɔf', panken: 'pˈɑnkən', sofie: 'sˈoːfi', ge: 'ɣˈə', bug: 'bˈɵx' };
+  const LINES = { fap: 'fˈɑp', pikkel: 'pˈɪkɛl', hep: 'hˈəp', jof: 'jˈɔf', panken: 'pˈɑnkən', sofie: 'sˈoːfi', ge: 'ɣˈə', bug: 'bˈɵx' };
   const calls = [];
   const lines = async t => {
     calls.push(t);
     return [].concat(...t.split('\n\n').map(x => x.split(/[,.?!](?:\s|$)/).filter(y => y.trim()).map(c => c.trim().split(/\s+/).map(w => LINES[w.toLowerCase()] || (w === 'ge/gij' ? 'ɣˈə ɣˈɛi' : 'zz')).join(' '))));
   };
-  const DICT = { fap: [E('/fɑp/', 'fap')], ticket: [E('/ˈtɪkət/', 'ticket')], het: [E('/ɦət/', 'het')], jof: [E('/dʒɔf/', 'jof')], panken: [E('/ˈpɛŋkə(n)/', 'panken')] };
+  const DICT = { fap: [E('/fɑp/', 'fap')], pikkel: [E('/ˈpɪkəl/', 'pikkel')], hep: [E('/ɦəp/', 'hep')], jof: [E('/dʒɔf/', 'jof')], panken: [E('/ˈpɛŋkə(n)/', 'panken')] };
   const entries = async words => new Map(Object.keys(DICT).filter(k => words.has(k)).map(k => [k, DICT[k]]));
-  const S = ['Fap, het ticket.', 'fap', 'Ticket', 'panken', 'Sofie', 'de jof (werk)', 'het panken', 'ticket ge/gij'].map(text => ({ text }));
+  const S = ['Fap, hep pikkel.', 'fap', 'Pikkel', 'panken', 'Sofie', 'de jof (werk)', 'hep panken', 'pikkel ge/gij'].map(text => ({ text }));
   const p = await R.plan(S, { lines, entries });
   const of = t => p.of.get(t);
-  same([of('Fap, het ticket.').clauses.map(c => c.ph), of('Fap, het ticket.').corrections, of('Fap, het ticket.').single], [['fˈɑp', 'hˈət tˈɪkət'], [[1, 'hˈət tˈɪkət']], false], 'une chaîne : chaque proposition, corrigée mot à mot, et ce qui a changé pour le cachet');
+  same([of('Fap, hep pikkel.').clauses.map(c => c.ph), of('Fap, hep pikkel.').corrections, of('Fap, hep pikkel.').single], [['fˈɑp', 'hˈəp pˈɪkəl'], [[1, 'hˈəp pˈɪkəl']], false], 'une chaîne : chaque proposition, corrigée mot à mot, et ce qui a changé pour le cachet');
   same([of('fap').corrections, of('fap').single, of('fap').none, of('fap').wrong], [[], true, [], []], 'un mot qui s\'accorde : rien ne change, et son cachet reste celui de 6a');
-  same([of('Ticket').clauses[0].ph, of('panken').wrong, of('Sofie').none], ['tˈɪkət', ['panken'], ['Sofie']], 'un mot corrigé, un mot que le dictionnaire contredit, un mot qu\'il n\'a pas');
-  same([of('de jof (werk)').spoken, of('de jof (werk)').misread, of('het panken').wrong], ['de jof', ['jof'], ['panken']], 'la forme parlée est celle qu\'on lit ; un mot mal lu se retrouve dans la chaîne qui le porte');
-  same([of('ticket ge/gij').uncorrected, of('ticket ge/gij').clauses[0].ph], [['ticket'], 'tˈɪkɛt ɣˈə ɣˈɛi'], 'plus de sons que de mots : la proposition reste telle quelle, et le mot non corrigé est nommé');
-  same(p.words.map(w => w.word + ' ' + w.verdict), ['fap agrees', 'het agrees', 'ticket rewritten', 'panken differs', 'Sofie none', 'de none', 'jof misread', 'ge/gij none'], 'un mot par ligne, écrit en minuscules si le cours l\'écrit ainsi une fois');
-  const left = await R.plan(S, { lines, entries, left: new Set(['panken', 'ticket']) });
+  same([of('Pikkel').clauses[0].ph, of('panken').wrong, of('Sofie').none], ['pˈɪkəl', ['panken'], ['Sofie']], 'un mot corrigé, un mot que le dictionnaire contredit, un mot qu\'il n\'a pas');
+  same([of('de jof (werk)').spoken, of('de jof (werk)').misread, of('hep panken').wrong], ['de jof', ['jof'], ['panken']], 'la forme parlée est celle qu\'on lit ; un mot mal lu se retrouve dans la chaîne qui le porte');
+  same([of('pikkel ge/gij').uncorrected, of('pikkel ge/gij').clauses[0].ph], [['pikkel'], 'pˈɪkɛl ɣˈə ɣˈɛi'], 'plus de sons que de mots : la proposition reste telle quelle, et le mot non corrigé est nommé');
+  same(p.words.map(w => w.word + ' ' + w.verdict), ['fap agrees', 'hep agrees', 'pikkel rewritten', 'panken differs', 'Sofie none', 'de none', 'jof misread', 'ge/gij none'], 'un mot par ligne, écrit en minuscules si le cours l\'écrit ainsi une fois');
+  const left = await R.plan(S, { lines, entries, left: new Set(['panken', 'pikkel']) });
   const cased = await R.plan([{ text: 'fap' }], { lines, entries: async () => new Map([['fap', [E('/fɔp/', 'Fap'), E('/fɑp/', 'fap')]]]) });
   const other = await R.plan([{ text: 'fap' }], { lines, entries: async () => new Map([['fap', [E('/fɑp/', 'Fap'), E('/fɔp/', 'fap')]]]) });
   same([cased.words[0].verdict, other.words[0].verdict], ['agrees', 'differs'], 'l\'entrée écrite comme le mot compte seule, quand il y en a une');
-  same([left.of.get('panken').wrong, left.of.get('Ticket').corrections, left.words.filter(w => w.verdict === 'left').length], [[], [], 2], 'un mot de left-as-read.tsv est laissé comme il est lu, et rien ne compte contre lui');
+  same([left.of.get('panken').wrong, left.of.get('Pikkel').corrections, left.words.filter(w => w.verdict === 'left').length], [[], [], 2], 'un mot de left-as-read.tsv est laissé comme il est lu, et rien ne compte contre lui');
   const nja = await R.plan([{ text: 'nja' }], { lines: async () => ['ɲˈaː'], entries: async () => new Map() });
   same(nja.of.get('nja').corrections, [[0, 'njˈaː']], 'les deux symboles sont récrits aussi dans un mot que rien d\'autre ne corrige');
-  const joined = await R.plan([{ text: 'ticket' }, { text: 'de ticket' }], { entries, lines: async t => t.split('\n\n').map(x => ({ ticket: 'tˈɪkɛt', de: 'də', 'de ticket': 'də tˈɪkɛ' })[x]) });
-  same([joined.of.get('de ticket').uncorrected, joined.of.get('de ticket').corrections], [['ticket'], []], 'un mot que la proposition dit avec un autre nombre de sons n\'est pas corrigé, et il est nommé');
+  const joined = await R.plan([{ text: 'pikkel' }, { text: 'de pikkel' }], { entries, lines: async t => t.split('\n\n').map(x => ({ pikkel: 'pˈɪkɛl', de: 'də', 'de pikkel': 'də pˈɪkɛ' })[x]) });
+  same([joined.of.get('de pikkel').uncorrected, joined.of.get('de pikkel').corrections], [['pikkel'], []], 'un mot que la proposition dit avec un autre nombre de sons n\'est pas corrigé, et il est nommé');
 
   /* ==================================================== 7. les textes passent par cent */
   calls.length = 0;
   await R.plan(Array.from({ length: 150 }, (x, i) => ({ text: 'fap ' + i })), { lines, entries });
   same(calls.length, 4, 'cent cinquante chaînes, 151 mots : quatre appels du front end');
   calls.length = 0;
-  const odd = await R.plan([{ text: 'fap' }, { text: 'het ticket' }, { text: 'Ah ... !' }], { entries, lines: async t => { calls.push(t); return t.split('\n\n').filter(x => x !== 'Ah ... !' || t === x).map(x => x === 'het ticket' ? 'hˈət tˈɪkɛt' : LINES[x] || 'zz'); } });
-  same([odd.of.get('het ticket').clauses[0].ph, calls.slice(0, 5)], ['hˈət tˈɪkət', ['fap\n\nhet ticket\n\nAh ... !', 'fap', 'het ticket\n\nAh ... !', 'het ticket', 'Ah ... !']], 'un lot dont le nombre de lignes n\'est pas le bon est coupé en deux, jusqu\'au texte seul');
+  const odd = await R.plan([{ text: 'fap' }, { text: 'hep pikkel' }, { text: 'Ah ... !' }], { entries, lines: async t => { calls.push(t); return t.split('\n\n').filter(x => x !== 'Ah ... !' || t === x).map(x => x === 'hep pikkel' ? 'hˈəp pˈɪkɛl' : LINES[x] || 'zz'); } });
+  same([odd.of.get('hep pikkel').clauses[0].ph, calls.slice(0, 5)], ['hˈəp pˈɪkəl', ['fap\n\nhep pikkel\n\nAh ... !', 'fap', 'hep pikkel\n\nAh ... !', 'hep pikkel', 'Ah ... !']], 'un lot dont le nombre de lignes n\'est pas le bon est coupé en deux, jusqu\'au texte seul');
 
   /* ==================================================== 8. le dictionnaire, et la table */
   const file = path.join(TMP, 'nl.jsonl');
   fs.writeFileSync(file, [{ word: 'Fap', lang_code: 'nl', sounds: [{ ipa: '/fɑp/', tags: ['Belgium'] }, { audio: 'x.ogg' }] }, { word: 'fap', lang_code: 'de', sounds: [{ ipa: '/daːk/' }] }, { word: 'kaf', lang_code: 'nl', sounds: [{ ipa: '/kɑf/' }] }, { word: 'fap', lang_code: 'nl' }].map(o => JSON.stringify(o)).join('\n') + '\n\n');
   same(Array.from(await R.loadDictionary(file, new Set(['fap', 'huis']))), [['fap', [{ word: 'Fap', ipa: '/fɑp/', tags: ['Belgium'] }]]], 'le dictionnaire : les entrées néerlandaises des mots demandés, avec une prononciation');
   const tsv = R.wordsTsv(p.words);
-  same(tsv.split('\n').slice(0, 2).concat(tsv.split('\n').filter(l => /^ticket/.test(l))), ['word\tline\tverdict\treads\tentry\tdiffers', 'Sofie\tsˈoːfi\tnone\tsˈoːfi\t\t0', 'ticket\ttˈɪkɛt\trewritten\ttˈɪkət\tticket\t0'], 'words.tsv : une ligne par mot, triée');
+  same(tsv.split('\n').slice(0, 2).concat(tsv.split('\n').filter(l => /^pikkel/.test(l))), ['word\tline\tverdict\treads\tentry\tdiffers', 'Sofie\tsˈoːfi\tnone\tsˈoːfi\t\t0', 'pikkel\tpˈɪkɛl\trewritten\tpˈɪkəl\tpikkel\t0'], 'words.tsv : une ligne par mot, triée');
   const fixed = R.correctionsTsv(p.of);
-  same([fixed, Array.from(R.parseCorrections(fixed))], ['text\tclause\tphonemes\nFap, het ticket.\t1\thˈət tˈɪkət\nTicket\t0\ttˈɪkət\n', [['Fap, het ticket.', [[1, 'hˈət tˈɪkət']]], ['Ticket', [[0, 'tˈɪkət']]]]], 'corrections.tsv : une ligne par proposition corrigée, et elle se relit');
+  same([fixed, Array.from(R.parseCorrections(fixed))], ['text\tclause\tphonemes\nFap, hep pikkel.\t1\thˈəp pˈɪkəl\nPikkel\t0\tpˈɪkəl\n', [['Fap, hep pikkel.', [[1, 'hˈəp pˈɪkəl']]], ['Pikkel', [[0, 'pˈɪkəl']]]]], 'corrections.tsv : une ligne par proposition corrigée, et elle se relit');
   ok(tsv.indexOf('dʒɔf') < 0 && tsv.indexOf('pɛŋk') < 0, 'words.tsv ne copie aucune prononciation du dictionnaire');
 }
 
