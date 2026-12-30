@@ -12,44 +12,53 @@ ROOT=.
 
 sh build.sh
 
-node test/smoke.js    "$ROOT"
-node test/helpers.js  "$ROOT"
-node test/dehet.js    "$ROOT"
-node test/content.js  "$ROOT"
-node test/engine.js   "$ROOT"
-node test/screens.js  "$ROOT"
-node test/lang.js     "$ROOT"
-node test/typed.js    "$ROOT"
-node test/sim.js      "$ROOT"
-node test/firstrun.js "$ROOT"
-node test/sync.js     "$ROOT"
-node test/hooks.js    "$ROOT"
-node test/spoken.js   "$ROOT"
-node test/recordings.js "$ROOT"
-node test/player.js   "$ROOT"
-node test/store.js    "$ROOT"
+# Chaque suite est un processus à elle, et aucune n'écrit dans le dossier du dépôt : elles tournent à plusieurs, JOBS à la
+# fois (les cœurs de la machine, huit au plus ; JOBS=1 les lance l'une après l'autre). « t » ajoute une ligne à la liste.
+# Une ligne « ok » ou « ÉCHEC » paraît quand une suite finit ; à la fin, la sortie de chacune, dans l'ordre de la liste.
+JOBS="${JOBS:-$(nproc 2>/dev/null || echo 4)}"
+[ "$JOBS" -le 8 ] || JOBS=8
+LOGS=$(mktemp -d)
+trap 'rm -rf "$LOGS"' EXIT
+N=100
+t() { N=$((N + 1)); echo "$N $*" >> "$LOGS/list"; }
+
+t node test/smoke.js    "$ROOT"
+t node test/helpers.js  "$ROOT"
+t node test/dehet.js    "$ROOT"
+t node test/content.js  "$ROOT"
+t node test/engine.js   "$ROOT"
+t node test/screens.js  "$ROOT"
+t node test/lang.js     "$ROOT"
+t node test/typed.js    "$ROOT"
+t node test/sim.js      "$ROOT"
+t node test/firstrun.js "$ROOT"
+t node test/sync.js     "$ROOT"
+t node test/hooks.js    "$ROOT"
+t node test/spoken.js   "$ROOT"
+t node test/recordings.js "$ROOT"
+t node test/player.js   "$ROOT"
+t node test/store.js    "$ROOT"
 # Les contrôles de l'outil de la séance de contrôle de l'anglais, sans écrire ses fichiers :
 # une glose que owed() ne compte pas, ou un côté vide que le contenu n'explique pas.
-node test/tools/check-files.js "$ROOT"
+t node test/tools/check-files.js "$ROOT"
 # Le kit de répartition (tools/content/) : Split, Check et Merge, les tables, le cache
 # épinglé et l'outil de lecture, dans une copie du dépôt et sans réseau.
-node test/tools/fanout.js "$ROOT"
+t node test/tools/fanout.js "$ROOT"
 # Les sources externes du kit (tools/content/kaikki.js, tools/content/tatoeba.js), sur des
 # fichiers faits par la suite.
-node test/tools/sources.js "$ROOT"
+t node test/tools/sources.js "$ROOT"
 # Les outils de la passe d'apprenant, sans navigateur : une passe qui s'arrête en route le dit.
-node test/tools/learner-pass.js "$ROOT"
+t node test/tools/learner-pass.js "$ROOT"
 # L'outil des enregistrements (tools/audio/) : forme parlée, rognage, MP3, refus et téléchargement de la voix,
 # sans paquet, sans .cache/ ni ffmpeg : la voix et ffmpeg y sont des doubles.
-node test/tools/audio.js "$ROOT"
-node test/tools/reading.js "$ROOT"
-node test/tools/hearing.js "$ROOT"
+t node test/tools/audio.js "$ROOT"
+t node test/tools/reading.js "$ROOT"
+t node test/tools/hearing.js "$ROOT"
 
 # Une voix et un navigateur par ligne : c'est là que vivent les vrais problèmes.
 for c in "nl-BE OPR" "nl-NL OPR" "none OPR" "nl-BE EDG" "nl-NL EDG" "none EDG" "nl-BE IOS" "nl-BE SAF"; do
   set -- $c
-  echo "--- journey $1 $2 ---"
-  node test/journey.js "$ROOT" "$1" "$2"
+  t node test/journey.js "$ROOT" "$1" "$2"
 done
 
 # Cinq apprenants : celui qui épuise le budget du jour, celui qui ne fait
@@ -64,14 +73,25 @@ done
 # ne laissent rien à juger au plafond de l'arriéré ; les quatre autres gardent
 # PACE_DAYS (200 par défaut), et les trois à une séance par jour le plafond de
 # l'arriéré, sans cette borne.
-node test/pace.js "$ROOT" "${PACE_DAYS:-200}"
-node test/pace.js "$ROOT" "${PACE_DAYS:-200}" one
-node test/pace.js "$ROOT" "${PACE_DAYS:-200}" one quiet
-node test/pace.js "$ROOT" "${PACE_DAYS:-200}" one drift
-node test/pace.js "$ROOT" 300 one groot
+t node test/pace.js "$ROOT" "${PACE_DAYS:-200}"
+t node test/pace.js "$ROOT" "${PACE_DAYS:-200}" one
+t node test/pace.js "$ROOT" "${PACE_DAYS:-200}" one quiet
+t node test/pace.js "$ROOT" "${PACE_DAYS:-200}" one drift
+t node test/pace.js "$ROOT" 300 one groot
 # Un seul jour, comme les tâches d'un plan la lancent : ce qui ne se juge que
 # sur la durée dit « non jugé », et ne compte pas comme un problème.
-node test/pace.js "$ROOT" 1
+t node test/pace.js "$ROOT" 1
+
+# Les plus longues d'abord : la dernière à finir ne tourne pas seule.
+one='n=$1; shift; s=$(date +%s); if "$@" > "$LOGS/$n.log" 2>&1; then r=ok; else r="ÉCHEC (code $?)"; echo "$n" >> "$LOGS/failed"; fi; echo "$r $(($(date +%s) - s)) s  $*"'
+export LOGS
+{ grep -E 'pace.js|fanout.js|journey.js' "$LOGS/list"; grep -vE 'pace.js|fanout.js|journey.js' "$LOGS/list"; } | xargs -P "$JOBS" -L 1 sh -c "$one" suite
+while read -r n line; do echo; echo "=== $line"; cat "$LOGS/$n.log"; done < "$LOGS/list"
+if [ -f "$LOGS/failed" ]; then
+  echo
+  while read -r n; do echo "FAIL: $(sed -n "s/^$n //p" "$LOGS/list")"; done < "$LOGS/failed"
+  exit 1
+fi
 
 # Le build versionné doit correspondre à ses sources : index.html et
 # artifact.html sont ce que Vercel et l'artefact servent. En CI, un écart est
