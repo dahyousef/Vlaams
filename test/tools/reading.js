@@ -43,11 +43,15 @@ async function suite(TMP) {
   same(v('jˈɔp', '/dʒɔp/')[0], 'misread', 'un son d\'emprunt (ʒ) lu à la néerlandaise : mal lu');
   same(v('bˈɵx', '/bɵɡ/')[0], 'misread', 'un son d\'emprunt (ɡ) : mal lu');
   same(v('dˌeːɑdlˈinə', '/ˈdɛtlɑin/')[0], 'misread', 'trois sons ou plus : mal lu');
+  same([v('pˈɑlɔm', '/ˈtɛsɔm/'), v('pˈɑlɔm', '/ˈtɛlɔm/')].map(r => r[0]), ['misread', 'differs'], 'trois sons, puis deux');
+  same(v('pˈɑlɔmɛn', '/ˈtɛlɔmən/')[0], 'differs', 'un son que la règle corrige ne compte pas parmi les trois');
+  same(v('zˈyːr', '/zyr/')[0], 'agrees', 'la longueur de y');
   same(v('sˈaːnə'), ['none', 'sˈaːnə'], 'sans prononciation au dictionnaire : rien à comparer');
 
   /* ==================================================== 4. quelle prononciation compte */
   same(v('tˈɪkət', '/dʒɔp/', '/ˈtɪkət/')[0], 'agrees', 'la prononciation qui laisse le moins de différences');
   same(v('hˈɑloː', '/ɦɑˈloː/', '/ˈɦɑloː/')[0], 'agrees', 'à différences égales, celle dont l\'accent s\'accorde');
+  same(v('tˈɪkɛtɛn', '/ˈtɪpɛtɛn/', '/ˈtikətən/')[0], 'rewritten', 'moins de différences sans règle passe avant moins de différences en tout');
   same(R.judge('x', 'dˈɑx', [E('/dɑx/', 'nord'), E('/dɑx/', 'ici', 'Belgium')]).entry, 'ici', 'puis une prononciation belge : son entrée est nommée');
 
   /* ==================================================== 5. la correction dans une proposition */
@@ -76,6 +80,9 @@ async function suite(TMP) {
   same([of('ticket ge/gij').uncorrected, of('ticket ge/gij').clauses[0].ph], [['ticket'], 'tˈɪkɛt ɣˈə ɣˈɛi'], 'plus de sons que de mots : la proposition reste telle quelle, et le mot non corrigé est nommé');
   same(p.words.map(w => w.word + ' ' + w.verdict), ['dag agrees', 'het agrees', 'ticket rewritten', 'tanken differs', 'Sofie none', 'de none', 'job misread', 'ge/gij none'], 'un mot par ligne, écrit en minuscules si le cours l\'écrit ainsi une fois');
   const left = await R.plan(S, { lines, entries, left: new Set(['tanken', 'ticket']) });
+  const cased = await R.plan([{ text: 'dag' }], { lines, entries: async () => new Map([['dag', [E('/dɔx/', 'Dag'), E('/dɑx/', 'dag')]]]) });
+  const other = await R.plan([{ text: 'dag' }], { lines, entries: async () => new Map([['dag', [E('/dɑx/', 'Dag'), E('/dɔx/', 'dag')]]]) });
+  same([cased.words[0].verdict, other.words[0].verdict], ['agrees', 'differs'], 'l\'entrée écrite comme le mot compte seule, quand il y en a une');
   same([left.of.get('tanken').wrong, left.of.get('Ticket').corrections, left.words.filter(w => w.verdict === 'left').length], [[], [], 2], 'un mot de left-as-read.tsv est laissé comme il est lu, et rien ne compte contre lui');
 
   /* ==================================================== 7. les textes passent par cent */

@@ -31,6 +31,9 @@ async function suite(TMP) {
   yes('tweeëntwintig euro', '22 euro', 'le tréma d\'un nombre écrit');
   yes('duizend euro', '1.000 euro', 'le point des milliers');
   yes('Ik zit vast op één ding', 'Ik zit vast op 1 ding.', 'één et 1');
+  yes('Het is een ding', 'Het is 1 ding.', 'een et 1');
+  no('Vandaag is het een drukke dag.', 'Vandaag is het één drukke dag.', 'le nombre entendu où l\'article est écrit');
+  no('Ik zit vast op één ding', 'Ik zit vast op een ding', 'l\'article entendu où le nombre est écrit');
   yes('Goeienavond, met Tom.', 'Goedenavond, met Tom.', 'une graphie de la liste');
   yes('dokter Peeters', 'Dokter Peters', 'un nom de la liste');
   yes('de e-mail', 'De email.', 'un trait d\'union');
@@ -39,10 +42,12 @@ async function suite(TMP) {
   no('de groenten', 'de groenten, de gronden', 'un autre mot au second tour');
   no('de oom', 'de om', 'un autre mot');
   no('de oom', 'de', 'un texte incomplet');
+  no('de groenten', 'de groenten, de gro, de groenten', 'un tour coupé ailleurs qu\'à la fin');
+  no('...', 'de oom', 'un texte sans mot');
   no('de oom', '', 'rien d\'entendu');
   no('Het pakje is klaar', 'Het pakje is klaar nu', 'un mot de plus');
   no('hè', 'he', 'un accent hors des nombres');
-  same([H.lost('Het pakje is klaar', 'Het bakje is klaar'), H.lost('de oom', 'oom'), H.lost('ik ga', 'ik ga nu'), H.compare('de oom', 'de grote om').distance], [['pakje'], ['de'], [], 2], 'les mots que la transcription ne rend pas, et la distance');
+  same([H.differ('Het pakje is klaar', 'Het bakje is klaar'), H.differ('de oom', 'oom'), H.differ('ik ga', 'nu ik ga nu'), H.compare('de oom', 'de grote om').distance], [['pakje'], ['de'], ['+nu', '+nu'], 2], 'les mots qui diffèrent, ceux en trop compris, et la distance');
 
   /* ==================================================== 3. ce qu'une chaîne devient */
   let n = 0, log = [];
@@ -61,6 +66,10 @@ async function suite(TMP) {
   same(await play(P('dag'), []), ['confirmed', '', '', 'b', 'b1', 1], 'un mot seul que le dictionnaire confirme');
   same(await play(P('de oom'), ['De\n oom.']), ['confirmed', '', 'De oom.', 'b', 'b1', 1], 'rendu au premier essai');
   same((await play(P('de oom', { uncorrected: ['oom'] }), ['de oom']))[1], 'uncorrected: oom', 'un mot resté sans correction est nommé');
+  same((await play(P('de oom', { uncorrected: ['oom'] }), ['de om', 'de oom']))[1], 'uncorrected: oom', 'de même au second essai');
+  same((await play(P('de oom', { uncorrected: ['oom'] }), ['de om', 'de om', 'x', 'x']))[1], 'not given back: oom; uncorrected: oom', 'de même quand rien n\'est rendu');
+  same((await play(P('ik ga'), ['ik ga nu', 'ik ga nu', 'x', 'x']))[1], 'not given back: +nu', 'un mot ajouté est nommé');
+  same((await play(P('dag', { uncorrected: ['dag'] }), []))[1], 'uncorrected: dag', 'de même pour un mot seul');
   same(await play(P('de oom'), ['de om', 'de oom']), ['confirmed', '', 'de oom', 'bb', 'b2', 1], 'rendu au second essai : c\'est lui qui part');
   same(await play(P('de oom'), ['de om', 'de om', 'de oom']), ['held', 'second voice: oom', 'de om', 'bba', '', 0], 'la voix A est rendue et pas celle du cours : tenue');
   same(await play(P('de oom'), ['de om', 'de om', 'doe', 'de oom']), ['held', 'second voice: oom', 'de om', 'bbaa', '', 0], 'de même au second essai de la voix A');
@@ -77,8 +86,50 @@ async function suite(TMP) {
   const asked = Object.keys(pins.PINS).filter(k => /^ear\//.test(k));
   same(asked.length, 10, 'dix fichiers épinglés pour le reconnaisseur');
   ok(asked.every(k => /@\d+\.\d+\.\d+[^/]*\/|\/resolve\/[0-9a-f]{40}\//.test(pins.PINS[k].url)), 'chaque adresse nomme une version exacte ou un commit');
-  ok(/allowRemoteModels = false/.test(ear) && /'127\.0\.0\.1'/.test(ear) && !/https?:\/\/(?!127\.0\.0\.1)/.test(ear), 'la page ne demande rien hors du poste');
+  ok(/'127\.0\.0\.1'/.test(ear) && !/https?:\/\/(?!127\.0\.0\.1)/.test(ear), 'la page ne demande rien hors du poste');
   ok(!/^\s*(const|let)\s.*\brequire\(\s*'playwright-core/m.test(ear.split('async function openEar')[0]), 'playwright-core n\'est chargé que dans openEar');
+
+  /* ce que la page fait de la bibliothèque, joué ici avec des doubles */
+  const { openEar, prepare } = require(path.join(TOOL, 'lib', 'ear'));
+  const asks = [], real = { window: global.window, fetch: global.fetch, OfflineAudioContext: global.OfflineAudioContext };
+  const lib = { env: { allowRemoteModels: true, backends: { onnx: { wasm: {} } } }, pipeline: async (...a) => { asks.push(a); return async (pcm, o) => { asks.push([pcm, o]); return { text: 'de oom' }; }; } };
+  global.window = {};
+  global.fetch = async url => ({ arrayBuffer: async () => url });
+  global.OfflineAudioContext = function (...a) { this.decodeAudioData = async b => ({ getChannelData: () => a.concat(b) }); };
+  try {
+    await prepare(lib);
+    same([await global.window.hear(), lib.env.allowRemoteModels, lib.env.allowLocalModels, lib.env.localModelPath, lib.env.backends.onnx.wasm.wasmPaths], ['de oom', false, true, '/ear/', '/ear/'], 'la page : le modèle local, jamais celui du réseau');
+    same(asks, [['automatic-speech-recognition', 'model', { device: 'webgpu', dtype: { encoder_model: 'fp16', decoder_model_merged: 'fp16' } }], [[1, 16000, 16000, '/clip'], { language: 'dutch', task: 'transcribe' }]], 'la page : le modèle, la carte graphique, 16 000 Hz, le néerlandais');
+  } finally { Object.keys(real).forEach(k => { if (real[k] === undefined) delete global[k]; else global[k] = real[k]; }); }
+
+  /* le serveur et la file, avec un faux Edge qui lit /clip comme la page le fait */
+  const edge = over => {
+    const log = { closed: 0, busy: 0, most: 0, url: null };
+    let step = 0;
+    const page = Object.assign({ goto: async u => { log.url = u; }, evaluate: async () => {
+      if (step++ < 2) return true;
+      log.most = Math.max(log.most, ++log.busy);
+      await new Promise(r => setTimeout(r, 20));
+      const t = await (await fetch(log.url + 'clip')).text();
+      log.busy--;
+      return t;
+    } }, over);
+    return { log, chromium: { launch: async () => ({ newPage: async () => page, close: async () => { log.closed++; } }) } };
+  };
+  const down = async url => { try { await fetch(url); return false; } catch (e) { return true; } };
+  ['un', 'deux', 'trois'].forEach(t => fs.writeFileSync(path.join(TMP, t), t));
+  const good = edge(), open = await openEar(TMP, good.chromium);
+  same(await Promise.all(['un', 'deux', 'trois'].map(t => open.hear(path.join(TMP, t)))), ['un', 'deux', 'trois'], 'chaque écoute reçoit son propre fichier');
+  same([good.log.most, good.log.closed], [1, 0], 'une écoute à la fois');
+  await open.close();
+  same([good.log.closed, await down(good.log.url)], [1, true], 'fermé : ni navigateur ni serveur');
+  const why = async (over, wait) => { const x = edge(over); try { const o = await openEar(TMP, x.chromium, wait); try { await o.hear(path.join(TMP, 'un')); } finally { await o.close(); } return 'rien'; } catch (e) { return [e.message, x.log.closed, await down(x.log.url)]; } };
+  same(await why({ evaluate: async () => false }), ['Edge finds no graphics card that runs the recogniser (WebGPU, shader-f16)', 1, true], 'sans carte graphique : une ligne, et tout est refermé');
+  let turn = 0;
+  same((await why({ evaluate: async () => turn++ < 2 ? true : undefined }))[0], 'the recogniser gave undefined, not a text', 'ce qui n\'est pas un texte n\'est pas un verdict');
+  turn = 0;
+  same((await why({ evaluate: () => turn++ < 2 ? Promise.resolve(true) : new Promise(() => {}) }, 30))[0], 'the recogniser gave no answer in a minute', 'une carte qui se tait arrête la fabrication');
+  ok(/ear = ear \|\| openEar\(o\.root\); return \(await ear\)\.hear\(file\);/.test(fs.readFileSync(path.join(TOOL, 'make.js'), 'utf8')), 'make.js : le reconnaisseur s\'ouvre à la première écoute, qui reçoit son échec');
 }
 
 async function main() {

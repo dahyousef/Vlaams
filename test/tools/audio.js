@@ -459,20 +459,48 @@ async function suite(TMP) {
 
   /* p. ôter un enregistrement, et le rendre (D92) */
   const all11 = packs.split(COURSE, ['u1', 'u2', 'u3']), bytesOf = t => slice(R11, index(R11), t).toString('hex');
-  const kept11 = bytesOf('dag'), before11 = report(R11);
-  same(R.pull(R11, all11, 'hallo', 'on dirait\n« halo »', DAY), 'pulled "hallo": the device\'s voice speaks it; ' + index(R11).packs[0].file + ' holds 1 recordings', 'p. une chaîne ôtée : la ligne dit son paquet');
+  const kept11 = bytesOf('dag'), before11 = report(R11), dagFix = t => t === 'dag' ? [[0, 'dˈɑx']] : [];
+  const stamps11 = R.stamps(COURSE, dagFix, PINS2);
+  same(R.pull(R11, all11, 'hallo', 'on dirait\n« halo »', DAY, stamps11), 'pulled "hallo": the device\'s voice speaks it; ' + index(R11).packs[0].file + ' holds 1 recordings', 'p. une chaîne ôtée : la ligne dit son paquet');
   same([index(R11).packs[0].recordings.map(r => r[0]), bytesOf('dag') === kept11, heldRows(R11)[0], fs.readdirSync(at(R11, 'audio')).length], [['dag'], true, { text: 'hallo', reason: 'pulled: on dirait « halo »', heard: '', stamp: packs.stamp('hallo', 'hallo', [], fp), date: '2026-12-30' }, 4], 'p. les autres octets ne bougent pas, held.tsv porte ses mots, l\'ancien paquet est ôté');
   same([report(R11).held, report(R11).recorded, report(R11).owed, report(R11).reasons.pulled, report(R11).versions], [before11.held + 1, before11.recorded - 1, 0, 1, before11.versions], 'p. le rapport suit');
   made = [];
   await R.run({ root: R11, workers: 1 }, judged({ corrections: t => t === 'dag' ? [[0, 'dˈɑx']] : [] }));
   same(made, [], 'p. une fabrication ne la refait pas d\'elle-même');
-  throws(() => R.pull(R11, all11, 'hallo', 'x', DAY), /^"hallo" has no recording: it is held, pulled: on dirait « halo »$/, 'p. ôter deux fois est refusé');
-  throws(() => R.pull(R11, all11, 'zz', 'x', DAY), /^the course never speaks "zz"$/, 'p. un texte que le cours ne dit pas est refusé');
-  same(R.again(R11, all11, 'hallo'), 'owed again "hallo": run node tools/audio/make.js . (1 owed)', 'p. --again rend la chaîne à la fabrication');
-  throws(() => R.again(R11, all11, 'dag'), /^"dag" is not held$/, 'p. et refuse une chaîne qui n\'est pas tenue');
+  throws(() => R.pull(R11, all11, 'hallo', 'x', DAY, stamps11), /^"hallo" has no recording: it is held, pulled: on dirait « halo »$/, 'p. ôter deux fois est refusé');
+  throws(() => R.pull(R11, all11, 'zz', 'x', DAY, stamps11), /^the course never speaks "zz"$/, 'p. un texte que le cours ne dit pas est refusé');
+  same(R.again(R11, all11, 'hallo', stamps11), 'owed again "hallo": run node tools/audio/make.js . (1 owed)', 'p. --again rend la chaîne à la fabrication');
+  same([report(R11).owed, report(R11).partial], [1, ['u1']], 'p. le rapport dit la chaîne due, et son paquet partiel');
+  throws(() => R.again(R11, all11, 'dag', stamps11), /^"dag" is neither held nor unconfirmed$/, 'p. et refuse une chaîne confirmée');
   made = [];
   await R.run({ root: R11, workers: 1 }, judged({ corrections: t => t === 'dag' ? [[0, 'dˈɑx']] : [] }));
   same([made, heldRows(R11).map(h => h.text)], [['hallo'], ['hoi / doei', 'Mag ik?']], 'p. la fabrication suivante la refait');
+  /* une chaîne non confirmée se rend aussi : elle garde son enregistrement jusqu'à ce qu'il soit refait */
+  const soft = rows(R11).find(r => r.state === 'unconfirmed').text, softSha = rows(R11).find(r => r.text === soft).sha256;
+  R.again(R11, all11, soft, stamps11);
+  same([rows(R11).filter(r => r.text === soft).map(r => [r.state, r.reason, r.sha256 === softSha]), report(R11).owed], [[['unchecked', '', true]], 1], 'p. --again sur une chaîne non confirmée : due, et toujours jouée');
+  /* un paquet qui ne répond plus à sa table n'est pas réécrit sans ce qui manque */
+  const pack11 = at(R11, 'audio', index(R11).packs[0].file), whole11 = fs.readFileSync(pack11);
+  fs.writeFileSync(pack11, Buffer.concat([Buffer.from([0]), whole11.subarray(1)]));
+  throws(() => R.pull(R11, all11, 'dag', 'x', DAY, stamps11), /does not match records\.tsv: run node tools\/audio\/make\.js \. first$/, 'p. un paquet abîmé : ôter est refusé');
+  fs.writeFileSync(pack11, whole11);
+
+  /* q. une chaîne jugée avant l'arrêt l'est de nouveau quand ce qui l'a décidée a changé, sans que son cachet change */
+  const R13 = at(TMP, 'r13');
+  made = []; steps = 0;
+  await R.run({ root: R13, workers: 1, minutes: 1, packs: ['u1'] }, judged({ basis: () => 'avant', now: () => (steps++ < 3 ? 0 : 60000) }));
+  const first13 = made; made = [];
+  await R.run({ root: R13, workers: 1, packs: ['u1'] }, judged({ basis: t => t === 'dag' ? 'après' : 'avant' }));
+  same([first13, made], [['hallo', 'dag'], ['dag', 'hoi / doei']], 'q. la chaîne dont la décision a changé est jugée de nouveau, l\'autre est reprise');
+
+  /* r. --first sur un paquet de 6a : ce qui n'est pas refait garde son enregistrement, et reste dû */
+  const R14 = at(TMP, 'r14'), recs14 = at(R14, 'tools', 'audio', 'records.tsv');
+  await R.run({ root: R14, workers: 1, packs: ['u1'] }, fakeDeps());
+  fs.writeFileSync(recs14, fs.readFileSync(recs14, 'utf8').replace(/\tconfirmed\t/g, '\tunchecked\t'));
+  const shas = () => rows(R14).map(r => r.text + ' ' + r.state + ' ' + r.sha256.slice(0, 6)), before14 = shas();
+  await R.run({ root: R14, workers: 1, packs: ['u1'], first: 1 }, fakeDeps());
+  same([shas().length, shas().slice(1), index(R14).packs[0].recordings.length], [3, before14.slice(1), 3], 'r. les autres enregistrements restent, « unchecked »');
+  ok(/ confirmed /.test(shas()[0]) && report(R14).partial.join() === 'u1', 'r. la première est refaite, et le paquet reste partiel');
 
   /* ==================================================== 14. les processus : un par voie */
   const { openPool } = require(path.join(AUDIO, 'lib', 'pool'));

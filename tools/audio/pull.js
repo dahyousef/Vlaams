@@ -1,9 +1,11 @@
 /* Ôter un enregistrement que le mainteneur entend mal (D92), ou le rendre à la fabrication.
      node tools/audio/pull.js <dépôt> <texte> <ses mots>     la chaîne va dans held.tsv, son paquet est refait sans elle
-     node tools/audio/pull.js <dépôt> <texte> --again        la chaîne sort de held.tsv : la prochaine fabrication la refait
+     node tools/audio/pull.js <dépôt> <texte> --again        une chaîne tenue ou non confirmée : la prochaine fabrication la refait
    Ni voix, ni paquet, ni ffmpeg : seulement les octets versionnés. Les constantes de test/recordings.js bougent avec. */
-const path = require('path');
-const { pull, again } = require('./lib/run');
+const fs = require('fs'), path = require('path');
+const { pull, again, stamps } = require('./lib/run');
+const { parseCorrections } = require('./lib/reading');
+const { PINS } = require('./lib/pins');
 const { split } = require('./lib/packs');
 const spoken = require('./lib/spoken');
 
@@ -12,7 +14,9 @@ if (!repo || !text || !why || process.argv.length > 5) { console.log('usage: nod
 else {
   const root = path.resolve(repo);
   try {
-    const all = split(spoken.strings(root), spoken.page(root).content.units.map(u => u.id));
-    console.log(why === '--again' ? again(root, all, text) : pull(root, all, text, why, Date.now()));
+    const strings = spoken.strings(root), all = split(strings, spoken.page(root).content.units.map(u => u.id));
+    const fixed = parseCorrections(fs.readFileSync(path.join(root, 'tools', 'audio', 'corrections.tsv'), 'utf8').split('\r').join(''));
+    const stampOf = stamps(strings, t => fixed.get(t) || [], PINS);
+    console.log(why === '--again' ? again(root, all, text, stampOf) : pull(root, all, text, why, Date.now(), stampOf));
   } catch (e) { console.log('refused: ' + e.message); process.exitCode = 1; }
 }

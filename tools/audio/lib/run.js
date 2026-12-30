@@ -2,11 +2,12 @@
    les tests la jouent avec des doubles. Elle fait ce qui est dû et rien d'autre : une chaîne enregistrée ou tenue dont
    le cachet est celui d'aujourd'hui est gardée telle quelle, les autres sont faites et contrôlées, et un paquet n'est
    écrit que quand tout ce qui lui est dû (dans la limite de --first) est fait. Ce qui est fait attend dans
-   .cache/audio-work/ : <cachet>.json (l'état, la raison, ce qui a été entendu) et, sauf pour une chaîne tenue,
-   <cachet>.mp3. Un run arrêté reprend de là.
+   .cache/audio-work/ : <cachet>.json (l'état, la raison, ce qui a été entendu, ce qui l'a décidé) et, sauf pour une
+   chaîne tenue, <cachet>.mp3. Un run arrêté reprend de là, sauf une chaîne dont la lecture ou les listes décidées à la
+   main ont changé depuis (`basis`) : elle est jugée de nouveau.
 
      run({ root, packs, minutes, first, workers }, deps) → { code, lines }
-     deps = { strings, unitOrder, pins, corrections(text) → [[clause, phonèmes], …], need() → { ffmpeg },
+     deps = { strings, unitOrder, pins, corrections(text) → [[clause, phonèmes], …], basis(text) → texte, need() → { ffmpeg },
               make(text, out, lane) → Promise({ state, reason, heard }) (écrit l'MP3 dans out, sauf pour « held »),
               tables : { 'words.tsv': texte } écrites avec les autres, log(line), versions, now() }             */
 const fs = require('fs'), path = require('path');
@@ -72,6 +73,17 @@ function commit(root, all, state) {
   return { packs, rows, held };
 }
 
+/* Le cachet d'aujourd'hui de chaque chaîne : Map(texte → cachet). */
+const stamps = (strings, corrections, pins) => { const fp = P.fingerprint(pins); return new Map(strings.map(s => [s.text, P.stamp(s.text, forms.spoken(s.text), corrections(s.text), fp)])); };
+
+/* Ce qui reste dû : les chaînes ni tenues ni enregistrées, contrôlées, avec leur cachet d'aujourd'hui ; et les paquets
+   écrits qui en doivent une. */
+function owing(all, state, rows, stampOf) {
+  const fresh = new Set(rows.filter(r => stampOf.get(r.text) === r.stamp && STATES.indexOf(r.state) >= 0).map(r => r.text));
+  const owed = s => !fresh.has(s.text) && !state.held.has(s.text);
+  return { owed: [].concat(...all.map(p => p.strings)).filter(owed).length, partial: all.filter(p => state.packs.has(p.name) && p.strings.some(owed)).map(p => p.name) };
+}
+
 /* Les comptes de report.json. */
 function counts(rows, held, packs) {
   const count = k => rows.concat(held.map(h => ({ state: 'held', reason: h.reason }))).reduce((o, r) => { const v = kind(r[k]); if (v) o[v] = (o[v] || 0) + 1; return o; }, {});
@@ -91,8 +103,8 @@ async function run(opts, deps) {
     const formsText = forms.formsTsv(deps.strings.map(s => s.text));
     const found = deps.need();
     const stopAt = opts.minutes ? deps.now() + opts.minutes * 60000 : Infinity;
-    const fp = P.fingerprint(deps.pins);
-    const stampOf = new Map(deps.strings.map(s => [s.text, P.stamp(s.text, forms.spoken(s.text), deps.corrections(s.text), fp)]));
+    const fp = P.fingerprint(deps.pins), stampOf = stamps(deps.strings, deps.corrections, deps.pins);
+    const basis = t => deps.basis ? deps.basis(t) : '';
     const state = load(root);
     /* une chaîne tenue dont le cachet a changé est due de nouveau */
     state.held.forEach((h, t) => { if (h.stamp !== stampOf.get(t)) state.held.delete(t); });
@@ -101,10 +113,7 @@ async function run(opts, deps) {
       const got = commit(root, all, state);
       put(path.join(TOOL, 'spoken-forms.tsv'), formsText);
       Object.keys(deps.tables || {}).forEach(n => put(path.join(TOOL, n), deps.tables[n]));
-      const fresh = new Set(got.rows.filter(r => stampOf.get(r.text) === r.stamp && STATES.indexOf(r.state) >= 0).map(r => r.text));
-      const owed = s => !fresh.has(s.text) && !state.held.has(s.text);
-      const report = Object.assign({ version: 1, strings: deps.strings.length }, counts(got.rows, got.held, got.packs), {
-        owed: deps.strings.filter(owed).length, partial: all.filter(p => state.packs.has(p.name) && p.strings.some(owed)).map(p => p.name),
+      const report = Object.assign({ version: 1, strings: deps.strings.length }, counts(got.rows, got.held, got.packs), owing(all, state, got.rows, stampOf), {
         versions: Object.assign({ node: process.version }, deps.versions, { ffmpeg: found.ffmpeg, voice: fp }) });
       put(path.join(TOOL, 'report.json'), JSON.stringify(report, null, 2) + '\n');
       return report;
@@ -114,14 +123,16 @@ async function run(opts, deps) {
     for (const p of all) {
       if (error || timeUp || (opts.packs && opts.packs.indexOf(p.name) < 0)) continue;
       const cur = state.packs.get(p.name), kept = keptOf(root, cur);
-      /* un enregistrement « unchecked » de la phase 6a est dû : il est refait et contrôlé */
-      const current = t => kept.has(t) && kept.get(t).row.stamp === stampOf.get(t) && STATES.indexOf(kept.get(t).row.state) >= 0;
+      /* un enregistrement « unchecked » (la phase 6a, ou --again) est dû ; il reste dans son paquet tant qu'il n'est pas refait */
+      const stamped = t => kept.has(t) && kept.get(t).row.stamp === stampOf.get(t);
+      const current = t => stamped(t) && STATES.indexOf(kept.get(t).row.state) >= 0;
       const owed = p.strings.filter(s => !current(s.text) && !state.held.has(s.text));
       const scoped = opts.first ? owed.slice(0, opts.first) : owed;
       const ready = s => {
         const st = stampOf.get(s.text), note = read(work(st, '.json')), mp3 = read(work(st, '.mp3'));
         if (!note) return null;
         const r = JSON.parse(note);
+        if (r.basis !== basis(s.text)) return null;
         if (r.state === 'held') return r;
         return mp3 && isMono48(mp3) ? Object.assign(r, { mp3 }) : null;
       };
@@ -137,7 +148,7 @@ async function run(opts, deps) {
           const s = todo[next++], st = stampOf.get(s.text);
           try {
             const r = await deps.make(s.text, work(st, '.mp3'), k);
-            put(work(st, '.json'), JSON.stringify({ state: r.state, reason: r.reason, heard: r.heard }));
+            put(work(st, '.json'), JSON.stringify({ state: r.state, reason: r.reason, heard: r.heard, basis: basis(s.text) }));
             made++;
           } catch (e) { error = error || e; }
         }
@@ -158,7 +169,7 @@ async function run(opts, deps) {
       const items = slots.concat(p.strings.map(s => s.text).filter(t => !taken.has(t))).map(t => {
         if (state.held.has(t)) return null;
         if (got.has(t)) return Object.assign({ text: t, stamp: stampOf.get(t) }, got.get(t));
-        return current(t) ? Object.assign({}, kept.get(t).row, { mp3: kept.get(t).mp3 }) : null;
+        return stamped(t) ? Object.assign({}, kept.get(t).row, { mp3: kept.get(t).mp3 }) : null;
       }).filter(Boolean);
       if (cur && made === 0 && resumed === 0 && items.length === cur.recordings.length) { say(head + ', up to date'); continue; }
       const pack = store(root, state.packs, p.name, p.unit, items);
@@ -176,8 +187,9 @@ async function run(opts, deps) {
 
 /* Une chaîne ôtée sur la parole du mainteneur (D92) : elle quitte son paquet et entre dans held.tsv, « pulled: ses mots »,
    avec son cachet d'aujourd'hui, si bien qu'elle n'est refaite que si son texte, sa lecture ou la voix change. `again`
-   fait l'inverse : la ligne sort de held.tsv, et la prochaine fabrication refait la chaîne. Rend la ligne à dire. */
-function pull(root, all, t, why, now) {
+   rend une chaîne tenue ou non confirmée à la fabrication : la première sort de held.tsv, la seconde redevient
+   « unchecked » et garde son enregistrement jusque-là. stampOf : stamps(). Rendent la ligne à dire. */
+function pull(root, all, t, why, now, stampOf) {
   const state = load(root), p = all.find(x => x.strings.some(s => s.text === t));
   if (!p) throw new Error('the course never speaks ' + JSON.stringify(t));
   const cur = state.packs.get(p.name), row = cur && cur.rows.find(r => r.text === t);
@@ -186,22 +198,24 @@ function pull(root, all, t, why, now) {
   if (kept.size !== cur.recordings.length) throw new Error('audio/' + cur.file + ' does not match records.tsv: run node tools/audio/make.js . first');
   state.held.set(t, { text: t, reason: 'pulled: ' + why.replace(/\s+/g, ' ').trim(), heard: row.heard, stamp: row.stamp, date: new Date(now).toISOString().slice(0, 10) });
   const pack = store(root, state.packs, p.name, cur.unit, cur.recordings.map(r => r[0]).filter(x => x !== t).map(x => Object.assign({}, kept.get(x).row, { mp3: kept.get(x).mp3 })));
-  recount(root, commit(root, all, state));
+  recount(root, all, state, stampOf);
   return 'pulled ' + JSON.stringify(t) + ': the device\'s voice speaks it; ' + (pack ? pack.file + ' holds ' + pack.recordings.length + ' recordings' : 'pack ' + p.name + ' is empty');
 }
-function again(root, all, t) {
-  const state = load(root);
-  if (!state.held.has(t)) throw new Error(JSON.stringify(t) + ' is not held');
+function again(root, all, t, stampOf) {
+  const state = load(root), row = [].concat(...Array.from(state.packs.values(), p => p.rows)).find(r => r.text === t);
+  if (!state.held.has(t) && !(row && row.state === 'unconfirmed')) throw new Error(JSON.stringify(t) + ' is neither held nor unconfirmed');
   state.held.delete(t);
-  const report = recount(root, commit(root, all, state), 1);
+  if (row) Object.assign(row, { state: 'unchecked', reason: '', heard: '' });
+  const report = recount(root, all, state, stampOf);
   return 'owed again ' + JSON.stringify(t) + ': run node tools/audio/make.js . (' + report.owed + ' owed)';
 }
 /* report.json après une chaîne ôtée ou rendue : ses comptes, et rien de ce que la fabrication seule sait. */
-function recount(root, got, more) {
+function recount(root, all, state, stampOf) {
+  const got = commit(root, all, state);
   const f = path.join(root, 'tools', 'audio', 'report.json'), old = JSON.parse(text(f));
-  const report = Object.assign(old, counts(got.rows, got.held, got.packs), { owed: old.owed + (more || 0) });
+  const report = Object.assign(old, counts(got.rows, got.held, got.packs), owing(all, state, got.rows, stampOf));
   put(f, JSON.stringify(report, null, 2) + '\n');
   return report;
 }
 
-module.exports = { run, pull, again, WORKERS };
+module.exports = { run, pull, again, stamps, WORKERS };

@@ -3,11 +3,12 @@
 
      words(text, respellings)         les mots d'un texte, pour la comparaison
      same(text, heard, respellings)   vrai si la transcription rend le texte
-     lost(text, heard, respellings)   les mots du texte que la transcription ne rend pas
+     differ(text, heard, respellings) les mots qui diffèrent : ceux du texte, puis « +mot » pour ceux qu'elle ajoute
      await check(p, out, deps)        { state, reason, heard } ; l'MP3 qui part est dans `out`, sauf pour « held »
      deps = { make(file, voice) → Promise, hear(file) → Promise(texte), respellings }        voice : 'b' ou 'a'
 
-   Ne comptent pas : la casse, la ponctuation, la forme de l'apostrophe, un trait d'union, un nombre écrit en chiffres,
+   Ne comptent pas : la casse, la ponctuation, la forme de l'apostrophe, un trait d'union, un nombre écrit en chiffres
+   (1 vaut een comme één, mais één n'est pas een : ils se disent autrement),
    une graphie de tools/audio/respellings.tsv (elle n'y entre que par une décision du contrôleur de la run, sur ce qui
    est écrit, jamais à l'oreille), et le texte écrit en boucle : le reconnaisseur répète un clip très court. */
 const fs = require('fs');
@@ -27,32 +28,37 @@ function words(text, respellings) {
   return String(text).normalize('NFC').toLowerCase().replace(/[’‘`´]/g, '\'')
     .replace(/(\d)\.(?=\d{3}(?!\d))/g, '$1').replace(/-/g, '').replace(/[^\p{L}\p{N}' ]+/gu, ' ')
     .split(/\s+/).map(w => w.replace(/^'+|'+$/g, '')).filter(Boolean)
-    .map(w => /^\d{1,6}$/.test(w) ? numeral(Number(w)) : w === 'één' ? 'een' : NUMBER.test(w) ? w.replace(/ë/g, 'e') : w)
+    .map(w => /^0*1$/.test(w) ? '1' : /^\d{1,6}$/.test(w) ? numeral(Number(w)) : NUMBER.test(w) ? w.replace(/ë/g, 'e') : w)
     .map(w => (respellings && respellings.get(w)) || w);
 }
+
+/* Deux mots égaux : le chiffre 1 ne dit pas s'il faut lire een ou één. */
+const ONE = new Set(['1', 'een', 'één']);
+const equal = (a, b) => a === b || (ONE.has(a) && ONE.has(b) && (a === '1' || b === '1'));
 
 function same(text, heard, respellings) {
   const a = words(text, respellings), b = words(heard, respellings), n = a.length;
   if (!n || b.length < n) return false;
-  return b.every((w, i) => w === a[i % n] || (i >= n && i === b.length - 1 && a[i % n].indexOf(w) === 0));
+  return b.every((w, i) => equal(w, a[i % n]) || (i >= n && i === b.length - 1 && a[i % n].indexOf(w) === 0));
 }
 
-/* Les mots du texte absents d'un alignement mot à mot, et combien de changements il demande. */
+/* D'un alignement mot à mot : les mots du texte que la transcription ne rend pas, ceux qu'elle ajoute, et combien de
+   changements il demande. */
 function compare(text, heard, respellings) {
   const a = words(text, respellings), b = words(heard, respellings), n = a.length, m = b.length;
   const D = Array.from({ length: n + 1 }, (x, i) => Array.from({ length: m + 1 }, (y, j) => i === 0 ? j : j === 0 ? i : 0));
-  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) D[i][j] = Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-  const gone = [];
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) D[i][j] = Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + (equal(a[i - 1], b[j - 1]) ? 0 : 1));
+  const gone = [], more = [];
   let i = n, j = m;
-  while (i > 0) {
-    if (j > 0 && a[i - 1] === b[j - 1] && D[i][j] === D[i - 1][j - 1]) { i--; j--; }
-    else if (j > 0 && D[i][j] === D[i - 1][j - 1] + 1) { gone.push(a[i - 1]); i--; j--; }
-    else if (D[i][j] === D[i - 1][j] + 1) { gone.push(a[i - 1]); i--; }
-    else j--;
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && equal(a[i - 1], b[j - 1]) && D[i][j] === D[i - 1][j - 1]) { i--; j--; }
+    else if (i > 0 && j > 0 && D[i][j] === D[i - 1][j - 1] + 1) { gone.push(a[i - 1]); i--; j--; }
+    else if (i > 0 && D[i][j] === D[i - 1][j] + 1) { gone.push(a[i - 1]); i--; }
+    else { more.push(b[j - 1]); j--; }
   }
-  return { gone: gone.reverse(), distance: D[n][m] };
+  return { gone: gone.reverse(), more: more.reverse(), distance: D[n][m] };
 }
-const lost = (text, heard, respellings) => compare(text, heard, respellings).gone;
+const differ = (text, heard, respellings) => { const c = compare(text, heard, respellings); return c.gone.concat(c.more.map(w => '+' + w)); };
 
 /* Une transcription sur une ligne : la table n'a ni tabulation ni retour. */
 const flat = s => String(s).replace(/\s+/g, ' ').trim();
@@ -62,7 +68,8 @@ const flat = s => String(s).replace(/\s+/g, ' ').trim();
    - un seul mot : la lecture décide seule ;
    - deux mots ou plus : la voix du cours, deux essais ; puis la voix A, deux essais. La voix A rendue et pas celle du
      cours : tenue. Aucune des deux : tenue si le dictionnaire contredit un mot (wrong), sinon « unconfirmed », avec
-     l'essai le plus proche du texte. */
+     l'essai le plus proche du texte.
+   Un mot que la correction n'a pas pu atteindre est nommé dans la raison, quel que soit l'état. */
 async function check(p, out, deps) {
   const note = p.uncorrected.length ? 'uncorrected: ' + p.uncorrected.join(', ') : '';
   if (p.misread.length) return { state: 'held', reason: 'misread: ' + p.misread.join(', '), heard: '' };
@@ -72,6 +79,7 @@ async function check(p, out, deps) {
     return p.none.length ? { state: 'unconfirmed', reason: 'no dictionary: ' + p.none.join(', '), heard: '' } : { state: 'confirmed', reason: note, heard: '' };
   }
   const right = heard => same(p.spoken, heard, deps.respellings);
+  const because = (kind, words) => kind + ': ' + words.join(', ') + (note ? '; ' + note : '');
   const second = out + '.2', other = out + '.a', temp = [second, other];
   try {
     await deps.make(out, 'b');
@@ -83,14 +91,14 @@ async function check(p, out, deps) {
     if (right(two)) { fs.renameSync(second, out); return { state: 'confirmed', reason: note, heard: two }; }
     for (let k = 0; k < 2; k++) {
       await deps.make(other, 'a');
-      if (right(await deps.hear(other))) { fs.unlinkSync(out); return { state: 'held', reason: 'second voice: ' + lost(p.spoken, one, deps.respellings).join(', '), heard: one }; }
+      if (right(await deps.hear(other))) { fs.unlinkSync(out); return { state: 'held', reason: because('second voice', differ(p.spoken, one, deps.respellings)), heard: one }; }
     }
-    if (p.wrong.length) { fs.unlinkSync(out); return { state: 'held', reason: 'both voices: ' + p.wrong.join(', '), heard: one }; }
+    if (p.wrong.length) { fs.unlinkSync(out); return { state: 'held', reason: because('both voices', p.wrong), heard: one }; }
     const far = [one, two].map(h => compare(p.spoken, h, deps.respellings).distance);
     if (far[1] < far[0]) fs.renameSync(second, out);
     const best = far[1] < far[0] ? two : one;
-    return { state: 'unconfirmed', reason: 'not given back: ' + lost(p.spoken, best, deps.respellings).join(', '), heard: best };
+    return { state: 'unconfirmed', reason: because('not given back', differ(p.spoken, best, deps.respellings)), heard: best };
   } finally { temp.forEach(f => { if (fs.existsSync(f)) fs.unlinkSync(f); }); }
 }
 
-module.exports = { numeral, words, same, lost, compare, check };
+module.exports = { numeral, words, same, differ, compare, check };

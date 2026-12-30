@@ -15,6 +15,7 @@ const { openEar } = require('./lib/ear');
 const { run, WORKERS } = require('./lib/run');
 const { openPool } = require('./lib/pool');
 const { PINS, NEEDED } = require('./lib/pins');
+const { sha256 } = require('./lib/packs');
 const cache = require('../content/lib/cache');
 
 const USAGE = 'usage: node tools/audio/make.js [<repo>] [--packs a,b] [--minutes n] [--first n] [--workers n]';
@@ -57,13 +58,16 @@ async function main(args) {
   const make = (text, out, lane) => {
     const p = plan.of.get(text);
     pool = pool || openPool(o.root, o.workers || WORKERS);
-    ear = ear || openEar(o.root);
-    return check(p, out, { respellings, make: (file, voice) => pool.make(text, file, lane, { clauses: p.clauses, voice }), hear: async file => (await ear).hear(file) });
+    /* le reconnaisseur s'ouvre à la première écoute : des mots seuls n'en ont pas besoin */
+    const hear = async file => { ear = ear || openEar(o.root); return (await ear).hear(file); };
+    return check(p, out, { respellings, hear, make: (file, voice) => pool.make(text, file, lane, { clauses: p.clauses, voice }) });
   };
+  /* ce qui décide d'une chaîne sans changer son cachet : ce que la lecture en dit, et les graphies permises */
+  const basis = text => { const p = plan.of.get(text); return sha256(JSON.stringify([p.uncorrected, p.wrong, p.misread, p.none, Array.from(respellings)])).slice(0, 16); };
   try {
     const res = await run(o, {
       strings, unitOrder: spoken.page(o.root).content.units.map(u => u.id), pins: PINS,
-      corrections: text => plan.of.get(text).corrections, tables: { 'words.tsv': reading.wordsTsv(plan.words), 'corrections.tsv': reading.correctionsTsv(plan.of) },
+      corrections: text => plan.of.get(text).corrections, basis, tables: { 'words.tsv': reading.wordsTsv(plan.words), 'corrections.tsv': reading.correctionsTsv(plan.of) },
       need: () => found, now: Date.now, make, log: l => console.log(l),
       versions: { 'onnxruntime-web': pkg['onnxruntime-web'], 'espeak-ng': pkg['espeak-ng'], ear: PINS['ear/encoder_model_fp16.onnx'].sha256.slice(0, 16) }
     });
