@@ -525,6 +525,9 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .notice:active{transform:translateY(1px)}
 .notice b{font-family:var(--display);font-size:14px;display:block;margin-bottom:3px;color:var(--amber-deep)}
 .notice p{margin:0;font-size:13.5px;color:var(--ink-2)}
+/* l'avis de langue est posé sous .screen, hors de .wrap : il prend la largeur des cartes (.wrap moins ses 18 px de chaque côté) */
+.screen>.notice{width:calc(100% - 36px);max-width:604px;margin:14px auto 0}
+@media (min-width:900px){.screen>.notice{max-width:644px}}
 
 /* le nom néerlandais de l'unité, discret */
 .uc-title h2{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
