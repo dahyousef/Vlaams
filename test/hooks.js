@@ -298,6 +298,21 @@ fs.writeFileSync(path.join(listDir, 'test', 'smoke.js'), 'setTimeout(() => {}, 4
 const killed = Date.now(), orphan = spawnSync('sh', ['-c', `cd "${listDir}" && { BEAT=1 JOBS=8 sh test/run-all.sh & P=$!; sleep 1; kill -9 $P; wait $P; }`], { env: Object.assign({}, env, { CI: '', TMPDIR: listDir + '/tmp' }), encoding: 'utf8', timeout: 25000, killSignal: 'SIGKILL' });
 ok(!orphan.error && Date.now() - killed < 20000, 'run-all.sh : un shell tué (SIGKILL) ne laisse pas la boucle des lignes tenir la sortie ouverte : ' + (orphan.error ? orphan.error.code : Math.round((Date.now() - killed) / 1000) + ' s'));
 
+// Un TERM envoyé au seul shell de run-all.sh (pas à son groupe) l'arrête aussitôt, suites comprises : « wait » est interrompu par le signal,
+// alors qu'une commande au premier plan le ferait attendre la fin des suites. Un faux « node » note qu'il a commencé, dort six secondes, puis laisse une trace ;
+// le TERM part quand les huit suites tournent (xargs n'en lance pas d'autre avant six secondes), du shell lui-même (un TERM venu de node ne passerait pas par le trap sous Windows). Après le TERM : le code 130, moins de
+// trois secondes, aucune trace laissée par une suite, et le dossier temporaire retiré.
+const termDir = tempDir('run-all-term-').split(path.sep).join('/');
+['bin', 'surv', 'began', 'tmp', 'test'].forEach(d => fs.mkdirSync(path.join(termDir, d)));
+fs.writeFileSync(path.join(termDir, 'bin/node'), '#!/bin/sh\n: > "$SURV/../began/$$"\nsleep 6\n: > "$SURV/$$"\n');
+fs.writeFileSync(path.join(termDir, 'build.sh'), 'echo built\n');
+fs.writeFileSync(path.join(termDir, 'test/run-all.sh'), runAll);
+const termed = spawnSync('sh', ['-c', `cd "${termDir}" && { PATH="$(cd bin && pwd):$PATH" SURV="${termDir}/surv" TMPDIR="${termDir}/tmp" JOBS=8 sh test/run-all.sh > out.txt 2>&1 & P=$!; for i in $(seq 30); do [ $(ls began | wc -l) -ge 8 ] && break; sleep 1; done; t=$(date +%s); kill -TERM $P; wait $P; echo "code=$? secs=$(( $(date +%s) - t ))"; sleep 8; echo "began=$(ls began | wc -l) left=$(ls surv | wc -l)"; }`],
+  { env: Object.assign({}, env, { CI: '' }), encoding: 'utf8', timeout: 90000 });
+const termOut = termed.stdout || '', termSecs = Number((termOut.match(/secs=(\d+)/) || [])[1]);
+ok(/code=130\b/.test(termOut) && termSecs <= 3 && /began=8 left=0\b/.test(termOut) && fs.readdirSync(path.join(termDir, 'tmp')).length === 0,
+  'run-all.sh : un TERM envoyé au seul shell l\'arrête aussitôt (130), les suites avec lui, et retire son dossier temporaire : ' + termOut.trim().replace(/\n/g, ' '));
+
 // La durée de la suite, mesurée deux fois sur le bureau du mainteneur (#153) : 53 min 30 s et 45 min 45 s, 40 min 42 s
 // en CI ; plan 5b1 : 94 min 18 s, puis 98 min 34 s une fois tout son contenu fusionné (#177), 90 min 48 s en CI ;
 // plan 5b3 : 103 min 41 s ; plan 5b4 : 140 min 53 s (8453 s, mesurée seule). Depuis le plan 6b les suites tournent à

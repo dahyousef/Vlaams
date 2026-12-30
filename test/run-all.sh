@@ -26,8 +26,12 @@ JOBS="${JOBS:-$(nproc 2>/dev/null || echo 4)}"
 BEAT="${BEAT:-300}"
 LOGS=$(mktemp -d)
 BEATER=
-trap '[ -z "$BEATER" ] || kill "$BEATER" 2>/dev/null || true; rm -rf "$LOGS"' EXIT
-# Un signal d'arrêt passe aussi par le trap de sortie ; un SIGKILL non, et la boucle des lignes s'arrête alors seule (beat).
+XP=
+# La sortie arrête xargs et son groupe, suites comprises (xargs est seul dans le sien, voir plus bas), puis la boucle des lignes.
+trap '[ -z "$XP" ] || kill -TERM -- "-$XP" 2>/dev/null || kill -TERM "$XP" 2>/dev/null || true; [ -z "$BEATER" ] || kill "$BEATER" 2>/dev/null || true; rm -rf "$LOGS"' EXIT
+# Un signal d'arrêt, envoyé au seul shell, passe aussi par le trap de sortie : le shell attend xargs avec « wait », que le signal
+# interrompt, alors qu'une commande lancée au premier plan le ferait attendre jusqu'à la fin des suites. Un SIGKILL ne passe par aucun
+# trap, et la boucle des lignes s'arrête alors seule (beat), au plus une seconde après.
 trap 'exit 130' INT TERM HUP
 SHELLPID=$$
 N=100
@@ -97,13 +101,16 @@ t node test/pace.js "$ROOT" 1
 LONG='lang\.js|smoke\.js|fanout\.js|pace\.js|journey\.js'
 one='n=$1; shift; s=$(date +%s); if "$@" > "$LOGS/$n.log" 2>&1; then r=ok; else r="ÉCHEC (code $?)"; echo "$n" >> "$LOGS/failed"; fi; echo "$r $(($(date +%s) - s)) s  $*"'
 export LOGS
-# Le sommeil ne garde pas la sortie ouverte : il peut survivre d'un BEAT à la suite. La boucle s'arrête quand son shell n'est plus là
-# (tué sans trap) ou que son dossier de journaux est retiré : sinon elle tiendrait la sortie ouverte, et ne finirait jamais.
+# La boucle s'arrête quand son shell n'est plus là (tué sans trap) ou que son dossier de journaux est retiré : sinon elle tiendrait la
+# sortie ouverte, et ne finirait jamais. Elle dort une seconde à la fois, pour s'en apercevoir dans la seconde ; une ligne tous les BEAT.
 beat() {
-  was=0
-  while sleep "$BEAT" > /dev/null 2>&1; do
+  was=0; i=0
+  while sleep 1 > /dev/null 2>&1; do
     kill -0 "$SHELLPID" 2>/dev/null || break
     [ -d "$LOGS" ] || break
+    i=$((i + 1))
+    [ "$i" -ge "$BEAT" ] || continue
+    i=0
     now=$(cat "$LOGS"/*.log 2>/dev/null | wc -c)
     [ "$now" -eq "$was" ] || echo "… les suites avancent ($now octets écrits)"
     was=$now
@@ -111,7 +118,15 @@ beat() {
 }
 beat &
 BEATER=$!
-{ grep -E "$LONG" "$LOGS/list"; grep -vE "$LONG" "$LOGS/list"; } | xargs -P "$JOBS" -L 1 sh -c "$one" suite
+{ grep -E "$LONG" "$LOGS/list"; grep -vE "$LONG" "$LOGS/list"; } > "$LOGS/order"
+# xargs tourne en arrière-plan, dans son groupe (set -m) : un signal d'arrêt reçu par le shell seul interrompt « wait », et le trap
+# arrête tout ce groupe, suites comprises. Le code de wait est celui de xargs, et passe par le même chemin qu'avant (set -e).
+set -m
+xargs -P "$JOBS" -L 1 sh -c "$one" suite < "$LOGS/order" &
+XP=$!
+set +m
+wait "$XP"
+XP=
 while read -r n line; do echo; echo "=== $line"; cat "$LOGS/$n.log"; done < "$LOGS/list"
 if [ -f "$LOGS/failed" ]; then
   echo
