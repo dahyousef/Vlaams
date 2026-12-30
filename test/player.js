@@ -903,7 +903,8 @@ block('les avis sur la voix de l\'appareil : le filet des enregistrements, ou, s
       const doc = words(B.app.innerHTML), cap = q === 'be' ? words(t.capabilityFullNote) : pick(D.capability + 'Note');
       ok(doc.indexOf(q === 'be' ? words(t.capabilityFull) : pick(D.capability)) >= 0 && doc.indexOf(cap) >= 0, where + 'le docteur ne dit pas « ' + cap + ' »');
       if (q !== 'be') ok((doc.indexOf(words(String(t.docFixRec))) >= 0) === rec, where + 'le docteur dit, ou ne dit pas, que la voix à installer ne lit que le reste');
-      B.tap({ act: 'heard-yes' });
+      ok(B.app.innerHTML.indexOf('heard-yes') < 0, where + 'le docteur demande « avez-vous entendu ? » avant tout son');
+      B.tap({ act: 'play' }); B.tap({ act: 'heard-yes' });
       ok(words(B.app.innerHTML).indexOf(pick('docHeardYes')) >= 0, where + '« oui, entendu »');
       B.tap({ act: 'play' }); B.tap({ act: 'heard-no' });
       ok(words(B.app.innerHTML).indexOf(pick('docHeardNo')) >= 0, where + '« non, rien »');

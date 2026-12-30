@@ -16038,7 +16038,7 @@ NL.screens.doctor = (function () {
   const esc = NL.util.esc, t = NL.t;
   const TEST = 'Goeiemorgen, alles goed met u?';
   const LATE_MS = 1500;      // le quatrième bouton : la voix de l'appareil, après ce délai
-  let S = { heard: null, mic: null, micKey: '', rec: 'idle', notStored: false, late: null, taps: 0 };
+  let S = { played: false, heard: null, mic: null, micKey: '', rec: 'idle', notStored: false, late: null, taps: 0 };
 
   /* Le titre et la note de ce que l'appareil sait faire de la parole : deux clés de NL.t,
      lues au dessin comme home.js et shell.js lisent t[v.noteKey], car la langue a pu changer. */
@@ -16181,7 +16181,7 @@ NL.screens.doctor = (function () {
       '<div class="row"><button class="btn btn-blue" data-act="play">' + t.docPlayTest + '</button>' +
       '<button class="btn" data-act="recheck">' + t.docRecheck + '</button></div>' +
       (S.heard === null
-        ? '<p class="doc-ask">' + t.docHeard + ' <button class="chip" data-act="heard-yes">' + t.yes + '</button> <button class="chip" data-act="heard-no">' + t.no + '</button></p>'
+        ? (!S.played ? '' : '<p class="doc-ask">' + t.docHeard + ' <button class="chip" data-act="heard-yes">' + t.yes + '</button> <button class="chip" data-act="heard-no">' + t.no + '</button></p>')
         : '<p class="doc-verdict ' + (S.heard ? 'good' : 'bad') + '">' +
         said(S.heard ? 'docHeardYes' : 'docHeardNo') + '</p>') +
       '</section>' +
@@ -16218,14 +16218,14 @@ NL.screens.doctor = (function () {
     render,
     click(el, d) {
       if (d.act === 'back') { NL.ui.go('meer'); return; }
-      if (d.act === 'play') { S.heard = null; S.taps++; hear({}); return; }   // comme les quatre : un son d'essai en attente tombe
+      if (d.act === 'play') { S.played = true; S.heard = null; S.taps++; hear({}); return; }   // comme les quatre : un son d'essai en attente tombe
       if (d.act === 'rec-stored') { hearStored(); return; }
       if (d.act === 'rec-range') { if (hasSentence()) { S.taps++; hear({ range: true }); } return; }
       if (d.act === 'rec-device') { if (recOn()) { S.taps++; hear({ device: true }); } return; }
       if (d.act === 'rec-late') { if (recOn()) hearLate(); return; }
       if (d.act === 'heard-yes') { S.heard = true; NL.ui.render(); return; }
       if (d.act === 'heard-no') { S.heard = false; NL.ui.render(); return; }
-      if (d.act === 'recheck') { NL.speech.rescanVoices(); S.heard = null; NL.ui.render(); NL.ui.toast(t.docRechecked); return; }
+      if (d.act === 'recheck') { NL.speech.rescanVoices(); S.played = false; S.heard = null; NL.ui.render(); NL.ui.toast(t.docRechecked); return; }
       if (d.act === 'playrec') { NL.speech.playRecording(); return; }
       if (d.act === 'errclear') { NL.errlog.clear(); NL.ui.render(); return; }
       if (d.act === 'errcopy') {
