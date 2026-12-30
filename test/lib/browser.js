@@ -570,7 +570,7 @@ function open(opts) {
   if (opts.prepare && files.indexOf(APP) < 0) throw new Error('browser.open : prepare attend ' + APP + ', que cette page ne charge pas');
   files.forEach(f => {
     if (f === APP && opts.prepare) opts.prepare(ctx.NL);
-    try { vm.runInContext(fs.readFileSync(path.join(opts.root, f), 'utf8'), ctx, { filename: f }); }
+    try { vm.runInContext(fs.readFileSync(path.resolve(opts.root, f), 'utf8'), ctx, { filename: f }); }
     catch (e) {
       console.log('LOAD FAIL ' + f + ': ' + e.message);
       failLoad(e);

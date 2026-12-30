@@ -260,17 +260,21 @@ const listDir = fs.mkdtempSync(path.join(os.tmpdir(), 'run-all-')).split(path.se
 const inList = script => spawnSync('sh', ['-c', `cd "${listDir}" && ${script}`], { env: Object.assign({}, env, { CI: '', TMPDIR: listDir + '/tmp' }), encoding: 'utf8', timeout: 120000 });
 new Set(runAll.match(/\btest\/[\w/-]+\.js\b/g)).forEach(f => {
   fs.mkdirSync(path.join(listDir, path.dirname(f)), { recursive: true });
-  fs.writeFileSync(path.join(listDir, f), "console.log('ran ' + require('path').basename(process.argv[1]) + ' ' + process.argv.slice(2).join(' ')); process.exit(process.argv.indexOf(process.env.BREAK) < 0 ? 0 : 3);\n");
+  fs.writeFileSync(path.join(listDir, f), "const fs = require('fs'), me = 'busy/' + process.pid; fs.writeFileSync(me, ''); const t = Date.now(); let n = 0; while (Date.now() - t < 400) n = Math.max(n, fs.readdirSync('busy').length); fs.unlinkSync(me); console.log('beside ' + n); console.log('ran ' + require('path').basename(process.argv[1]) + ' ' + process.argv.slice(2).join(' ')); process.exit(process.argv.indexOf(process.env.BREAK) < 0 ? 0 : 3);\n");
 });
 fs.mkdirSync(path.join(listDir, 'tmp'));
+fs.mkdirSync(path.join(listDir, 'busy'));
 fs.writeFileSync(path.join(listDir, 'test/run-all.sh'), runAll);
 fs.writeFileSync(path.join(listDir, 'build.sh'), 'echo built\n');
 fs.writeFileSync(path.join(listDir, '.gitignore'), 'tmp/\n');
 inList('git init -q');
-const allRan = inList('sh test/run-all.sh'), oneBroke = inList('BREAK=SAF JOBS=3 sh test/run-all.sh');
+const allRan = inList('JOBS=99 sh test/run-all.sh'), oneBroke = inList('BREAK=SAF JOBS=3 sh test/run-all.sh');
 const listed = runAll.split('\n').filter(l => /^\s*t node test\//.test(l)).length - 1 + 8;   // la boucle des huit appareils
 const ran = (allRan.stdout.match(/^ran .*$/gm) || []);
 ok(allRan.status === 0 && allRan.stdout.trim().split('\n').pop() === 'TOUTE LA SUITE EST PASSÉE', 'run-all.sh : toutes les suites passent, et la dernière ligne le dit');
+const beside = r => Math.max(...(r.stdout.match(/^beside \d+$/gm) || ['0']).map(l => Number(l.replace(/\D/g, ''))));
+ok(beside(allRan) > 3 && beside(allRan) <= 8 && beside(oneBroke) > 1 && beside(oneBroke) <= 3, 'run-all.sh en lance plusieurs à la fois, JOBS et huit au plus : ' + beside(allRan) + ' et ' + beside(oneBroke));
+ok(/(lang|smoke|fanout|pace|journey)[.]js/.test((oneBroke.stdout.match(/^ok .*$/m) || [''])[0]), 'run-all.sh commence par les plus longues');
 ok(ran.length === listed && new Set(ran).size === listed, 'run-all.sh lance chaque suite de sa liste une fois : ' + ran.length + ' pour ' + listed);
 ok(oneBroke.status === 1 && /^FAIL: node test\/journey\.js \. nl-BE SAF$/m.test(oneBroke.stdout) && !/TOUTE LA SUITE/.test(oneBroke.stdout) && oneBroke.stdout.split('ran ').length - 1 === listed,
   'run-all.sh : une seule suite qui échoue est nommée, le code est 1, et les autres vont à leur fin');

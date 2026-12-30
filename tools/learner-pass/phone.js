@@ -283,6 +283,10 @@ async function row2(A, p, ctx) {
     NL.content.textOpen = () => true;
     NL.ui.go('lezen', NL.content.texts()[0].unit);
   });
+  try { await twoSentences(p); }
+  finally { await p.evaluate(() => { NL.content.textOpen = window.__textOpen; NL.ui.go('vandaag'); }); }
+}
+async function twoSentences(p) {
   await sleep(200);
   const lines = await p.$$eval('.speaker[data-say]', els => els.slice(0, 2).map(e => e.dataset.say));
   if (lines.length < 2) problem(2, 'the first text of Lezen shows ' + lines.length + ' speaker(s), 2 wanted');
@@ -294,7 +298,6 @@ async function row2(A, p, ctx) {
     else expectKind(s, 2, 'Lezen sentence', await hasMap(p, s.map(x => x.text)));
   }
   console.log('  Lezen: ' + lines.length + ' sentences tapped');
-  await p.evaluate(() => { NL.content.textOpen = window.__textOpen; NL.ui.go('vandaag'); });
 }
 
 /* ---------------------------------------------------------------- ligne 3 : le bouton lent */

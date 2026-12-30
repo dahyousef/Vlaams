@@ -32,11 +32,12 @@ NL.screens.bronnen = (function () {
     { id: 'texts', titleKey: 'creditsTexts', bodyKey: 'creditsTextsBody', links: [] }
   ];
 
-  const link = (label, url) => '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + label + '</a>';
+  /* `of` : la source, dite à qui n'entend que le lien. */
+  const link = (label, url, of) => '<a href="' + esc(url) + '" target="_blank" rel="noopener"' + (of ? ' aria-label="' + label + ' (' + of + ')"' : '') + '>' + label + '</a>';
   const card = s => '<section class="card credit" data-source="' + s.id + '">' +
-    '<h3>' + t[s.titleKey] + '</h3><p>' + t[s.bodyKey] + '</p>' +
+    '<h2>' + t[s.titleKey] + '</h2><p>' + t[s.bodyKey] + '</p>' +
     NL.ui.ifText(s.credit, 'p', 'credit-line', 'en') +
-    (s.links.length ? '<p class="credit-links">' + s.links.map(l => link(t[l[0]], l[1])).join('') + '</p>' : '') +
+    (s.links.length ? '<p class="credit-links">' + s.links.map(l => link(t[l[0]], l[1], t[s.titleKey])).join('') + '</p>' : '') +
     '</section>';
 
   return {

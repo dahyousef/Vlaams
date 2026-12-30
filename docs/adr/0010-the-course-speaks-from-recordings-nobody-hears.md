@@ -24,7 +24,7 @@ After the release, a recording the maintainer hears wrong is pulled (D92).
 
 The recogniser is Whisper large-v3-turbo on the desktop's graphics card, through WebGPU in
 Edge. The design had named the same family of models on the processor, through `sherpa-onnx`.
-Measured on the design's control set, the graphics card's gave back 28 of the 30 sentences
+Measured on the design's control set (phase 6b's plan, call K1), the graphics card's gave back 28 of the 30 sentences
 within two tries, and flagged all 30 recordings in which one word had been replaced. It takes
 about 0.7 s a clip, against 7.7 to 12.8 s, so the whole course is checked in one command.
 

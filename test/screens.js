@@ -1009,6 +1009,13 @@ NL.state.open().then(async () => {
     files.forEach(f => ok(fs.existsSync(at(f)), 'the credits screen links to « ' + f + ' », which the repository does not hold'));
     fs.readdirSync(at('docs/attribution')).filter(f => /\.tsv$/.test(f)).forEach(f =>
       ok(files.indexOf('docs/attribution/' + f) >= 0, 'the credits screen does not link to docs/attribution/' + f));
+    /* Une licence nommée dans une carte y est liée, à la même version. */
+    const cards = page.split('<section class="card credit"').slice(1);
+    const CC = [['CC BY 2.0 FR', 'https://creativecommons.org/licenses/by/2.0/fr/'], ['CC BY-SA 3.0', 'https://creativecommons.org/licenses/by-sa/3.0/'], ['CC BY 3.0', 'https://github.com/OpenTaal/opentaal-wordlist/blob/master/LICENSE.txt']];
+    CC.forEach(c => ok(cards.some(k => k.indexOf(c[0]) >= 0 && k.indexOf('href="' + c[1] + '"') >= 0), 'the card that names « ' + c[0] + ' » does not link to ' + c[1]));
+    ok(cards.every(k => /data-source="texts"/.test(k) || (k.match(/<a /g) || []).length >= 2), 'a source has no list and no licence to open');
+    const said = links.map(a => (/aria-label="([^"]+)"/.exec(a) || [])[1]).filter(Boolean);
+    ok(said.length === links.length - 1 && new Set(said).size === said.length, 'two links are read out with the same words, or one without its source: ' + said.join(' / '));
     ok(files.indexOf('ATTRIBUTION.md') >= 0, 'the credits screen does not link to ATTRIBUTION.md');
     /* Les licences dites à l'écran sont celles d'ATTRIBUTION.md, dans les deux langues. */
     ['fr', 'en'].forEach(l => {

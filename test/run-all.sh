@@ -16,6 +16,7 @@ sh build.sh
 # fois (les cœurs de la machine, huit au plus ; JOBS=1 les lance l'une après l'autre). « t » ajoute une ligne à la liste.
 # Une ligne « ok » ou « ÉCHEC » paraît quand une suite finit ; à la fin, la sortie de chacune, dans l'ordre de la liste.
 JOBS="${JOBS:-$(nproc 2>/dev/null || echo 4)}"
+[ "$JOBS" -ge 1 ] 2>/dev/null || JOBS=4
 [ "$JOBS" -le 8 ] || JOBS=8
 LOGS=$(mktemp -d)
 trap 'rm -rf "$LOGS"' EXIT
@@ -83,9 +84,10 @@ t node test/pace.js "$ROOT" 300 one groot
 t node test/pace.js "$ROOT" 1
 
 # Les plus longues d'abord : la dernière à finir ne tourne pas seule.
+LONG='lang\.js|smoke\.js|fanout\.js|pace\.js|journey\.js'
 one='n=$1; shift; s=$(date +%s); if "$@" > "$LOGS/$n.log" 2>&1; then r=ok; else r="ÉCHEC (code $?)"; echo "$n" >> "$LOGS/failed"; fi; echo "$r $(($(date +%s) - s)) s  $*"'
 export LOGS
-{ grep -E 'pace.js|fanout.js|journey.js' "$LOGS/list"; grep -vE 'pace.js|fanout.js|journey.js' "$LOGS/list"; } | xargs -P "$JOBS" -L 1 sh -c "$one" suite
+{ grep -E "$LONG" "$LOGS/list"; grep -vE "$LONG" "$LOGS/list"; } | xargs -P "$JOBS" -L 1 sh -c "$one" suite
 while read -r n line; do echo; echo "=== $line"; cat "$LOGS/$n.log"; done < "$LOGS/list"
 if [ -f "$LOGS/failed" ]; then
   echo

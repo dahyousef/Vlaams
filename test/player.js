@@ -862,6 +862,7 @@ block('la voix du cours est créditée et dite de synthèse, dans les réglages 
     B.NL.ui.go('bronnen');
     const page = B.app.innerHTML;
     ok(page.indexOf('data-source="voice"') >= 0 && words(page).indexOf(credit) >= 0, l + ' : l\'écran des sources ne porte pas le crédit « ' + credit + ' »');
+    ok(/<p class="credit-line" lang="en[^"]*">/.test(page), l + ' : la ligne du crédit n\'est pas déclarée en anglais');
     ok(SYNTHETIC[l].test(words(page)), l + ' : l\'écran des sources ne dit pas que la voix est de synthèse');
     ok(/href="[^"]*docs\/attribution\/piper-nl_BE-nathalie-medium\.MODEL_CARD"/.test(page), l + ' : la fiche de la voix n\'est pas liée');
     const set = sheetWords(B), off = sheetWords(OFF);
@@ -884,6 +885,7 @@ block('les avis sur la voix de l\'appareil : le filet des enregistrements, ou, s
     for (const l of ['fr', 'en']) {
       toLang(B, l);
       const t = B.NL.t, where = q + ', ' + l + (rec ? '' : ', sans enregistrements') + ' : ';
+      if (rec) ok(words(String(t.docHeardNoRec)).indexOf(words(String(t.docRecTitle))) >= 0, where + 'docHeardNoRec nomme une partie que l\'écran n\'a pas');
       const pick = k => { const v = t[rec ? k + 'Rec' : k]; ok(typeof v === 'string' && v.length > 0, where + 'la clé ' + (rec ? k + 'Rec' : k) + ' manque'); return words(String(v)); };
       const note = pick(D.note);
       B.NL.ui.go('vandaag');

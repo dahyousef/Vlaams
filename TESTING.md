@@ -6,7 +6,9 @@
 sh test/run-all.sh
 ```
 
-Build, puis chaque test, dans l'ordre. C'est la même commande que la CI : il
+Build, puis chaque test, plusieurs à la fois : autant que la machine a de cœurs, huit au plus
+(`JOBS=1` les lance l'un après l'autre). Une ligne `ok` ou `ÉCHEC` paraît quand un test finit, et
+la sortie de chacun vient à la fin, dans l'ordre de la liste. C'est la même commande que la CI : il
 n'y a qu'une seule liste. Il faut Node et un `sh` (sous Windows, celui de Git).
 
 | Test | Ce qu'il vérifie |
