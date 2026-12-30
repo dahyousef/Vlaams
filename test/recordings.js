@@ -5,7 +5,7 @@
    chaque ligne de la table sont ceux que index.json et records.tsv disent, à l'octet près ; que chaque
    enregistrement commence par une trame MPEG (jamais ID3), en mono à 48 kbit/s ; que les cachets sont ceux du texte,
    de la forme parlée et de la voix d'aujourd'hui ; et que la fiche de la voix et le crédit de ATTRIBUTION.md sont là.
-   Elle ne suppose jamais qu'un paquet est entier : une fabrication limitée par --first la passe comme les 511.
+   Elle ne suppose jamais qu'un paquet est entier : une fabrication limitée par --first la passe comme le cours entier.
    Elle lit les clés de report.json, jamais le fichier entier (versions.node change d'une machine à l'autre).
    Ce qu'elle ne voit pas : comment un enregistrement sonne (personne n'écoute, D78), ni sa durée décodée, que
    l'étape de fabrication contrôle avec ffmpeg. Deux fabrications ne se comparent jamais : la voix n'est pas
@@ -23,15 +23,21 @@ const pins = require(path.join(AUDIO, 'pins'));
 const forms = require(path.join(AUDIO, 'forms'));
 const packs = require(path.join(AUDIO, 'packs'));
 const spoken = require(path.join(AUDIO, 'spoken'));
+const reading = require(path.join(AUDIO, 'reading'));
 const { mp3Header } = require(path.join(AUDIO, 'voice'));
 
 /* Les chiffres que la fabrication fixe : le seul endroit où le nombre d'enregistrements versionnés est écrit. Les
-   autres tâches lisent audio/index.json. BYTES est le `bytes` de report.json, que l'étape de fabrication écrit ici ;
-   OWED = 3 842 − RECORDED − HELD ; la fabrication de 6b ramène OWED à 0. */
-const RECORDED = 511, UNCHECKED = 511, HELD = 0, OWED = 3331, FORMS = 11;
-const BYTES = 5228708;
-const COURSE = 3842;
-const PACKS = ['overleven', 'ikengij', 'tijd', 'scenarios', 'rest'];
+   autres suites lisent audio/index.json. Tous viennent de report.json ; STATES et REASONS sont ses `states` et `reasons`,
+   WORDS le compte de chaque verdict de words.tsv, FIXED les chaînes de corrections.tsv. Une fabrication, ou une chaîne
+   ôtée (tools/audio/pull.js), les fait bouger, et eux seuls. OWED est 0 : tout le cours est enregistré ou tenu. */
+const RECORDED = 3701, HELD = 141, OWED = 0, FORMS = 11, FIXED = 517;
+const STATES = { confirmed: 3452, unconfirmed: 249, held: 141 };
+const REASONS = { 'no dictionary': 109, 'not given back': 140, uncorrected: 1, 'second voice': 61, reading: 47, 'both voices': 18, misread: 15 };
+const WORDS = { misread: 6, none: 291, agrees: 1505, differs: 59, stress: 100, rewritten: 32, 'rewritten+stress': 5 };
+const BYTES = 28115925;
+const COURSE = 3842, PACKS = 58;
+/* les bornes du plan 6b : au-delà, c'est une question de conception, pas un chiffre à changer ici */
+const MOST_BYTES = 40000000;
 const CARD = 'docs/attribution/piper-nl_BE-nathalie-medium.MODEL_CARD';
 const CREDIT = 'Voice: Piper nl_BE-nathalie-medium; base model trained on Hi-Fi TTS (NVIDIA, CC BY 4.0, https://www.openslr.org/109/), reader Cori Samuel (LibriVox)';
 
@@ -51,9 +57,11 @@ function files(indexBytes) {
   const ix = JSON.parse(indexText);
   same([ix.version, ix.voice, course.length], [1, packs.VOICE, COURSE], 'index.json : version, voix, et le cours compte ses chaînes');
   ok(!/\r/.test(indexText) && indexText.indexOf('\n') === indexText.length - 1, 'index.json tient sur une ligne, LF');
-  same(ix.packs.map(p => p.file.replace(/\.[0-9a-f]{8}\.pack$/, '')), PACKS, 'les paquets, dans l\'ordre : les unités, scenarios, rest');
+  same([ix.packs.map(p => p.file.replace(/\.[0-9a-f]{8}\.pack$/, '')), ix.packs.length], [split.map(p => p.name), PACKS], 'les paquets, dans l\'ordre : les unités, scenarios, rest');
+  const fixed = reading.parseCorrections((read('tools/audio/corrections.tsv') || Buffer.alloc(0)).toString('utf8'));
+  const stampOf = t => packs.stamp(t, forms.spoken(t), fixed.get(t) || [], fp);
 
-  const sliceFaults = [], packFaults = [], rowFaults = [], order2 = [], recorded = new Map(), partial = [];
+  const sliceFaults = [], packFaults = [], rowFaults = [], order2 = [], recorded = new Map();
   const rows = packs.parseRecords((read('tools/audio/records.tsv') || Buffer.alloc(0)).toString('utf8'));
   const rowOf = new Map(rows.map(r => [r.text, r]));
   ix.packs.forEach(p => {
@@ -76,27 +84,46 @@ function files(indexBytes) {
       if (!h || h.channels !== 1 || h.kbps !== 48 || mp3[0] !== 0xFF || mp3.toString('latin1', 0, 3) === 'ID3') sliceFaults.push(JSON.stringify(text) + ' : ni trame MPEG, ni mono, ni 48 kbit/s');
       if (!row) { rowFaults.push(JSON.stringify(text) + ' : pas de ligne dans records.tsv'); return; }
       if (row.pack !== name || row.sha256 !== sha(mp3) || row.bytes !== r[2]) rowFaults.push(JSON.stringify(text) + ' : la ligne ne dit pas la tranche');
-      if (row.state !== 'unchecked' || row.reason !== '' || row.heard !== '') rowFaults.push(JSON.stringify(text) + ' : état ' + row.state);
-      if (row.stamp !== packs.stamp(text, forms.spoken(text), [], fp)) rowFaults.push(JSON.stringify(text) + ' : cachet périmé');
+      if (row.state !== 'confirmed' && !(row.state === 'unconfirmed' && /^(no dictionary|not given back): ./.test(row.reason))) rowFaults.push(JSON.stringify(text) + ' : état ' + row.state + ', raison « ' + row.reason + ' »');
+      if (row.stamp !== stampOf(text)) rowFaults.push(JSON.stringify(text) + ' : cachet périmé');
     });
     if (at !== p.bytes) packFaults.push(p.file + ' : les tranches n\'arrivent pas au bout du paquet');
-    if (whole && p.recordings.length < whole.strings.length) partial.push(name);
   });
   none(packFaults, 'chaque paquet : son nom, son unité, sa longueur et son sha256');
   none(sliceFaults, 'chaque tranche : à la suite, une chaîne du lister dans son paquet, une trame MPEG mono à 48 kbit/s, jamais ID3');
-  none(rowFaults, 'chaque enregistrement : sa ligne de records.tsv (sha256, octets, unchecked) et un cachet d\'aujourd\'hui');
+  none(rowFaults, 'chaque enregistrement : sa ligne de records.tsv (sha256, octets, un état et, s\'il n\'est pas confirmé, sa raison) et un cachet d\'aujourd\'hui');
   same(rows.map(r => r.pack + '\t' + r.text), order2, 'records.tsv : une ligne par enregistrement, dans l\'ordre des paquets');
   same(fs.readdirSync(path.join(ROOT, 'audio')).sort(), ['index.json'].concat(ix.packs.map(p => p.file)).sort(), 'audio/ : index.json et les paquets qu\'il nomme, rien d\'autre');
 
-  const held = (read('tools/audio/held.tsv') || Buffer.alloc(0)).toString('utf8').split('\n').filter(Boolean);
-  same(held[0], 'text\treason\tdate', 'held.tsv : son en-tête');
-  const heldTexts = held.slice(1).map(l => l.split('\t')[0]);
+  const heldFile = (read('tools/audio/held.tsv') || Buffer.alloc(0)).toString('utf8'), held = packs.parseHeld(heldFile);
+  same(heldFile, packs.heldTsv(held), 'held.tsv : ses cinq colonnes, telles que l\'outil les écrit');
+  const heldTexts = held.map(h => h.text);
+  none(held.filter(h => !byText.has(h.text) || recorded.has(h.text) || !/^(misread|reading|second voice|both voices|pulled): ./.test(h.reason) || !/^\d{4}-\d\d-\d\d$/.test(h.date) || h.stamp !== stampOf(h.text)),
+    'chaque chaîne tenue : une chaîne du lister sans enregistrement, une raison, une date, un cachet d\'aujourd\'hui');
   const owed = course.filter(s => !recorded.has(s.text) && heldTexts.indexOf(s.text) < 0);
+  const due = new Set(owed.map(s => s.text)), partial = split.filter(p => p.strings.some(s => due.has(s.text))).map(p => p.name);
   same([recorded.size, rows.length, heldTexts.length, owed.length], [RECORDED, RECORDED, HELD, OWED], 'enregistrées, lignes de la table, tenues, dues');
   same(recorded.size + heldTexts.length + owed.length, COURSE, 'chaque chaîne du lister est enregistrée, tenue ou due');
-  same(rows.filter(r => r.state === 'unchecked').length, UNCHECKED, 'toutes les lignes sont unchecked');
   const total = ix.packs.reduce((n, p) => n + p.bytes, 0);
   ok(BYTES > 0 && total === BYTES, 'la taille des paquets : ' + total + ' octets, attendu BYTES = ' + BYTES);
+
+  ok(total <= MOST_BYTES, 'les paquets pèsent plus que la borne du plan 6b (D82) : ' + total);
+
+  /* La lecture : un mot par ligne, tous du cours ; une correction nomme son entrée ; ce que words.tsv dit d'un mot seul se
+     retrouve dans l'état de sa chaîne. */
+  const words = (read('tools/audio/words.tsv') || Buffer.alloc(0)).toString('utf8').split('\n').filter(Boolean).map(l => l.split('\t'));
+  same(words[0], ['word', 'line', 'verdict', 'reads', 'entry', 'differs'], 'words.tsv : son en-tête');
+  const verdict = new Map(words.slice(1).map(w => [w[0].toLowerCase(), w]));
+  const inCourse = new Set([].concat(...course.map(s => reading.wordsOf(forms.spoken(s.text)).map(w => w.toLowerCase()))));
+  same(Array.from(verdict.keys()).sort(), Array.from(inCourse).sort(), 'words.tsv : chaque mot du cours, et rien d\'autre');
+  same(words.slice(1).reduce((o, w) => { o[w[2]] = (o[w[2]] || 0) + 1; return o; }, {}), WORDS, 'words.tsv : les verdicts');
+  none(words.slice(1).filter(w => /rewritten|stress/.test(w[2]) && (!w[4] || w[1] === w[3])), 'chaque mot corrigé : une entrée du dictionnaire et une autre ligne');
+  const states = new Map(rows.map(r => [r.text, r.state]).concat(heldTexts.map(t => [t, 'held'])));
+  const alone = course.map(s => ({ text: s.text, words: reading.wordsOf(forms.spoken(s.text)).map(w => w.toLowerCase()) }));
+  const want = v => ({ none: 'unconfirmed', differs: 'held', misread: 'held' })[v] || 'confirmed';
+  none(alone.filter(s => s.words.length < 2 && states.get(s.text) !== want(verdict.get(s.words[0])[2]) && !held.some(h => h.text === s.text && /^pulled/.test(h.reason))), 'un mot seul : son état est celui de sa lecture');
+  none(alone.filter(s => s.words.some(w => verdict.get(w)[2] === 'misread') && states.get(s.text) !== 'held'), 'un mot mal lu : chaque chaîne qui le porte est tenue');
+  same([fixed.size, Array.from(fixed.keys()).filter(t => !byText.has(t))], [FIXED, []], 'corrections.tsv : des chaînes du lister');
 
   const formsFile = (read('tools/audio/spoken-forms.tsv') || Buffer.alloc(0)).toString('utf8');
   same(formsFile, forms.formsTsv(course.map(s => s.text)), 'spoken-forms.tsv : celui du lister, à l\'octet près');
@@ -104,7 +131,7 @@ function files(indexBytes) {
 
   const r = JSON.parse((read('tools/audio/report.json') || Buffer.from('{}')).toString('utf8'));
   same([r.version, r.strings, r.recorded, r.held, r.owed, r.bytes], [1, COURSE, RECORDED, HELD, OWED, BYTES], 'report.json : version, chaînes, enregistrées, tenues, dues, octets');
-  same([r.states, r.reasons, r.partial, r.versions && r.versions.voice], [{ unchecked: UNCHECKED }, {}, partial, fp], 'report.json : états, raisons, paquets partiels, empreinte de la voix');
+  same([r.states, r.reasons, r.partial, r.versions && r.versions.voice], [STATES, REASONS, partial, fp], 'report.json : états, raisons, paquets partiels, empreinte de la voix');
 }
 
 function credit() {

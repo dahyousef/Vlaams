@@ -32,7 +32,7 @@
 
       if (v.quality !== 'be') {
         html += '<button class="notice" data-go="doctor">' +
-          '<b>' + (v.quality === 'nl' ? t.voiceNorthTitle : t.voiceNoneTitle) + '</b>' +
+          '<b>' + t[v.titleKey] + '</b>' +
           '<p>' + esc(t[v.noteKey]) + ' ' + t.voiceFix + '</p></button>';
       }
 

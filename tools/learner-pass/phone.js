@@ -274,7 +274,30 @@ async function row2(A, p, ctx) {
   if (lheard !== lwant) problem(2, 'Luisteren spoke ' + JSON.stringify(ls.map(x => x.text)) + ', expected the clips of ' + c.id + ' ' + JSON.stringify(clips));
   console.log('  Luisteren: ' + ls.length + ' sounds, ' + ls.filter(x => x.kind === 'rec').length + ' by recording, ' + ls.filter(x => x.kind === 'tts').length + ' by the device\'s voice; first clip « ' + (clips[0] || '') + ' »');
   await p.evaluate(() => { NL.content.listenClips = window.__listenClips; });
-  await p.evaluate(() => NL.ui.go('vandaag'));
+
+  /* Deux phrases d'un texte de Lezen (D92). Un apprenant du premier jour n'en a encore aucun d'ouvert : le premier texte
+     est ouvert de force, et ses haut-parleurs parlent par leur chemin ordinaire. */
+  await p.evaluate(() => {
+    NL.speech.stop();
+    window.__textOpen = NL.content.textOpen;
+    NL.content.textOpen = () => true;
+    NL.ui.go('lezen', NL.content.texts()[0].unit);
+  });
+  try { await twoSentences(p); }
+  finally { await p.evaluate(() => { NL.content.textOpen = window.__textOpen; NL.ui.go('vandaag'); }); }
+}
+async function twoSentences(p) {
+  await sleep(200);
+  const lines = await p.$$eval('.speaker[data-say]', els => els.slice(0, 2).map(e => e.dataset.say));
+  if (lines.length < 2) problem(2, 'the first text of Lezen shows ' + lines.length + ' speaker(s), 2 wanted');
+  for (let i = 0; i < lines.length; i++) {
+    const n = await logLength(p);
+    await p.click('.speaker[data-say] >> nth=' + i);
+    const s = await waitSound(p, n, 3000);
+    if (!s.length || s[0].text !== lines[i]) problem(2, 'Lezen sentence ' + (i + 1) + ' « ' + lines[i] + ' »: ' + (s.length ? 'spoke « ' + s[0].text + ' »' : 'no sound within 3 s'));
+    else expectKind(s, 2, 'Lezen sentence', await hasMap(p, s.map(x => x.text)));
+  }
+  console.log('  Lezen: ' + lines.length + ' sentences tapped');
 }
 
 /* ---------------------------------------------------------------- ligne 3 : le bouton lent */

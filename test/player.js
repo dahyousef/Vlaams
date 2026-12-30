@@ -14,6 +14,10 @@
 const fs = require('fs'), os = require('os'), path = require('path');
 const browser = require('./lib/browser');
 const fakepacks = require('./lib/fakepacks');
+const { text: words } = require('./lib/langs');
+const { dutchWords } = require('./lib/dutch');
+const { PROSE } = require('./lib/prose');
+const tree = require('./lib/tree');
 const ROOT = path.resolve(process.argv[2] || '.');
 
 let fails = 0, checks = 0;
@@ -618,6 +622,20 @@ block('les quatre boutons : la source de chacun, le compte, le délai, et l\'ord
   ok(B.heard().length === m, 'le quatrième bouton parle sur un autre écran');
 });
 
+block('un son des quatre boutons fait demander « avez-vous entendu ? », comme « Jouer la phrase test »', async () => {
+  for (const act of ACTS) {
+    const B = await docPage(docFolder(true));
+    B.NL.ui.go('doctor');
+    ok(B.app.innerHTML.indexOf('heard-yes') < 0, act + ' : le docteur demande « avez-vous entendu ? » avant tout son');
+    B.tap({}); B.tap({ act }); if (act === 'rec-late') B.clock.advance(1500); await settle(); B.tick();
+    ok(B.app.innerHTML.indexOf('heard-yes') >= 0 && B.app.innerHTML.indexOf('heard-no') >= 0, act + ' : un son joué depuis le docteur ne fait pas demander « avez-vous entendu ? »');
+    B.tap({ act: 'heard-no' });
+    ok(B.app.innerHTML.indexOf('doc-verdict bad') >= 0, act + ' : « non » ne donne pas son avis');
+    B.tap({ act: 'rec-device' });
+    ok(B.app.innerHTML.indexOf('doc-verdict') < 0 && B.app.innerHTML.indexOf('heard-yes') >= 0, act + ' : un nouveau son ne redemande pas, avis effacé');
+  }
+});
+
 block('la rangée des quatre boutons passe à la ligne : la règle de styles.css, et la rangée qu\'elle atteint', async () => {
   /* La page factice ne mesure aucune largeur : on tient la règle et ce à quoi elle s'accroche, pas un nombre de pixels. */
   const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
@@ -843,6 +861,121 @@ block('la page entière sans NL_CONFIG, comme artifact.html : un haut-parleur de
   ok(JSON.stringify(B.heard()) === JSON.stringify([text, text]) && B.spoken[1].rate === 0.62, 'un haut-parleur de l\'écran ne parle pas sur la voix de l\'appareil : ' + JSON.stringify(B.heard()));
   ok(B.recordings.fetches.length === 0 && B.recordings.elements.length === 0, 'sans NL_CONFIG, quelque chose est demandé ou construit : ' + JSON.stringify(B.recordings.fetches));
   ok(B.NL.recordings.last() === null && B.spoken.every(s => s.started === false), 'sans NL_CONFIG, last() ou un départ écouté');
+});
+
+/* ------------------------------------------------------------------------------------------------------------------
+   Ce que la page dit de sa voix (D87) : une voix de synthèse, nommée et créditée comme ATTRIBUTION.md l'écrit, là où les
+   réglages décrivent la voix et sur l'écran des sources ; rien de tel sur une page sans enregistrements. */
+const toLang = (B, l) => { B.NL.state.setMeta({ displayLang: l }); B.NL.lang.apply(); };
+const sheetWords = B => { B.NL.ui.go('vandaag'); B.NL.ui.openSheet('instellingen'); const w = words(B.app.innerHTML.slice(B.app.innerHTML.indexOf('sheet-card'))); B.NL.ui.closeSheet(); return w; };
+const SYNTHETIC = { fr: /voix de synthèse/i, en: /synthetic voice/i };
+block('la voix du cours est créditée et dite de synthèse, dans les réglages et sur l\'écran des sources', async () => {
+  const doc = fs.readFileSync(path.join(ROOT, 'ATTRIBUTION.md'), 'utf8');
+  const credit = (/^> (Voice: .*?)\r?$/m.exec(doc) || [])[1];
+  ok(!!credit && /nl_BE-nathalie-medium/.test(credit), 'ATTRIBUTION.md : la ligne du crédit de la voix ne se lit pas');
+  const B = await docPage(docFolder(true)), OFF = await docPage(docFolder(true), { config: {} });
+  ['fr', 'en'].forEach(l => {
+    toLang(B, l); toLang(OFF, l);
+    B.NL.ui.go('bronnen');
+    const page = B.app.innerHTML;
+    ok(page.indexOf('data-source="voice"') >= 0 && words(page).indexOf(credit) >= 0, l + ' : l\'écran des sources ne porte pas le crédit « ' + credit + ' »');
+    ok(/<p class="credit-line" lang="en[^"]*">/.test(page), l + ' : la ligne du crédit n\'est pas déclarée en anglais');
+    ok(SYNTHETIC[l].test(words(page)), l + ' : l\'écran des sources ne dit pas que la voix est de synthèse');
+    ok(/href="[^"]*docs\/attribution\/piper-nl_BE-nathalie-medium\.MODEL_CARD"/.test(page), l + ' : la fiche de la voix n\'est pas liée');
+    const set = sheetWords(B), off = sheetWords(OFF);
+    ok(SYNTHETIC[l].test(set) && set.indexOf('nl_BE-nathalie-medium') >= 0, l + ' : les réglages ne disent pas la voix de synthèse du cours : ' + set.slice(-700));
+    ok(!SYNTHETIC[l].test(off) && off.indexOf('nathalie-medium') < 0, l + ' : sans enregistrements, les réglages parlent de la voix de synthèse');
+  });
+});
+
+/* Avec les enregistrements, la voix de l'appareil n'est plus que le filet : le prénom, la commune, l'employeur et les
+   mots de l'apprenant, et les chaînes que l'outil a tenues (tools/audio/held.tsv). Les avis qui la décrivent le disent (l'accueil, les réglages, le docteur), dans les deux langues
+   et pour les trois voix possibles ; sans enregistrements, ils disent mot pour mot ce qu'ils disaient. */
+const HELD = fs.readFileSync(path.join(ROOT, 'tools/audio/held.tsv'), 'utf8').trim().split(/\r?\n/).slice(1).map(l => l.split('\t')[0]);
+const DEVICES = {
+  be: { voices: VOICES, note: 'voiceNoteBe', title: null, capability: 'capabilityFull' },
+  nl: { voices: [{ name: 'Xander', lang: 'nl-NL', localService: true }], note: 'voiceNoteNl', title: 'voiceNorthTitle', capability: 'capabilityScored' },
+  none: { voices: [], note: 'voiceNoteNone', title: 'voiceNoneTitle', capability: 'capabilityNoVoice' }
+};
+block('les avis sur la voix de l\'appareil : le filet des enregistrements, ou, sans eux, les mots d\'avant', async () => {
+  for (const q of Object.keys(DEVICES)) for (const rec of [true, false]) {
+    const D = DEVICES[q], B = await docPage(docFolder(true), { voices: D.voices, recogniser: true, ua: browser.UA.EDG, config: { recordings: rec } });
+    for (const l of ['fr', 'en']) {
+      toLang(B, l);
+      const t = B.NL.t, where = q + ', ' + l + (rec ? '' : ', sans enregistrements') + ' : ';
+      if (rec) ok(words(String(t.docHeardNoRec)).indexOf(words(String(t.docRecTitle))) >= 0, where + 'docHeardNoRec nomme une partie que l\'écran n\'a pas');
+      const pick = k => { const v = t[rec ? k + 'Rec' : k]; ok(typeof v === 'string' && v.length > 0, where + 'la clé ' + (rec ? k + 'Rec' : k) + ' manque'); return words(String(v)); };
+      const note = pick(D.note);
+      if (rec) ok((note.indexOf(l === 'fr' ? 'mots et phrases du cours' : 'the course’s words and sentences') >= 0) === HELD.length > 0,
+        where + 'l\'avis dit que des chaînes du cours n\'ont pas d\'enregistrement, tant qu\'il y en a de tenues (' + HELD.length + ') : ' + note);
+      B.NL.ui.go('vandaag');
+      const notice = (/<button class="notice"[\s\S]*?<\/button>/.exec(B.app.innerHTML) || [''])[0];
+      if (!D.title) ok(notice === '', where + 'une voix flamande, et l\'accueil prévient quand même');
+      else ok(words(notice).indexOf(pick(D.title)) >= 0 && words(notice).indexOf(note) >= 0, where + 'l\'avis de l\'accueil : ' + words(notice));
+      ok(sheetWords(B).indexOf(note) >= 0, where + 'la ligne des réglages n\'est pas « ' + note + ' »');
+      B.NL.ui.go('doctor');
+      const doc = words(B.app.innerHTML), cap = q === 'be' ? words(t.capabilityFullNote) : pick(D.capability + 'Note');
+      ok(doc.indexOf(q === 'be' ? words(t.capabilityFull) : pick(D.capability)) >= 0 && doc.indexOf(cap) >= 0, where + 'le docteur ne dit pas « ' + cap + ' »');
+      if (q !== 'be') ok((doc.indexOf(words(String(t.docFixRec))) >= 0) === rec, where + 'le docteur dit, ou ne dit pas, que la voix à installer ne lit que le reste');
+      ok(B.app.innerHTML.indexOf('heard-yes') < 0, where + 'le docteur demande « avez-vous entendu ? » avant tout son');
+      B.tap({ act: 'play' }); B.tap({ act: 'heard-yes' });
+      ok(words(B.app.innerHTML).indexOf(pick('docHeardYes')) >= 0, where + '« oui, entendu »');
+      B.tap({ act: 'play' }); B.tap({ act: 'heard-no' });
+      ok(words(B.app.innerHTML).indexOf(pick('docHeardNo')) >= 0, where + '« non, rien »');
+    }
+  }
+});
+
+/* Ce que l'écran montre quand la page a ses enregistrements vient tout entier de la table de texte : chaque texte de NL.t
+   devient ⟦clé⟧, et il ne reste que du néerlandais et le crédit de la voix. test/lang.js fait ce contrôle sur tous les
+   écrans, mais sur une page sans enregistrements : il ne voit ni les avis en Rec ni la voix sur l'écran des sources. */
+block('avec les enregistrements, aucun mot hors de la table sur les sources, le docteur, l\'accueil et les réglages', async () => {
+  const B = await docPage(docFolder(true), { voices: [], recogniser: true, ua: browser.UA.EDG }), T = B.NL.t;
+  Object.keys(T).forEach(k => {
+    T[k] = tree.rewrite(T[k], (x, key, where) => key === 'id' || key === 'nl' ? x
+      : typeof x === 'string' ? '⟦' + where + '⟧' : typeof x === 'function' ? () => '⟦' + where + '⟧' : x, '', k);
+  });
+  tree.rewriteCourse(B.NL.content, (s, key) => typeof s === 'string' && (key === 'fr' || key === 'en' || PROSE.indexOf(key) >= 0) ? '⟪⟫' : s);
+  const dutch = dutchWords(B.NL), SYSTEM = ['edge', 'localstorage'];   // le navigateur et le stockage, par leur nom
+  const strays = html => words(html.replace(/<p class="credit-line"[\s\S]*?<\/p>/g, ' ')
+    .replace(/\s(aria-label|placeholder|title|alt)="([^"]*)"/g, ' > $2 <').replace(/&[a-z]+;/g, ' ')).replace(/⟦[^⟧]*⟧/g, ' ')
+    .split(/[^\p{L}\p{N}]+/u).map(w => w.toLowerCase())
+    .filter(w => w.length > 1 && !/\p{N}/u.test(w) && !dutch.has(w) && SYSTEM.indexOf(w) < 0);
+  const views = [['bronnen', 'creditsVoiceBody'], ['doctor', 'docFixRec'], ['vandaag', 'voiceNoteNoneRec'], ['instellingen', 'setVoiceRec']];
+  for (const [name, key] of views) {
+    B.NL.ui.go(name === 'instellingen' ? 'vandaag' : name);
+    if (name === 'instellingen') B.NL.ui.openSheet(name);
+    const html = B.app.innerHTML;
+    ok(html.indexOf('⟦' + key + '⟧') >= 0, name + ' : le texte ' + key + ' n\'est pas à l\'écran, le contrôle ne voit pas ce qu\'il doit voir');
+    ok(strays(html).length === 0, name + ' : mots hors de la table : ' + strays(html).join(', '));
+  }
+});
+
+/* Une chaîne tenue (tools/audio/held.tsv) n'a pas d'enregistrement : touchée à l'écran, la voix de l'appareil la dit, au
+   débit normal et au débit lent, même hors ligne, et la page ne demande rien au réseau. Sur le vrai audio/. */
+block('une chaîne tenue, touchée à l\'écran : la voix de l\'appareil, le bouton lent compris, sans rien demander au réseau', async () => {
+  const held = HELD[0];
+  const B = page({ skip: [], recordings: { folder: path.join(ROOT, 'audio') } });
+  await flush(); await flush();
+  ok(B.NL.recordings.on() && !B.NL.recordings.has(held), 'la chaîne tenue « ' + held + ' » a un enregistrement');
+  const asked = B.recordings.fetches.length;
+  B.ctx.navigator.onLine = false;
+  B.tap({ say: held }); B.tap({ say: held, slow: '1' });
+  await flush();
+  const said = B.spoken.filter(s => s.text === held);
+  ok(said.length === 2 && said[0].rate !== 0.62 && said[1].rate === 0.62, 'la voix de l\'appareil : ' + JSON.stringify(said.map(s => s.rate)));
+  ok(B.recordings.fetches.length === asked && B.recordings.elements.every(e => e.plays.every(p => !/^blob:/.test(p.src))), 'une chaîne tenue demande ou joue un enregistrement');
+});
+
+block('Lezen : un haut-parleur par phrase dès que la page a ses enregistrements, même sans voix néerlandaise', async () => {
+  for (const [rec, want] of [[true, true], [false, false]]) {
+    const B = await docPage(docFolder(true), { voices: [], config: { recordings: rec } });
+    B.NL.content.textOpen = () => true;
+    const x = B.NL.content.texts()[0];
+    B.NL.ui.go('lezen', x.unit);
+    const n = (B.app.innerHTML.match(/class="speaker tiny" data-say=/g) || []).length;
+    ok(n === (want ? x.sentences.length : 0), 'sans voix néerlandaise, enregistrements ' + (rec ? 'posés' : 'absents') + ' : ' + n + ' haut-parleurs pour ' + x.sentences.length + ' phrases');
+  }
 });
 
 (async () => {

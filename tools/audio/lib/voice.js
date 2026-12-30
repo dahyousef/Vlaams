@@ -3,8 +3,10 @@
    voix et ffmpeg injectés (`deps`), si bien que les tests tournent sans paquet, sans voix et sans ffmpeg.
 
      const v = require('./voice');
-     await v.makeOne(text, deps)  { mp3, spoken, ms, edges }  ; deps = { synth(spoken) → { samples, sr, missing }, encode(wav) → mp3 }
-     await v.openVoice(repo)      { ffmpeg, deps }     : les vraies deps, ou une erreur d'une ligne qui dit quoi faire
+     await v.makeOne(text, deps, clauses)  { mp3, spoken, ms, edges }  ; deps = { synth(spoken, clauses) → { samples, sr, missing }, encode(wav) → mp3 }
+     await v.openVoice(repo, io, voice)    { ffmpeg, deps }  : les vraies deps, ou une erreur d'une ligne qui dit quoi faire
+
+   `clauses` sont celles que lib/reading.js a corrigées ; sans elles, le front end lit le texte tel quel.
 
    WebAssembly seulement (onnxruntime-web sur son backend wasm, un fil ; espeak-ng et son wasm) : aucun module
    natif, donc rien que Smart App Control bloque. Aucun paquet n'est chargé en tête d'un module : ils le sont
@@ -207,20 +209,21 @@ function inspect(mp3, io) {
 const cacheFile = (repo, key) => path.join(path.resolve(repo), '.cache', key);
 
 /* Refuse d'une ligne, avant tout travail : les paquets, la voix dans .cache/ (taille et sha256), ffmpeg.
-   Rend { ffmpeg } : la première ligne de `ffmpeg -version`, pour le rapport. `io` injecte pour les tests. */
-function need(repo, io) {
+   Rend { ffmpeg } : la première ligne de `ffmpeg -version`, pour le rapport. `io` injecte pour les tests ; `more` ajoute
+   ce que la fabrication entière demande : { packages, keys }. */
+function need(repo, io, more) {
   const table = (io && io.pins) || pins.PINS;
   const resolve = (io && io.resolve) || require.resolve;
   const spawn = (io && io.spawn) || spawnSync;
-  PACKAGES.forEach(name => {
+  PACKAGES.concat((more && more.packages) || []).forEach(name => {
     try { resolve(name); }
     catch (e) { throw new Error('tools/audio/node_modules lacks ' + name + ': ' + HINT.packages); }
   });
-  const voice = [pins.ONNX, pins.CONFIG];
-  voice.forEach(key => {
+  const files = (more && more.keys) || [pins.ONNX, pins.CONFIG];
+  files.forEach(key => {
     if (!fs.existsSync(cacheFile(repo, key))) throw new Error('.cache/' + key + ' is missing: ' + HINT.cache);
   });
-  voice.forEach(key => {
+  files.forEach(key => {
     const file = cacheFile(repo, key);
     if (fs.statSync(file).size !== table[key].bytes || sha256(file) !== table[key].sha256) {
       throw new Error('.cache/' + key + ' does not match its pin: ' + HINT.cache);
@@ -268,11 +271,16 @@ function scalesOf(cfg) {
   return [inf.noise_scale === undefined ? 0.667 : inf.noise_scale, inf.length_scale === undefined ? 1.0 : inf.length_scale, inf.noise_w === undefined ? 0.8 : inf.noise_w];
 }
 
-async function openSynth(repo) {
+/* Les phrases que la voix dit : les clauses que lib/reading.js a corrigées, ou, sans elles, celles du front end. */
+async function sentencesOf(espeak, spoken, clauses, cfg) {
+  return toSentences(clauses || await phonemizeClauses(espeak, spoken, (cfg.espeak && cfg.espeak.voice) || 'nl'), cfg);
+}
+
+async function openSynth(repo, voice) {
   const ort = await openOrt();
   const espeak = await openEspeak();
-  const cfg = JSON.parse(fs.readFileSync(cacheFile(repo, pins.CONFIG), 'utf8'));
-  const sess = await ort.InferenceSession.create(fs.readFileSync(cacheFile(repo, pins.ONNX)), { executionProviders: ['wasm'] });
+  const cfg = JSON.parse(fs.readFileSync(cacheFile(repo, voice.CONFIG), 'utf8'));
+  const sess = await ort.InferenceSession.create(fs.readFileSync(cacheFile(repo, voice.ONNX)), { executionProviders: ['wasm'] });
   if (sess.inputNames.indexOf('sid') !== -1) throw new Error('this voice lists a sid input: not handled');
   const scales = scalesOf(cfg);
   const sentence = async ids => {
@@ -284,8 +292,8 @@ async function openSynth(repo) {
     });
     return normalise(Float32Array.from(out[sess.outputNames[0]].data));
   };
-  return async spoken => {
-    const sentences = toSentences(await phonemizeClauses(espeak, spoken, (cfg.espeak && cfg.espeak.voice) || 'nl'), cfg);
+  return async (spoken, clauses) => {
+    const sentences = await sentencesOf(espeak, spoken, clauses, cfg);
     const parts = [], missing = [];
     for (const s of sentences) if (s.length) parts.push(await sentence(toIds(s, cfg.phoneme_id_map, missing)));
     const samples = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
@@ -313,10 +321,11 @@ function ffmpegEncoder(workDir) {
   };
 }
 
-/* Les vraies deps, après les refus d'une ligne de `need`. */
-async function openVoice(repo, io) {
-  const { ffmpeg } = need(repo, io);
-  const synth = await openSynth(repo);
+/* Les vraies deps, après les refus d'une ligne de `need` ; `voice` est l'une des deux voix de pins.js, celle du cours par défaut. */
+async function openVoice(repo, io, voice) {
+  const which = voice || pins.VOICE_B;
+  const { ffmpeg } = need(repo, io, { keys: [which.ONNX, which.CONFIG] });
+  const synth = await openSynth(repo, which);
   return { ffmpeg, deps: { synth, encode: ffmpegEncoder(cacheFile(repo, 'audio-work')) } };
 }
 
@@ -326,10 +335,10 @@ async function openVoice(repo, io) {
    reçoit (le décodeur y ajoute le retard de l'encodeur, environ 0,05 s). Un clip sans son, ou un MP3 qui ne serait
    pas mono à 48 kbit/s, est une erreur nommée : jamais un enregistrement vide. Un phonème que la voix ne connaît
    pas (`missing`, rendu par synth) est refusé avant tout rognage : jamais un son manquant sans un mot. */
-async function makeOne(text, deps) {
+async function makeOne(text, deps, clauses) {
   const t0 = process.hrtime.bigint();
   const spoken = forms.spoken(text);
-  const raw = await deps.synth(spoken);
+  const raw = await deps.synth(spoken, clauses);
   if (raw.missing && raw.missing.length) throw new Error('the voice has no id for the phonemes ' + JSON.stringify(raw.missing.join(' ')) + ' of ' + JSON.stringify(spoken) + ': nothing recorded');
   const cut = trim(raw.samples, raw.sr);
   if (!cut) throw new Error('no sound in the clip for ' + JSON.stringify(text));
@@ -340,6 +349,6 @@ async function makeOne(text, deps) {
 
 module.exports = {
   THRESHOLD, KEEP_S, FFMPEG_FLAGS, ffmpegArgs,
-  splitClauses, phonemizeClauses, mergeClusters, toSentences, toIds, normalise, loud, silence, trim, wavBytes,
-  mp3Header, isMono48, inspect, need, openVoice, makeOne
+  splitClauses, phonemizeClauses, mergeClusters, toSentences, sentencesOf, scalesOf, toIds, normalise, loud, silence, trim, wavBytes,
+  mp3Header, isMono48, inspect, need, openEspeak, openVoice, makeOne
 };

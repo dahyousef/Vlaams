@@ -12,6 +12,11 @@
    les commandes telles que Claude Code les lance. */
 const path = require('path'), fs = require('fs'), os = require('os'), { spawnSync } = require('child_process');
 const ROOT = process.argv[2];
+/* Les dossiers temporaires de la suite, retirés quand elle finit, sur une exception aussi. Une fausse suite peut vivre un
+   instant après son dernier fichier, et Windows refuse d'effacer ce qu'un processus tient : d'où les reprises. */
+const temps = [];
+const tempDir = prefix => { const d = fs.mkdtempSync(path.join(os.tmpdir(), prefix)); temps.push(d); return d; };
+process.on('exit', () => temps.forEach(d => fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 })));
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { console.log('  FAIL: ' + msg); fails++; } };
 
@@ -72,6 +77,51 @@ for (const f of fs.readdirSync(kit).filter(f => f.endsWith('.md'))) {
   ok(!/[Dd]ispatch[^.]*\bforeground\b/.test(page(f)), f + ' ne demande aucun agent au premier plan');
   ok(!/never\s+end\s+your\s+turn/.test(page(f)), f + ' ne défend plus de terminer son tour');
 }
+/* Un TERM ou un INT reçu par fanout.js arrive à l'enfant, et à l'outil que l'enfant attend. Le vrai travail de l'enfant est remplacé par un faux : le parent du
+   fichier, tel qu'il est écrit, avec un enfant qui note son numéro, lance un petit processus qu'il attend avec spawnSync (comme le processus de contrainte), et
+   dort. Le signal est celui du fichier : « process.emit » appelle ses gestionnaires, car Windows ne laisse envoyer à node aucun signal que le processus puisse
+   voir (il le tue d'un coup) : sous Windows ce contrôle montre que le gestionnaire est branché et qu'il tue l'enfant, pas que le signal d'un autre processus l'atteint ;
+   ailleurs le même contrôle envoie un vrai TERM. L'enfant et son petit processus doivent être morts, et vite. */
+const fanSrc = fs.readFileSync(path.join(ROOT, 'test/tools/fanout.js'), 'utf8');
+const fanParent = fanSrc.slice(0, fanSrc.indexOf('const ROOT = path.resolve(process.argv[2]'));
+const fanDir = tempDir('fanout-stop-');
+const fanFile = path.join(fanDir, 'fanout.js');
+fs.writeFileSync(fanFile, fanParent.replace('  return;\n}', "  if (process.env.EMIT_SIG) setTimeout(() => process.emit(process.env.EMIT_SIG), 1500);\n  else if (process.env.PARENT_PID_FILE) fs.writeFileSync(process.env.PARENT_PID_FILE, String(process.pid));\n  return;\n}")
+  + "const { spawnSync: sp } = require('child_process');\nfs.writeFileSync(process.env.CHILD_PID_FILE, String(process.pid));\nsp(process.execPath, ['-e', \"require('fs').writeFileSync(process.env.TOOL_PID_FILE, String(process.pid)); setTimeout(() => {}, 8000)\"], { stdio: 'inherit' });\n");
+/* sous Linux, un processus tué que son parent n'a pas encore attendu (zombie) répond encore à kill -0 : il est mort pour ce contrôle */
+const gone = pid => {
+  try { process.kill(pid, 0); } catch (e) { return e.code === 'ESRCH'; }
+  try { return /^\d+ \(.*\) Z/.test(fs.readFileSync('/proc/' + pid + '/stat', 'utf8')); } catch (e) { return false; }
+};
+const fanStop = (how) => {
+  const pf = n => path.join(fanDir, how + '.' + n);
+  const e = Object.assign({}, env, { FANOUT_LIMIT: '', CHILD_PID_FILE: pf('child'), TOOL_PID_FILE: pf('tool'), PARENT_PID_FILE: pf('parent') });
+  if (how === 'emit') e.EMIT_SIG = 'SIGTERM';
+  const t0 = Date.now();
+  const p = require('child_process').spawn(process.execPath, [fanFile], { env: e, stdio: 'ignore' });
+  const done = new Promise(res => p.once('exit', (code, sig) => res({ code, sig })));
+  return { p, done, pf, t0 };
+};
+const fanChecks = async () => {
+  const r = fanStop('emit');
+  const out = await Promise.race([r.done, new Promise(res => setTimeout(() => res({ code: 'trop long' }), 6000))]);
+  const secs = (Date.now() - r.t0) / 1000;
+  if (out.code === 'trop long') r.p.kill();
+  await new Promise(res => setTimeout(res, 500));
+  const pids = ['child', 'tool'].map(n => Number(fs.readFileSync(r.pf(n), 'utf8')));
+  ok(out.code === 143 && secs < 6 && pids.every(gone), 'fanout.js : un TERM reçu par le parent arrête l\'enfant et l\'outil qu\'il attend, sans attendre sa fin, et sort en 143 : ' + JSON.stringify(out) + ' ' + secs + ' s, morts ' + pids.map(gone));
+  if (process.platform !== 'win32') {
+    const t = fanStop('real');
+    /* le TERM part quand l'enfant et l'outil ont écrit leur numéro (jusqu'à dix secondes), non après un délai fixe : une machine chargée ne rend pas le contrôle instable */
+    for (let i = 0; i < 100 && !['child', 'tool'].every(n => fs.existsSync(t.pf(n)) && fs.readFileSync(t.pf(n), 'utf8') !== ''); i++) await new Promise(res => setTimeout(res, 100));
+    t.p.kill('SIGTERM');
+    const o2 = await Promise.race([t.done, new Promise(res => setTimeout(() => res({ code: 'trop long' }), 6000))]);
+    if (o2.code === 'trop long') t.p.kill('SIGKILL');
+    await new Promise(res => setTimeout(res, 500));
+    const p2 = ['child', 'tool'].map(n => Number(fs.readFileSync(t.pf(n), 'utf8')));
+    ok(o2.code === 143 && p2.every(gone), 'fanout.js : un vrai TERM arrête de même l\'enfant et son outil : ' + JSON.stringify(o2) + ' morts ' + p2.map(gone));
+  } else console.log('  (sous Windows, le vrai TERM de fanout.js n\'est pas essayé : node y est tué d\'un coup)');
+};
 for (const f of ['task-controller.md', 'batch-controller.md', 'closing-review.md']) {
   ok(/end your turn: that is how you wait/.test(page(f).replace(/\s+/g, ' ')), f + ' dit comment attendre un agent');
 }
@@ -189,7 +239,7 @@ ok(/run `run\.md`'s push command, from the worktree, alone and word for word: no
 
 // wait-suite.sh : une suite finie après son lancement rend FINISHED ; le `exit=` de la suite d'avant ne compte pas.
 const waitSuite = path.join(kit, 'wait-suite.sh').replace(/\\/g, '/');
-const waitDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wait-suite-'));
+const waitDir = tempDir('wait-suite-');
 const suiteFile = path.join(waitDir, 'suite.txt').replace(/\\/g, '/');
 const waitFor = script => (spawnSync('sh', ['-c', script], { cwd: ROOT, env, encoding: 'utf8', timeout: 60000 }).stdout || '').trim();
 fs.writeFileSync(suiteFile, 'exit=0\n');
@@ -210,8 +260,6 @@ fs.rmSync(suiteFile + '.pid');
 fs.writeFileSync(suiteFile, 'FAIL: la suite d\'avant\nexit=1\n');
 ok(waitFor(`(sleep 2; echo exit=0 >> "${suiteFile}") & sh "${waitSuite}" "${suiteFile}" 0 900`) === 'FINISHED', 'wait-suite.sh rend FINISHED quand la suite finit');
 ok(waitFor(`sh "${waitSuite}"`).indexOf('usage') === 0, 'wait-suite.sh sans fichier dit son usage au lieu d\'attendre');
-// Une fausse suite peut vivre un instant après son dernier fichier, et Windows refuse d'effacer ce qu'un processus tient.
-fs.rmSync(waitDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
 
 const ver = fs.readFileSync(path.join(ROOT, 'docs/agents/plan-runs/verifier.md'), 'utf8');
 const iCo = ver.indexOf('git checkout -- index.html artifact.html'), iSt = ver.indexOf('`git status --short`');
@@ -221,7 +269,7 @@ ok(iCo >= 0 && iSt >= 0 && iCo < iSt, 'verifier.md remet index.html et artifact.
 // le 2026-11-02) : le pid laissé doit rester celui de la suite une fois ce shell tué, ou une seconde suite part à côté.
 const verifyBlock = (ver.match(/Write `<WS>\/tmp\/verify\.sh` with the Write tool:\s*\n([\s\S]*?)\n\s*\n\s*Do not run it/) || [])[1] || '';
 ok(verifyBlock.includes('exec sh test/run-all.sh'), 'verifier.md écrit un verify.sh qui lance la suite');
-const verifyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-sh-')).replace(/\\/g, '/');
+const verifyDir = tempDir('verify-sh-').replace(/\\/g, '/');
 fs.mkdirSync(path.join(verifyDir, 'tmp'));
 fs.mkdirSync(path.join(verifyDir, 'test'));
 fs.writeFileSync(path.join(verifyDir, 'tmp/verify.sh'), verifyBlock.replace(/^\s+/gm, '').split('<WS>').join(verifyDir) + '\n');
@@ -236,7 +284,6 @@ inVerifyDir('sh tmp/verify.sh');
 ok(/^exit=3$/m.test(fs.readFileSync(path.join(verifyDir, 'tmp/suite.txt'), 'utf8')), 'verify.sh écrit le code de sortie de la suite');
 ok(!fs.existsSync(path.join(verifyDir, 'tmp/suite.txt.pid')), 'verify.sh retire son pid quand la suite finit : un numéro réutilisé ne se prend pas pour elle');
 ok(waitFor(`cd "${verifyDir}" && [ tmp/suite.txt -nt tmp/verify.sh ] && echo newer`) === 'newer', 'la suite de verify.sh est plus récente que verify.sh : la garde -nt de verifier.md la reconnaît');
-fs.rmSync(verifyDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
 
 // La suite ne part qu'à un endroit, et il regarde d'abord : c'est ce qui couvre une suite orpheline, après une coupure.
 const verLine = ver.replace(/\s+/g, ' ');
@@ -253,12 +300,85 @@ ok(/both count as a cut-off/.test(tc), 'STALE et suite cut off comptent tous deu
 ok(/`<WS>` out[^.]*absolute path/.test(oneLine('one-session.md')), 'one-session.md écrit <WS> en chemin absolu dans ses envois');
 ok(/`UNFINISHED:`/.test(oneLine('closing-review.md')) && /UNFINISHED: /.test(oneLine('closing-review.md')), 'la revue de clôture dit un retour forcé par sa ligne UNFINISHED');
 
+// run-all.sh lance plusieurs suites à la fois : une seule qui échoue fait échouer le tout, nommée, sans la dernière ligne ;
+// et chaque suite de la liste tourne une fois. De fausses suites, qui disent leurs arguments, tiennent la place des vraies.
+const runAll = fs.readFileSync(path.join(ROOT, 'test/run-all.sh'), 'utf8');
+const listDir = tempDir('run-all-').split(path.sep).join('/');
+const inList = script => spawnSync('sh', ['-c', `cd "${listDir}" && ${script}`], { env: Object.assign({}, env, { CI: '', TMPDIR: listDir + '/tmp' }), encoding: 'utf8', timeout: 120000 });
+new Set(runAll.match(/\btest\/[\w/-]+\.js\b/g)).forEach(f => {
+  fs.mkdirSync(path.join(listDir, path.dirname(f)), { recursive: true });
+  fs.writeFileSync(path.join(listDir, f), "const fs = require('fs'), me = 'busy/' + process.pid; fs.writeFileSync(me, ''); const t = Date.now(); let n = 0; while (Date.now() - t < 800) n = Math.max(n, fs.readdirSync('busy').length); fs.unlinkSync(me); console.log('beside ' + n); console.log('ran ' + require('path').basename(process.argv[1]) + ' ' + process.argv.slice(2).join(' ')); process.exit(process.argv.indexOf(process.env.BREAK) < 0 ? 0 : 3);\n");
+});
+fs.mkdirSync(path.join(listDir, 'tmp'));
+fs.mkdirSync(path.join(listDir, 'busy'));
+fs.writeFileSync(path.join(listDir, 'test/run-all.sh'), runAll);
+fs.writeFileSync(path.join(listDir, 'build.sh'), 'echo built\n');
+fs.writeFileSync(path.join(listDir, '.gitignore'), 'tmp/\n');
+inList('git init -q');
+const allRan = inList('JOBS=99 sh test/run-all.sh'), oneBroke = inList('BREAK=SAF JOBS=3 sh test/run-all.sh');
+const listed = runAll.split('\n').filter(l => /^\s*t node test\//.test(l)).length - 1 + 8;   // la boucle des huit appareils
+const ran = (allRan.stdout.match(/^ran .*$/gm) || []);
+ok(allRan.status === 0 && allRan.stdout.trim().split('\n').pop() === 'TOUTE LA SUITE EST PASSÉE', 'run-all.sh : toutes les suites passent, et la dernière ligne le dit');
+const beside = r => Math.max(...(r.stdout.match(/^beside \d+$/gm) || ['0']).map(l => Number(l.replace(/\D/g, ''))));
+ok(beside(allRan) > 3 && beside(allRan) <= 8 && beside(oneBroke) > 1 && beside(oneBroke) <= 3, 'run-all.sh en lance plusieurs à la fois, JOBS et huit au plus : ' + beside(allRan) + ' et ' + beside(oneBroke));
+ok(/(lang|smoke|fanout|pace|journey)[.]js/.test((oneBroke.stdout.match(/^ok .*$/m) || [''])[0]), 'run-all.sh commence par les plus longues');
+ok(ran.length === listed && new Set(ran).size === listed, 'run-all.sh lance chaque suite de sa liste une fois : ' + ran.length + ' pour ' + listed);
+ok(oneBroke.status === 1 && /^FAIL: node test\/journey\.js \. nl-BE SAF$/m.test(oneBroke.stdout) && !/TOUTE LA SUITE/.test(oneBroke.stdout) && oneBroke.stdout.split('ran ').length - 1 === listed,
+  'run-all.sh : une seule suite qui échoue est nommée, le code est 1, et les autres vont à leur fin');
+// Une suite longue garde sa sortie jusqu'à sa fin : run-all.sh dit entre-temps que les suites avancent, tant que l'une écrit
+// (lang.js, 6 s), et se tait quand celle qui reste n'écrit plus (smoke.js, 14 s) : wait-suite.sh prend ce silence pour une panne.
+fs.readdirSync(path.join(listDir, 'test')).filter(n => /\.js$/.test(n)).forEach(n => fs.writeFileSync(path.join(listDir, 'test', n),
+  n === 'lang.js' ? "let n = 0; const i = setInterval(() => { console.log('x'); if (++n > 11) clearInterval(i); }, 500);\n" : n === 'smoke.js' ? 'setTimeout(() => {}, 14000);\n' : '\n'));
+fs.readdirSync(path.join(listDir, 'test/tools')).forEach(n => fs.writeFileSync(path.join(listDir, 'test/tools', n), '\n'));
+const slow = inList('BEAT=1 JOBS=8 sh test/run-all.sh').stdout.split('\n'), at = re => slow.findIndex(l => re.test(l));
+const alive = (from, to) => slow.slice(from, to).filter(l => /^… les suites avancent/.test(l)).length, langEnd = at(/^ok .*lang\.js/), smokeEnd = at(/^ok .*smoke\.js/);
+ok(alive(0, langEnd) >= 2, 'run-all.sh dit que les suites avancent pendant qu\'une seule écrit encore : ' + alive(0, langEnd) + ' ligne(s)');
+ok(langEnd >= 0 && smokeEnd > langEnd && alive(langEnd, smokeEnd) <= 3, 'run-all.sh se tait quand la suite qui reste n\'écrit plus : ' + alive(langEnd, smokeEnd) + ' ligne(s) en huit secondes');
+ok(fs.readdirSync(path.join(listDir, 'tmp')).length === 0, 'run-all.sh retire son dossier temporaire, qu\'il passe ou qu\'il échoue');
+// Un shell tué par SIGKILL ne passe pas par son trap : la boucle des lignes « avancent » doit alors finir seule, sinon elle tient la sortie
+// de la CI ou de l'agent ouverte sans fin. Une suite de quatre secondes garde la sortie un moment après la mort du shell ; la boucle, un BEAT
+// d'une seconde plus tard, doit voir que son shell n'est plus là. spawnSync rend la main quand la sortie est fermée : un délai dépassé la dit tenue.
+fs.writeFileSync(path.join(listDir, 'test', 'lang.js'), '\n');
+fs.writeFileSync(path.join(listDir, 'test', 'smoke.js'), 'setTimeout(() => {}, 4000);\n');
+const killed = Date.now(), orphan = spawnSync('sh', ['-c', `cd "${listDir}" && { BEAT=1 JOBS=8 sh test/run-all.sh & P=$!; sleep 1; kill -9 $P; wait $P; }`], { env: Object.assign({}, env, { CI: '', TMPDIR: listDir + '/tmp' }), encoding: 'utf8', timeout: 25000, killSignal: 'SIGKILL' });
+ok(!orphan.error && Date.now() - killed < 20000, 'run-all.sh : un shell tué (SIGKILL) ne laisse pas la boucle des lignes tenir la sortie ouverte : ' + (orphan.error ? orphan.error.code : Math.round((Date.now() - killed) / 1000) + ' s'));
+
+// Un TERM envoyé au seul shell de run-all.sh (pas à son groupe) l'arrête aussitôt, suites comprises : « wait » est interrompu par le signal,
+// alors qu'une commande au premier plan le ferait attendre la fin des suites. run-all.sh n'a ni groupe de processus ni contrôle des tâches (dash sans terminal,
+// la CI, n'en a pas, et sous Git Bash tuer un groupe n'est pas atomique) : il arrête chaque suite par son numéro. Un faux « node » note qu'il a commencé, dort
+// six secondes, puis laisse une trace ; un TERM le fait sortir aussitôt, sans trace, comme le vrai node. Le TERM part quand les huit suites tournent (xargs
+// n'en lance pas d'autre avant six secondes), du shell lui-même (un TERM venu de node ne passerait pas par le trap sous Windows). Après le TERM : le code 130,
+// moins de trois secondes, aucune trace laissée par une suite, et le dossier temporaire retiré.
+const termCheck = (shell, twice) => {
+const termDir = tempDir('run-all-term-').split(path.sep).join('/');
+['bin', 'surv', 'began', 'tmp', 'test'].forEach(d => fs.mkdirSync(path.join(termDir, d)));
+/* avec « twice », chaque fausse suite met une seconde à céder au TERM : l'arrêt dure assez pour qu'un second TERM le surprenne, et le délai permis passe de 3 à 8 s (mesuré : 3 à 4 s sur ce bureau) */
+/* le faux node doit être exécutable (sous Linux, un fichier sans le bit x est sauté par PATH et le vrai node tourne : code 1 aussitôt), et son trap est posé avant la trace « began » : un TERM qui arrive entre les deux le tuerait sans trap */
+const fakeNode = path.join(termDir, 'bin/node');
+fs.writeFileSync(fakeNode, '#!/bin/sh\ntrap \'' + (twice ? 'sleep 1; ' : '') + 'kill $p; exit 143\' TERM\n: > "$SURV/../began/$$"\nsleep 6 &\np=$!\nwait $p\n: > "$SURV/$$"\n', { mode: 0o755 });
+fs.chmodSync(fakeNode, 0o755);
+fs.writeFileSync(path.join(termDir, 'build.sh'), 'echo built\n');
+fs.writeFileSync(path.join(termDir, 'test/run-all.sh'), runAll);
+const termed = spawnSync('sh', ['-c', `cd "${termDir}" && { PATH="$(cd bin && pwd):$PATH" SURV="${termDir}/surv" TMPDIR="${termDir}/tmp" JOBS=8 ${shell} test/run-all.sh > out.txt 2>&1 & P=$!; for i in $(seq 30); do [ $(ls began | wc -l) -ge 8 ] && break; sleep 1; done; t=$(date +%s); kill -TERM $P; ${twice ? 'sleep 0.3; kill -TERM $P; kill -INT $P;' : ''} wait $P; echo "code=$? secs=$(( $(date +%s) - t ))"; sleep 8; echo "began=$(ls began | wc -l) left=$(ls surv | wc -l)"; }`],
+  { env: Object.assign({}, env, { CI: '' }), encoding: 'utf8', timeout: 90000 });
+const termOut = termed.stdout || '', termSecs = Number((termOut.match(/secs=(\d+)/) || [])[1]);
+ok(/code=130\b/.test(termOut) && termSecs <= (twice ? 8 : 3) && /began=8 left=0\b/.test(termOut) && fs.readdirSync(path.join(termDir, 'tmp')).length === 0,
+  (/began=0\b/.test(termOut) ? 'le faux node n\'a jamais tourné (non exécutable, ou hors de PATH ?) : ' : '') + shell + (twice ? ' : run-all.sh : un second TERM et un INT pendant l\'arrêt ne coupent pas le nettoyage (130, aucune suite, dossier temporaire retiré) : ' : ' : run-all.sh : un TERM envoyé au seul shell l\'arrête aussitôt (130), les suites avec lui, et retire son dossier temporaire : ') + termOut.trim().replace(/\n/g, ' '));
+};
+// Chaque shell que la machine a : la CI lance run-all.sh avec dash (ubuntu-latest, sans terminal, donc sans contrôle des tâches), le bureau avec bash.
+// Un shell absent est sauté, et la ligne le dit.
+['sh', 'dash'].forEach(shell => {
+  if (spawnSync(shell, ['-c', 'exit 0']).status === 0) { termCheck(shell); termCheck(shell, true); }
+  else console.log('  (sauté : ' + shell + ' est absent, le TERM de run-all.sh n\'y est pas essayé)');
+});
+
 // La durée de la suite, mesurée deux fois sur le bureau du mainteneur (#153) : 53 min 30 s et 45 min 45 s, 40 min 42 s
 // en CI ; plan 5b1 : 94 min 18 s, puis 98 min 34 s une fois tout son contenu fusionné (#177), 90 min 48 s en CI ;
-// plan 5b3 : 103 min 41 s ; plan 5b4 : 140 min 53 s (8453 s, la plus longue note, mesurée seule). L'attente après une coupure doit
+// plan 5b3 : 103 min 41 s ; plan 5b4 : 140 min 53 s (8453 s, mesurée seule). Depuis le plan 6b les suites tournent à
+// plusieurs : 24 min 58 s seule, 70 min 14 s à côté d'une fabrication des enregistrements. L'attente après une coupure doit
 // dépasser la plus longue de dix minutes au moins (le plan suivant ajoute du contenu, et la suite s'allonge avec lui), sinon la
 // suite d'une session fermée réécrit encore <WS>/tmp/suite.txt et les sorties du build quand la suivante commence.
-const LONGEST_SUITE_MIN = 141;
+const LONGEST_SUITE_MIN = 71;
 const WORDS = { thirty: 30, 'thirty-five': 35, forty: 40, 'forty-five': 45, fifty: 50, sixty: 60, seventy: 70, ninety: 90, 'ninety-nine': 99 };
 const waitOf = (text, re) => { const m = text.match(re); return m ? (WORDS[m[1]] || Number(m[1]) || 0) : 0; };
 const rcWait = waitOf(oneLine('run-controller.md'), /After a cut-off, wait ([\w-]+) minutes/);
@@ -272,7 +392,7 @@ const vfLongest = waitOf(oneLine('verifier.md'), /a suite of up to ([\w-]+) minu
 ok(rcLongest === LONGEST_SUITE_MIN && tcLongest === LONGEST_SUITE_MIN && vfLongest === LONGEST_SUITE_MIN, 'run-controller.md (' + rcLongest + '), task-controller.md (' + tcLongest + ') et verifier.md (' + vfLongest + ') donnent la plus longue suite mesurée, ' + LONGEST_SUITE_MIN + ' min');
 ok(!/half an hour/.test(oneLine('run-controller.md')) && !/half an hour/.test(tc), 'le kit ne compte plus la suite en demi-heure');
 const claudeMd = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8').replace(/\s+/g, ' ');
-ok(/The suite takes about sixty minutes on the maintainer's desktop \(it once took about two hours twenty\) and about ninety on CI\./.test(claudeMd), 'CLAUDE.md donne la durée mesurée de la suite');
+ok(/The suite takes about twenty-five minutes on the maintainer's desktop when nothing else runs/.test(claudeMd), 'CLAUDE.md donne la durée mesurée de la suite');
 // La limite de silence de wait-suite.sh (#200). Un fichier de test qui n'écrit qu'à sa fin reste muet jusqu'à sa limite de
 // temps, aujourd'hui celle de fanout.js : un silence permis plus court fait passer une suite qui tourne pour une suite
 // pendue (924 s de silence pendant la tâche 3 du plan 5b4, pour 900 s permises). Les deux nombres sont lus dans leurs
@@ -296,7 +416,7 @@ const versionNumber = v => v.split('.').reduce((n, x) => n * 1000 + Number(x), 0
 console.log('CI');
 console.log('  node            ' + ciNode + ', limit ' + ciLimit + ' min');
 ok(/^\d+\.\d+\.\d+$/.test(ciNode) && versionNumber(ciNode) >= versionNumber('26.15.1'), 'la CI épingle une version exacte de Node, 26.15.1 au moins (nodejs/node#64274)');
-ok(ciLimit - LONGEST_SUITE_MIN >= 10 && ciLimit < 360, 'le job de la CI a une limite de temps, de dix minutes au moins au-delà de la plus longue suite mesurée et sous les six heures de GitHub');
+ok(ciLimit - LONGEST_SUITE_MIN >= 10 && ciLimit - LONGEST_SUITE_MIN <= 60, 'le job de la CI a une limite de temps, de dix minutes au moins et d\'une heure au plus au-delà de la plus longue suite mesurée');
 
 // Le garde-fou git reste branché, pour les deux shells.
 const guard = (hooks.PreToolUse || []).find(e => e.matcher === 'Bash|PowerShell');
@@ -305,8 +425,8 @@ ok(guard && /block-dangerous-git\.js/.test(guard.hooks[0].command), 'le garde-fo
 // #154. Un CLAUDE_PROJECT_DIR qui ne porte pas les crochets (le dossier personnel, le 12 novembre) : chaque crochet
 // se rabat sur le sommet git du dossier courant, puis sur « . ». Le garde-fou juge alors la commande lui-même, au
 // lieu de tout bloquer sur un module introuvable ; et sans crochet nulle part, il bloque toujours.
-const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'vlaams-hooks-'));
-const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'vlaams-nowhere-'));
+const bare = tempDir('vlaams-hooks-');
+const elsewhere = tempDir('vlaams-nowhere-');
 const envBare = Object.assign({}, env, { CLAUDE_PROJECT_DIR: bare });
 const runIn = (c, cwd, input) => spawnSync('sh', ['-c', c], { cwd, env: envBare, encoding: 'utf8', input });
 const gCmd = guard ? guard.hooks[0].command : 'exit 2';
@@ -325,7 +445,8 @@ const rBare = runIn(cmd, path.join(ROOT, 'test'), '');
 ok(rBare.status === 0 && /re-read docs\/agents\/plan-runs\/run-controller\.md/.test(rBare.stdout || ''), 'sans crochets sous CLAUDE_PROJECT_DIR, le rappel de reprise s\'imprime');
 const tBare = runIn(tCmd, path.join(ROOT, 'test'), JSON.stringify({ source: 'startup', transcript_path: 'C:/x/p/1.jsonl' }));
 ok(tBare.status === 0 && (tBare.stdout || '').includes("This session's transcript: C:/x/p/1.jsonl"), 'sans crochets sous CLAUDE_PROJECT_DIR, le crochet du transcript imprime le chemin');
-[bare, elsewhere].forEach(d => fs.rmSync(d, { recursive: true, force: true }));
 
-console.log('\n' + (fails === 0 ? 'ALL CHECKS PASSED' : fails + ' CHECK(S) FAILED'));
-process.exit(fails ? 1 : 0);
+fanChecks().then(() => {
+  console.log('\n' + (fails === 0 ? 'ALL CHECKS PASSED' : fails + ' CHECK(S) FAILED'));
+  process.exit(fails ? 1 : 0);
+});

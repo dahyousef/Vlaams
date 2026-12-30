@@ -333,12 +333,10 @@ NL.state.open().then(() => {
      d'écrite à la main, le montre. */
   const lone = items.find(it => it.kind === 'word' && it.art && it.nl.indexOf('{') < 0 && U.tiles(it.nl).length < 3 && (it.drills || []).every(d => 'src' in d));
   const seeded = { [lone.nl]: [{ nl: 'Waar is ' + lone.nl + ' nu?', fr: '-', en: '-', gap: U.bare(lone.nl), src: 1 }] };
-  fs.mkdirSync(path.join(ROOT, '.cache'), { recursive: true });
-  const TMP = fs.mkdtempSync(path.join(ROOT, '.cache', 'sourced-'));
+  const TMP = fs.mkdtempSync(path.join(require('os').tmpdir(), 'vlaams-sourced-'));
   fs.writeFileSync(path.join(TMP, 'sourced.js'), 'NL.content.byDutch = NL.content.byDutch || {};\nNL.content.byDutch[\'sourced\'] = ' + JSON.stringify(seeded) + ';\n');
-  const seededAt = path.relative(ROOT, path.join(TMP, 'sourced.js')).split(path.sep).join('/');
   const P = browser.open({ root: ROOT, seed: browser.SEED, skip: [browser.APP],
-    files: browser.sources(ROOT).map(f => (f === 'src/content/sourced.js' ? seededAt : f)) }).NL;
+    files: browser.sources(ROOT).map(f => (f === 'src/content/sourced.js' ? path.join(TMP, 'sourced.js') : f)) }).NL;
   const pit = P.content.byId(lone.id);
   ok(JSON.stringify(pit.drills) === JSON.stringify(seeded[lone.nl]) && P.srs.supports(pit, 'cloze') && P.ex.get('cloze').build(pit).gap === U.bare(lone.nl),
     'une phrase de src/content/sourced.js ne donne pas à ' + lone.id + ' « ' + lone.nl + ' » son texte à trous');

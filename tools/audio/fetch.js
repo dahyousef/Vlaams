@@ -1,6 +1,6 @@
-/* Les fichiers de la voix, dans .cache/voice/ (tools/audio/lib/pins.js, PINS) : le modèle, sa config et sa fiche.
+/* Les fichiers épinglés de tools/audio/lib/pins.js (PINS), dans .cache/voice/ et .cache/ear/.
      node tools/audio/fetch.js <dépôt> [<nom>…] [--from <dossier>]
-   Sans nom, ou avec « voice », les trois fichiers ; un nom est une clé (« voice/MODEL_CARD ») ou son
+   Sans nom, tous les fichiers (la voix, la seconde voix, le reconnaisseur) ; un nom est une clé (« voice/MODEL_CARD ») ou son
    préfixe. --from copie les fichiers d'un dossier où ils sont déjà, au lieu de les télécharger ; chacun
    est vérifié de la même façon.
    Le code de sortie est posé, et process.exit n'est jamais appelé (#195), comme dans le kit : le

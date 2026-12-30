@@ -6,7 +6,7 @@ NL.screens.doctor = (function () {
   const esc = NL.util.esc, t = NL.t;
   const TEST = 'Goeiemorgen, alles goed met u?';
   const LATE_MS = 1500;      // le quatrième bouton : la voix de l'appareil, après ce délai
-  let S = { heard: null, mic: null, micKey: '', rec: 'idle', notStored: false, late: null, taps: 0 };
+  let S = { played: false, heard: null, mic: null, micKey: '', rec: 'idle', notStored: false, late: null, taps: 0 };
 
   /* Le titre et la note de ce que l'appareil sait faire de la parole : deux clés de NL.t,
      lues au dessin comme home.js et shell.js lisent t[v.noteKey], car la langue a pu changer. */
@@ -49,6 +49,9 @@ NL.screens.doctor = (function () {
   const hasSentence = () => recOn() && NL.recordings.has(TEST);
   const canStored = () => hasSentence() && NL.packs.canKeep();
   const dis = ok => (ok ? '' : ' disabled');
+  /* Un texte qui décrit la voix de l'appareil comme celle du cours a une seconde forme, sa clé suivie de Rec, pour une page
+     qui joue ses enregistrements : cette voix n'y est plus que le filet. Un texte sans seconde forme se lit tel quel. */
+  const said = k => t[recOn() && t[k + 'Rec'] !== undefined ? k + 'Rec' : k];
   let tableAsked = false;
   /* Le docteur se redessine s'il est à l'écran. */
   const again = () => { if (NL.ui.route === 'doctor') NL.ui.render(); };
@@ -87,6 +90,9 @@ NL.screens.doctor = (function () {
 
   /* Un son d'essai : opts dit lequel (rien : le chemin ordinaire ; range : le réseau ; device : la voix de l'appareil). */
   function hear(opts) {
+    /* Le conseil du « non » parle de tout son de l'appareil (volume, interrupteur, boutons des enregistrements) : tout son joué d'ici
+       fait demander « avez-vous entendu ? », et un nouveau son efface l'avis d'avant. C'est ici, à l'unique endroit où ils partent. */
+    S.played = true; S.heard = null;
     clearTimeout(S.late); S.late = null; S.notStored = false;
     NL.speech.say(TEST, opts);
     NL.ui.render();
@@ -129,7 +135,7 @@ NL.screens.doctor = (function () {
 
       '<section class="doc-capability ' + capability.id + '">' +
       '<span class="eyebrow">' + t.docCapabilityTitle + '</span>' +
-      '<h2>' + t[info.labelKey] + '</h2><p>' + t[info.noteKey] + '</p>' +
+      '<h2>' + said(info.labelKey) + '</h2><p>' + said(info.noteKey) + '</p>' +
       (capability.framed ? '<p class="doc-framed">' + t.docFramed + '</p>' : '') +
       '</section>' +
 
@@ -146,9 +152,9 @@ NL.screens.doctor = (function () {
       '<div class="row"><button class="btn btn-blue" data-act="play">' + t.docPlayTest + '</button>' +
       '<button class="btn" data-act="recheck">' + t.docRecheck + '</button></div>' +
       (S.heard === null
-        ? '<p class="doc-ask">' + t.docHeard + ' <button class="chip" data-act="heard-yes">' + t.yes + '</button> <button class="chip" data-act="heard-no">' + t.no + '</button></p>'
+        ? (!S.played ? '' : '<p class="doc-ask">' + t.docHeard + ' <button class="chip" data-act="heard-yes">' + t.yes + '</button> <button class="chip" data-act="heard-no">' + t.no + '</button></p>')
         : '<p class="doc-verdict ' + (S.heard ? 'good' : 'bad') + '">' +
-        (S.heard ? t.docHeardYes : t.docHeardNo) + '</p>') +
+        said(S.heard ? 'docHeardYes' : 'docHeardNo') + '</p>') +
       '</section>' +
 
       recordingsBlock() +
@@ -168,6 +174,7 @@ NL.screens.doctor = (function () {
       (v.quality !== 'be'
         ? '<section class="doc-fix">' +
         '<h4>' + t.docFixTitle + '</h4>' +
+        (recOn() ? '<p class="small">' + t.docFixRec + '</p>' : '') +
         '<ol>' + t.docFixSteps.map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>' +
         '<p class="muted small">' + t.docFixNote + '</p>' +
         '<button class="btn btn-primary wide" data-act="recheck">' + t.docRecheck + '</button>' +
@@ -182,14 +189,14 @@ NL.screens.doctor = (function () {
     render,
     click(el, d) {
       if (d.act === 'back') { NL.ui.go('meer'); return; }
-      if (d.act === 'play') { S.heard = null; S.taps++; hear({}); return; }   // comme les quatre : un son d'essai en attente tombe
+      if (d.act === 'play') { S.taps++; hear({}); return; }   // comme les quatre : un son d'essai en attente tombe
       if (d.act === 'rec-stored') { hearStored(); return; }
       if (d.act === 'rec-range') { if (hasSentence()) { S.taps++; hear({ range: true }); } return; }
       if (d.act === 'rec-device') { if (recOn()) { S.taps++; hear({ device: true }); } return; }
       if (d.act === 'rec-late') { if (recOn()) hearLate(); return; }
       if (d.act === 'heard-yes') { S.heard = true; NL.ui.render(); return; }
       if (d.act === 'heard-no') { S.heard = false; NL.ui.render(); return; }
-      if (d.act === 'recheck') { NL.speech.rescanVoices(); S.heard = null; NL.ui.render(); NL.ui.toast(t.docRechecked); return; }
+      if (d.act === 'recheck') { NL.speech.rescanVoices(); S.played = false; S.heard = null; NL.ui.render(); NL.ui.toast(t.docRechecked); return; }
       if (d.act === 'playrec') { NL.speech.playRecording(); return; }
       if (d.act === 'errclear') { NL.errlog.clear(); NL.ui.render(); return; }
       if (d.act === 'errcopy') {

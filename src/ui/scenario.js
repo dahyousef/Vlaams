@@ -114,8 +114,8 @@
           '<p>' + NL.gloss.quoted(s.outro) + '</p>' +
           '<div class="tally"><div class="tally-box gold"><div class="t-n">+12</div><div class="t-l">' + NL.t.tallyXp + '</div></div>' +
           '<div class="tally-box blue"><div class="t-n">' + P.spoken + '/' + P.tried + '</div><div class="t-l">' + NL.t.micSaidIt + '</div></div></div>' +
-          '<button class="btn btn-primary wide" data-step="again">' + NL.t.replay + '</button>' +
-          '<button class="btn btn-ghost wide" data-step="back">' + NL.t.scnBack + '</button></div>';
+          '<div class="done-actions"><button class="btn btn-primary wide" data-step="again">' + NL.t.replay + '</button>' +
+          '<button class="btn btn-ghost wide" data-step="back">' + NL.t.scnBack + '</button></div></div>';
       }
 
       return '<div class="lesson">' +

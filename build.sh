@@ -67,6 +67,7 @@ src/ui/scenario.js
 src/ui/listen.js
 src/ui/library.js
 src/ui/lezen.js
+src/ui/credits.js
 src/ui/mistakes.js
 src/ui/doctor.js
 src/ui/account.js

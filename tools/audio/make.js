@@ -1,15 +1,21 @@
-/* Faire les enregistrements dus, et les ranger en paquets (D85).
+/* Faire et contrôler les enregistrements dus, et les ranger en paquets (D84, D85).
      node tools/audio/make.js [<dépôt>] [--packs a,b] [--minutes n] [--first n] [--workers n]
    Sans --packs, tous les paquets ; --minutes arrête avant la chaîne suivante quand le temps est passé ; --first n ne
-   fait que les n premières chaînes dues de chaque paquet ; --workers (4 par défaut) est le nombre de processus.
-   Une machine sans paquet, sans la voix dans .cache/ ou sans ffmpeg est refusée d'une ligne qui dit quoi faire ; un
-   refus de la voix arrête la commande à cette ligne, code de sortie 1, ce qui est fait reste dans .cache/audio-work/.
+   fait que les n premières chaînes dues de chaque paquet ; --workers (6 par défaut) est le nombre de processus de la voix.
+   La lecture de chaque mot est contrôlée d'abord (lib/reading.js), puis chaque chaîne est faite et écoutée par le
+   reconnaisseur (lib/heard.js, lib/ear.js). Chaque ligne est écrite quand elle est sue. Une machine à qui il manque
+   un paquet, un fichier de .cache/ ou ffmpeg est refusée d'une ligne qui dit quoi faire ; un refus arrête la commande à
+   cette ligne, code de sortie 1, et ce qui est fait reste dans .cache/audio-work/.
    Le code de sortie est posé, jamais process.exit (#195). */
 const fs = require('fs'), path = require('path');
 const v = require('./lib/voice');
+const reading = require('./lib/reading');
+const { check, basis } = require('./lib/heard');
+const { openEar } = require('./lib/ear');
 const { run, WORKERS } = require('./lib/run');
 const { openPool } = require('./lib/pool');
-const { PINS } = require('./lib/pins');
+const { PINS, NEEDED } = require('./lib/pins');
+const cache = require('../content/lib/cache');
 
 const USAGE = 'usage: node tools/audio/make.js [<repo>] [--packs a,b] [--minutes n] [--first n] [--workers n]';
 const FLAGS = { '--packs': 'packs', '--minutes': 'minutes', '--first': 'first', '--workers': 'workers' };
@@ -28,23 +34,45 @@ function parse(args) {
   return o.packs && !o.packs.length ? null : o;
 }
 
+/* Les lignes d'une liste décidée à la main (respellings.tsv, left-as-read.tsv), sans l'en-tête. */
+const ruled = name => fs.readFileSync(path.join(__dirname, name), 'utf8').split(/\r?\n/).slice(1).filter(Boolean).map(l => l.split('\t'));
+
 async function main(args) {
   const o = parse(args);
   if (!o) { console.log(USAGE); return 1; }
-  let found;
-  try { found = v.need(o.root); } catch (e) { console.log('refused: ' + e.message); return 1; }
+  let found, dictionary;
+  try {
+    found = v.need(o.root, null, { packages: ['playwright-core'], keys: NEEDED });
+    dictionary = cache.get(o.root, 'kaikki/nl.jsonl');
+  } catch (e) { console.log('refused: ' + e.message); return 1; }
   const spoken = require('./lib/spoken');
-  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
-  let pool = null;
-  const res = await run(o, {
-    strings: spoken.strings(o.root), unitOrder: spoken.page(o.root).content.units.map(u => u.id), pins: PINS,
-    need: () => found, now: Date.now,
-    make: (text, out, lane) => (pool = pool || openPool(o.root, o.workers || WORKERS)).make(text, out, lane),
-    versions: { 'onnxruntime-web': pkg.dependencies['onnxruntime-web'], 'espeak-ng': pkg.dependencies['espeak-ng'] }
-  });
-  if (pool) pool.close();
-  res.lines.forEach(l => console.log(l));
-  return res.code;
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).dependencies;
+  const strings = spoken.strings(o.root), espeak = await v.openEspeak();
+  const plan = await reading.plan(strings, { lines: espeak.lines, entries: words => reading.loadDictionary(dictionary, words), left: new Set(ruled('left-as-read.tsv').map(r => r[0].toLowerCase())) });
+  const verdicts = plan.words.reduce((n, w) => { n[w.verdict] = (n[w.verdict] || 0) + 1; return n; }, {});
+  console.log('reading: ' + plan.words.length + ' words, ' + Object.keys(verdicts).sort().map(k => verdicts[k] + ' ' + k).join(', '));
+  const respellings = new Map(ruled('respellings.tsv').map(r => [r[0], r[1]]));
+
+  let pool = null, ear = null;
+  const make = (text, out, lane) => {
+    const p = plan.of.get(text);
+    pool = pool || openPool(o.root, o.workers || WORKERS);
+    /* le reconnaisseur s'ouvre à la première écoute : des mots seuls n'en ont pas besoin */
+    const hear = async file => { ear = ear || openEar(o.root); return (await ear).hear(file); };
+    return check(p, out, { respellings, hear, make: (file, voice) => pool.make(text, file, lane, { clauses: p.clauses, voice }) });
+  };
+  try {
+    const res = await run(o, {
+      strings, unitOrder: spoken.page(o.root).content.units.map(u => u.id), pins: PINS,
+      corrections: text => plan.of.get(text).corrections, basis: text => basis(plan.of.get(text), respellings), tables: { 'words.tsv': reading.wordsTsv(plan.words), 'corrections.tsv': reading.correctionsTsv(plan.of) },
+      need: () => found, now: Date.now, make, log: l => console.log(l),
+      versions: { 'onnxruntime-web': pkg['onnxruntime-web'], 'espeak-ng': pkg['espeak-ng'], ear: PINS['ear/encoder_model_fp16.onnx'].sha256.slice(0, 16) }
+    });
+    return res.code;
+  } finally {
+    if (pool) pool.close();
+    if (ear) await ear.then(e => e.close(), () => {});
+  }
 }
 
 main(process.argv.slice(2)).then(code => { process.exitCode = code; }, e => { console.log('fail - : ' + (e && e.stack || e)); process.exitCode = 1; });

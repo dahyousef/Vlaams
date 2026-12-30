@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     # Une suite qui bloque s'arrête ici, et non après les six heures que GitHub laisse par défaut (#195) : la limite
     # dépasse de dix minutes au moins la plus longue suite mesurée (test/hooks.js, LONGEST_SUITE_MIN).
-    timeout-minutes: 160
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -28,6 +28,8 @@ jobs:
 
       # Une seule liste de tests, la même qu'en local : test/run-all.sh.
       - name: Build and test
+        env:
+          FANOUT_LIMIT: '2400'   # quatre suites à la fois sur le runner : la plus longue y met plus que sa limite locale
         run: sh test/run-all.sh
 
       - name: Build with sync switched on
