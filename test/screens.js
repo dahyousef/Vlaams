@@ -942,6 +942,10 @@ NL.state.open().then(async () => {
     /* L'avis de langue est un enfant direct de .screen, hors de .wrap : il a la largeur des cartes dessous (.wrap, moins ses 18 px de marge de chaque côté). */
     ok(/\.screen>\.notice\{[^}]*width:\s*calc\(100% - 36px\)/.test(css) && /\.screen>\.notice\{[^}]*max-width:\s*604px/.test(css) && /min-width:900px\)\{\.screen>\.notice\{[^}]*max-width:\s*644px/.test(css),
       'styles.css: the language notice has no .screen>.notice rule, so it is wider than the cards under it');
+    /* « Make it yours » : la valeur frappée a la couleur du texte, pas celle des indications, et l'étiquette a de l'air au-dessus. */
+    ok(/\.mine \.textin\{[^}]*color:\s*var\(--ink\)/.test(css) && /\.mine \.textin::placeholder\{[^}]*color:\s*var\(--ink-3\)/.test(css),
+      'styles.css: a value typed in « Make it yours » is as dim as a placeholder: .mine .textin has no color of its own');
+    ok(/\.set-note\+\.mine\{[^}]*margin-top:\s*1\d+px/.test(css), 'styles.css: the first label of « Make it yours » touches the note above it: no .set-note+.mine margin');
     /* La traduction et le mot touché suivent la langue d'affichage : en français, puis de retour en anglais. */
     const s0 = NL.content.texts()[0].sentences[0];
     tap({ act: 'word', s: '0', w: '0' });

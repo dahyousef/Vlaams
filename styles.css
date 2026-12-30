@@ -576,7 +576,9 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 
 /* --- personnalisation --- */
 .mine{display:flex;flex-direction:column;gap:5px;margin-bottom:9px;font-size:13px;color:var(--ink-3)}
-.mine .textin{font-size:15px;padding:10px 12px}
+.mine .textin{font-size:15px;padding:10px 12px;color:var(--ink)}
+.mine .textin::placeholder{color:var(--ink-3)}
+.set-note+.mine{margin-top:12px}
 
 /* --- phase 2 : échelons nommés, unité courante, nouveaux exercices --- */
 .pips{align-items:center;gap:4px}
