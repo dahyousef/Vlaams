@@ -1,0 +1,530 @@
+text	clause	phonemes
+hallo	0	hɑlˈoː
+goeiedag	0	ɣujədˈɑx
+alstublieft	0	ˌɑlstyblˈift
+sorry	0	sˈɔri
+geen probleem	0	ɣˈeːn proːblˈeːm
+Kunt u wat trager spreken, alstublieft?	1	ˌɑlstyblˈift
+Sorry, ik heb dat niet verstaan.	0	sˈɔri
+Nog eens, alstublieft.	1	ˌɑlstyblˈift
+wonen	0	ʋˈoːnən
+Wij wonen hier al vijf jaar.	0	ʋɛɪ ʋˈoːnən hˈir ˈɑl vˈɛɪf jˈaːr
+minuut	0	minˈyt
+koffie	0	kˈɔfi
+Een half wit, gesneden alstublieft.	1	ɣəsnˈeːdən ˌɑlstyblˈift
+Een pintje, alstublieft.	1	ˌɑlstyblˈift
+vriendin	0	vrindˈɪn
+onze	0	ˈɔnzə
+Mijn collega’s spreken allemaal Nederlands.	0	mɛɪn kɔlˈeːɣaː sprˈeːkən ˈɑləmaːl nˈeːdərlˌɑnts
+Onze zoon is zes jaar.	0	ˌɔnzə zˈoːn ɪ sˈɛs jˈaːr
+perron	0	pɛrˈɔn
+Ik moet overstappen in Dendermonde.	0	ɪk mˈut ˌoːvərstˈɑpən ɪn dɛndərmˈɔndə
+Hoelang duurt het?	0	hulˈɑŋ dˈyrt hət
+Ik kom een beetje later, sorry.	1	sˈɔri
+project	0	proːˈjɛkt
+probleem	0	proːblˈeːm
+ticket	0	tˈɪkət
+Ik werk aan een project voor een klant.	0	ɪk ʋˈɛrk aːn ən proːˈjɛkt vɔːr ən klˈɑnt
+Sorry, mijn Nederlands is nog niet zo goed.	0	sˈɔri
+opstaan	0	ˈɔpstaːn
+thuiskomen	0	tˈœyskoːmən
+Wat doe je meestal in het weekend?	0	ʋɑ tˈu jə mˈeːstˌɑl ɪn hət ʋˈiːkɛnd
+winkelkar	0	ʋˈɪŋkəlkˌɑr
+Mag ik een zakje, alstublieft?	1	ˌɑlstyblˈift
+Tot hoe laat zijn jullie open?	0	tɔt hˈu lˈaːt zɛɪn jˌɵli ˈoːpən
+wachtzaal	0	ʋˈɑxtzaːl
+ziekenhuis	0	zˈikənhˌœys
+weekend	0	ʋˈiːkɛnd
+plezant	0	pləzˈɑnt
+amai	0	aːmˈɑj
+Hoe was uw weekend?	0	hˈu ʋˈɑs yʊ ʋˈiːkɛnd
+Dat was plezant.	0	dɑt ʋˈɑs pləzˈɑnt
+Een goed weekend nog!	0	ən ɣˈut ʋˈiːkɛnd nˈɔx
+omdat	0	ɔmdˈɑt
+daarom	0	daːrˈɔm
+terwijl	0	tɛrʋˈɛɪl
+hoelang	0	hulˈɑŋ
+Jullie kunnen me geloven.	0	jˌɵli kˌɵnən mə ɣəlˈoːvən
+tonen	0	tˈoːnən
+elkaar	0	ɛlkˈaːr
+meneer	0	mənˈɪr
+mevrouw	0	məvrˈʌʊ
+Kennen we elkaar?	0	kˈɛnən ʋə ɛlkˈaːr
+allemaal	0	ˈɑləmaːl
+Hoeveel van jullie drinken elke dag koffie?	0	huvˈeːl vɑn jˌɵli drˈɪŋkən ˈɛlkə dˈɑx kˈɔfi
+woordenboek	0	ʋˈɔːrdənbuk
+Wallonië	0	ʋɑlˈoːnˌiə
+Luxemburg	0	lˈyksəmbˌɵrx
+Spanje	0	spˈɑnjə
+Italië	0	itˈaːlˌiə
+Zoek dat woord op in het woordenboek.	0	zˈuk dɑt ʋˈɔːrd ɔp ɪn hət ʋˈɔːrdənbuk
+ajuin	0	aːˈjœyn
+pizza	0	pˈizaː
+avondmaal	0	ˈaːvɔndmaːl
+pannenkoek	0	pˈɑnəŋkuk
+komkommer	0	kɔmkˈɔmər
+Ik wil pizza.	0	ɪk ʋɪl pˈizaː
+Hebben jullie rijst?	0	hˌɛbən jˌɵli rˈɛɪst
+dessert	0	dɛsˈɛrt
+terras	0	tɛrˈɑs
+voorgerecht	0	vˈɔːrɣərˌɛxt
+hoofdgerecht	0	hˈoːvdɣərˌɛxt
+De rekening, alstublieft.	1	ˌɑlstyblˈift
+Hebben jullie een mes?	0	hˌɛbən jˌɵli ən mˈɛs
+oranje	0	oːrˈɑnjə
+Doe uw schoenen uit, alstublieft.	1	ˌɑlstyblˈift
+tapijt	0	taːpˈɛɪt
+wasmachine	0	ʋˈɑsmaːʃinə
+Een tafel voor twee, alstublieft.	1	ˌɑlstyblˈift
+Zijn jullie klaar voor Kerstmis?	0	zɛɪn jˌɵli klˈaːr vɔːr kˈɛrstmɪs
+bibliotheek	0	bˌiblioːtˈeːk
+museum	0	myzˈeːɵm
+oversteken	0	ˈoːvərsteːkən
+stadhuis	0	stɑdhˈœys
+rotonde	0	roːtˈɔndə
+Ze zijn in de bibliotheek.	0	zə zɛɪn ɪn də bˌiblioːtˈeːk
+Is het museum vandaag open?	0	ɪs hət myzˈeːɵm vɑndˈaːx ˈoːpən
+theater	0	teːˈaːtər
+televisie	0	tˌeːləvˈizi
+nieuwsgierig	0	niwsɣˈirəx
+meester	0	mˈeːstˌər
+potlood	0	pˈɔtloːt
+diploma	0	diplˈoːmaː
+speelgoed	0	spˈeːlɣut
+rapport	0	rɑpˈɔrt
+Waar is mijn potlood?	0	ʋˈaːr ɪs mɛɪn pˈɔtloːt
+opnemen	0	ˈɔpneːmən
+doorgeven	0	dˈɔːrɣeːvən
+uitnodiging	0	ˈœytnˌoːdəɣˌɪŋ
+Ik moet opnemen.	0	ɪk mˈut ˈɔpneːmən
+contract	0	kɔntrˈɑkt
+werkgever	0	ʋɛrkɣˈeːvər
+toerist	0	turˈɪst
+Ik ben toerist.	0	ɪk bɛn turˈɪst
+Mag ik uw paspoort, alstublieft?	1	ˌɑlstyblˈift
+ambulance	0	ɑmbylˈɑnsə
+jullie	0	jˈɵli
+precies	0	prəsˈis
+vooral	0	vɔːrˈɑl
+inderdaad	0	ɪndərdˈaːt
+allebei	0	ɑləbˈɛɪ
+opnieuw	0	ɔpnˈiw
+zomaar	0	zˈoːmaːr
+perfect	0	pɛrfˈɛkt
+absoluut	0	ɑbsoːlˈyt
+Kennen jullie hen?	0	kˈɛnən jˌɵli hɛn
+doorgaan	0	dˈɔːrɣaːn
+ophalen	0	ˈɔphaːlən
+vooruit	0	vɔːrˈœyt
+Waar gaan jullie heen voor Kerstmis?	0	ʋˈaːr ɣˈaːn jˌɵli hˈeːn vɔːr kˈɛrstmɪs
+lichaam	0	lˈɪxaːm
+Ruiken jullie iets?	0	rˈœykən jˌɵli ˈits
+tegenwoordig	0	teːɣənʋˈɔːrdəx
+binnenkort	0	bɪnənkˈɔrt
+ondertussen	0	ɔndərtˈɵsən
+voorbij	0	vɔːrbˈɛɪ
+gisterenavond	0	ɣɪstərˌənˈaːvˌɔnt
+goedemorgen	0	ɣudəmˈɔrɣən
+direct	0	dirˈɛkt
+Het is voorbij.	0	hət ɪs vɔːrbˈɛɪ
+Hoelang geleden was dat?	0	hulˈɑŋ ɣəlˈeːdən ʋˈɑs dɑt
+nerveus	0	nɛrvˈøːs
+hoezo	0	huzˈoː
+echtgenoot	0	ˈɛxtɣənoːt
+huwelijk	0	hˈyʋələk
+ruzie	0	rˈyzi
+volwassen	0	vɔlʋˈɑsən
+makelaar	0	mˈaːkəlaːr
+loodgieter	0	lˈoːdɣitər
+plaatsbeschrijving	0	plˈaːtzbəsxrˌɛɪvɪŋ
+zodra	0	zoːdrˈaː
+ondanks	0	ˈɔndɑŋks
+alsof	0	ɑlsˈɔf
+bijvoorbeeld	0	bɛɪvˈɔːrbeːlt
+uiteindelijk	0	œytˈɛɪndələk
+bovendien	0	boːvəndˈin
+dankzij	0	dˈɑŋkzɛɪ
+Ze zien elkaar een keer per week.	0	zə zˈin ɛlkˈaːr ən kˈɪːr pˈɛr ʋˈeːk
+operatie	0	ˌoːpərˈaːtsi
+uurrooster	0	ˈyroːstər
+ontslaan	0	ɔntslˈaːn
+contact	0	kɔntˈɑkt
+carrière	0	kˌɑriˈɛrə
+Neem contact met me op.	0	nˈeːm kɔntˈɑkt mɛt mə ˈɔp
+overschrijving	0	ˈoːvərsxrɛɪvɪŋ
+pincode	0	pˈɪnkoːdə
+Verkopen jullie wijn?	0	vərkˈoːpən jˌɵli ʋˈɛɪn
+wijziging	0	ʋˈɛɪzəɣˌɪŋ
+beveiliging	0	bəvˈɛɪləɣˌɪŋ
+systeem	0	sistˈeːm
+verantwoordelijk	0	vərɑntʋˈɔːrdələk
+identiteitskaart	0	idɛntˌitˈɛɪtskˌaːrt
+attest	0	ɑtˈɛst
+rijbewijs	0	rˈɛɪbəʋɛɪs
+burgemeester	0	bɵrɣəmˈeːstər
+Hij was burgemeester.	0	hɛɪ ʋˈɑs bɵrɣəmˈeːstər
+fornuis	0	fɔrnˈœys
+witloof	0	ʋˈɪtloːf
+stoofvlees	0	stˈoːfvleːs
+knoflook	0	knˈɔfloːk
+De soep heeft meer knoflook nodig.	0	də sˈup heːft mˈɪːr knˈɔfloːk nˈoːdəx
+akkoord	0	ɑkˈɔːrt
+compromis	0	kɔmproːmˈɪs
+flitspaal	0	flˈɪtspaːl
+autosnelweg	0	ˈʌʊtoːsnˌɛlʋɛx
+plezier	0	pləzˈir
+stadion	0	stˈaːdiɔn
+Met plezier zal ik je helpen.	0	mɛt pləzˈir zɑl ɪk jə hˈɛlpən
+defect	0	deːfˈɛkt
+bewijs	0	bəʋˈɛɪs
+recycleren	0	rˌeːsiklˈɪːrən
+reclame	0	rəklˈaːmə
+minister	0	minˈɪstər
+publiek	0	pyblˈik
+Het publiek lacht.	0	hət pyblˈik lˈɑxt
+Het kost eenentwintig euro.	0	hət kˈɔst ˈeːnəntʋɪntəx ˈøːroː
+Ons huis staat naast onze tuin.	0	ɔns hˈœy stˈaːt nˈaːst ˌɔnzə tˈœyn
+Ik heb dit weekend gewandeld.	0	ɪk hɛp dɪt ʋˈiːkɛnd ɣəʋˈɑndəlt
+Ik kom niet omdat ik ziek ben.	0	ɪk kˈɔm nˌit ɔmdˈɑt ɪk zˈik bɛn
+Dat probleem is niet groot.	0	dɑt proːblˈeːm ɪs nˌit ɣrˈoːt
+De mensen die hier wonen zijn vriendelijk.	0	də mˈɛnsən di hˈir ʋˈoːnən zɛɪn vrˈindələk
+Voelen jullie je beter?	0	vˈulən jˌɵli jə bˈeːtər
+Ik kom om mijn identiteitskaart te vernieuwen.	0	ɪk kˈɔm ɔm mɛɪn idɛntˌitˈɛɪtskˌaːrt tə vərnˈiwən
+de minuut	0	də minˈyt
+de koffie	0	də kˈɔfi
+de vriendin	0	də vrindˈɪn
+het perron	0	hət pɛrˈɔn
+het project	0	hət proːˈjɛkt
+het probleem	0	hət proːblˈeːm
+het ticket	0	hə tˈɪkət
+de winkelkar	0	də ʋˈɪŋkəlkˌɑr
+de wachtzaal	0	də ʋˈɑxtzaːl
+het ziekenhuis	0	hət zˈikənhˌœys
+het weekend	0	hət ʋˈiːkɛnd
+de meneer	0	də mənˈɪr
+de mevrouw	0	də məvrˈʌʊ
+het woordenboek	0	hət ʋˈɔːrdənbuk
+de ajuin	0	də aːˈjœyn
+de pizza	0	də pˈizaː
+het avondmaal	0	hət ˈaːvɔndmaːl
+de pannenkoek	0	də pˈɑnəŋkuk
+de komkommer	0	də kɔmkˈɔmər
+het dessert	0	hə tɛsˈɛrt
+het terras	0	hə tɛrˈɑs
+het voorgerecht	0	hət vˈɔːrɣərˌɛxt
+het hoofdgerecht	0	hət hˈoːvdɣərˌɛxt
+het tapijt	0	hə taːpˈɛɪt
+de wasmachine	0	də ʋˈɑsmaːʃinə
+de bibliotheek	0	də bˌiblioːtˈeːk
+het museum	0	hət myzˈeːɵm
+het stadhuis	0	hət stɑdhˈœys
+de rotonde	0	də roːtˈɔndə
+het theater	0	hə teːˈaːtər
+de televisie	0	də tˌeːləvˈizi
+de meester	0	də mˈeːstˌər
+het potlood	0	hət pˈɔtloːt
+het diploma	0	hə tiplˈoːmaː
+het speelgoed	0	hət spˈeːlɣut
+het rapport	0	hət rɑpˈɔrt
+de uitnodiging	0	də ˈœytnˌoːdəɣˌɪŋ
+het contract	0	hət kɔntrˈɑkt
+de werkgever	0	də ʋɛrkɣˈeːvər
+de toerist	0	də turˈɪst
+de ambulance	0	də ɑmbylˈɑnsə
+het lichaam	0	hət lˈɪxaːm
+de echtgenoot	0	də ˈɛxtɣənoːt
+het huwelijk	0	hət hˈyʋələk
+de ruzie	0	də rˈyzi
+de makelaar	0	də mˈaːkəlaːr
+de loodgieter	0	də lˈoːdɣitər
+de plaatsbeschrijving	0	də plˈaːtzbəsxrˌɛɪvɪŋ
+de operatie	0	də ˌoːpərˈaːtsi
+het uurrooster	0	hət ˈyroːstər
+het contact	0	hət kɔntˈɑkt
+de carrière	0	də kˌɑriˈɛrə
+de overschrijving	0	də ˈoːvərsxrɛɪvɪŋ
+de pincode	0	də pˈɪnkoːdə
+de wijziging	0	də ʋˈɛɪzəɣˌɪŋ
+de beveiliging	0	də bəvˈɛɪləɣˌɪŋ
+het systeem	0	hət sistˈeːm
+de identiteitskaart	0	də idɛntˌitˈɛɪtskˌaːrt
+het attest	0	hət ɑtˈɛst
+het rijbewijs	0	hət rˈɛɪbəʋɛɪs
+de burgemeester	0	də bɵrɣəmˈeːstər
+het fornuis	0	hət fɔrnˈœys
+het witloof	0	hət ʋˈɪtloːf
+het stoofvlees	0	hət stˈoːfvleːs
+de knoflook	0	də knˈɔfloːk
+het akkoord	0	hət ɑkˈɔːrt
+het compromis	0	hət kɔmproːmˈɪs
+de flitspaal	0	də flˈɪtspaːl
+de autosnelweg	0	də ˈʌʊtoːsnˌɛlʋɛx
+het plezier	0	hət pləzˈir
+het stadion	0	hət stˈaːdiɔn
+de reclame	0	də rəklˈaːmə
+de minister	0	də minˈɪstər
+het publiek	0	hət pyblˈik
+Wij wonen in Gent.	0	ʋɛɪ ʋˈoːnən ɪn ɣˈɛnt
+Dat is vijfenzestig euro.	0	dɑt ɪs vˈɛɪfənzɛstəx ˈøːroː
+Dat is een lekkere koffie.	0	dɑt ɪs ən lˈɛkərə kˈɔfi
+Onze dochter gaat naar school.	0	ˌɔnzə dˈɔxtər ɣˈaːt naːr sxˈoːl
+Wij gaan in Gent wonen.	0	ʋɛɪ ɣˈaːn ɪn ɣˈɛnt ʋˈoːnən
+Is er nog koffie?	0	ɪs ər nˈɔx kˈɔfi
+Speelden jullie vaak op straat?	0	spˈeːldən jˌɵli vˈaːk ɔp strˈaːt
+Ik wil liever thee dan koffie.	0	ɪk ʋɪl lˈivər tˈeː dˈɑn kˈɔfi
+Naar wie luisteren jullie?	0	naːr ʋˈi lˈœystərən jˌɵli
+Vaak praten wij over het huwelijk.	0	vˈaːk prˈaːtən ʋɛɪ ˈoːvər hət hˈyʋələk
+Ge zoudt beter een makelaar bellen.	0	ɣə zˈʌʊt bˈeːtər ən mˈaːkəlaːr bˈɛlən
+De wasmachine staat in de hal.	0	də ʋˈɑsmaːʃinə stˈaːt ɪn də hˈɑl
+We maken ons zorgen over de operatie.	0	ʋə mˈaːkən ɔn sˈɔrɣən ˈoːvər də ˌoːpərˈaːtsi
+Herinneren jullie je zijn naam?	0	hɛrˈɪnərən jˌɵli jə zɛɪn nˈaːm
+Hier is de pincode van mijn bankkaart.	0	hˈir ɪs də pˈɪnkoːdə vɑn mɛɪn bˈɑŋkaːrt
+Wij wachten om een attest aan te vragen.	0	ʋɛɪ ʋˈɑxtən ɔm ən ɑtˈɛst aːn tə vrˈaːɣən
+Mag mijn zoon op de autosnelweg rijden?	0	mɑx mɛɪn zˈoːn ɔp də ˈʌʊtoːsnˌɛlʋɛx rˈɛɪdən
+Dat is het grootste stadion.	0	dɑt ɪs hət ɣrˈoːtstə stˈaːdiɔn
+Goeiedag!	0	ɣujədˈɑx
+Geen probleem!	0	ɣˈeːn proːblˈeːm
+Alstublieft.	0	ˌɑlstyblˈift
+Hallo! Hoe heet je?	0	hɑlˈoː
+Hallo Tom, ik ben al bij Novatech.	0	hɑlˈoː tˈɔm
+Goeiedag, Tom!	0	ɣujədˈɑx
+Om mee te nemen, alstublieft.	1	ˌɑlstyblˈift
+Hallo Tom, ik ben de buurvrouw.	0	hɑlˈoː tˈɔm
+Hallo Tom, dit is mijn vrouw.	0	hɑlˈoː tˈɔm
+Onze zoon is zes jaar en onze dochter is al tien.	0	ˌɔnzə zˈoːn ɪ sˈɛs jˈaːr ɛn ˌɔnzə dˈɔxtər ɪs ˈɑl tˈin
+Hallo Tom, ik ben vandaag te laat, sorry.	0	hɑlˈoː tˈɔm
+Hallo Tom, ik ben vandaag te laat, sorry.	2	sˈɔri
+Hallo Tom, ik werk vandaag aan een project voor een klant.	0	hɑlˈoː tˈɔm
+Hallo Tom, ik werk vandaag aan een project voor een klant.	1	ɪk ʋˈɛrk vɑndˈaːx aːn ən proːˈjɛkt vɔːr ən klˈɑnt
+Ik werk al een week aan het project.	0	ɪk ʋˈɛrk ˈɑl ən ʋˈeːk aːn hət proːˈjɛkt
+Misschien is het probleem de server.	0	mɪsxˈin ɪs hət proːblˈeːm də sˈɛrvər
+Eerst drink ik koffie, daarna douche ik.	0	ˈɪːrs trˈɪŋk ɪk kˈɔfi
+Wat doe je meestal in het weekend, Tom?	0	ʋɑ tˈu jə mˈeːstˌɑl ɪn hət ʋˈiːkɛnd
+Goeiedag, is dat alles?	0	ɣujədˈɑx
+Goeiedag, ik ben Tom.	0	ɣujədˈɑx
+Sorry, vandaag niet.	0	sˈɔri
+Om negen uur ben ik in de wachtzaal.	0	ɔm nˈeːɣən ˈyr bɛn ɪk ɪn də ʋˈɑxtzaːl
+Dag Tom! Hoe was uw weekend?	1	hˈu ʋˈɑs yʊ ʋˈiːkɛnd
+Amai, wat een weer!	0	aːmˈɑj
+Ik drink koffie en ik kijk naar het weer.	0	ɪk drˈɪŋk kˈɔfi ɛn ɪk kˈɛɪk naːr hət ʋˈɪːr
+Hallo Tom, hoe was je dag bij Novatech?	0	hɑlˈoː tˈɔm
+Mijn dag was druk, want de klant had een dringend probleem.	1	ʋɑn tə klˈɑnt hˈɑt ən drˈɪŋənt proːblˈeːm
+Daarom werk ik nog, maar straks ben ik klaar.	0	daːrˈɔm ʋˈɛrk ɪk nˈɔx
+Hallo Tom, kun je morgen om tien uur komen?	0	hɑlˈoː tˈɔm
+Bij Novatech moeten we het project afwerken, want de klant wil het vrijdag.	0	bɛɪ nˈoːvaːtˌɛx mˈutən ʋə hət proːˈjɛkt ˈɑfʋˌɛrkən
+Zullen we eerst koffie drinken en daarna beginnen?	0	zˌɵlən ʋə ˈɪːrst kˈɔfi drˈɪŋkən ɛn dˈaːrnaː bəɣˈɪnən
+Goeiedag Tom, hoe gaat het?	0	ɣujədˈɑx tˈɔm
+Dan maak ik koffie in de keuken.	0	dˈɑn mˈaːk ɪk kˈɔfi ɪn də kˈøːkən
+Hallo Tom, zaterdag zijn wij bij mijn opa en oma.	0	hɑlˈoː tˈɔm
+Mijn neef brengt een taart, en mijn tante brengt koffie.	1	ɛn mɛɪn tˈɑntə brˈɛŋt kˈɔfi
+Hallo Tom, hoe gaat het met je?	0	hɑlˈoː tˈɔm
+Ik drink elke dag veel koffie, want ik ben soms moe.	0	ɪk drˈɪŋk ˈɛlkə dˈɑx vˈeːl kˈɔfi
+Amai, wat een week!	0	aːmˈɑj
+Ik hoop dat we dit weekend minder werken en meer rusten.	0	ɪk hˈoːp dɑt ʋə dɪt ʋˈiːkɛnd mˈɪndər ʋˈɛrkən ɛn mˈɪːr rˈɵstən
+Zaterdag drinken wij koffie met de andere buren, rond drie uur.	0	zˈaːtərdˌɑx drˈɪŋkən ʋɛɪ kˈɔfi mɛ tə ˈɑndərə bˈyrən
+Zonder koffie is het niet gezellig, dus komt u ook?	0	zˈɔndər kˈɔfi ɪs hət nˌit ɣəzˈɛləx
+In Wallonië spreken ze Frans, maar in Vlaanderen spreken ze Vlaams.	0	ɪn ʋɑlˈoːnˌiə sprˈeːkən zə frˈɑns
+Amai, wat een plezante taal!	0	aːmˈɑj
+Het avondmaal is om zes uur.	0	hət ˈaːvɔndmaːl ɪs ɔm zˈɛs ˈyr
+Dan eet jij een pannenkoek met ijs.	0	dˈɑn ˈeːt jɛɪ ən pˈɑnəŋkuk mɛt ˈɛɪs
+En dan drinken wij koffie met melk en suiker.	0	ɛn dˈɑn drˈɪŋkən ʋɛɪ kˈɔfi mɛt mˈɛlk ɛn sˈœykər
+Vandaag zit je met een collega op het terras in Gent.	0	vɑndˈaːx zˈɪt jə mɛt ən kɔlˈeːɣaː ɔp hə tɛrˈɑs ɪn ɣˈɛnt
+Jullie willen iets drinken en bestellen twee koffie.	0	jˌɵli ʋˌɪlən ˈits drˈɪŋkən ɛn bəstˈɛlən tʋˈeː kˈɔfi
+De koffie is lekker, maar je hebt ook honger.	0	də kˈɔfi ɪs lˈɛkər
+Daarom neem je de soep en een glas water.	0	daːrˈɔm nˈeːm jə də sˈup ɛn ən ɣlˈɑs ʋˈaːtər
+Daarna vraagt de ober of jullie ook een dessert willen.	0	dˈaːrnaː vrˈaːx tə ˈoːbər ɔf jˌɵli oːk ən dɛsˈɛrt ʋˌɪlən
+Nee, dank u wel, de rekening alstublieft.	2	də rˈeːkənˌɪŋ ˌɑlstyblˈift
+Amai, dat was plezant!	0	aːmˈɑj
+Amai, dat was plezant!	1	dɑt ʋˈɑs pləzˈɑnt
+Amai, wat een huis!	0	aːmˈɑj
+Daarna drinken we koffie in de zetel, want dat is gezellig.	0	dˈaːrnaː drˈɪŋkən ʋə kˈɔfi ɪn də zˈeːtəl
+Ik moet de brug oversteken.	0	ɪk mˈu tə brˈɵx ˈoːvərsteːkən
+De post is dichtbij, naast het stadhuis.	1	nˈaːst hət stɑdhˈœys
+De mevrouw is heel vriendelijk en zegt: Geen probleem!	0	də məvrˈʌʊ ɪs hˈeːl vrˈindələk ɛn zˈɛxt
+De mevrouw is heel vriendelijk en zegt: Geen probleem!	1	ɣˈeːn proːblˈeːm
+Daarna ga ik naar de bank en de bibliotheek.	0	dˈaːrnaː ɣˈaː ɪk naːr də bˈɑŋk ɛn də bˌiblioːtˈeːk
+Hallo Tom!	0	hɑlˈoː tˈɔm
+Maar in het weekend heb ik tijd voor mijn hobby’s.	0	maːr ɪn hət ʋˈiːkɛnd hɛp ɪk tˈɛɪd vɔːr mɛɪn hˈɔbis
+Ik lees een boek of ik kijk televisie.	0	ɪk lˈeːs ən bˈuk ɔf ɪk kˈɛɪk tˌeːləvˈizi
+Amai, dat is plezant!	0	aːmˈɑj
+Amai, dat is plezant!	1	dɑt ɪs pləzˈɑnt
+Amai, wat een mooie dag in Gent.	0	aːmˈɑj
+Mijn baas vindt het project ook goed.	0	mɛɪn bˈaːs vˈɪnt hət proːˈjɛkt oːk ɣˈut
+Misschien kunnen we morgen samen koffie drinken.	0	mɪsxˈin kˌɵnən ʋə mˈɔrɣən sˈaːmən kˈɔfi drˈɪŋkən
+Dat is plezant en gezellig!	0	dɑt ɪs pləzˈɑnt ɛn ɣəzˈɛləx
+Ik ben nu in mijn nieuwe huis in Gent.	0	ɪk bɛn nˈy ɪn mɛɪn nˈiʋə hˈœys ɪn ɣˈɛnt
+Dan breng ik koffie en brood.	0	dˈɑn brˈɛŋ ɪk kˈɔfi ɛn brˈoːt
+Goeiedag, juf!	0	ɣujədˈɑx
+Daar speelt ze met haar klasgenoten en met het speelgoed.	0	dˈaːr spˈeːlt zə mɛt haːr klˌɑsxənˈoːtən ɛn mɛt hət spˈeːlɣut
+In juni krijgen wij het rapport.	0	ɪn jˈyni krˈɛɪɣən ʋɛɪ hət rɑpˈɔrt
+Goeiedag, met Tom.	0	ɣujədˈɑx
+Sorry, de lijn is slecht.	0	sˈɔri
+Ik neem altijd een koffie en een broodje.	0	ɪk nˈeːm ˈɑltɛɪt ən kˈɔfi ɛn ən brˈoːtjə
+Onze baas is niet streng, hij is eigenlijk heel vriendelijk.	0	ˌɔnzə bˈaːs ɪs nˌit strˈɛŋ
+Volgende week hebben we overleg over het contract en het loon.	0	vˈɔlɣəndə ʋˈeːk hˌɛbən ʋə ˌoːvərlˈɛx ˈoːvər hət kɔntrˈɑkt ɛn hət lˈoːn
+Het is gezellig en plezant, en ik hoop dat je je hier goed voelt.	0	hət ɪs ɣəzˈɛləx ɛn pləzˈɑnt
+Hallo Tom, morgen ga ik op reis!	0	hɑlˈoː tˈɔm
+Aan zee is het soms koud, maar het is altijd plezant.	1	maːr hət ɪs ˈɑltɛɪt pləzˈɑnt
+Dat is echt plezant!	0	dɑt ɪs ˈɛxt pləzˈɑnt
+Hallo Tom, gisteren was er een ongeval in mijn straat.	0	hɑlˈoː tˈɔm
+Ik moest naar het ziekenhuis, want mijn voet was gebroken.	0	ɪk mˈust naːr hət zˈikənhˌœys
+Dan drinken wij koffie.	0	dˈɑn drˈɪŋkən ʋɛɪ kˈɔfi
+Goeiedag, Tom, welkom bij Novatech.	0	ɣujədˈɑx
+Wij zijn gewoon een klein team in Gent, en we werken vooral voor klanten.	1	ɛn ʋə ʋˈɛrkən vɔːrˈɑl vɔːr klˈɑntən
+Trouwens, de koffie is zelfs gratis, en die is meestal lekker.	1	də kˈɔfi ɪ sˈɛlfs ɣrˈaːtɪs
+Dat is jammer, maar ik werk dan gewoon aan mijn project.	1	maːr ɪk ʋˈɛrk dˈɑn ɣəʋˈoːn aːn mɛɪn proːˈjɛkt
+Enkel op vrijdag gaan we soms naar het café, omdat iedereen dan vroeg klaar is.	1	ɔmdˈɑt ˌidɪːrˈeːn dˈɑn vrˈux klˈaːr ɪs
+Op het perron staan veel mensen, maar de trein is nog niet vertrokken.	0	ɔp hət pɛrˈɔn stˈaːn vˈeːl mˈɛnsən
+Goeiedag, Tom, ga even zitten.	0	ɣujədˈɑx
+Goedemorgen, Tom!	0	ɣudəmˈɔrɣən
+Gisterenavond heb ik lang gewerkt, en vannacht heb ik slecht geslapen.	0	ɣɪstərˌənˈaːvˌɔnt hɛp ɪk lˈɑŋ ɣəʋˈɛrkt
+Ondertussen wachtte mijn collega al op mij.	0	ɔndərtˈɵsən ʋˈɑxtə mɛɪn kɔlˈeːɣaː ˈɑl ɔp mˈɛɪ
+Tegenwoordig is alles veel drukker.	0	teːɣənʋˈɔːrdəx ɪs ˈɑləs vˈeːl drˈɵkər
+Ik zei sorry en ging zitten.	0	ɪk zˈɛɪ sˈɔri ɛn ɣˈɪŋ zˈɪtən
+Binnenkort heb ik verlof, dan blijf ik een week thuis.	0	bɪnənkˈɔrt hɛp ɪk vərlˈɔf
+Over een uur is de vergadering voorbij, en dan ga ik direct naar huis.	0	ˈoːvər ən ˈyr ɪs də vərɣˈaːdərˌɪŋ vɔːrbˈɛɪ
+Over een uur is de vergadering voorbij, en dan ga ik direct naar huis.	1	ɛn dˈɑn ɣˈaː ɪk dirˈɛkt naːr hˈœys
+Goeiedag, Tom, welkom bij Novatech!	0	ɣujədˈɑx
+Mijn collega’s zijn allemaal erg aardig.	0	mɛɪn kɔlˈeːɣaː sɛɪn ˈɑləmaːl ˈɛrx ˈaːrdəx
+Onze stagiair is nog jong en een beetje verlegen.	0	ˌɔnzə stˌaːɣiˈɛr ɪs nˈɔx jˈɔŋ ɛn ən bˈeːtʲə vərlˈeːɣən
+Vandaag drinken we samen koffie, dat is lekker.	0	vɑndˈaːx drˈɪŋkən ʋə sˈaːmən kˈɔfi
+We moesten praten over een probleem met de server.	0	ʋə mˈustən prˈaːtən ˈoːvər ən proːblˈeːm mɛ tə sˈɛrvər
+Hoezo?	0	huzˈoː
+Toen zei hij sorry, hij had niet goed geluisterd.	0	tˈun zˈɛɪ hɛɪ sˈɔri
+Goeiedag, Tom, ik heb een verrassing voor je.	0	ɣujədˈɑx
+Daarom is het huwelijk klein, met alleen de familie en enkele vrienden.	0	daːrˈɔm ɪs hət hˈyʋələk klˈɛɪn
+Goeiedag, Tom, ik heb een idee voor het project bij Novatech.	0	ɣujədˈɑx
+Goeiedag, Tom, ik heb een idee voor het project bij Novatech.	2	ɪk hɛp ən idˈeː vɔːr hət proːˈjɛkt bɛɪ nˈoːvaːtˌɛx
+Er is een probleem met de planning, en ik weet de reden.	0	ər ɪs ən proːblˈeːm mɛ tə plˈɑnɪŋ
+We doen te veel dingen tegelijk, en daarom maken we fouten.	1	ɛn daːrˈɔm mˈaːkən ʋə fˈʌʊtən
+Hallo Tom, ik heb een appartement in Gent gehuurd.	0	hɑlˈoː tˈɔm
+Eerst hebben we samen de plaatsbeschrijving gemaakt.	0	ˈɪːrst hˌɛbən ʋə sˈaːmən də plˈaːtzbəsxrˌɛɪvɪŋ ɣəmˈaːkt
+Morgen komt de loodgieter dat lek herstellen.	0	mˈɔrɣən kˈɔm tə lˈoːdɣitər dɑt lˈɛk hɛrstˈɛlən
+Zodra hij komt, poetsen we eerst de trap.	0	zoːdrˈaː hɛɪ kˈɔmt
+Tijdens de pauze drinken we koffie en eten we een broodje.	0	tˈɛɪdəns də pˈʌʊzə drˈɪŋkən ʋə kˈɔfi ɛn ˈeːtən ʋə ən brˈoːtjə
+Nadat alles boven staat, bestellen we pizza.	1	bəstˈɛlən ʋə pˈizaː
+Ondanks de regen is iedereen blij.	0	ˈɔndɑŋks də rˈeːɣən ɪs ˌidɪːrˈeːn blˈɛɪ
+Dankzij mijn broer zijn we vandaag klaar.	0	dˈɑŋkzɛɪ mɛɪn brˈur zɛɪn ʋə vɑndˈaːx klˈaːr
+Uiteindelijk is het oude huis leeg en het nieuwe appartement vol.	0	œytˈɛɪndələk ɪs hət ˈʌʊdə hˈœys lˈeːx ɛn hət nˈiʋə ˌɑpɑrtəmˈɛnt vˈɔl
+Bovendien is mijn nieuwe buurman erg aardig.	0	boːvəndˈin ɪs mɛɪn nˈiʋə bˈyrmɑn ˈɛrx ˈaːrdəx
+Goeiedag, Tom, hoe gaat het vandaag met je gezondheid?	0	ɣujədˈɑx
+Daarom blijf ik thuis en ik neem ook een paar dagen verlof.	0	daːrˈɔm blˈɛɪf ɪk tˈœys ɛn ɪk nˈeːm oːk ən pˈaːr dˈaːɣən vərlˈɔf
+Goeiedag, Tom, ik heb een vacature gezien bij Novatech.	0	ɣujədˈɑx
+Het is een job als Java-ontwikkelaar, voltijds en met een vast contract.	1	vˈɔltɛɪts ɛn mɛt ən vˈɑst kɔntrˈɑkt
+Mijn vriendin zegt dat ik gewoon eerlijk moet zijn.	0	mɛɪn vrindˈɪn zˈɛxt dɑt ɪk ɣəʋˈoːn ˈɪːrlək mˈut zɛɪn
+Het interimkantoor helpt mij ook met mijn carrière.	0	hət ˌɪntərˌɪmkɑntˈoːr hˈɛlpt mˈɛɪ oːk mɛt mɛɪn kˌɑriˈɛrə
+Goeiedag, ik ben Tom en ik heb een afspraak bij de bank in Gent.	0	ɣujədˈɑx
+Gelukkig kost de overschrijving niets.	0	ɣəlˈɵkəx kˈɔs tə ˈoːvərsxrɛɪvɪŋ nˈits
+Goeiedag Tom, vandaag moeten wij de nieuwe versie van het project opleveren.	0	ɣujədˈɑx tˈɔm
+Goeiedag Tom, vandaag moeten wij de nieuwe versie van het project opleveren.	1	vɑndˈaːx mˈutən ʋɛɪ də nˈiʋə vˈɛrzi vɑn hət proːˈjɛkt ˈɔplˌeːvərən
+De klant wacht op de wijziging en ik ben er nog mee bezig.	0	də klˈɑnt ʋˈɑxt ɔp də ʋˈɛɪzəɣˌɪŋ ɛn ɪk bɛn ər nˈɔx mˈeː bˈeːzəx
+Het systeem moet herstarten, want het wachtwoord werkt niet meer.	0	hət sistˈeːm mˈut hɛrstˈɑrtən
+Wie is verantwoordelijk voor de beveiliging?	0	ʋˈi ɪs vərɑntʋˈɔːrdələk vɔːr də bəvˈɛɪləɣˌɪŋ
+Ik kan het dossier controleren en het probleem oplossen.	0	ɪk kɑn hə tɔsˈir kˌɔntroːlˈɪːrən ɛn hət proːblˈeːm ˈɔplɔsən
+Mijn identiteitskaart is bijna verlopen, dus ik moet ze vernieuwen.	0	mɛɪn idɛntˌitˈɛɪtskˌaːrt ɪs bˈɛɪnˌaː vərlˈoːpən
+De mevrouw achter het loket is heel vriendelijk.	0	də məvrˈʌʊ ˈɑxtər hət loːkˈɛt ɪs hˈeːl vrˈindələk
+Ik heb geen pen, maar de mevrouw geeft mij haar pen.	1	maːr də məvrˈʌʊ ɣˈeːft mˈɛɪ haːr pˈɛn
+Over drie weken kan ik mijn nieuwe kaart ophalen.	0	ˈoːvər drˈi ʋˈeːkən kɑn ɪk mɛɪn nˈiʋə kˈaːrt ˈɔphaːlən
+Straks drink ik een koffie op het plein.	0	strˈɑks drˈɪŋk ɪk ən kˈɔfi ɔp hət plˈɛɪn
+Ik maak stoofvlees met stoemp.	0	ɪk mˈaːk stˈoːfvleːs mɛt stˈump
+Eerst schil ik de ajuin en de knoflook.	0	ˈɪːrst sxˈɪl ɪk də aːˈjœyn ɛn də knˈɔfloːk
+Ondertussen kook ik aardappelen, wortelen en prei voor de stoemp.	0	ɔndərtˈɵsən kˈoːk ɪk ˌaːrdɑpˈeːlən
+Als dessert krijgen we een wafel met chocolade.	0	ɑls dɛsˈɛrt krˈɛɪɣən ʋə ən ʋˈaːfəl mɛt ʃˌoːkoːlˈaːdə
+Daarom willen wij allemaal een goed compromis.	0	daːrˈɔm ʋˌɪlən ʋɛɪ ˈɑləmaːl ən ɣˈut kɔmproːmˈɪs
+Daarna staan wij in de file op de autosnelweg.	0	dˈaːrnaː stˈaːn ʋɛɪ ɪn də fˈilə ɔp də ˈʌʊtoːsnˌɛlʋɛx
+Let op de snelheid, want bij de flitspaal krijgt ge een boete.	1	ʋɑnt bɛɪ də flˈɪtspaːl krˈɛɪxt ɣə ən bˈutə
+Goeiedag, Tom, welkom bij onze club in Gent.	0	ɣujədˈɑx
+Goeiedag, Tom, welkom bij onze club in Gent.	2	ʋˈɛlkɔm bɛɪ ˌɔnzə klˈɵb ɪn ɣˈɛnt
+Daarna kijken we naar de renners op televisie, want volgende week is de koers in Vlaanderen.	0	dˈaːrnaː kˈɛɪkən ʋə naːr də rˈɛnərs ɔp tˌeːləvˈizi
+Wij hopen op een plezant weekend.	0	ʋɛɪ hˈoːpən ɔp ən pləzˈɑnt ʋˈiːkɛnd
+Goeiedag, Tom, ik heb een probleem met mijn bestelling.	0	ɣujədˈɑx
+Goeiedag, Tom, ik heb een probleem met mijn bestelling.	2	ɪk hɛp ən proːblˈeːm mɛt mɛɪn bəstˈɛlɪŋ
+Daarom stuur ik een mail naar de webshop en ik hoop op een snelle oplossing.	0	daːrˈɔm stˈyr ɪk ən mˈeːɪl naːr də ʋˈɛbʃɔp ɛn ɪk hˈoːp ɔp ən snˈɛlə ˈɔplˌɔsɪŋ
+Goeiedag, Tom, het is vrijdag in Gent.	0	ɣujədˈɑx
+Het blik gaat in de container, want men moet recycleren.	1	ʋɑnt mˈɛn mˈut rˌeːsiklˈɪːrən
+Tot ziens, en een fijn weekend!	1	ɛn ən fˈɛɪn ʋˈiːkɛnd
+Goeiedag, Tom, heb je het journaal al gezien?	0	ɣujədˈɑx
+In het artikel staat dat de regering een nieuwe wet maakt.	0	ɪn hət ɑrtˈikəl stˈaːt dɑ tə rəɣˈɪːrɪŋ ən nˈiʋə ʋˈɛt mˈaːkt
+De minister praat op de televisie over de verkiezingen.	0	də minˈɪstər prˈaːt ɔp də tˌeːləvˈizi ˈoːvər də vərkˈizɪŋən
+Het publiek vindt het verhaal erg interessant.	0	hət pyblˈik vˈɪnt hət vərhˈaːl ˈɛrx ˌɪntərɛsˈɑnt
+Soms is de reclame op de radio veel te lang.	0	sˈɔms ɪs də rəklˈaːmə ɔp də rˈaːdiˌoː vˈeːl tə lˈɑŋ
+Gisteren heb ik aan het ticket gewerkt.	0	ɣˈɪstərən hɛp ɪk aːn hə tˈɪkət ɣəʋˈɛrkt
+Ik begin aan het nieuwe ticket.	0	ɪk bəɣˈɪn aːn hət nˈiʋə tˈɪkət
+Sorry dat ik onderbreek, maar...	0	sˈɔri dɑt ɪk ˈɔndərbrˌeːk
+Sorry, ik volg even niet meer.	0	sˈɔri
+Kunnen we dit niet beter apart zetten?	0	kˌɵnən ʋə dɪt nˌit bˈeːtər aːpˈɑrt zˈɛtən
+Er is een probleem op productie.	0	ər ɪs ən proːblˈeːm ɔ proːdˈɵksi
+Dat komt door mijn wijziging, sorry.	0	dɑt kˈɔmt doːr mɛɪn ʋˈɛɪzəɣˌɪŋ
+Dat komt door mijn wijziging, sorry.	1	sˈɔri
+Ik kijk er direct naar.	0	ɪk kˈɛɪk ər dirˈɛkt nˈaːr
+Wat is precies de bedoeling?	0	ʋɑt ɪs prəsˈis də bədˈulˌɪŋ
+Beste meneer Janssens,	0	bˈɛstə mənˈɪr jˈɑnsəns
+Hallo allemaal,	0	hɑlˈoː ˈɑləmaːl
+Alvast bedankt.	0	ɑlvˈɑst bədˈɑŋkt
+En, hoe was het weekend?	1	hˈu ʋˈɑs hət ʋˈiːkɛnd
+Amai, wat een weer, hè.	0	aːmˈɑj
+Het was plezant.	0	hət ʋˈɑs pləzˈɑnt
+wij / jullie / zij werken	1	jˈɵli
+..., omdat ik moe ben.	0	ɔmdˈɑt ɪk mˈu bɛn
+plezant, tof	0	pləzˈɑnt
+amai, dat is ambetant!	0	aːmˈɑj
+een tas koffie	0	ən tˈɑs kˈɔfi
+het museum, het resultaat, het deksel	0	hət myzˈeːɵm
+Goeiedag! Zegt het maar.	0	ɣujədˈɑx
+Jaja, ’t gaat wel. Amai, wat een weer, hè.	2	aːmˈɑj
+Geen probleem, hè. ’k Zet het wel aan de deur.	0	ɣˈeːn proːblˈeːm
+Goeiemorgen allemaal. Tom, wilde gij beginnen?	0	ɣujəmˈɔrɣən ˈɑləmaːl
+En, hoe was ’t weekend?	1	hˈu ʋˈɑs ət ʋˈiːkɛnd
+Amai, wij zijn naar de match geweest. Zot spannend was da.	0	aːmˈɑj
+Perfect, merci. Tot volgende week.	0	pɛrfˈɛkt
+Da’s veertien euro. Cash of met de kaart?	0	dˈaːs vˈɪːrtin ˈøːroː
+Goeiedag, bij dokter Peeters, met Sofie.	0	ɣujədˈɑx
+Goeiedag! Wat kan ik voor u doen?	0	ɣujədˈɑx
+Hebt ge uw identiteitskaart bij?	0	hɛpt ɣə yʊ idɛntˌitˈɛɪtskˌaːrt bˈɛɪ
+Dat komt in orde. De loodgieter kan morgen om negen uur komen. Past dat?	1	də lˈoːdɣitər kɑn mˈɔrɣən ɔm nˈeːɣən ˈyr kˈoːmən
+Goedemorgen, wat kan ik voor u doen?	0	ɣudəmˈɔrɣən
+Is er een probleem met de auto?	0	ɪs ər ən proːblˈeːm mɛ tə ˈʌʊtoː
+Goedemorgen, welkom bij de klantendienst. Kan ik u helpen?	0	ɣudəmˈɔrɣən
+Akkoord, vrijdag is goed. Kunde samenvatten wie wat regelt?	0	ɑkˈɔːrt
+Ja, ook twee koffiekoeken alstublieft.	1	oːk tʋˈeː kˈɔfikˌukən ˌɑlstyblˈift
+Ik betaal cash, alstublieft.	1	ˌɑlstyblˈift
+Ik hoop op beter weer dit weekend.	0	ɪk hˈoːp ɔ pˈeːtər ʋˈɪːr dɪt ʋˈiːkɛnd
+Amai, merci! Dat is vriendelijk.	0	aːmˈɑj
+Sorry, rijdt deze trein naar Brussel?	0	sˈɔri
+Sorry, kunt u dat herhalen? Ik ben Nederlands aan het leren.	0	sˈɔri
+Sorry, op welk spoor?	0	sˈɔri
+Ja. Gisteren heb ik aan het ticket gewerkt.	1	ɣˈɪstərən hɛp ɪk aːn hə tˈɪkət ɣəʋˈɛrkt
+Vandaag begin ik aan het nieuwe ticket.	0	vɑndˈaːx bəɣˈɪn ɪk aːn hət nˈiʋə tˈɪkət
+Ja, natuurlijk. Het project loopt goed.	2	hət proːˈjɛkt lˈoːpt ɣˈut
+Er was een probleem met de tests.	0	ər ʋˈɑs ən proːblˈeːm mɛ tə tˈɛsts
+Een pintje, alstublieft. Wat raadt u aan?	1	ˌɑlstyblˈift
+Een koffie, alstublieft. Is de soep vegetarisch?	0	ən kˈɔfi
+Een koffie, alstublieft. Is de soep vegetarisch?	1	ˌɑlstyblˈift
+Een kaaskroket, alstublieft.	1	ˌɑlstyblˈift
+De soep, alstublieft.	1	ˌɑlstyblˈift
+Ja, heel lekker. De rekening, alstublieft.	3	ˌɑlstyblˈift
+Met de kaart, alstublieft.	1	ˌɑlstyblˈift
+Ik heb een attest nodig.	0	ɪk hɛp ən ɑtˈɛst nˈoːdəx
+Ik wil graag een attest.	0	ɪk ʋɪl ɣrˈaːx ən ɑtˈɛst
+Ja, alstublieft.	1	ˌɑlstyblˈift
+Ja, hier is mijn identiteitskaart.	1	hˈir ɪs mɛɪn idɛntˌitˈɛɪtskˌaːrt
+Sinds gisteren. Het is niet zo erg, maar wilt u de loodgieter bellen voor de herstelling?	2	maːr ʋɪlt y də lˈoːdɣitər bˈɛlən vɔːr də hɛrstˈɛlɪŋ
+Sinds drie dagen. Het is erg. Wanneer kan de loodgieter komen?	2	ʋɑnˈɪr kɑn də lˈoːdɣitər kˈoːmən
+Ik heb een klacht: mijn printer is defect. Ik heb hem vorige week gekocht.	1	mɛɪn prˈɪntər ɪs deːfˈɛkt
+Ik breng mijn telefoon terug: hij is defect. Ik heb hem twee weken geleden gekocht.	1	hɛɪ ɪs deːfˈɛkt
+Oké, ik neem contact op. Merci.	1	ɪk nˈeːm kɔntˈɑkt ˈɔp
+Perfect. Dan is ’t aan Sofie.	0	pɛrfˈɛkt
+Krap? Hoezo?	1	huzˈoː
+Direct.	0	dirˈɛkt
+Het is direct klaar. Wilt ge even wachten?	0	hət ɪs dirˈɛkt klˈaːr
+Ja, het is direct klaar.	1	hət ɪs dirˈɛkt klˈaːr
+Tot ziens en een fijn weekend!	0	tɔt zˈins ɛn ən fˈɛɪn ʋˈiːkɛnd
+Natuurlijk. Alstublieft, en nog een goede dag!	1	ˌɑlstyblˈift
+Ja ja, ’t gaat wel. Amai, wat een weer, hè.	2	aːmˈɑj
+Geen probleem, hè. Ik zet het wel aan de deur.	0	ɣˈeːn proːblˈeːm
+Goeiemorgen allemaal. Tom, wilt gij beginnen?	0	ɣujəmˈɔrɣən ˈɑləmaːl
+Amai, wij zijn naar de match geweest. Zot spannend was dat.	0	aːmˈɑj
+Dat is veertien euro. Cash of met de kaart?	0	dɑt ɪs vˈɪːrtin ˈøːroː
+Hebt u uw identiteitskaart bij u?	0	hɛpt y yʊ idɛntˌitˈɛɪtskˌaːrt bɛɪ y
+Akkoord, vrijdag is goed. Kun je samenvatten wie wat regelt?	0	ɑkˈɔːrt
+Goeiemorgen, alles goed met u?	0	ɣujəmˈɔrɣən
