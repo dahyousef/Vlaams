@@ -90,6 +90,9 @@ NL.screens.doctor = (function () {
 
   /* Un son d'essai : opts dit lequel (rien : le chemin ordinaire ; range : le réseau ; device : la voix de l'appareil). */
   function hear(opts) {
+    /* Le conseil du « non » parle de tout son de l'appareil (volume, interrupteur, boutons des enregistrements) : tout son joué d'ici
+       fait demander « avez-vous entendu ? », et un nouveau son efface l'avis d'avant. C'est ici, à l'unique endroit où ils partent. */
+    S.played = true; S.heard = null;
     clearTimeout(S.late); S.late = null; S.notStored = false;
     NL.speech.say(TEST, opts);
     NL.ui.render();
@@ -186,7 +189,7 @@ NL.screens.doctor = (function () {
     render,
     click(el, d) {
       if (d.act === 'back') { NL.ui.go('meer'); return; }
-      if (d.act === 'play') { S.played = true; S.heard = null; S.taps++; hear({}); return; }   // comme les quatre : un son d'essai en attente tombe
+      if (d.act === 'play') { S.taps++; hear({}); return; }   // comme les quatre : un son d'essai en attente tombe
       if (d.act === 'rec-stored') { hearStored(); return; }
       if (d.act === 'rec-range') { if (hasSentence()) { S.taps++; hear({ range: true }); } return; }
       if (d.act === 'rec-device') { if (recOn()) { S.taps++; hear({ device: true }); } return; }

@@ -66,10 +66,12 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .btn-blue{background:var(--groen);color:#fff;box-shadow:0 3px 0 var(--groen-deep)}
 .btn-blue:active:not(:disabled){box-shadow:0 1px 0 var(--groen-deep)}
 .btn-good{background:var(--goed);color:#fff;box-shadow:0 3px 0 #1C5334}
+.btn-good:active:not(:disabled){box-shadow:0 1px 0 #1C5334}
 .btn-bad{background:var(--fout);color:#fff;box-shadow:0 3px 0 #8E241E}
+.btn-bad:active:not(:disabled){box-shadow:0 1px 0 #8E241E}
 .btn-ghost{background:transparent;box-shadow:none;color:var(--ink-2);padding:12px 14px}
 .btn-ghost:hover{color:var(--ink);background:var(--sunk)}
-.btn-ghost:active{transform:none;box-shadow:none}
+.btn-ghost:active:not(:disabled){transform:none;box-shadow:none}
 .btn-ghost.danger{color:var(--fout)}
 .wide{width:100%}
 .big{padding:17px 22px;font-size:16px}
@@ -108,6 +110,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .lead h1{font-size:25px;margin:4px 0 8px}
 .lead p{margin:0;color:var(--ink-2);font-size:14.5px;max-width:58ch}
 .lead.slim{padding:18px 20px}
+.lead p+.btn{margin-top:16px}   /* comme .lead-actions : le bouton sous le texte ne le touche pas */
 .lead-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .sec{font-family:var(--display);font-size:13px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--ink-3);margin:26px 0 10px;display:flex;flex-direction:column;gap:2px}
 .sec-sub{font-family:var(--body);font-size:13px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink-3)}
@@ -552,7 +555,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .doc-block{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
 .doc-block h4{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:10px}
 .doc-line{margin:0;font-size:15px}
-.doc-block[data-doc="recordings"] .row{flex-wrap:wrap}
+.doc-block[data-doc="recordings"] .row{flex-wrap:wrap;margin-top:16px}   /* comme .lead-actions : de l'air sous les lignes */
 .doc-list{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:6px}
 .doc-list li{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:8px 11px;background:var(--sunk);border-radius:9px}
 .doc-list li.good{background:var(--goed-soft);color:var(--goed-deep)}

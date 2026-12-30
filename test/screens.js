@@ -946,6 +946,17 @@ NL.state.open().then(async () => {
     ok(/\.mine \.textin\{[^}]*color:\s*var\(--ink\)/.test(css) && /\.mine \.textin::placeholder\{[^}]*color:\s*var\(--ink-3\)/.test(css),
       'styles.css: a value typed in « Make it yours » is as dim as a placeholder: .mine .textin has no color of its own');
     ok(/\.set-note\+\.mine\{[^}]*margin-top:\s*1\d+px/.test(css), 'styles.css: the first label of « Make it yours » touches the note above it: no .set-note+.mine margin');
+    /* Un bouton fantôme, vert, rouge ou ambre enfoncé garde son aspect : le cadre gris de .btn:active (0,3,0) ne le couvre pas, sans !important. */
+    const pressed = sel => (new RegExp('(^|[}\\s])' + sel.replace(/[.:()]/g, '\\$&') + '\\s*\\{([^}]*)\\}').exec(css) || [])[2] || '';
+    ['.btn-ghost', '.btn-good', '.btn-bad', '.btn-primary', '.btn-blue'].forEach(k => {
+      const r = pressed(k + ':active:not(:disabled)');
+      ok(r !== '' && !/line-2/.test(r) && /box-shadow:\s*(none|0 1px 0 [^,;}]+)\s*(;|$)/.test(r),
+        'styles.css: a pressed ' + k + ' button shows the grey ring of .btn:active, its own rule is outranked: ' + k + ':active:not(:disabled) {' + r + '}');
+    });
+    ok(!/!important/.test(css.slice(css.indexOf('/* ---------- buttons'), css.indexOf('/* ---------- chrome'))), 'styles.css: the button rules use !important instead of specificity');
+    /* « Kept recording » (docteur) et « Add a word of my own » (Mes mots) ont de l'air au-dessus, comme les boutons sous un texte (.lead-actions : 16 px). */
+    ok(/\.doc-block\[data-doc="recordings"\] \.row\{[^}]*margin-top:\s*1\d+px/.test(css), 'styles.css: the row of « Kept recording » touches the line above it');
+    ok(/\.lead p\+\.btn\{[^}]*margin-top:\s*1\d+px/.test(css), 'styles.css: « Add a word of my own » touches the paragraph above it');
     /* La traduction et le mot touché suivent la langue d'affichage : en français, puis de retour en anglais. */
     const s0 = NL.content.texts()[0].sentences[0];
     tap({ act: 'word', s: '0', w: '0' });

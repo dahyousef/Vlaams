@@ -622,6 +622,20 @@ block('les quatre boutons : la source de chacun, le compte, le délai, et l\'ord
   ok(B.heard().length === m, 'le quatrième bouton parle sur un autre écran');
 });
 
+block('un son des quatre boutons fait demander « avez-vous entendu ? », comme « Jouer la phrase test »', async () => {
+  for (const act of ACTS) {
+    const B = await docPage(docFolder(true));
+    B.NL.ui.go('doctor');
+    ok(B.app.innerHTML.indexOf('heard-yes') < 0, act + ' : le docteur demande « avez-vous entendu ? » avant tout son');
+    B.tap({}); B.tap({ act }); if (act === 'rec-late') B.clock.advance(1500); await settle(); B.tick();
+    ok(B.app.innerHTML.indexOf('heard-yes') >= 0 && B.app.innerHTML.indexOf('heard-no') >= 0, act + ' : un son joué depuis le docteur ne fait pas demander « avez-vous entendu ? »');
+    B.tap({ act: 'heard-no' });
+    ok(B.app.innerHTML.indexOf('doc-verdict bad') >= 0, act + ' : « non » ne donne pas son avis');
+    B.tap({ act: 'rec-device' });
+    ok(B.app.innerHTML.indexOf('doc-verdict') < 0 && B.app.innerHTML.indexOf('heard-yes') >= 0, act + ' : un nouveau son ne redemande pas, avis effacé');
+  }
+});
+
 block('la rangée des quatre boutons passe à la ligne : la règle de styles.css, et la rangée qu\'elle atteint', async () => {
   /* La page factice ne mesure aucune largeur : on tient la règle et ce à quoi elle s'accroche, pas un nombre de pixels. */
   const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
