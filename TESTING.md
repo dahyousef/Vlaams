@@ -216,7 +216,7 @@ ligne `CONVERSATION <id>` chacune, jouée une fois par position de choix : chaqu
 de chaque étape est touché), le défi, la feuille de chaque règle de grammaire
 ouverte depuis sa pastille sur le parcours, à 390 px (`rules.js` : une règle listée sur
 plusieurs unités a plusieurs pastilles et une seule feuille, et celles d'une unité encore fermée, comme les unités d'A2 le premier jour, s'ouvrent aussi ; une fin
-`EVERY RULE SHEET OPENS`), puis chaque bouton de dix-huit écrans. Elle a besoin de
+`EVERY RULE SHEET OPENS`), puis chaque bouton de dix-neuf écrans. Elle a besoin de
 Chrome, ou d'Edge (`LEARNER_PASS_CHANNEL=msedge`), et d'un `npm install` : elle n'est ni dans `run-all.sh` ni dans la CI. Avec `LEARNER_PASS_URL`
 elle joue une page déjà en ligne au lieu du dossier, sans en-tête ni secret ; `release.js` joue
 sur elle le contrôle de la sortie, avec la sauvegarde que `backup.js` écrit hors de tout dépôt.
