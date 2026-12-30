@@ -12,6 +12,11 @@
    les commandes telles que Claude Code les lance. */
 const path = require('path'), fs = require('fs'), os = require('os'), { spawnSync } = require('child_process');
 const ROOT = process.argv[2];
+/* Les dossiers temporaires de la suite, retirés quand elle finit, sur une exception aussi. Une fausse suite peut vivre un
+   instant après son dernier fichier, et Windows refuse d'effacer ce qu'un processus tient : d'où les reprises. */
+const temps = [];
+const tempDir = prefix => { const d = fs.mkdtempSync(path.join(os.tmpdir(), prefix)); temps.push(d); return d; };
+process.on('exit', () => temps.forEach(d => fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 })));
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { console.log('  FAIL: ' + msg); fails++; } };
 
@@ -189,7 +194,7 @@ ok(/run `run\.md`'s push command, from the worktree, alone and word for word: no
 
 // wait-suite.sh : une suite finie après son lancement rend FINISHED ; le `exit=` de la suite d'avant ne compte pas.
 const waitSuite = path.join(kit, 'wait-suite.sh').replace(/\\/g, '/');
-const waitDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wait-suite-'));
+const waitDir = tempDir('wait-suite-');
 const suiteFile = path.join(waitDir, 'suite.txt').replace(/\\/g, '/');
 const waitFor = script => (spawnSync('sh', ['-c', script], { cwd: ROOT, env, encoding: 'utf8', timeout: 60000 }).stdout || '').trim();
 fs.writeFileSync(suiteFile, 'exit=0\n');
@@ -210,8 +215,6 @@ fs.rmSync(suiteFile + '.pid');
 fs.writeFileSync(suiteFile, 'FAIL: la suite d\'avant\nexit=1\n');
 ok(waitFor(`(sleep 2; echo exit=0 >> "${suiteFile}") & sh "${waitSuite}" "${suiteFile}" 0 900`) === 'FINISHED', 'wait-suite.sh rend FINISHED quand la suite finit');
 ok(waitFor(`sh "${waitSuite}"`).indexOf('usage') === 0, 'wait-suite.sh sans fichier dit son usage au lieu d\'attendre');
-// Une fausse suite peut vivre un instant après son dernier fichier, et Windows refuse d'effacer ce qu'un processus tient.
-fs.rmSync(waitDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
 
 const ver = fs.readFileSync(path.join(ROOT, 'docs/agents/plan-runs/verifier.md'), 'utf8');
 const iCo = ver.indexOf('git checkout -- index.html artifact.html'), iSt = ver.indexOf('`git status --short`');
@@ -221,7 +224,7 @@ ok(iCo >= 0 && iSt >= 0 && iCo < iSt, 'verifier.md remet index.html et artifact.
 // le 2026-11-02) : le pid laissé doit rester celui de la suite une fois ce shell tué, ou une seconde suite part à côté.
 const verifyBlock = (ver.match(/Write `<WS>\/tmp\/verify\.sh` with the Write tool:\s*\n([\s\S]*?)\n\s*\n\s*Do not run it/) || [])[1] || '';
 ok(verifyBlock.includes('exec sh test/run-all.sh'), 'verifier.md écrit un verify.sh qui lance la suite');
-const verifyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-sh-')).replace(/\\/g, '/');
+const verifyDir = tempDir('verify-sh-').replace(/\\/g, '/');
 fs.mkdirSync(path.join(verifyDir, 'tmp'));
 fs.mkdirSync(path.join(verifyDir, 'test'));
 fs.writeFileSync(path.join(verifyDir, 'tmp/verify.sh'), verifyBlock.replace(/^\s+/gm, '').split('<WS>').join(verifyDir) + '\n');
@@ -236,7 +239,6 @@ inVerifyDir('sh tmp/verify.sh');
 ok(/^exit=3$/m.test(fs.readFileSync(path.join(verifyDir, 'tmp/suite.txt'), 'utf8')), 'verify.sh écrit le code de sortie de la suite');
 ok(!fs.existsSync(path.join(verifyDir, 'tmp/suite.txt.pid')), 'verify.sh retire son pid quand la suite finit : un numéro réutilisé ne se prend pas pour elle');
 ok(waitFor(`cd "${verifyDir}" && [ tmp/suite.txt -nt tmp/verify.sh ] && echo newer`) === 'newer', 'la suite de verify.sh est plus récente que verify.sh : la garde -nt de verifier.md la reconnaît');
-fs.rmSync(verifyDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
 
 // La suite ne part qu'à un endroit, et il regarde d'abord : c'est ce qui couvre une suite orpheline, après une coupure.
 const verLine = ver.replace(/\s+/g, ' ');
@@ -256,11 +258,11 @@ ok(/`UNFINISHED:`/.test(oneLine('closing-review.md')) && /UNFINISHED: /.test(one
 // run-all.sh lance plusieurs suites à la fois : une seule qui échoue fait échouer le tout, nommée, sans la dernière ligne ;
 // et chaque suite de la liste tourne une fois. De fausses suites, qui disent leurs arguments, tiennent la place des vraies.
 const runAll = fs.readFileSync(path.join(ROOT, 'test/run-all.sh'), 'utf8');
-const listDir = fs.mkdtempSync(path.join(os.tmpdir(), 'run-all-')).split(path.sep).join('/');
+const listDir = tempDir('run-all-').split(path.sep).join('/');
 const inList = script => spawnSync('sh', ['-c', `cd "${listDir}" && ${script}`], { env: Object.assign({}, env, { CI: '', TMPDIR: listDir + '/tmp' }), encoding: 'utf8', timeout: 120000 });
 new Set(runAll.match(/\btest\/[\w/-]+\.js\b/g)).forEach(f => {
   fs.mkdirSync(path.join(listDir, path.dirname(f)), { recursive: true });
-  fs.writeFileSync(path.join(listDir, f), "const fs = require('fs'), me = 'busy/' + process.pid; fs.writeFileSync(me, ''); const t = Date.now(); let n = 0; while (Date.now() - t < 400) n = Math.max(n, fs.readdirSync('busy').length); fs.unlinkSync(me); console.log('beside ' + n); console.log('ran ' + require('path').basename(process.argv[1]) + ' ' + process.argv.slice(2).join(' ')); process.exit(process.argv.indexOf(process.env.BREAK) < 0 ? 0 : 3);\n");
+  fs.writeFileSync(path.join(listDir, f), "const fs = require('fs'), me = 'busy/' + process.pid; fs.writeFileSync(me, ''); const t = Date.now(); let n = 0; while (Date.now() - t < 800) n = Math.max(n, fs.readdirSync('busy').length); fs.unlinkSync(me); console.log('beside ' + n); console.log('ran ' + require('path').basename(process.argv[1]) + ' ' + process.argv.slice(2).join(' ')); process.exit(process.argv.indexOf(process.env.BREAK) < 0 ? 0 : 3);\n");
 });
 fs.mkdirSync(path.join(listDir, 'tmp'));
 fs.mkdirSync(path.join(listDir, 'busy'));
@@ -278,8 +280,16 @@ ok(/(lang|smoke|fanout|pace|journey)[.]js/.test((oneBroke.stdout.match(/^ok .*$/
 ok(ran.length === listed && new Set(ran).size === listed, 'run-all.sh lance chaque suite de sa liste une fois : ' + ran.length + ' pour ' + listed);
 ok(oneBroke.status === 1 && /^FAIL: node test\/journey\.js \. nl-BE SAF$/m.test(oneBroke.stdout) && !/TOUTE LA SUITE/.test(oneBroke.stdout) && oneBroke.stdout.split('ran ').length - 1 === listed,
   'run-all.sh : une seule suite qui échoue est nommée, le code est 1, et les autres vont à leur fin');
+// Une suite longue garde sa sortie jusqu'à sa fin : run-all.sh dit entre-temps que les suites avancent, tant que l'une écrit
+// (lang.js, 6 s), et se tait quand celle qui reste n'écrit plus (smoke.js, 14 s) : wait-suite.sh prend ce silence pour une panne.
+fs.readdirSync(path.join(listDir, 'test')).filter(n => /\.js$/.test(n)).forEach(n => fs.writeFileSync(path.join(listDir, 'test', n),
+  n === 'lang.js' ? "let n = 0; const i = setInterval(() => { console.log('x'); if (++n > 11) clearInterval(i); }, 500);\n" : n === 'smoke.js' ? 'setTimeout(() => {}, 14000);\n' : '\n'));
+fs.readdirSync(path.join(listDir, 'test/tools')).forEach(n => fs.writeFileSync(path.join(listDir, 'test/tools', n), '\n'));
+const slow = inList('BEAT=1 JOBS=8 sh test/run-all.sh').stdout.split('\n'), at = re => slow.findIndex(l => re.test(l));
+const alive = (from, to) => slow.slice(from, to).filter(l => /^… les suites avancent/.test(l)).length, langEnd = at(/^ok .*lang\.js/), smokeEnd = at(/^ok .*smoke\.js/);
+ok(alive(0, langEnd) >= 2, 'run-all.sh dit que les suites avancent pendant qu\'une seule écrit encore : ' + alive(0, langEnd) + ' ligne(s)');
+ok(langEnd >= 0 && smokeEnd > langEnd && alive(langEnd, smokeEnd) <= 3, 'run-all.sh se tait quand la suite qui reste n\'écrit plus : ' + alive(langEnd, smokeEnd) + ' ligne(s) en huit secondes');
 ok(fs.readdirSync(path.join(listDir, 'tmp')).length === 0, 'run-all.sh retire son dossier temporaire, qu\'il passe ou qu\'il échoue');
-fs.rmSync(listDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
 
 // La durée de la suite, mesurée deux fois sur le bureau du mainteneur (#153) : 53 min 30 s et 45 min 45 s, 40 min 42 s
 // en CI ; plan 5b1 : 94 min 18 s, puis 98 min 34 s une fois tout son contenu fusionné (#177), 90 min 48 s en CI ;
@@ -325,7 +335,7 @@ const versionNumber = v => v.split('.').reduce((n, x) => n * 1000 + Number(x), 0
 console.log('CI');
 console.log('  node            ' + ciNode + ', limit ' + ciLimit + ' min');
 ok(/^\d+\.\d+\.\d+$/.test(ciNode) && versionNumber(ciNode) >= versionNumber('26.15.1'), 'la CI épingle une version exacte de Node, 26.15.1 au moins (nodejs/node#64274)');
-ok(ciLimit - LONGEST_SUITE_MIN >= 10 && ciLimit < 360, 'le job de la CI a une limite de temps, de dix minutes au moins au-delà de la plus longue suite mesurée et sous les six heures de GitHub');
+ok(ciLimit - LONGEST_SUITE_MIN >= 10 && ciLimit - LONGEST_SUITE_MIN <= 60, 'le job de la CI a une limite de temps, de dix minutes au moins et d\'une heure au plus au-delà de la plus longue suite mesurée');
 
 // Le garde-fou git reste branché, pour les deux shells.
 const guard = (hooks.PreToolUse || []).find(e => e.matcher === 'Bash|PowerShell');
@@ -334,8 +344,8 @@ ok(guard && /block-dangerous-git\.js/.test(guard.hooks[0].command), 'le garde-fo
 // #154. Un CLAUDE_PROJECT_DIR qui ne porte pas les crochets (le dossier personnel, le 12 novembre) : chaque crochet
 // se rabat sur le sommet git du dossier courant, puis sur « . ». Le garde-fou juge alors la commande lui-même, au
 // lieu de tout bloquer sur un module introuvable ; et sans crochet nulle part, il bloque toujours.
-const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'vlaams-hooks-'));
-const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'vlaams-nowhere-'));
+const bare = tempDir('vlaams-hooks-');
+const elsewhere = tempDir('vlaams-nowhere-');
 const envBare = Object.assign({}, env, { CLAUDE_PROJECT_DIR: bare });
 const runIn = (c, cwd, input) => spawnSync('sh', ['-c', c], { cwd, env: envBare, encoding: 'utf8', input });
 const gCmd = guard ? guard.hooks[0].command : 'exit 2';
@@ -354,7 +364,6 @@ const rBare = runIn(cmd, path.join(ROOT, 'test'), '');
 ok(rBare.status === 0 && /re-read docs\/agents\/plan-runs\/run-controller\.md/.test(rBare.stdout || ''), 'sans crochets sous CLAUDE_PROJECT_DIR, le rappel de reprise s\'imprime');
 const tBare = runIn(tCmd, path.join(ROOT, 'test'), JSON.stringify({ source: 'startup', transcript_path: 'C:/x/p/1.jsonl' }));
 ok(tBare.status === 0 && (tBare.stdout || '').includes("This session's transcript: C:/x/p/1.jsonl"), 'sans crochets sous CLAUDE_PROJECT_DIR, le crochet du transcript imprime le chemin');
-[bare, elsewhere].forEach(d => fs.rmSync(d, { recursive: true, force: true }));
 
 console.log('\n' + (fails === 0 ? 'ALL CHECKS PASSED' : fails + ' CHECK(S) FAILED'));
 process.exit(fails ? 1 : 0);

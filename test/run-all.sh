@@ -15,11 +15,15 @@ sh build.sh
 # Chaque suite est un processus à elle, et aucune n'écrit dans le dossier du dépôt : elles tournent à plusieurs, JOBS à la
 # fois (les cœurs de la machine, huit au plus ; JOBS=1 les lance l'une après l'autre). « t » ajoute une ligne à la liste.
 # Une ligne « ok » ou « ÉCHEC » paraît quand une suite finit ; à la fin, la sortie de chacune, dans l'ordre de la liste.
+# Entre les deux, une ligne toutes les BEAT secondes si une suite a écrit depuis la précédente : wait-suite.sh prend un long
+# silence pour une suite pendue, et une suite qui pend n'écrit plus, donc ne donne pas de ligne.
 JOBS="${JOBS:-$(nproc 2>/dev/null || echo 4)}"
 [ "$JOBS" -ge 1 ] 2>/dev/null || JOBS=4
 [ "$JOBS" -le 8 ] || JOBS=8
+BEAT="${BEAT:-300}"
 LOGS=$(mktemp -d)
-trap 'rm -rf "$LOGS"' EXIT
+BEATER=
+trap '[ -z "$BEATER" ] || kill "$BEATER" 2>/dev/null || true; rm -rf "$LOGS"' EXIT
 N=100
 t() { N=$((N + 1)); echo "$N $*" >> "$LOGS/list"; }
 
@@ -87,6 +91,17 @@ t node test/pace.js "$ROOT" 1
 LONG='lang\.js|smoke\.js|fanout\.js|pace\.js|journey\.js'
 one='n=$1; shift; s=$(date +%s); if "$@" > "$LOGS/$n.log" 2>&1; then r=ok; else r="ÉCHEC (code $?)"; echo "$n" >> "$LOGS/failed"; fi; echo "$r $(($(date +%s) - s)) s  $*"'
 export LOGS
+# Le sommeil ne garde pas la sortie ouverte : il peut survivre d'un BEAT à la suite.
+beat() {
+  was=0
+  while sleep "$BEAT" > /dev/null 2>&1; do
+    now=$(cat "$LOGS"/*.log 2>/dev/null | wc -c)
+    [ "$now" -eq "$was" ] || echo "… les suites avancent ($now octets écrits)"
+    was=$now
+  done
+}
+beat &
+BEATER=$!
 { grep -E "$LONG" "$LOGS/list"; grep -vE "$LONG" "$LOGS/list"; } | xargs -P "$JOBS" -L 1 sh -c "$one" suite
 while read -r n line; do echo; echo "=== $line"; cat "$LOGS/$n.log"; done < "$LOGS/list"
 if [ -f "$LOGS/failed" ]; then
