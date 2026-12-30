@@ -215,8 +215,10 @@ Run it once more at the end to see
 every pack `up to date`, the same `report:` line and an `audio/index.json` that did not change; `.cache/audio-work/`
 is then empty: a making starts by clearing it of what is no longer owed.
 
-One command at a time touches the packs and the tables. A making and a pull take `.cache/audio-work/lock`, which holds the
-process's number; a second one is refused in one line, and the lock of a process that died is taken over.
+One command at a time touches the packs and the tables. A making and a pull take a lock that the system holds for them: a
+listening on a name made from the repository's path (a named pipe on Windows, an abstract socket on Linux). A second command on
+the same repository is refused in one line; another repository, or a copy of this one, has its own lock; and the system
+releases it when its process ends, killed or not, so there is no lock file to remove and no process number to mistake.
 
 ## Pulling a recording
 

@@ -11,7 +11,7 @@
      deps = { strings, unitOrder, pins, corrections(text) → [[clause, phonèmes], …], basis(text) → texte, need() → { ffmpeg },
               make(text, out, lane) → Promise({ state, reason, heard }) (écrit l'MP3 dans out, sauf pour « held »),
               tables : { 'words.tsv': texte } écrites avec les autres, log(line), versions, now() }             */
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), net = require('net'), crypto = require('crypto');
 const P = require('./packs');
 const forms = require('./forms');
 const { isMono48 } = require('./voice');
@@ -26,18 +26,19 @@ const put = (f, data) => { fs.mkdirSync(path.dirname(f), { recursive: true }); f
 const kind = reason => reason.split(':')[0];
 
 const workDir = root => path.join(root, '.cache', 'audio-work');
-/* Prend le verrou, qui porte le numéro du processus, et rend de quoi le lâcher. Deux commandes à la fois liraient les mêmes
-   fichiers et la dernière écrirait par-dessus l'autre. Le verrou d'un processus qui n'existe plus est repris. */
-const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
-function lock(root) {
-  const f = path.join(workDir(root), 'lock');
-  fs.mkdirSync(workDir(root), { recursive: true });
-  const pid = Number(text(f));
-  if (pid > 0 && alive(pid)) throw new Error('another making or pull is running (process ' + pid + '): wait until it ends, or remove .cache/audio-work/lock if that process is something else');
-  fs.rmSync(f, { force: true });
-  fs.writeFileSync(f, String(process.pid), { flag: 'wx' });
-  return () => fs.rmSync(f, { force: true });
-}
+/* Prend le verrou et rend de quoi le lâcher. Deux commandes à la fois liraient les mêmes fichiers et la dernière écrirait par-dessus
+   l'autre. Le verrou est une écoute sur un nom que le système réserve, tiré du chemin du dépôt (un tube nommé sous Windows, une prise
+   abstraite sous Linux) : une seule commande l'obtient, d'un coup, et le système le reprend quand son processus meurt, tué compris, sans
+   fichier qui reste ni numéro de processus qu'un autre processus pourrait porter. Deux dépôts, ou la copie d'un dépôt, ont chacun le leur. */
+const lockName = root => {
+  const key = path.resolve(root), id = crypto.createHash('sha256').update(process.platform === 'win32' ? key.toLowerCase() : key).digest('hex').slice(0, 24);
+  return process.platform === 'win32' ? '\\\\.\\pipe\\vlaams-audio-' + id : '\0vlaams-audio-' + id;
+};
+const lock = root => new Promise((done, failed) => {
+  const server = net.createServer();
+  server.once('error', e => failed(e.code === 'EADDRINUSE' ? new Error('another making or pull is running: wait until it ends') : e));
+  server.listen(lockName(root), () => done(() => server.close()));
+});
 
 /* Ce que les fichiers versionnés disent déjà : les paquets, leurs lignes, et les chaînes tenues.
    → { packs: Map(nom → { unit, file, length, sha256, recordings, rows }), held: Map(texte → ligne) } */
@@ -126,14 +127,15 @@ async function run(opts, deps) {
     const stopAt = opts.minutes ? deps.now() + opts.minutes * 60000 : Infinity;
     const fp = P.fingerprint(deps.pins), stampOf = stamps(deps.strings, deps.corrections, deps.pins);
     const basis = t => deps.basis ? deps.basis(t) : '';
-    unlock = lock(root);
+    unlock = await lock(root);
+    fs.mkdirSync(WORK, { recursive: true });
     const state = load(root);
     /* une chaîne tenue dont le cachet a changé est due de nouveau */
     state.held.forEach((h, t) => { if (h.stamp !== stampOf.get(t)) state.held.delete(t); });
     /* au travail ne reste que ce qui est dû : ce qu'un arrêt a laissé d'une chaîne rangée depuis reviendrait à la place
        d'un nouvel essai, le jour où elle serait rendue à la fabrication */
     const waiting = new Set(isOwed(all, state, [].concat(...Array.from(state.packs.values(), p => p.rows)), stampOf).map(s => stampOf.get(s.text)));
-    fs.readdirSync(WORK).filter(f => f !== 'lock' && !(/\.(json|mp3)$/.test(f) && waiting.has(f.replace(/\.\w+$/, '')))).forEach(f => fs.rmSync(path.join(WORK, f), { force: true }));
+    fs.readdirSync(WORK).filter(f => !(/\.(json|mp3)$/.test(f) && waiting.has(f.replace(/\.\w+$/, '')))).forEach(f => fs.rmSync(path.join(WORK, f), { force: true }));
 
     const save = () => {
       const got = commit(root, all, state);
@@ -218,7 +220,7 @@ async function run(opts, deps) {
    rend une chaîne tenue ou non confirmée à la fabrication : la première sort de held.tsv, la seconde redevient
    « unchecked » et garde son enregistrement jusque-là ; ce qui l'attendait au travail est ôté : c'est un autre essai qu'on
    demande. stampOf : stamps(). Rendent la ligne à dire. */
-const locked = work => (root, ...args) => { const unlock = lock(root); try { return work(root, ...args); } finally { unlock(); } };
+const locked = work => async (root, ...args) => { const unlock = await lock(root); try { return work(root, ...args); } finally { unlock(); } };
 const pull = locked((root, all, t, why, now, stampOf) => {
   const state = load(root), p = all.find(x => x.strings.some(s => s.text === t));
   if (!p) throw new Error('the course never speaks ' + JSON.stringify(t));
@@ -249,4 +251,4 @@ function recount(root, all, state, stampOf) {
   return report;
 }
 
-module.exports = { run, pull, again, stamps, WORKERS };
+module.exports = { run, pull, again, lock, stamps, WORKERS };
