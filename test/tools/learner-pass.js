@@ -151,8 +151,10 @@ function fakeConversation(spec, stuck) {
     'sweep.js must walk every tappable thing: the count is the whole list, the loop runs to it, and no Math.min caps it');
   ok(/const SKIP = '[^'\n]*, html';/.test(sweep),
     'sweep.js must skip <html>: with a Dark or Light theme it carries data-theme, and the data-sweep mark set on it stayed there');
-  ok(/'compte', 'lezen'\]/.test(sweep) && /name: 'lezen-text'/.test(sweep),
-    'sweep.js must visit the Lezen list and an open text');
+  ok(/'compte', 'lezen', 'bronnen'\]/.test(sweep) && /name: 'lezen-text'/.test(sweep),
+    'sweep.js must visit the Lezen list, an open text and the sources');
+  ok(/NL\.ui\.go\('lezen', NL\.content\.texts\(\)\[0\]\.unit\)/.test(phone) && /shows ' \+ lines\.length \+ ' speaker\(s\), 2 wanted'/.test(phone) && /NL\.content\.textOpen = window\.__textOpen/.test(phone),
+    'phone.js: row 2 taps two sentences of a text of Lezen, and puts the lock back');
 
   /* Les corrections de la passe elle-même : chacune a son motif dans la source, sans elles la passe se trompe d'elle-même. */
   const rel = fs.readFileSync(path.join(ROOT, 'tools', 'learner-pass', 'release.js'), 'utf8');
