@@ -1,13 +1,13 @@
 /* Lezen : le texte de chaque unité (D34–D38). La liste dit lequel est ouvert et lequel attend ; un
    texte se lit phrase à phrase, chaque mot se touche pour son sens, chaque phrase pour sa traduction,
-   et se fait lire quand l'appareil a une voix néerlandaise. Rien n'est noté, rien n'est écrit (D37) :
+   et se fait lire quand la page a ses enregistrements ou l'appareil une voix néerlandaise. Rien n'est noté, rien n'est écrit (D37) :
    ce qui est déplié (le mot touché, les traductions) tient au texte ouvert, en mémoire seulement. Il
    reste quand on revient au même texte sans passer par la liste, et tombe quand un autre s'ouvre. */
 (function () {
   const U = NL.util, esc = U.esc, ICON = NL.ex.ICON;
   /* Le mot touché ({ s: phrase, w: mot }) et les phrases dont la traduction est montrée, pour le texte ouvert. */
   let open = null, word = null, shown = {};
-  const voice = () => { const q = NL.speech.canSpeak() ? NL.speech.voiceInfo().quality : 'none'; return q === 'be' || q === 'nl'; };
+  const voice = () => { if (NL.recordings.on()) return true; const q = NL.speech.canSpeak() ? NL.speech.voiceInfo().quality : 'none'; return q === 'be' || q === 'nl'; };
 
   /* Le sens d'un mot : celui de l'élément du cours qu'il nomme, ou la glose du texte. Un mot qui nomme une
      phrase la montre d'abord, le mot touché en gras (« comme dans « Ik ben … » »), puis le sens de la phrase :

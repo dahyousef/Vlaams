@@ -44,14 +44,20 @@ NL.speech = (function () {
   }
 
   const canSpeak = () => 'speechSynthesis' in window;
-  const voiceInfo = () => ({
-    quality,                                  // 'be' | 'nl' | 'none' | 'unknown'
-    name: voiceNow() ? voiceNow().name : null,
-    lang: voiceNow() ? voiceNow().lang : null,
-    noteKey: quality === 'be' ? 'voiceNoteBe'
-      : quality === 'nl' ? 'voiceNoteNl'
-        : 'voiceNoteNone'
-  });
+  /* noteKey et titleKey : l'avis sur la voix de l'appareil, deux clés de NL.t. Sur une page qui joue ses enregistrements
+     (NL.recordings.on()), cette voix ne lit plus que ce qui n'en a pas : les clés finissent alors par Rec. */
+  const voiceInfo = () => {
+    const rec = NL.recordings && NL.recordings.on() ? 'Rec' : '';
+    return {
+      quality,                                // 'be' | 'nl' | 'none' | 'unknown'
+      name: voiceNow() ? voiceNow().name : null,
+      lang: voiceNow() ? voiceNow().lang : null,
+      noteKey: (quality === 'be' ? 'voiceNoteBe'
+        : quality === 'nl' ? 'voiceNoteNl'
+          : 'voiceNoteNone') + rec,
+      titleKey: (quality === 'nl' ? 'voiceNorthTitle' : 'voiceNoneTitle') + rec
+    };
+  };
 
   let lastSpoken = 0;
   /* The device's voice: the body say had before the recordings, plus one line: `started` is the listener for the

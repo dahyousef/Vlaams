@@ -1273,7 +1273,9 @@ NL.tables.fr = {
   docNoServiceIos: 'sur iPhone, seul Safari a ce service. Ouvre l’app dans Safari pour être noté.',
   docVoicesTotal: n => n + ' au total',
   docHeardYes: 'Bien — la synthèse vocale fonctionne.',
+  docHeardYesRec: 'Bien — le son fonctionne.',
   docHeardNo: 'Aucun son : vérifie le volume, puis installe la voix ci-dessous.',
+  docHeardNoRec: 'Aucun son : vérifie le volume et le mode silencieux, puis essaie les boutons de « Les enregistrements du cours », plus bas.',
   docMic: 'Micro',
   docFixDone: 'Voix flamande installée',
   docFixDoneBody: name => 'Rien à faire : ' + name + ' est prête.',
@@ -1310,8 +1312,12 @@ NL.tables.fr = {
   capabilityFullNote: 'Voix flamande et reconnaissance vocale : tout fonctionne, y compris la notation automatique de ce que tu dis.',
   capabilityScored: 'Noté, accent du nord',
   capabilityScoredNote: 'La reconnaissance fonctionne, mais la voix est néerlandaise du nord. Installe la voix flamande ci-dessous et tout fonctionnera.',
+  capabilityScoredRec: 'Noté, voix de l’appareil du nord',
+  capabilityScoredNoteRec: 'La reconnaissance fonctionne, et le cours parle avec ses enregistrements flamands. Seul ce qui n’en a pas est lu par la voix de cet appareil, néerlandaise du nord : installe la voix flamande ci-dessous pour cela.',
   capabilityNoVoice: 'Noté, sans voix néerlandaise',
   capabilityNoVoiceNote: 'La reconnaissance est disponible, mais aucune voix néerlandaise n’est installée : les modèles audio ne sonneront pas néerlandais. Installe la voix flamande ci-dessous.',
+  capabilityNoVoiceRec: 'Noté, appareil sans voix néerlandaise',
+  capabilityNoVoiceNoteRec: 'La reconnaissance est disponible, et le cours parle avec ses enregistrements flamands. Ce qui n’en a pas est lu par une voix qui n’est pas néerlandaise : installe la voix flamande ci-dessous pour cela.',
   capabilityRefused: 'Micro refusé',
   capabilityRefusedNote: 'Le navigateur a refusé l’accès au micro. Autorise-le avec l’icône de cadenas dans la barre d’adresse, puis teste le micro ci-dessous. En attendant, les exercices oraux te demandent de t’évaluer toi-même.',
   capabilityCompare: 'Enregistre et compare',
@@ -1322,8 +1328,13 @@ NL.tables.fr = {
   voiceNoteBe: 'Voix flamande trouvée.',
   voiceNoteNl: 'Seule une voix des Pays-Bas est installée : l’audio a donc l’accent du nord, avec un g raclé là où la Flandre utilise un g doux.',
   voiceNoteNone: 'Aucune voix néerlandaise trouvée. L’audio retombe sur la voix par défaut du navigateur et ne sonnera pas néerlandais.',
+  voiceNoteBeRec: 'Ton prénom, ta commune, ton employeur et tes mots à toi n’ont pas d’enregistrement : la voix de cet appareil les lit, et elle est flamande.',
+  voiceNoteNlRec: 'Ton prénom, ta commune, ton employeur et tes mots à toi n’ont pas d’enregistrement : la voix de cet appareil les lit, avec l’accent des Pays-Bas.',
+  voiceNoteNoneRec: 'Ton prénom, ta commune, ton employeur et tes mots à toi n’ont pas d’enregistrement : la voix par défaut du navigateur les lit, et elle ne sonnera pas néerlandais.',
   voiceNorthTitle: 'Voix du nord des Pays-Bas',
   voiceNoneTitle: 'Aucune voix néerlandaise',
+  voiceNorthTitleRec: 'La voix de cet appareil vient des Pays-Bas',
+  voiceNoneTitleRec: 'Cet appareil n’a pas de voix néerlandaise à lui',
   voiceFix: 'Touche ici pour tester et corriger.',
   errTitle: 'Ce qui a cassé sur cet appareil',
   errNone: 'Aucune erreur enregistrée.',
@@ -1332,6 +1343,7 @@ NL.tables.fr = {
   errCopied: 'Copié.', errCopyByHand: 'Sélectionne le texte et copie-le à la main.',
   backupCopied: 'Copié.', backupCopyByHand: 'Sélectionne le texte et copie-le à la main.',
   docFixTitle: 'Installer la voix flamande sur Windows',
+  docFixRec: 'Le cours parle déjà flamand avec ses enregistrements. Cette voix ne lit que ce qui n’en a pas.',
   docFixSteps: [
     'Paramètres → Heure et langue → Langue et région',
     'Ajouter une langue → Nederlands (België)',
@@ -1731,7 +1743,9 @@ NL.tables.en = {
   docNoServiceIos: 'on iPhone, only Safari has this service. Open the app in Safari to be scored.',
   docVoicesTotal: n => n + ' in total',
   docHeardYes: 'Good — speech synthesis works.',
+  docHeardYesRec: 'Good — the sound works.',
   docHeardNo: 'No sound: check the volume, then install the voice below.',
+  docHeardNoRec: 'No sound: check the volume and the silent switch, then try the buttons under “The course’s recordings” below.',
   docMic: 'Microphone',
   docFixDone: 'Flemish voice installed',
   docFixDoneBody: name => 'Nothing to do: ' + name + ' is ready.',
@@ -1768,8 +1782,12 @@ NL.tables.en = {
   capabilityFullNote: 'Flemish voice and speech recognition: everything works, including automatic scoring of what you say.',
   capabilityScored: 'Scored, northern accent',
   capabilityScoredNote: 'Recognition works, but the voice is northern Dutch. Install the Flemish voice below and everything will work.',
+  capabilityScoredRec: 'Scored, northern device voice',
+  capabilityScoredNoteRec: 'Recognition works, and the course speaks with its Flemish recordings. Only what has none is read by this device’s voice, which is northern Dutch: install the Flemish voice below for that.',
   capabilityNoVoice: 'Scored, no Dutch voice',
   capabilityNoVoiceNote: 'Recognition is available, but no Dutch voice is installed: the audio models will not sound Dutch. Install the Flemish voice below.',
+  capabilityNoVoiceRec: 'Scored, no Dutch device voice',
+  capabilityNoVoiceNoteRec: 'Recognition is available, and the course speaks with its Flemish recordings. What has none is read by a voice that is not Dutch: install the Flemish voice below for that.',
   capabilityRefused: 'Microphone refused',
   capabilityRefusedNote: 'The browser refused access to the microphone. Allow it with the padlock icon in the address bar, then test the microphone below. Meanwhile, spoken exercises ask you to rate yourself.',
   capabilityCompare: 'Record and compare',
@@ -1780,8 +1798,13 @@ NL.tables.en = {
   voiceNoteBe: 'Flemish voice found.',
   voiceNoteNl: 'Only a voice from the Netherlands is installed: the audio therefore has the northern accent, with a scraped g where Flanders uses a soft g.',
   voiceNoteNone: 'No Dutch voice found. The audio falls back on the browser’s default voice and will not sound Dutch.',
+  voiceNoteBeRec: 'Your name, town, company and own words have no recording: this device’s voice reads them, and it is Flemish.',
+  voiceNoteNlRec: 'Your name, town, company and own words have no recording: this device’s voice reads them, with the accent of the Netherlands.',
+  voiceNoteNoneRec: 'Your name, town, company and own words have no recording: the browser’s default voice reads them, and it will not sound Dutch.',
   voiceNorthTitle: 'Voice from the north of the Netherlands',
   voiceNoneTitle: 'No Dutch voice',
+  voiceNorthTitleRec: 'This device’s own voice is from the Netherlands',
+  voiceNoneTitleRec: 'This device has no Dutch voice of its own',
   voiceFix: 'Tap here to test and fix.',
   errTitle: 'What broke on this device',
   errNone: 'No error recorded.',
@@ -1790,6 +1813,7 @@ NL.tables.en = {
   errCopied: 'Copied.', errCopyByHand: 'Select the text and copy it by hand.',
   backupCopied: 'Copied.', backupCopyByHand: 'Select the text and copy it by hand.',
   docFixTitle: 'Install the Flemish voice on Windows',
+  docFixRec: 'The course already speaks Flemish with its recordings. This voice reads only what has none.',
   docFixSteps: [
     'Settings → Time & language → Language & region',
     'Add a language → Nederlands (België)',
@@ -2792,14 +2816,20 @@ NL.speech = (function () {
   }
 
   const canSpeak = () => 'speechSynthesis' in window;
-  const voiceInfo = () => ({
-    quality,                                  // 'be' | 'nl' | 'none' | 'unknown'
-    name: voiceNow() ? voiceNow().name : null,
-    lang: voiceNow() ? voiceNow().lang : null,
-    noteKey: quality === 'be' ? 'voiceNoteBe'
-      : quality === 'nl' ? 'voiceNoteNl'
-        : 'voiceNoteNone'
-  });
+  /* noteKey et titleKey : l'avis sur la voix de l'appareil, deux clés de NL.t. Sur une page qui joue ses enregistrements
+     (NL.recordings.on()), cette voix ne lit plus que ce qui n'en a pas : les clés finissent alors par Rec. */
+  const voiceInfo = () => {
+    const rec = NL.recordings && NL.recordings.on() ? 'Rec' : '';
+    return {
+      quality,                                // 'be' | 'nl' | 'none' | 'unknown'
+      name: voiceNow() ? voiceNow().name : null,
+      lang: voiceNow() ? voiceNow().lang : null,
+      noteKey: (quality === 'be' ? 'voiceNoteBe'
+        : quality === 'nl' ? 'voiceNoteNl'
+          : 'voiceNoteNone') + rec,
+      titleKey: (quality === 'nl' ? 'voiceNorthTitle' : 'voiceNoneTitle') + rec
+    };
+  };
 
   let lastSpoken = 0;
   /* The device's voice: the body say had before the recordings, plus one line: `started` is the listener for the
@@ -14998,7 +15028,7 @@ NL.screens.sessie = (function () {
 
       if (v.quality !== 'be') {
         html += '<button class="notice" data-go="doctor">' +
-          '<b>' + (v.quality === 'nl' ? t.voiceNorthTitle : t.voiceNoneTitle) + '</b>' +
+          '<b>' + t[v.titleKey] + '</b>' +
           '<p>' + esc(t[v.noteKey]) + ' ' + t.voiceFix + '</p></button>';
       }
 
@@ -15823,14 +15853,14 @@ NL.screens.luisteren = (function () {
 <script>
 /* Lezen : le texte de chaque unité (D34–D38). La liste dit lequel est ouvert et lequel attend ; un
    texte se lit phrase à phrase, chaque mot se touche pour son sens, chaque phrase pour sa traduction,
-   et se fait lire quand l'appareil a une voix néerlandaise. Rien n'est noté, rien n'est écrit (D37) :
+   et se fait lire quand la page a ses enregistrements ou l'appareil une voix néerlandaise. Rien n'est noté, rien n'est écrit (D37) :
    ce qui est déplié (le mot touché, les traductions) tient au texte ouvert, en mémoire seulement. Il
    reste quand on revient au même texte sans passer par la liste, et tombe quand un autre s'ouvre. */
 (function () {
   const U = NL.util, esc = U.esc, ICON = NL.ex.ICON;
   /* Le mot touché ({ s: phrase, w: mot }) et les phrases dont la traduction est montrée, pour le texte ouvert. */
   let open = null, word = null, shown = {};
-  const voice = () => { const q = NL.speech.canSpeak() ? NL.speech.voiceInfo().quality : 'none'; return q === 'be' || q === 'nl'; };
+  const voice = () => { if (NL.recordings.on()) return true; const q = NL.speech.canSpeak() ? NL.speech.voiceInfo().quality : 'none'; return q === 'be' || q === 'nl'; };
 
   /* Le sens d'un mot : celui de l'élément du cours qu'il nomme, ou la glose du texte. Un mot qui nomme une
      phrase la montre d'abord, le mot touché en gras (« comme dans « Ik ben … » »), puis le sens de la phrase :
@@ -16050,6 +16080,9 @@ NL.screens.doctor = (function () {
   const hasSentence = () => recOn() && NL.recordings.has(TEST);
   const canStored = () => hasSentence() && NL.packs.canKeep();
   const dis = ok => (ok ? '' : ' disabled');
+  /* Un texte qui décrit la voix de l'appareil comme celle du cours a une seconde forme, sa clé suivie de Rec, pour une page
+     qui joue ses enregistrements : cette voix n'y est plus que le filet. Un texte sans seconde forme se lit tel quel. */
+  const said = k => t[recOn() && t[k + 'Rec'] !== undefined ? k + 'Rec' : k];
   let tableAsked = false;
   /* Le docteur se redessine s'il est à l'écran. */
   const again = () => { if (NL.ui.route === 'doctor') NL.ui.render(); };
@@ -16130,7 +16163,7 @@ NL.screens.doctor = (function () {
 
       '<section class="doc-capability ' + capability.id + '">' +
       '<span class="eyebrow">' + t.docCapabilityTitle + '</span>' +
-      '<h2>' + t[info.labelKey] + '</h2><p>' + t[info.noteKey] + '</p>' +
+      '<h2>' + said(info.labelKey) + '</h2><p>' + said(info.noteKey) + '</p>' +
       (capability.framed ? '<p class="doc-framed">' + t.docFramed + '</p>' : '') +
       '</section>' +
 
@@ -16149,7 +16182,7 @@ NL.screens.doctor = (function () {
       (S.heard === null
         ? '<p class="doc-ask">' + t.docHeard + ' <button class="chip" data-act="heard-yes">' + t.yes + '</button> <button class="chip" data-act="heard-no">' + t.no + '</button></p>'
         : '<p class="doc-verdict ' + (S.heard ? 'good' : 'bad') + '">' +
-        (S.heard ? t.docHeardYes : t.docHeardNo) + '</p>') +
+        said(S.heard ? 'docHeardYes' : 'docHeardNo') + '</p>') +
       '</section>' +
 
       recordingsBlock() +
@@ -16169,6 +16202,7 @@ NL.screens.doctor = (function () {
       (v.quality !== 'be'
         ? '<section class="doc-fix">' +
         '<h4>' + t.docFixTitle + '</h4>' +
+        (recOn() ? '<p class="small">' + t.docFixRec + '</p>' : '') +
         '<ol>' + t.docFixSteps.map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>' +
         '<p class="muted small">' + t.docFixNote + '</p>' +
         '<button class="btn btn-primary wide" data-act="recheck">' + t.docRecheck + '</button>' +

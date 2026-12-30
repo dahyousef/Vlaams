@@ -49,6 +49,9 @@ NL.screens.doctor = (function () {
   const hasSentence = () => recOn() && NL.recordings.has(TEST);
   const canStored = () => hasSentence() && NL.packs.canKeep();
   const dis = ok => (ok ? '' : ' disabled');
+  /* Un texte qui décrit la voix de l'appareil comme celle du cours a une seconde forme, sa clé suivie de Rec, pour une page
+     qui joue ses enregistrements : cette voix n'y est plus que le filet. Un texte sans seconde forme se lit tel quel. */
+  const said = k => t[recOn() && t[k + 'Rec'] !== undefined ? k + 'Rec' : k];
   let tableAsked = false;
   /* Le docteur se redessine s'il est à l'écran. */
   const again = () => { if (NL.ui.route === 'doctor') NL.ui.render(); };
@@ -129,7 +132,7 @@ NL.screens.doctor = (function () {
 
       '<section class="doc-capability ' + capability.id + '">' +
       '<span class="eyebrow">' + t.docCapabilityTitle + '</span>' +
-      '<h2>' + t[info.labelKey] + '</h2><p>' + t[info.noteKey] + '</p>' +
+      '<h2>' + said(info.labelKey) + '</h2><p>' + said(info.noteKey) + '</p>' +
       (capability.framed ? '<p class="doc-framed">' + t.docFramed + '</p>' : '') +
       '</section>' +
 
@@ -148,7 +151,7 @@ NL.screens.doctor = (function () {
       (S.heard === null
         ? '<p class="doc-ask">' + t.docHeard + ' <button class="chip" data-act="heard-yes">' + t.yes + '</button> <button class="chip" data-act="heard-no">' + t.no + '</button></p>'
         : '<p class="doc-verdict ' + (S.heard ? 'good' : 'bad') + '">' +
-        (S.heard ? t.docHeardYes : t.docHeardNo) + '</p>') +
+        said(S.heard ? 'docHeardYes' : 'docHeardNo') + '</p>') +
       '</section>' +
 
       recordingsBlock() +
@@ -168,6 +171,7 @@ NL.screens.doctor = (function () {
       (v.quality !== 'be'
         ? '<section class="doc-fix">' +
         '<h4>' + t.docFixTitle + '</h4>' +
+        (recOn() ? '<p class="small">' + t.docFixRec + '</p>' : '') +
         '<ol>' + t.docFixSteps.map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>' +
         '<p class="muted small">' + t.docFixNote + '</p>' +
         '<button class="btn btn-primary wide" data-act="recheck">' + t.docRecheck + '</button>' +

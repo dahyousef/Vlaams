@@ -870,6 +870,50 @@ block('la voix du cours est créditée et dite de synthèse, dans les réglages 
   });
 });
 
+/* Avec les enregistrements, la voix de l'appareil n'est plus que le filet : le prénom, la commune, l'employeur et les
+   mots de l'apprenant. Les avis qui la décrivent le disent (l'accueil, les réglages, le docteur), dans les deux langues
+   et pour les trois voix possibles ; sans enregistrements, ils disent mot pour mot ce qu'ils disaient. */
+const DEVICES = {
+  be: { voices: VOICES, note: 'voiceNoteBe', title: null, capability: 'capabilityFull' },
+  nl: { voices: [{ name: 'Xander', lang: 'nl-NL', localService: true }], note: 'voiceNoteNl', title: 'voiceNorthTitle', capability: 'capabilityScored' },
+  none: { voices: [], note: 'voiceNoteNone', title: 'voiceNoneTitle', capability: 'capabilityNoVoice' }
+};
+block('les avis sur la voix de l\'appareil : le filet des enregistrements, ou, sans eux, les mots d\'avant', async () => {
+  for (const q of Object.keys(DEVICES)) for (const rec of [true, false]) {
+    const D = DEVICES[q], B = await docPage(docFolder(true), { voices: D.voices, recogniser: true, ua: browser.UA.EDG, config: { recordings: rec } });
+    for (const l of ['fr', 'en']) {
+      toLang(B, l);
+      const t = B.NL.t, where = q + ', ' + l + (rec ? '' : ', sans enregistrements') + ' : ';
+      const pick = k => { const v = t[rec ? k + 'Rec' : k]; ok(typeof v === 'string' && v.length > 0, where + 'la clé ' + (rec ? k + 'Rec' : k) + ' manque'); return words(String(v)); };
+      const note = pick(D.note);
+      B.NL.ui.go('vandaag');
+      const notice = (/<button class="notice"[\s\S]*?<\/button>/.exec(B.app.innerHTML) || [''])[0];
+      if (!D.title) ok(notice === '', where + 'une voix flamande, et l\'accueil prévient quand même');
+      else ok(words(notice).indexOf(pick(D.title)) >= 0 && words(notice).indexOf(note) >= 0, where + 'l\'avis de l\'accueil : ' + words(notice));
+      ok(sheetWords(B).indexOf(note) >= 0, where + 'la ligne des réglages n\'est pas « ' + note + ' »');
+      B.NL.ui.go('doctor');
+      const doc = words(B.app.innerHTML), cap = q === 'be' ? words(t.capabilityFullNote) : pick(D.capability + 'Note');
+      ok(doc.indexOf(q === 'be' ? words(t.capabilityFull) : pick(D.capability)) >= 0 && doc.indexOf(cap) >= 0, where + 'le docteur ne dit pas « ' + cap + ' »');
+      if (q !== 'be') ok((doc.indexOf(words(String(t.docFixRec))) >= 0) === rec, where + 'le docteur dit, ou ne dit pas, que la voix à installer ne lit que le reste');
+      B.tap({ act: 'heard-yes' });
+      ok(words(B.app.innerHTML).indexOf(pick('docHeardYes')) >= 0, where + '« oui, entendu »');
+      B.tap({ act: 'play' }); B.tap({ act: 'heard-no' });
+      ok(words(B.app.innerHTML).indexOf(pick('docHeardNo')) >= 0, where + '« non, rien »');
+    }
+  }
+});
+
+block('Lezen : un haut-parleur par phrase dès que la page a ses enregistrements, même sans voix néerlandaise', async () => {
+  for (const [rec, want] of [[true, true], [false, false]]) {
+    const B = await docPage(docFolder(true), { voices: [], config: { recordings: rec } });
+    B.NL.content.textOpen = () => true;
+    const x = B.NL.content.texts()[0];
+    B.NL.ui.go('lezen', x.unit);
+    const n = (B.app.innerHTML.match(/class="speaker tiny" data-say=/g) || []).length;
+    ok(n === (want ? x.sentences.length : 0), 'sans voix néerlandaise, enregistrements ' + (rec ? 'posés' : 'absents') + ' : ' + n + ' haut-parleurs pour ' + x.sentences.length + ' phrases');
+  }
+});
+
 (async () => {
   process.exitCode = 1;   // un bloc qui ne finit jamais ne doit pas passer : le code ne tombe à 0 qu'à la fin
   for (const b of blocks) {
