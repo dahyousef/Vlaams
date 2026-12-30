@@ -91,6 +91,11 @@ async function suite(TMP) {
   same(v.mergeClusters(['h', 'a'], []), ['h', 'a'], 'sans grappe, rien ne change');
   same(v.toSentences([{ ph: 'ha', term: ',', eos: false }, { ph: 'li', term: '.', eos: true }, { ph: 'x(en)y', term: '', eos: true }], { vowel_clusters: [['a', 'i']] }),
     [['h', 'a', ',', ' ', 'l', 'i', '.'], ['x', 'y']], 'phrases : une espace après une clause qui ne finit pas la phrase, le drapeau de langue « (en) » ôté, la grappe jamais recollée par-dessus une virgule');
+  same(v.toSentences([{ ph: '\u00e7a', term: '', eos: true }], {}), [['c', '\u0327', 'a']], 'un signe composé est décomposé : la carte de la voix n\'a que ses parties');
+  lines.length = 0;
+  same([await v.sentencesOf(fake([['front']]), 'Dag', [{ ph: 'li', term: '.', eos: true }], {}), lines], [[['l', 'i', '.']], []], 'la voix dit les clauses corrigées, sans redemander le front end');
+  same([await v.sentencesOf(fake([['ha']]), 'Dag', undefined, { espeak: { voice: 'nl-x' } }), lines], [[['h', 'a']], [['Dag', 'nl-x']]], 'sans clauses, celles du front end, dans la langue de la config');
+  same([v.scalesOf({ inference: { noise_scale: 0.1, length_scale: 1.3, noise_w: 0.2 } }), v.scalesOf({})], [[0.1, 1.3, 0.2], [0.667, 1, 0.8]], 'les valeurs d\'inférence sont celles de la config, et celles de Piper quand elle n\'en a pas');
   const missing = [];
   same(v.toIds(['h', '?', 'a'], { '^': [1], '$': [2], '_': [0], h: [10], a: [11] }, missing), [1, 0, 10, 0, 11, 0, 2], 'identifiants : ^ _ p _ p _ $');
   same(missing, ['?'], 'un phonème que la carte ne connaît pas est sauté, avec son blanc, et noté');
@@ -164,6 +169,8 @@ async function suite(TMP) {
   throws(() => v.need(REPO, io({ resolve: n => { if (n === 'espeak-ng') throw new Error('not found'); return n; } })),
     /^tools\/audio\/node_modules lacks espeak-ng: run npm ci --ignore-scripts in tools\/audio$/, 'sans paquet : une ligne qui dit npm ci --ignore-scripts');
   throws(() => v.need(REPO, io()), /^\.cache\/voice\/nl_BE-nathalie-medium\.onnx is missing: run node tools\/audio\/fetch\.js \.$/, 'sans la voix : une ligne qui dit la commande de téléchargement');
+  const opens = which => v.openVoice(REPO, io(), which).then(() => 'ouverte', e => (/^\.cache\/voice\/(\S+) is missing/.exec(e.message) || [])[1]);
+  same([await opens(), await opens(pins.VOICE_B), await opens(pins.VOICE_A)], ['nl_BE-nathalie-medium.onnx', 'nl_BE-nathalie-medium.onnx', 'nl_BE-rdh-medium.onnx'], 'openVoice ouvre la voix qu\'on lui donne, celle du cours par défaut');
   fs.writeFileSync(onnx, bodyOnnx);
   throws(() => v.need(REPO, io()), /^\.cache\/voice\/nl_BE-nathalie-medium\.onnx\.json is missing: run node tools\/audio\/fetch\.js \.$/, 'sans la config : de même');
   fs.writeFileSync(cfg, bodyCfg.replace('22050', '22051'));

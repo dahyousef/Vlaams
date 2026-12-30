@@ -271,6 +271,11 @@ function scalesOf(cfg) {
   return [inf.noise_scale === undefined ? 0.667 : inf.noise_scale, inf.length_scale === undefined ? 1.0 : inf.length_scale, inf.noise_w === undefined ? 0.8 : inf.noise_w];
 }
 
+/* Les phrases que la voix dit : les clauses que lib/reading.js a corrigées, ou, sans elles, celles du front end. */
+async function sentencesOf(espeak, spoken, clauses, cfg) {
+  return toSentences(clauses || await phonemizeClauses(espeak, spoken, (cfg.espeak && cfg.espeak.voice) || 'nl'), cfg);
+}
+
 async function openSynth(repo, voice) {
   const ort = await openOrt();
   const espeak = await openEspeak();
@@ -288,7 +293,7 @@ async function openSynth(repo, voice) {
     return normalise(Float32Array.from(out[sess.outputNames[0]].data));
   };
   return async (spoken, clauses) => {
-    const sentences = toSentences(clauses || await phonemizeClauses(espeak, spoken, (cfg.espeak && cfg.espeak.voice) || 'nl'), cfg);
+    const sentences = await sentencesOf(espeak, spoken, clauses, cfg);
     const parts = [], missing = [];
     for (const s of sentences) if (s.length) parts.push(await sentence(toIds(s, cfg.phoneme_id_map, missing)));
     const samples = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
@@ -344,6 +349,6 @@ async function makeOne(text, deps, clauses) {
 
 module.exports = {
   THRESHOLD, KEEP_S, FFMPEG_FLAGS, ffmpegArgs,
-  splitClauses, phonemizeClauses, mergeClusters, toSentences, toIds, normalise, loud, silence, trim, wavBytes,
+  splitClauses, phonemizeClauses, mergeClusters, toSentences, sentencesOf, scalesOf, toIds, normalise, loud, silence, trim, wavBytes,
   mp3Header, isMono48, inspect, need, openEspeak, openVoice, makeOne
 };
