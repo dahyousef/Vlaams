@@ -27,15 +27,27 @@ BEAT="${BEAT:-300}"
 LOGS=$(mktemp -d)
 BEATER=
 XP=
-# La sortie arrête xargs et son groupe, suites comprises (xargs est seul dans le sien, voir plus bas), puis la boucle des lignes.
-# Sous Git Bash, tuer un groupe n'est pas atomique : un processus du groupe peut échapper au signal (son « sleep » meurt, lui non,
-# et il continue seul). Le signal est donc répété jusqu'à ce que le groupe soit vide, deux secondes au plus.
+# La sortie arrête xargs et les suites (puis la boucle des lignes), sans groupe de processus ni contrôle des tâches : ni l'un ni l'autre
+# n'existe sous dash, et sous Git Bash tuer un groupe n'est pas atomique (le « sleep » d'une suite meurt, elle non, et continue seule).
+# Chaque ouvrier note son numéro (« n.w ») et celui de sa suite (« n.pid ») dans « $LOGS », et vide le fichier en finissant ;
+# « stop » dit à un ouvrier de ne plus rien lancer. Le signal est répété jusqu'à ce qu'aucun ouvrier ni aucune suite ne vive,
+# deux secondes au plus. Les numéros sont lus par « read » et tués d'un seul « kill » : sous Git Bash chaque processus lancé coûte
+# une centaine de millisecondes, et un « cat » par suite ferait déjà durer l'arrêt plus d'une seconde.
 stop_suites() {
-  [ -n "$XP" ] || return 0
-  kill -TERM -- "-$XP" 2>/dev/null || kill -TERM "$XP" 2>/dev/null || return 0
-  wait "$XP" 2>/dev/null || true
+  : > "$LOGS/stop"
+  [ -z "$XP" ] || kill -TERM "$XP" 2>/dev/null || true
   end=$(( $(date +%s) + 2 ))
-  while kill -TERM -- "-$XP" 2>/dev/null && [ "$(date +%s)" -le "$end" ]; do
+  while :; do
+    left=0; pids=
+    for f in "$LOGS"/*.pid "$LOGS"/*.w; do
+      [ -s "$f" ] || continue
+      read -r p < "$f" || continue
+      kill -0 "$p" 2>/dev/null || continue
+      left=1
+      case "$f" in *.pid) pids="$pids $p" ;; esac
+    done
+    [ -z "$pids" ] || kill -TERM $pids 2>/dev/null || true
+    [ "$left" -eq 1 ] && [ "$(date +%s)" -le "$end" ] || break
     sleep 0.1 2>/dev/null || sleep 1
   done
   return 0
@@ -111,7 +123,7 @@ t node test/pace.js "$ROOT" 1
 
 # Les plus longues d'abord : la dernière à finir ne tourne pas seule.
 LONG='lang\.js|smoke\.js|fanout\.js|pace\.js|journey\.js'
-one='n=$1; shift; s=$(date +%s); if "$@" > "$LOGS/$n.log" 2>&1; then r=ok; else r="ÉCHEC (code $?)"; echo "$n" >> "$LOGS/failed"; fi; echo "$r $(($(date +%s) - s)) s  $*"'
+one='n=$1; shift; [ ! -f "$LOGS/stop" ] || exit 0; echo $$ > "$LOGS/$n.w"; s=$(date +%s); "$@" > "$LOGS/$n.log" 2>&1 & p=$!; echo $p > "$LOGS/$n.pid"; [ ! -f "$LOGS/stop" ] || kill $p 2>/dev/null; wait $p; c=$?; : > "$LOGS/$n.pid"; if [ $c -eq 0 ]; then r=ok; else r="ÉCHEC (code $c)"; echo "$n" >> "$LOGS/failed"; fi; echo "$r $(($(date +%s) - s)) s  $*"; : > "$LOGS/$n.w"'
 export LOGS
 # La boucle s'arrête quand son shell n'est plus là (tué sans trap) ou que son dossier de journaux est retiré : sinon elle tiendrait la
 # sortie ouverte, et ne finirait jamais. Elle dort une seconde à la fois, pour s'en apercevoir dans la seconde ; une ligne tous les BEAT.
@@ -131,12 +143,10 @@ beat() {
 beat &
 BEATER=$!
 { grep -E "$LONG" "$LOGS/list"; grep -vE "$LONG" "$LOGS/list"; } > "$LOGS/order"
-# xargs tourne en arrière-plan, dans son groupe (set -m) : un signal d'arrêt reçu par le shell seul interrompt « wait », et le trap
-# arrête tout ce groupe, suites comprises. Le code de wait est celui de xargs, et passe par le même chemin qu'avant (set -e).
-set -m
+# xargs tourne en arrière-plan : un signal d'arrêt reçu par le shell seul interrompt « wait », et le trap arrête xargs, puis les suites une à une
+# (stop_suites). Le code de wait est celui de xargs, et passe par le même chemin qu'avant (set -e).
 xargs -P "$JOBS" -L 1 sh -c "$one" suite < "$LOGS/order" &
 XP=$!
-set +m
 wait "$XP"
 XP=
 while read -r n line; do echo; echo "=== $line"; cat "$LOGS/$n.log"; done < "$LOGS/list"

@@ -299,21 +299,29 @@ const killed = Date.now(), orphan = spawnSync('sh', ['-c', `cd "${listDir}" && {
 ok(!orphan.error && Date.now() - killed < 20000, 'run-all.sh : un shell tué (SIGKILL) ne laisse pas la boucle des lignes tenir la sortie ouverte : ' + (orphan.error ? orphan.error.code : Math.round((Date.now() - killed) / 1000) + ' s'));
 
 // Un TERM envoyé au seul shell de run-all.sh (pas à son groupe) l'arrête aussitôt, suites comprises : « wait » est interrompu par le signal,
-// alors qu'une commande au premier plan le ferait attendre la fin des suites. Un faux « node » note qu'il a commencé, dort six secondes, puis laisse une trace ; si son « sleep » a été coupé avant les
-// cinq secondes, il en dort trois de plus avant la trace : sous Git Bash le TERM d'un groupe n'est pas atomique, le « sleep » peut mourir avant son shell,
-// et un shell qui meurt un instant après son « sleep » n'est pas un survivant, alors que celui qui y échappe laisse sa trace ;
-// le TERM part quand les huit suites tournent (xargs n'en lance pas d'autre avant six secondes), du shell lui-même (un TERM venu de node ne passerait pas par le trap sous Windows). Après le TERM : le code 130, moins de
-// trois secondes, aucune trace laissée par une suite, et le dossier temporaire retiré.
+// alors qu'une commande au premier plan le ferait attendre la fin des suites. run-all.sh n'a ni groupe de processus ni contrôle des tâches (dash sans terminal,
+// la CI, n'en a pas, et sous Git Bash tuer un groupe n'est pas atomique) : il arrête chaque suite par son numéro. Un faux « node » note qu'il a commencé, dort
+// six secondes, puis laisse une trace ; un TERM le fait sortir aussitôt, sans trace, comme le vrai node. Le TERM part quand les huit suites tournent (xargs
+// n'en lance pas d'autre avant six secondes), du shell lui-même (un TERM venu de node ne passerait pas par le trap sous Windows). Après le TERM : le code 130,
+// moins de trois secondes, aucune trace laissée par une suite, et le dossier temporaire retiré.
+const termCheck = shell => {
 const termDir = tempDir('run-all-term-').split(path.sep).join('/');
 ['bin', 'surv', 'began', 'tmp', 'test'].forEach(d => fs.mkdirSync(path.join(termDir, d)));
-fs.writeFileSync(path.join(termDir, 'bin/node'), '#!/bin/sh\n: > "$SURV/../began/$$"\ns=$(date +%s)\nsleep 6\n[ $(( $(date +%s) - s )) -ge 5 ] || sleep 3\n: > "$SURV/$$"\n');
+fs.writeFileSync(path.join(termDir, 'bin/node'), '#!/bin/sh\n: > "$SURV/../began/$$"\ntrap \'kill $p; exit 143\' TERM\nsleep 6 &\np=$!\nwait $p\n: > "$SURV/$$"\n');
 fs.writeFileSync(path.join(termDir, 'build.sh'), 'echo built\n');
 fs.writeFileSync(path.join(termDir, 'test/run-all.sh'), runAll);
-const termed = spawnSync('sh', ['-c', `cd "${termDir}" && { PATH="$(cd bin && pwd):$PATH" SURV="${termDir}/surv" TMPDIR="${termDir}/tmp" JOBS=8 sh test/run-all.sh > out.txt 2>&1 & P=$!; for i in $(seq 30); do [ $(ls began | wc -l) -ge 8 ] && break; sleep 1; done; t=$(date +%s); kill -TERM $P; wait $P; echo "code=$? secs=$(( $(date +%s) - t ))"; sleep 8; echo "began=$(ls began | wc -l) left=$(ls surv | wc -l)"; }`],
+const termed = spawnSync('sh', ['-c', `cd "${termDir}" && { PATH="$(cd bin && pwd):$PATH" SURV="${termDir}/surv" TMPDIR="${termDir}/tmp" JOBS=8 ${shell} test/run-all.sh > out.txt 2>&1 & P=$!; for i in $(seq 30); do [ $(ls began | wc -l) -ge 8 ] && break; sleep 1; done; t=$(date +%s); kill -TERM $P; wait $P; echo "code=$? secs=$(( $(date +%s) - t ))"; sleep 8; echo "began=$(ls began | wc -l) left=$(ls surv | wc -l)"; }`],
   { env: Object.assign({}, env, { CI: '' }), encoding: 'utf8', timeout: 90000 });
 const termOut = termed.stdout || '', termSecs = Number((termOut.match(/secs=(\d+)/) || [])[1]);
 ok(/code=130\b/.test(termOut) && termSecs <= 3 && /began=8 left=0\b/.test(termOut) && fs.readdirSync(path.join(termDir, 'tmp')).length === 0,
-  'run-all.sh : un TERM envoyé au seul shell l\'arrête aussitôt (130), les suites avec lui, et retire son dossier temporaire : ' + termOut.trim().replace(/\n/g, ' '));
+  shell + ' : run-all.sh : un TERM envoyé au seul shell l\'arrête aussitôt (130), les suites avec lui, et retire son dossier temporaire : ' + termOut.trim().replace(/\n/g, ' '));
+};
+// Chaque shell que la machine a : la CI lance run-all.sh avec dash (ubuntu-latest, sans terminal, donc sans contrôle des tâches), le bureau avec bash.
+// Un shell absent est sauté, et la ligne le dit.
+['sh', 'dash'].forEach(shell => {
+  if (spawnSync(shell, ['-c', 'exit 0']).status === 0) termCheck(shell);
+  else console.log('  (sauté : ' + shell + ' est absent, le TERM de run-all.sh n\'y est pas essayé)');
+});
 
 // La durée de la suite, mesurée deux fois sur le bureau du mainteneur (#153) : 53 min 30 s et 45 min 45 s, 40 min 42 s
 // en CI ; plan 5b1 : 94 min 18 s, puis 98 min 34 s une fois tout son contenu fusionné (#177), 90 min 48 s en CI ;
