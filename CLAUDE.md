@@ -28,10 +28,14 @@ goes in that list or it never runs. `TESTING.md` says what each suite covers —
 the suite cannot see. The learner pass (`tools/learner-pass/`) is not in that list: it plays the
 built folder in a real browser, or, with `LEARNER_PASS_URL`, a page already online.
 
-The suite takes about sixty minutes on the maintainer's desktop (it once took about two hours twenty) and about ninety on CI. While working, run the one file you are changing, for
-example `node test/engine.js .`. A new suite loads the app through
-`test/lib/browser.js` and answers exercises through `test/lib/answer.js`, as a learner
-would. Grading through `NL.srs.grade()` directly is for `test/engine.js`, the scheduler's
+The suites run several at once, `JOBS` of them: the machine's cores, eight at most; `JOBS=1` runs
+them one after the other. A line says when each finishes, and their outputs come at the end, in
+the list's order. So a suite writes nothing in the repository, and shares no temporary folder with
+another. The suite takes about @SUITETIME@ on the maintainer's desktop.
+
+While working, run the one file you are changing, for example `node test/engine.js .`. A new suite
+loads the app through `test/lib/browser.js` and answers exercises through `test/lib/answer.js`, as a
+learner would. Grading through `NL.srs.grade()` directly is for `test/engine.js`, the scheduler's
 own suite; the older `test/smoke.js` and `test/sync.js` do it too. Any suite may call
 `NL.srs` to set up or read state, as `test/pace.js` calls `compose()` and `needsVoice()`.
 
@@ -124,13 +128,20 @@ the maintainer answers, runs in sittings.
   `docs/attribution/tatoeba-phrases.tsv` for A1 and `docs/attribution/tatoeba-phrases.a2.tsv` for A2 (a phrase of A2
   credited only in A1's file is refused by `test/content.js`). A phrase changes through its unit's row, never by hand.
 - The course's recordings come from a tool of their own, `tools/audio/` (its `README.md` says
-  how it is installed and run, and what it redoes). A session runs `node tools/audio/make.js`
-  on this desktop; CI never runs it and no test needs it. `audio/` (`index.json` and the
-  packs), `tools/audio/records.tsv`, `spoken-forms.tsv`, `held.tsv` and `report.json` are
+  how it is installed and run, what it checks and what it redoes; ADR 0010 says why). A session
+  runs `node tools/audio/make.js` on this desktop, which needs its graphics card and Edge; CI
+  never runs it and no test needs it. A change to a text the course speaks leaves a string owed,
+  and `test/recordings.js` fails until it is made and that suite's constants are moved. `audio/`
+  (`index.json` and the packs), and in `tools/audio/` `records.tsv`, `held.tsv`, `words.tsv`,
+  `corrections.tsv`, `spoken-forms.tsv` and `report.json`, are
   written by that tool and by nothing else, the way a kind's Merge writes its table: never
   edit one by hand. The voice does not render the same bytes twice, so a recording is remade
   only when its stamp changes and two makings are never compared; `test/recordings.js` pins
-  the committed bytes.
+  the committed bytes. Two lists beside them are ruled, not written by the tool:
+  `respellings.tsv` and `left-as-read.tsv` gain a row only by a ruling that names its source, on
+  what is written and never by ear. A recording the maintainer hears wrong is taken out with
+  `node tools/audio/pull.js . "<text>" "<their words>"`: the device's voice speaks that string
+  until it is given back with `--again` and remade.
 - A recording is found by the exact text `NL.speech.say` receives, and by nothing else. The
   player, `NL.recordings` (`src/core/recordings.js`), sits inside `say` and falls back to the
   device's voice where there is no recording or it fails; the store, `NL.packs`

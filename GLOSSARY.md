@@ -185,6 +185,44 @@ _Avoid_: dialogue, role-play, scene
 A short passage written for the course, one per unit, read on *Lezen* and graded by nothing.
 _Avoid_: story, article, reading
 
+**Recording**:
+One fixed string of the course, spoken ahead of time by the course's voice.
+_Avoid_: clip, audio file, sound
+
+**Course's voice**:
+The one synthetic Flemish voice that speaks every recording.
+_Avoid_: voice B, narrator, TTS
+
+**Device's voice**:
+The voice the learner's phone or browser provides. It speaks whatever has no recording.
+_Avoid_: system voice, fallback voice, TTS
+
+**Pack**:
+One file that holds recordings end to end: a unit's, the conversations', or the rest.
+_Avoid_: bundle, archive, sprite
+
+**Recordings table**:
+The file that maps each spoken string to its place in a pack.
+_Avoid_: index, manifest, map
+
+**Confirmed**:
+Said of a string whose recording is vouched for by the check that applies to it: the
+dictionary for a single word, the recogniser for two words or more.
+_Avoid_: verified, approved, validated
+
+**Unconfirmed**:
+Said of a string whose recording ships though no check could vouch for it.
+_Avoid_: unchecked, doubtful, failed
+
+**Held**:
+Said of a string that has no recording because a check speaks against it, or because it was
+pulled. The device's voice speaks it.
+_Avoid_: rejected, blocked, missing
+
+**Pulled**:
+Held on the maintainer's word: they heard the recording wrong.
+_Avoid_: deleted, removed, reported
+
 ### Who the learner is
 
 **Display language**:

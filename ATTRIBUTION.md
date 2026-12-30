@@ -42,6 +42,17 @@ node tools/content/fetch.js . kaikki/nl.jsonl
 node tools/content/kaikki.js .
 ```
 
+## Wiktionnaire — la prononciation des mots
+
+`tools/audio/` compare la lecture que la voix ferait de chaque mot du cours à la prononciation
+que donne le même extrait de kaikki.org (`kaikki/nl.jsonl`), avant de faire un enregistrement. Là
+où elles diffèrent d'une façon que la règle nomme, la lecture est corrigée. Ce que la correction
+prend au Wiktionnaire est un **fait** sur le mot : quelle voyelle porte l'accent, ou un son.
+`tools/audio/words.tsv` donne pour chaque mot la ligne de l'outil de lecture, la ligne corrigée,
+le nom de l'entrée consultée et le nombre de sons qui diffèrent encore ;
+`tools/audio/corrections.tsv`, les lignes corrigées. Aucune prononciation du Wiktionnaire n'y est
+recopiée.
+
 ## Tatoeba — phrases d'exemple
 
 Les phrases de `src/content/sourced.js` dont le `src` est un numéro viennent de
@@ -127,6 +138,14 @@ qu'elle a faits.
 La voix elle-même n'est pas versionnée : ses deux fichiers et sa fiche sont
 épinglés dans `tools/audio/lib/pins.js` (adresse, date, taille, sha256) et
 restent dans `.cache/`, ignoré par git.
+
+Deux autres outils contrôlent les enregistrements, et rien d'eux n'est livré ni
+versionné : le reconnaisseur Whisper large-v3-turbo (OpenAI, licence MIT), qui écrit
+ce qu'il entend de chaque enregistrement de deux mots ou plus, et une seconde voix
+Piper, `nl_BE-rdh-medium`, qui dit la même chose quand il ne rend pas le texte. Leurs
+fichiers sont épinglés dans `tools/audio/lib/pins.js` et restent dans `.cache/` ; ce
+que le reconnaisseur a écrit est dans `tools/audio/records.tsv` et `held.tsv`, et
+aucun son de la seconde voix n'est gardé.
 
 Régénérer :
 

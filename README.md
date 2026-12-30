@@ -56,7 +56,13 @@ Tout dépend du navigateur, et l'app le mesure au lieu de le supposer :
 dit dans quel niveau tu es. Cet écran liste aussi les dernières erreurs vues
 sur l'appareil, à copier et à envoyer.
 
-| Où | Audio | Oral |
+La page hébergée parle par des **enregistrements** faits d'avance avec une voix de synthèse
+flamande, téléchargés à la première visite et joués aussi hors ligne. La voix de l'appareil,
+celle du tableau, lit le reste : ton prénom, ta commune, ton employeur, les mots que tu ajoutes
+et les textes que les contrôles ont retenus.
+[tools/audio/README.md](tools/audio/README.md) dit comment ils sont faits et contrôlés.
+
+| Où | Voix de l'appareil | Oral |
 | --- | --- | --- |
 | Artefact claude.ai (Opera) | Voix système, une fois le flamand installé | Enregistre-et-compare, ou auto-évaluation si le cadre bloque le micro |
 | Fichier hébergé ou servi | Idem | Enregistre-et-compare |
@@ -318,7 +324,7 @@ survit dans le build.
 **Livré** : interface et contenu en français de Belgique (56 unités, 1934
 éléments, 14 scénarios, 8 antisèches, 51 règles) ; docteur audio et
 enregistre-et-compare pour Opera ; sauvegarde export/import ; personnalisation
-prénom/commune/employeur.
+prénom/commune/employeur ; le cours dit par des enregistrements.
 
 **Moteur, refait après simulation** : budget quotidien borné, paliers par
 élément, les deux correctifs d'intervalle, gouverneur de variété et étalement,
