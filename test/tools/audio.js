@@ -44,9 +44,12 @@ const cat = (...parts) => { const o = new Float32Array(parts.reduce((n, p) => n 
 /* la première trame d'un MP3 mono à 48 kbit/s, 22 050 Hz (MPEG 2, couche III), suivie d'octets quelconques */
 const FRAME = Buffer.from([0xFF, 0xF3, 0x60, 0xC0, 1, 2, 3, 4]);
 
+/* Les processus des voies que la suite ouvre : un processus enfant garde celui-ci en vie, si bien qu'une exception avant le close()
+   d'un pool laisserait la suite pendue après son CRASH. main() les ferme quoi qu'il arrive. */
+const pools = [];
 async function main() {
   const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'vlaams-audio-'));
-  try { await suite(TMP); } finally { fs.rmSync(TMP, { recursive: true, force: true }); }
+  try { await suite(TMP); } finally { pools.forEach(p => p.close()); fs.rmSync(TMP, { recursive: true, force: true }); }
   console.log('\n' + checks + ' contrôles, ' + (fails === 0 ? 'OUTIL AUDIO CONFORME' : fails + ' ÉCHEC(S)'));
 }
 /* Le corps de la suite, dans le dossier temporaire TMP, que main() retire quoi qu'il arrive. */
@@ -568,7 +571,7 @@ async function suite(TMP) {
   same(res.lines.slice(-1), ['refused: la carte s\'arrête'], 'w. une erreur de plusieurs lignes n\'en donne qu\'une');
 
   /* ==================================================== 14. les processus : un par voie */
-  const { openPool } = require(path.join(AUDIO, 'lib', 'pool'));
+  const openPool = (...args) => { const p = require(path.join(AUDIO, 'lib', 'pool')).openPool(...args); pools.push(p); return p; };
   const FAKE = path.join(TMP, 'fake-worker.js');
   fs.writeFileSync(FAKE, [
     "const fs = require('fs');",

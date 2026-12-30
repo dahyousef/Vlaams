@@ -119,9 +119,11 @@ async function suite(TMP) {
   const down = async url => { try { await fetch(url); return false; } catch (e) { return true; } };
   ['un', 'deux', 'trois'].forEach(t => fs.writeFileSync(path.join(TMP, t), t));
   const good = edge(), open = await openEar(TMP, good.chromium);
-  same(await Promise.all(['un', 'deux', 'trois'].map(t => open.hear(path.join(TMP, t)))), ['un', 'deux', 'trois'], 'chaque écoute reçoit son propre fichier');
-  same([good.log.most, good.log.closed], [1, 0], 'une écoute à la fois');
-  await open.close();
+  /* le serveur de l'écoute garde le processus en vie : fermé quoi qu'il arrive, sinon une exception laisse la suite pendue */
+  try {
+    same(await Promise.all(['un', 'deux', 'trois'].map(t => open.hear(path.join(TMP, t)))), ['un', 'deux', 'trois'], 'chaque écoute reçoit son propre fichier');
+    same([good.log.most, good.log.closed], [1, 0], 'une écoute à la fois');
+  } finally { await open.close(); }
   same([good.log.closed, await down(good.log.url)], [1, true], 'fermé : ni navigateur ni serveur');
   const why = async (over, wait) => { const x = edge(over); try { const o = await openEar(TMP, x.chromium, wait); try { await o.hear(path.join(TMP, 'un')); } finally { await o.close(); } return 'rien'; } catch (e) { return [e.message, x.log.closed, await down(x.log.url)]; } };
   same(await why({ evaluate: async () => false }), ['Edge finds no graphics card that runs the recogniser (WebGPU, shader-f16)', 1, true], 'sans carte graphique : une ligne, et tout est refermé');
