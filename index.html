@@ -424,6 +424,11 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .row{display:flex;gap:9px}
 
 /* ---------- lezen ---------- */
+.credit h3{margin:0 0 6px;font-size:16px}
+.credit p{margin:0;font-size:14.5px;color:var(--ink-2)}
+.credit .credit-line{margin-top:10px;padding:10px 12px;background:var(--sunk);border-radius:9px;font-size:13px;overflow-wrap:anywhere}
+.card .credit-links{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:8px}
+.credit-links a{color:var(--groen);font-size:14px;padding:8px 0;text-decoration:underline}
 .lz-text{display:flex;flex-direction:column;gap:18px}
 .lz-nl{font-size:19px;line-height:1.7;margin:0}
 .lz-w{font:inherit;color:inherit;background:none;border:0;padding:2px 3px;margin:-2px;border-radius:4px;cursor:pointer}
@@ -1228,6 +1233,8 @@ NL.tables.fr = {
   unitGate: n => n === 1 ? 'Encore un élément à rencontrer avant l’unité suivante.' : 'Encore ' + n + ' éléments à rencontrer avant l’unité suivante.',
   currentUnit: 'À faire maintenant',
   setVoice: 'Voix et micro',
+  setVoiceRec: 'Le cours parle avec une voix de synthèse, enregistrée d’avance : Piper nl_BE-nathalie-medium.',
+  setCredits: 'Sources et crédits',
   setDoctor: 'Tester le son et le micro',
   setStorage: 'Stockage :',
   setBackupNote: 'Une sauvegarde te suit d’un navigateur à l’autre, et reste utile même connecté : c’est la seule copie que tu tiens en main.',
@@ -1344,6 +1351,25 @@ NL.tables.fr = {
     'Coche « Voix » (Speech) dans les fonctionnalités facultatives',
     'Installe, puis reviens ici et clique sur Revérifier'
   ],
+  /* --- les sources du cours --- */
+  creditsTitle: 'D’où vient le cours',
+  creditsBody: 'Tout ce que le cours emprunte, avec sa licence. Le reste est écrit pour lui.',
+  creditsAll: 'Tous les détails',
+  creditsVoice: 'La voix',
+  creditsVoiceBody: 'Une voix de synthèse lit le cours : personne ne l’a enregistré.',
+  creditsCard: 'La fiche de la voix', creditsHifi: 'Les enregistrements Hi-Fi TTS',
+  creditsTatoeba: 'Tatoeba : des phrases et leurs traductions',
+  creditsTatoebaBody: 'Les phrases d’exemple et des phrases des unités, sous CC BY 2.0 FR. Certaines traductions sont adaptées : les listes donnent l’auteur de chaque phrase et disent lesquelles.',
+  creditsListExamples: 'Les phrases d’exemple', creditsListA1: 'Les phrases des unités 13 à 34', creditsListA2: 'Les phrases des unités 35 à 56',
+  creditsWiktionary: 'Wiktionnaire néerlandais : des faits sur les mots',
+  creditsWiktionaryBody: 'Le genre des noms, et quels mots sont belges. Lu par kaikki.org, sous CC BY-SA 3.0. Aucune définition n’est reprise.',
+  creditsListNouns: 'Les noms et leur genre',
+  creditsOpenTaal: 'OpenTaal : la liste de mots',
+  creditsOpenTaalBody: 'Elle contrôle l’orthographe du cours. Sous licence BSD révisée ou CC BY 3.0.',
+  creditsListWords: 'La liste de mots',
+  creditsTexts: 'Les textes à lire',
+  creditsTextsBody: 'Écrits pour le cours, traductions comprises.',
+  creditsSource: 'La source', creditsLicence: 'La licence',
   /* --- compte et synchro --- */
   accEyebrow: 'Compte',
   accTitle: 'Connecte-toi',
@@ -1665,7 +1691,9 @@ NL.tables.en = {
   unitGate: n => n === 1 ? 'One more item to meet before the next unit.' : n + ' more items to meet before the next unit.',
   currentUnit: 'To do now',
   setVoice: 'Voice and microphone',
+  setVoiceRec: 'The course speaks with a synthetic voice, recorded in advance: Piper nl_BE-nathalie-medium.',
   setDoctor: 'Test the sound and the microphone',
+  setCredits: 'Sources and credits',
   setStorage: 'Storage:',
   setBackupNote: 'A backup follows you from one browser to another, and stays useful even when signed in: it is the only copy you hold in your hands.',
   copyText: 'Copy the text', copy: 'Copy', pasteBackup: 'Paste a backup',
@@ -1781,6 +1809,25 @@ NL.tables.en = {
     'Tick “Speech” in the optional features',
     'Install, then come back here and click Check again'
   ],
+  /* --- the sources of the course --- */
+  creditsTitle: 'Where the course comes from',
+  creditsBody: 'Everything the course borrows, with its licence. The rest is written for it.',
+  creditsAll: 'All the details',
+  creditsVoice: 'The voice',
+  creditsVoiceBody: 'A synthetic voice reads the course: no person recorded it.',
+  creditsCard: 'The voice’s card', creditsHifi: 'The Hi-Fi TTS recordings',
+  creditsTatoeba: 'Tatoeba: sentences and their translations',
+  creditsTatoebaBody: 'Example sentences and phrases, under CC BY 2.0 FR. Some translations are adapted: the lists give the author of each sentence and say which.',
+  creditsListExamples: 'The example sentences', creditsListA1: 'The phrases of units 13 to 34', creditsListA2: 'The phrases of units 35 to 56',
+  creditsWiktionary: 'Dutch Wiktionary: facts about words',
+  creditsWiktionaryBody: 'The gender of nouns, and which words are Belgian. Read through kaikki.org, under CC BY-SA 3.0. No definition is copied.',
+  creditsListNouns: 'The nouns and their gender',
+  creditsOpenTaal: 'OpenTaal: the word list',
+  creditsOpenTaalBody: 'It checks the spelling of the course. Under the revised BSD licence or CC BY 3.0.',
+  creditsListWords: 'The word list',
+  creditsTexts: 'The texts to read',
+  creditsTextsBody: 'Written for the course, translations included.',
+  creditsSource: 'The source', creditsLicence: 'The licence',
   /* --- compte et synchro --- */
   accEyebrow: 'Account',
   accTitle: 'Sign in',
@@ -13816,7 +13863,7 @@ NL.ui = (function () {
     luisteren: '<path d="M4 13.5a8 8 0 0 1 16 0M4 13.5v3a2.5 2.5 0 0 0 5 0v-3M20 13.5v3a2.5 2.5 0 0 1-5 0v-3"/>',
     meer: '<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>'
   };
-  const UNDER_MEER = ['woorden', 'spiek', 'register', 'klanken', 'doctor', 'dehet', 'fouten', 'lezen'];
+  const UNDER_MEER = ['woorden', 'spiek', 'register', 'klanken', 'doctor', 'dehet', 'fouten', 'lezen', 'bronnen'];
   const FULLSCREEN = { sessie: 1, scenario: 1, doctor: 1, compte: 1 };
   /* Les écrans où un changement de langue attend, et son avis avec lui. */
   const LANG_WAITS = { sessie: 1, scenario: 1 };
@@ -13976,10 +14023,12 @@ NL.ui = (function () {
         (NL.sync.enabled ? accountBlock() : '') +
 
         '<div class="set-block"><h4>' + t.setVoice + '</h4>' +
+        (NL.recordings.on() ? '<p class="set-note">' + t.setVoiceRec + '</p>' : '') +
         '<p class="set-note ' + (v.quality === 'be' ? 'good' : 'warn') + '">' + esc(t[v.noteKey]) +
         (v.name ? ' <span class="muted">(' + esc(v.name) + ')</span>' : '') + '</p>' +
         '<p class="set-note ' + (mic ? 'warn' : 'good') + '">' + esc(micLine(mic)) + '</p>' +
-        '<button class="btn btn-blue wide" data-go="doctor">' + t.setDoctor + '</button></div>' +
+        '<button class="btn btn-blue wide" data-go="doctor">' + t.setDoctor + '</button>' +
+        '<button class="btn btn-ghost wide" data-go="bronnen">' + t.setCredits + '</button></div>' +
 
         '<div class="set-block"><h4>' + t.setExport + '</h4>' +
         '<p class="set-note muted">' + t.setStorage + ' ' + NL.state.storage + '. ' + t.setBackupNote + '</p>' +
@@ -15863,6 +15912,61 @@ NL.screens.luisteren = (function () {
       if (d.unit) { NL.ui.go('lezen', d.unit); return; }
       if (d.act === 'word') { const s = +d.s, w = +d.w; word = word && word.s === s && word.w === w ? null : { s, w }; NL.ui.render(); return; }
       if (d.act === 'tr') { shown[d.s] = !shown[d.s]; NL.ui.render(); }
+    }
+  };
+})();
+</script>
+<script>
+/* Les sources du cours (D80, D87), depuis les réglages : la voix des enregistrements, puis chaque source
+   qu'ATTRIBUTION.md nomme, avec sa licence et un lien vers sa liste entière dans le dépôt, qui est public. Une source
+   ajoutée là s'ajoute ici : test/screens.js relit les titres d'ATTRIBUTION.md. La voix n'est nommée que sur une page qui
+   joue ses enregistrements (NL.recordings.on()) : artifact.html parle avec la voix de l'appareil. */
+NL.screens.bronnen = (function () {
+  'use strict';
+  const esc = NL.util.esc, t = NL.t;
+  const REPO = 'https://github.com/dahyousef/Vlaams/blob/main/';
+  /* Le crédit de la voix, mot pour mot celui d'ATTRIBUTION.md : il ne se traduit pas (test/player.js compare les deux). */
+  const CREDIT = 'Voice: Piper nl_BE-nathalie-medium; base model trained on Hi-Fi TTS (NVIDIA, CC BY 4.0, https://www.openslr.org/109/), reader Cori Samuel (LibriVox)';
+  /* Une source : son titre et son texte, deux clés de NL.t lues au dessin, et ses liens, [clé du libellé, adresse]. */
+  const VOICE = {
+    id: 'voice', titleKey: 'creditsVoice', bodyKey: 'creditsVoiceBody', credit: CREDIT,
+    links: [['creditsCard', REPO + 'docs/attribution/piper-nl_BE-nathalie-medium.MODEL_CARD'], ['creditsHifi', 'https://www.openslr.org/109/']]
+  };
+  const SOURCES = [
+    {
+      id: 'tatoeba', titleKey: 'creditsTatoeba', bodyKey: 'creditsTatoebaBody',
+      links: [['creditsListExamples', REPO + 'docs/attribution/tatoeba.tsv'], ['creditsListA1', REPO + 'docs/attribution/tatoeba-phrases.tsv'],
+        ['creditsListA2', REPO + 'docs/attribution/tatoeba-phrases.a2.tsv'], ['creditsLicence', 'https://creativecommons.org/licenses/by/2.0/fr/']]
+    },
+    {
+      id: 'wiktionary', titleKey: 'creditsWiktionary', bodyKey: 'creditsWiktionaryBody',
+      links: [['creditsListNouns', REPO + 'test/data/dehet.tsv'], ['creditsSource', 'https://kaikki.org/dictionary/Dutch/'],
+        ['creditsLicence', 'https://creativecommons.org/licenses/by-sa/3.0/']]
+    },
+    {
+      id: 'opentaal', titleKey: 'creditsOpenTaal', bodyKey: 'creditsOpenTaalBody',
+      links: [['creditsListWords', 'https://github.com/OpenTaal/opentaal-wordlist'],
+        ['creditsLicence', 'https://github.com/OpenTaal/opentaal-wordlist/blob/master/LICENSE.txt']]
+    },
+    { id: 'texts', titleKey: 'creditsTexts', bodyKey: 'creditsTextsBody', links: [] }
+  ];
+
+  const link = (label, url) => '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + label + '</a>';
+  const card = s => '<section class="card credit" data-source="' + s.id + '">' +
+    '<h3>' + t[s.titleKey] + '</h3><p>' + t[s.bodyKey] + '</p>' +
+    NL.ui.ifText(s.credit, 'p', 'credit-line', 'en') +
+    (s.links.length ? '<p class="credit-links">' + s.links.map(l => link(t[l[0]], l[1])).join('') + '</p>' : '') +
+    '</section>';
+
+  return {
+    render() {
+      return '<div class="wrap">' +
+        '<button class="backlink" data-go="meer">' + NL.ui.I.back + ' ' + t.back + '</button>' +
+        '<section class="card lead slim"><span class="eyebrow">' + t.setCredits + '</span>' +
+        '<h1>' + t.creditsTitle + '</h1><p>' + t.creditsBody + '</p>' +
+        '<p class="credit-links">' + link(t.creditsAll, REPO + 'ATTRIBUTION.md') + '</p></section>' +
+        (NL.recordings.on() ? [VOICE] : []).concat(SOURCES).map(card).join('') +
+        '</div>';
     }
   };
 })();

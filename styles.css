@@ -411,6 +411,11 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .row{display:flex;gap:9px}
 
 /* ---------- lezen ---------- */
+.credit h3{margin:0 0 6px;font-size:16px}
+.credit p{margin:0;font-size:14.5px;color:var(--ink-2)}
+.credit .credit-line{margin-top:10px;padding:10px 12px;background:var(--sunk);border-radius:9px;font-size:13px;overflow-wrap:anywhere}
+.card .credit-links{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:8px}
+.credit-links a{color:var(--groen);font-size:14px;padding:8px 0;text-decoration:underline}
 .lz-text{display:flex;flex-direction:column;gap:18px}
 .lz-nl{font-size:19px;line-height:1.7;margin:0}
 .lz-w{font:inherit;color:inherit;background:none;border:0;padding:2px 3px;margin:-2px;border-radius:4px;cursor:pointer}

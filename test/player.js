@@ -14,6 +14,7 @@
 const fs = require('fs'), os = require('os'), path = require('path');
 const browser = require('./lib/browser');
 const fakepacks = require('./lib/fakepacks');
+const { text: words } = require('./lib/langs');
 const ROOT = path.resolve(process.argv[2] || '.');
 
 let fails = 0, checks = 0;
@@ -843,6 +844,30 @@ block('la page entière sans NL_CONFIG, comme artifact.html : un haut-parleur de
   ok(JSON.stringify(B.heard()) === JSON.stringify([text, text]) && B.spoken[1].rate === 0.62, 'un haut-parleur de l\'écran ne parle pas sur la voix de l\'appareil : ' + JSON.stringify(B.heard()));
   ok(B.recordings.fetches.length === 0 && B.recordings.elements.length === 0, 'sans NL_CONFIG, quelque chose est demandé ou construit : ' + JSON.stringify(B.recordings.fetches));
   ok(B.NL.recordings.last() === null && B.spoken.every(s => s.started === false), 'sans NL_CONFIG, last() ou un départ écouté');
+});
+
+/* ------------------------------------------------------------------------------------------------------------------
+   Ce que la page dit de sa voix (D87) : une voix de synthèse, nommée et créditée comme ATTRIBUTION.md l'écrit, là où les
+   réglages décrivent la voix et sur l'écran des sources ; rien de tel sur une page sans enregistrements. */
+const toLang = (B, l) => { B.NL.state.setMeta({ displayLang: l }); B.NL.lang.apply(); };
+const sheetWords = B => { B.NL.ui.go('vandaag'); B.NL.ui.openSheet('instellingen'); const w = words(B.app.innerHTML.slice(B.app.innerHTML.indexOf('sheet-card'))); B.NL.ui.closeSheet(); return w; };
+const SYNTHETIC = { fr: /voix de synthèse/i, en: /synthetic voice/i };
+block('la voix du cours est créditée et dite de synthèse, dans les réglages et sur l\'écran des sources', async () => {
+  const doc = fs.readFileSync(path.join(ROOT, 'ATTRIBUTION.md'), 'utf8');
+  const credit = (/^> (Voice: .*?)\r?$/m.exec(doc) || [])[1];
+  ok(!!credit && /nl_BE-nathalie-medium/.test(credit), 'ATTRIBUTION.md : la ligne du crédit de la voix ne se lit pas');
+  const B = await docPage(docFolder(true)), OFF = await docPage(docFolder(true), { config: {} });
+  ['fr', 'en'].forEach(l => {
+    toLang(B, l); toLang(OFF, l);
+    B.NL.ui.go('bronnen');
+    const page = B.app.innerHTML;
+    ok(page.indexOf('data-source="voice"') >= 0 && words(page).indexOf(credit) >= 0, l + ' : l\'écran des sources ne porte pas le crédit « ' + credit + ' »');
+    ok(SYNTHETIC[l].test(words(page)), l + ' : l\'écran des sources ne dit pas que la voix est de synthèse');
+    ok(/href="[^"]*docs\/attribution\/piper-nl_BE-nathalie-medium\.MODEL_CARD"/.test(page), l + ' : la fiche de la voix n\'est pas liée');
+    const set = sheetWords(B), off = sheetWords(OFF);
+    ok(SYNTHETIC[l].test(set) && set.indexOf('nl_BE-nathalie-medium') >= 0, l + ' : les réglages ne disent pas la voix de synthèse du cours : ' + set.slice(-700));
+    ok(!SYNTHETIC[l].test(off) && off.indexOf('nathalie-medium') < 0, l + ' : sans enregistrements, les réglages parlent de la voix de synthèse');
+  });
 });
 
 (async () => {

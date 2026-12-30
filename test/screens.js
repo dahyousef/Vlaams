@@ -979,6 +979,47 @@ NL.state.open().then(async () => {
     console.log('  3 textes posés : fermés, un ouvert, tous ouverts ; un mot touché, une traduction dépliée');
   }
 
+  console.log('\nBRONNEN — les sources du cours, depuis les réglages (D80, D87)');
+  {
+    const fs = require('fs'), path = require('path'), at = f => path.join(ROOT, f);
+    const doc = fs.readFileSync(at('ATTRIBUTION.md'), 'utf8').replace(/\r\n/g, '\n');
+    NL.ui.go('vandaag'); NL.ui.openSheet('instellingen');
+    ok(new RegExp('<button[^>]* data-go="bronnen">' + t.setCredits + '</button>').test(B.app.innerHTML), 'the settings do not lead to the sources');
+    B.tap({ go: 'bronnen' });
+    const page = B.app.innerHTML;
+    ok(page.indexOf('<h1>' + t.creditsTitle + '</h1>') >= 0 && page.indexOf('sheet-card') < 0, 'the settings\' button does not open the sources, the sheet closed');
+    ok(/nav-btn on" data-go="meer"/.test(page), 'on the sources, the Meer tab is not the one lit');
+    ok(/<button class="backlink" data-go="meer">/.test(page), 'the sources have no way back');
+    /* Chaque source d'ATTRIBUTION.md, par son titre de niveau deux, a sa carte : une source ajoutée là et oubliée ici
+       échoue, comme un titre que cette table ne connaît pas. La voix n'est nommée que sur une page qui la joue
+       (test/player.js, qui pose le drapeau). */
+    const CARDS = [[/^Wiktionnaire/, 'wiktionary'], [/^Tatoeba/, 'tatoeba'], [/^OpenTaal/, 'opentaal'], [/^Les textes de \*Lezen\*/, 'texts'], [/^Piper/, 'voice']];
+    const heads = (doc.match(/^## .*$/gm) || []).map(h => h.slice(3));
+    ok(heads.length >= 6, 'ATTRIBUTION.md: this check reads ' + heads.length + ' sources');
+    heads.forEach(h => {
+      const c = CARDS.find(x => x[0].test(h));
+      ok(!!c, 'ATTRIBUTION.md names a source the credits screen does not know: « ' + h + ' »');
+      if (c && c[1] !== 'voice') ok(page.indexOf('data-source="' + c[1] + '"') >= 0, 'the credits screen does not name « ' + h + ' »');
+    });
+    ok(page.indexOf('data-source="voice"') < 0 && !/nathalie/i.test(page), 'without recordings, the page credits a voice it does not play');
+    /* Chaque lien s'ouvre à côté de l'app, et la liste entière de chaque source est un fichier du dépôt qui existe. */
+    const links = (page.match(/<a [^>]*>/g) || []);
+    ok(links.length > 0 && links.every(a => /href="https:\/\/[^"]+"/.test(a) && a.indexOf('target="_blank"') >= 0 && a.indexOf('rel="noopener"') >= 0), 'a source\'s link is not https, or replaces the app: ' + links.join(' '));
+    const files = links.map(a => (/blob\/main\/([^"]+)"/.exec(a) || [])[1]).filter(Boolean);
+    files.forEach(f => ok(fs.existsSync(at(f)), 'the credits screen links to « ' + f + ' », which the repository does not hold'));
+    fs.readdirSync(at('docs/attribution')).filter(f => /\.tsv$/.test(f)).forEach(f =>
+      ok(files.indexOf('docs/attribution/' + f) >= 0, 'the credits screen does not link to docs/attribution/' + f));
+    ok(files.indexOf('ATTRIBUTION.md') >= 0, 'the credits screen does not link to ATTRIBUTION.md');
+    /* Les licences dites à l'écran sont celles d'ATTRIBUTION.md, dans les deux langues. */
+    ['fr', 'en'].forEach(l => {
+      NL.state.setMeta({ displayLang: l }); NL.lang.apply();
+      const txt = read('bronnen', NL.screens.bronnen ? NL.screens.bronnen.render() : '', l);
+      ['CC BY 2.0 FR', 'CC BY-SA 3.0', 'CC BY 3.0'].forEach(x => ok(txt.indexOf(x) >= 0 && doc.indexOf(x) >= 0, 'in ' + l + ', the licence « ' + x + ' » is not on the screen, or no longer in ATTRIBUTION.md'));
+      ok(txt.indexOf(NL.tables[l].creditsTitle) >= 0, 'in ' + l + ', the title is not in ' + l);
+    });
+    console.log('  ' + heads.length + ' titres d\'ATTRIBUTION.md, ' + links.length + ' liens, ' + files.length + ' fichiers du dépôt');
+  }
+
   console.log('\n' + checks + ' checks, ' + (fails ? fails + ' FAILED' : 'SCREENS OK'));
   process.exit(fails ? 1 : 0);
 }).catch(e => { console.log('CRASH ' + (e && e.stack || e)); process.exit(1); });
