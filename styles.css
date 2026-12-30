@@ -544,6 +544,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .doc-block{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
 .doc-block h4{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:10px}
 .doc-line{margin:0;font-size:15px}
+.doc-block[data-doc="recordings"] .row{flex-wrap:wrap}
 .doc-list{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:6px}
 .doc-list li{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:8px 11px;background:var(--sunk);border-radius:9px}
 .doc-list li.good{background:var(--goed-soft);color:var(--goed-deep)}

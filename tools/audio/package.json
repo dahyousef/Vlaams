@@ -1,0 +1,9 @@
+{
+  "name": "vlaams-recordings-tool",
+  "private": true,
+  "description": "Makes the course's recordings: the voice's WebAssembly front end and model, run on the maintainer's desktop. Not part of the app or of test/run-all.sh.",
+  "dependencies": {
+    "espeak-ng": "1.0.2",
+    "onnxruntime-web": "1.22.0"
+  }
+}

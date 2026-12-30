@@ -54,8 +54,9 @@ NL.speech = (function () {
   });
 
   let lastSpoken = 0;
-  function say(text, opts) {
-    opts = opts || {};
+  /* The device's voice: the body say had before the recordings, plus one line: `started` is the listener for the
+     utterance's start that NL.recordings hands out when its flag is on (null otherwise: no listener is set). */
+  function sayOnDevice(text, opts, started) {
     if (!canSpeak() || !text) return;
     try {
       speechSynthesis.cancel();
@@ -66,11 +67,31 @@ NL.speech = (function () {
       u.rate = opts.rate || 1;
       u.pitch = 1;
       if (opts.onend) u.onend = opts.onend;
+      if (started) u.onstart = started;
       lastSpoken = Date.now();
       speechSynthesis.speak(u);
     } catch (e) {}
   }
-  const stop = () => { try { speechSynthesis.cancel(); } catch (e) {} };
+  /* A recording (NL.recordings, loaded after this file) wins when there is one for this exact text and
+     the caller did not ask for the device (opts.device); the device's voice is its fallback. A page
+     loaded without that file, or without the flag, speaks as it always did. */
+  function say(text, opts) {
+    opts = opts || {};
+    if (!text) return;
+    const rec = NL.recordings;
+    if (rec && !opts.device && rec.has(text)) {
+      stop();
+      rec.play(text, opts, (o, started) => sayOnDevice(text, o, started));
+      return;
+    }
+    let started = null;
+    if (rec) { rec.stop(); started = rec.note(text, 'device', null); }
+    sayOnDevice(text, opts, started);
+  }
+  const stop = () => {
+    try { speechSynthesis.cancel(); } catch (e) {}
+    if (NL.recordings) NL.recordings.stop();
+  };
 
   /* ---------------- in: speech recognition ---------------- */
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;

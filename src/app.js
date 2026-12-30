@@ -16,6 +16,8 @@
       NL.state.touchDay();
       NL.ui.bind(root);
       NL.ui.boot();
+      /* The recordings' table, once the first screen is up; without the flag nothing is asked. */
+      if (NL.recordings.on()) { NL.recordings.load(); NL.packs.start(); }
       if (wiped) NL.ui.toast(NL.t.migrated);
       /* Compte : l'app s'affiche d'abord avec les données locales, la synchro
          suit en arrière-plan. Sans compte ni refus explicite, on propose la

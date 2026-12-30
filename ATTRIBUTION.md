@@ -95,3 +95,46 @@ Les textes de `src/content/texts.js`, un par unité, et leurs traductions sont �
 pour le cours : ils ne viennent d'aucune source et n'imposent aucune licence. Chaque
 mot qui n'est pas un nom propre, un nombre ou un jeton y est relu contre l'orthographe
 d'OpenTaal, comme le reste du contenu.
+
+## Piper — la voix des enregistrements
+
+Les enregistrements de `audio/` sont faits par `tools/audio/`, avec une voix de
+synthèse : la voix [Piper](https://github.com/OHF-Voice/piper1-gpl)
+`nl_BE-nathalie-medium`. Le crédit :
+
+> Voice: Piper nl_BE-nathalie-medium; base model trained on Hi-Fi TTS (NVIDIA, CC BY 4.0, https://www.openslr.org/109/), reader Cori Samuel (LibriVox)
+
+La fiche de la voix, telle que Piper la publie, est versionnée à l'octet près :
+`docs/attribution/piper-nl_BE-nathalie-medium.MODEL_CARD`. Elle donne sa langue,
+`nl_BE`, la licence de ses propres données, CC0
+(<https://github.com/OHF-Voice/voice-datasets>), et sa base : la voix
+`hifi_tts_92`, à partir de laquelle elle est affinée.
+
+Cette base est entraînée sur les lectures de Cori Samuel, lectrice 92 de Hi-Fi
+TTS, un jeu de données tiré de livres audio de LibriVox et publié sous
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) : « Hi-Fi Multi-Speaker
+English TTS Dataset », Bakhturina, Lavrukhin, Ginsburg et Zhang, 2021,
+<https://arxiv.org/abs/2104.01497>. La fiche de la base nomme NVIDIA Corporation
+avec cette licence.
+
+Piper écrit que toute voix affinée à partir de `hifi_tts_92` porte l'obligation
+de créditer Hi-Fi TTS, et demande de créditer le jeu de données de la base
+([`LICENSING.md`](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/LICENSING.md),
+[`COMMERCIAL_USE.md`](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/COMMERCIAL_USE.md)).
+Le crédit est donné ici à ce titre, pour la voix comme pour les enregistrements
+qu'elle a faits.
+
+La voix elle-même n'est pas versionnée : ses deux fichiers et sa fiche sont
+épinglés dans `tools/audio/lib/pins.js` (adresse, date, taille, sha256) et
+restent dans `.cache/`, ignoré par git.
+
+Régénérer :
+
+```sh
+node tools/audio/fetch.js . voice/MODEL_CARD
+cp .cache/voice/MODEL_CARD docs/attribution/piper-nl_BE-nathalie-medium.MODEL_CARD
+```
+
+Les enregistrements ne se régénèrent pas à l'identique : la voix ne rend pas deux
+fois les mêmes octets. `tools/audio/README.md` dit comment l'outil les fait, et
+ce qu'il refait.

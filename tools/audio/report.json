@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "strings": 3842,
+  "recorded": 511,
+  "held": 0,
+  "owed": 3331,
+  "bytes": 5228708,
+  "states": {
+    "unchecked": 511
+  },
+  "reasons": {},
+  "partial": [],
+  "versions": {
+    "node": "v26.15.1",
+    "onnxruntime-web": "1.22.0",
+    "espeak-ng": "1.0.2",
+    "ffmpeg": "ffmpeg version 9.0.2-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+    "voice": "548f604cdb246d5c"
+  }
+}
