@@ -936,6 +936,9 @@ NL.state.open().then(async () => {
     /* Une tuile fermée ne répond pas comme une tuile qui s'ouvre : ni bord vert au survol, ni enfoncement au toucher. */
     ok(/border-color:\s*var\(--line\)/.test(rule('.tile-card.lz-locked:hover')), 'styles.css: a locked tile turns green on hover, as an open one does: .tile-card.lz-locked:hover {' + rule('.tile-card.lz-locked:hover') + '}');
     ok(/transform:\s*none/.test(rule('.tile-card.lz-locked:active')), 'styles.css: a locked tile sinks when pressed, as an open one does: .tile-card.lz-locked:active {' + rule('.tile-card.lz-locked:active') + '}');
+    /* Le bouton ordinaire est de la couleur de la carte qui le porte : sans cadre, il perd son haut et ses côtés. */
+    ok(/0 0 0 1px var\(--line-2\)/.test(rule('.btn')) && /\.btn:active:not\(:disabled\)\{[^}]*0 0 0 1px var\(--line-2\)/.test(css),
+      'styles.css: the default button has no ring, so on a card-coloured surface it looks cut off: .btn {' + rule('.btn') + '}');
     /* La traduction et le mot touché suivent la langue d'affichage : en français, puis de retour en anglais. */
     const s0 = NL.content.texts()[0].sentences[0];
     tap({ act: 'word', s: '0', w: '0' });

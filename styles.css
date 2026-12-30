@@ -57,9 +57,9 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 
 /* ---------- buttons ---------- */
 .btn{border-radius:var(--r);padding:13px 20px;font-family:var(--display);font-weight:700;font-size:14.5px;
-  letter-spacing:.01em;background:var(--card);color:var(--ink);box-shadow:0 3px 0 var(--line-2);
+  letter-spacing:.01em;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line-2),0 3px 0 var(--line-2);
   transition:transform .07s,box-shadow .07s,background .14s,opacity .14s;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--line-2)}
+.btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 0 0 1px var(--line-2),0 1px 0 var(--line-2)}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 .btn-primary{background:var(--amber);color:#231202;box-shadow:0 3px 0 var(--amber-deep)}
 .btn-primary:active:not(:disabled){box-shadow:0 1px 0 var(--amber-deep)}
