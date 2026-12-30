@@ -31,7 +31,8 @@ built folder in a real browser, or, with `LEARNER_PASS_URL`, a page already onli
 The suites run several at once, `JOBS` of them: the machine's cores, eight at most; `JOBS=1` runs
 them one after the other. A line says when each finishes, and their outputs come at the end, in
 the list's order. So a suite writes nothing in the repository, and shares no temporary folder with
-another. The suite takes about @SUITETIME@ on the maintainer's desktop.
+another. The suite takes about twenty-five minutes on the maintainer's desktop when nothing
+else runs (`test/lang.js` alone is that long), and up to seventy beside a making of the recordings.
 
 While working, run the one file you are changing, for example `node test/engine.js .`. A new suite
 loads the app through `test/lib/browser.js` and answers exercises through `test/lib/answer.js`, as a

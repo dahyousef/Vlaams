@@ -203,7 +203,7 @@ refused: <line>
 ```
 
 `made` counts the strings decided, held ones included. The whole course is one background command,
-`node tools/audio/make.js .`; on the maintainer's desktop it took @FULLTIME@.
+`node tools/audio/make.js .`; on the maintainer's desktop it took 44 minutes.
 
 A pack is written only when everything owed to it, within `--first`, is decided. Until then each decided string waits
 in `.cache/audio-work/`: `<stamp>.json` (its state, its reason and what was heard) and, unless it is held,
