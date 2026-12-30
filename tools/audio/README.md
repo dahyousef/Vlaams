@@ -121,7 +121,7 @@ design question.
 
 In a longer string, a correction is applied to the word's place in its clause when the front end wrote it there with
 as many sounds and the same ones at the changed places. Otherwise the clause stays as the front end wrote it, and the
-string's reason names the word: `uncorrected: <words>`.
+string's reason names the word, whatever its state: `uncorrected: <words>`, after the other reason if it has one.
 
 ## The sound check
 
@@ -131,7 +131,8 @@ unreliable on one word: it rests on the reading alone.
 
 The transcription gives the text back when the words are the same. These never count: case, punctuation, the shape of
 an apostrophe, a hyphen, a number in digits, a spelling pair of `respellings.tsv`, and the text written over and over,
-its last round cut short (the recogniser loops on very short clips).
+its last round cut short (the recogniser loops on very short clips). The digit 1 stands for `een` and for `één`, but the
+two words are not each other: the course writes `één` where the numeral is said.
 
 1. The course's voice, two tries. The second is another recording, made later in the same process, and its bytes must
    differ from the first's. The first try given back is the one that ships, `confirmed`.
@@ -146,7 +147,7 @@ its last round cut short (the recogniser loops on very short clips).
 | --- | --- | --- |
 | `confirmed` | empty, or `uncorrected: <words>` | the check that applies vouches for the recording |
 | `unconfirmed` | `no dictionary: <word>` | a single word the dictionary does not pronounce |
-| | `not given back: <words>` | neither voice is given back; the words the closer try lost |
+| | `not given back: <words>` | neither voice is given back; the words the closer try lost, and `+word` for one it added |
 | `held` | `misread: <words>` | a misread word: no sound was made |
 | | `reading: <word>` | a single word the dictionary speaks against |
 | | `second voice: <words>` | voice A was given back, the course's was not |
@@ -165,7 +166,7 @@ what is **written** and never by ear, and it names its source.
 
 A new row does not always make a string owed again. When a row of `left-as-read.tsv` takes a correction away, the
 stamp of each string that had it changes, and the next making redoes them. When the word was held (`differs`,
-`misread`), and for a new respelling, no stamp changes: give each held string back with `pull.js … --again` first.
+`misread`), and for a new respelling, no stamp changes: give each held or unconfirmed string back with `pull.js … --again` first.
 
 ## Making the recordings
 
@@ -180,10 +181,12 @@ prints the usage line, exit code 1.
   clips) or `rest` (the reference pages); a name that is none of them is refused before anything is made.
 - `--first n` makes only the first `n` owed strings of each selected pack, for a proof. It is cumulative: a second
   `--first 5` adds five more to each pack. A pack so cut is partial, and `report.json` says so.
+- A recording that is owed and not made in this run keeps its place and still plays when its stamp is today's.
 - `--minutes n` stops before the next string once `n` minutes are spent; the strings in flight finish. A stopped run
   exits with code 0: read its `stopped:` line, not its exit code.
 - `--workers n` (default 6) is the number of voice processes. They and the recogniser start the first time something is
-  owed: a run with nothing owed loads neither. The recogniser is one, and the processes take turns at it. A process
+  owed: a run with nothing owed loads neither, and one of single words alone never opens the recogniser. The recogniser is
+  one, and the processes take turns at it; one that gives no answer in a minute, or no text, stops the run. A process
   that dies stops the run: `a worker stopped (exit code <n>)`.
 
 Each line is printed as soon as it is known, and nothing for a pack that is not selected:
@@ -205,7 +208,8 @@ refused: <line>
 A pack is written only when everything owed to it, within `--first`, is decided. Until then each decided string waits
 in `.cache/audio-work/`: `<stamp>.json` (its state, its reason and what was heard) and, unless it is held,
 `<stamp>.mp3`. They are removed once the pack is written. A stopped, refused or killed run keeps them, and the next one
-takes them up (`<R> resumed`), so an interrupted making is resumed by the same line. Run it once more at the end to see
+takes them up (`<R> resumed`), so an interrupted making is resumed by the same line. A string whose reading, or a ruled list, changed
+in between is judged again. Run it once more at the end to see
 every pack `up to date`, the same `report:` line and an `audio/index.json` that did not change; `.cache/audio-work/`
 is then empty.
 
@@ -220,7 +224,7 @@ node tools/audio/pull.js <repo> <text> --again
 
 The first rewrites the string's pack without it and puts it in `held.tsv`, `pulled: <why>`; it prints `pulled "…": the
 device's voice speaks it; <pack> holds <n> recordings`. The string stays held until its stamp changes, or until the
-second form, which takes any held string off the list and prints `owed again "…": run node tools/audio/make.js . (<n>
+second form, which gives back a held string, or an unconfirmed one (it keeps playing until it is remade), and prints `owed again "…": run node tools/audio/make.js . (<n>
 owed)`. `<text>` is the exact text the page speaks. The command needs no voice, no package and no ffmpeg. It changes
 what `test/recordings.js` pins: move its constants in the same commit.
 
