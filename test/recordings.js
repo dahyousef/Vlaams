@@ -30,11 +30,11 @@ const { mp3Header } = require(path.join(AUDIO, 'voice'));
    autres suites lisent audio/index.json. Tous viennent de report.json ; STATES et REASONS sont ses `states` et `reasons`,
    WORDS le compte de chaque verdict de words.tsv, FIXED les chaînes de corrections.tsv. Une fabrication, ou une chaîne
    ôtée (tools/audio/pull.js), les fait bouger, et eux seuls. OWED est 0 : tout le cours est enregistré ou tenu. */
-const RECORDED = 3702, HELD = 140, OWED = 0, FORMS = 11, FIXED = 517;
-const STATES = { confirmed: 3453, unconfirmed: 249, held: 140 };
-const REASONS = { 'no dictionary': 109, 'not given back': 140, uncorrected: 1, 'second voice': 60, reading: 47, 'both voices': 18, misread: 15 };
+const RECORDED = 3701, HELD = 141, OWED = 0, FORMS = 11, FIXED = 517;
+const STATES = { confirmed: 3452, unconfirmed: 249, held: 141 };
+const REASONS = { 'no dictionary': 109, 'not given back': 140, uncorrected: 1, 'second voice': 61, reading: 47, 'both voices': 18, misread: 15 };
 const WORDS = { misread: 6, none: 291, agrees: 1505, differs: 59, stress: 100, rewritten: 32, 'rewritten+stress': 5 };
-const BYTES = 28139122;
+const BYTES = 28115925;
 const COURSE = 3842, PACKS = 58;
 /* les bornes du plan 6b : au-delà, c'est une question de conception, pas un chiffre à changer ici */
 const MOST_BYTES = 40000000;

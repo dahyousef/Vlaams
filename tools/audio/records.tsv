@@ -400,7 +400,7 @@ Merci, Tom!	onderweg	2c098c298fa02cf3f3fd47a7da88a507c84af55c1a16dc82a5feb54567b
 werk	werkbasis	a1223afa68642d36a5147a4d8e6ee3a543d844298e50ae617d691845bff8923b	3761	confirmed			0eb4e7b532d372fc
 klant	werkbasis	2a048f156d013e52495a1d8e8648ca7ceb5d73858e0a9283b6dd35d9b2a749a9	3918	confirmed			25c8f879ea213f15
 vergadering	werkbasis	4b4f384173873a74478af26d8fbe6245bd4913e22c235f690ed0b72f5310bfa4	5956	confirmed			2a6b6207df5e0640
-project	werkbasis	cfba38e1fce0e1f6e931a543fec912d9643dc214421093ebdaaab7532419b48d	4859	confirmed			a5d85b1ab8ebf884
+project	werkbasis	ca0ce67415b4d531744eabdb4a80b7d3dbbcedea74b87810d474e289df154073	4232	confirmed			05d53d2c1a345805
 code	werkbasis	5d1ceb49390c1e70677fac64a9ebd44f3d97ccaeb32f8ee2e22ec4fc2155c24b	3605	confirmed			f03424572f1e3e6b
 test	werkbasis	c7a64ac20ea3ef0ddbe0dda9b09574163574bb1f8c4b7277d7edb0fc1beb890b	3605	confirmed			453c02721e6a2cd6
 fout	werkbasis	b178bf6bed8f0e7da3079ba510d1e7140629ced2a8eb0aae42b41e3d1441a35d	4075	confirmed			a79f6428021df34c
@@ -423,7 +423,7 @@ oplossen	werkbasis	db6f882d0dfe7ad765864053c7a4c0385a9af1954dda88a1d9aa83a5b6b6e
 draaien	werkbasis	63345ed5ec0eedf978b903d5608770fbf77f6772caf14b6d4f34e29630b490de	4388	confirmed			0cc039c5f889c4ea
 afwerken	werkbasis	a380a388204ae045a6e440412885ec70e0b5ce510b738423a3e6ed244d49510b	4545	confirmed			3dd844d4b719956e
 Ik ben Java-ontwikkelaar.	werkbasis	65589a8c547d0251816ce03c80fd5e5a10b710a8565885e5a30eee808dbe6e96	9717	unconfirmed	not given back: javaontwikkelaar, +ja, +van	Ik ben Ja van Twikkelaar.	dd9d965d422d8b15
-Ik werk aan een project voor een klant.	werkbasis	4a36670f5af3559e8b26bbbb27cb2e6d678242129641c6abf275c39965ddb63e	11598	confirmed		Ik werk aan een project voor een klant.	efbc2afb5751f86a
+Ik werk aan een project voor een klant.	werkbasis	878da20b02a422ee6b7add41e62c260f19d9dc828f014ad9e2ab84b0c25c4860	11598	confirmed		Ik werk aan een project voor een klant.	0bef7e33fd6d624c
 Ik heb een vergadering om tien uur.	werkbasis	d48657aa682589ee910c7de11881fc10c61f8679efde7f691bebb8bfbc3ee0fb	12382	confirmed		Ik heb een vergadering om 10 uur.	06aa83bcabf11601
 Ik werk vandaag van thuis.	werkbasis	398c7826a58b2b059a768809a3bec277f6d0c4f62bcbb6aa360eed67e1737cb7	10814	confirmed		Ik werk vandaag van thuis.	4e21de36190a9071
 Ik stuur u een mail.	werkbasis	957e97d5b375fb663879aa3c02086f1b07dd3c6d4e5a2bf90af42aceb99e1b75	8777	confirmed		Ik stuur u een mail.	feb8305aba30e46b
@@ -435,7 +435,7 @@ Sorry, mijn Nederlands is nog niet zo goed.	werkbasis	d78971e83896b68f57c4e2630e
 het werk	werkbasis	98adf045dd227b7fce8d8f3649b6592907be2dda2c4fe946c6c4a84a282fdde6	4388	confirmed		Het werk.	2422a4683f38b023
 de klant	werkbasis	b8ebd8ef133f4723af6cf1ef12fd4d18e4b0af8d32d95a67d904f5fa949fdc23	4859	confirmed		De klant	9632832ce047d087
 de vergadering	werkbasis	484e844ea30f1b256ed53bfe9815d6819b0fab57a7b74fb5a8b93e5b15869d56	6583	confirmed		De vergadering	fd02dfbc3a171165
-het project	werkbasis	c8cb48c29fda002c36aa813cf1972cbe2a1b1c7e1fc36f4a156df5ae74bbab7d	5799	confirmed		Het project.	cddfb3f6136af429
+het project	werkbasis	7dfa2568e80ca100e8796e71839528a1533fc296bdac53038d25f7fe5c65cc59	5799	confirmed		Het project.	a864adbb33b5e4e9
 de code	werkbasis	0e208f6dba79691372cf89a53aaaae3da9e578c7892c8d22e6aa96487ee580dc	5172	unconfirmed	not given back: code	De kolde.	644935ee70c783fd
 de test	werkbasis	190272e96642cf0b8d584aecc89b3e01dfc0745f1bd271fdf95c76a7e23928ce	5015	confirmed		De test.	f7965eb5c95f8d46
 de fout	werkbasis	db7de82dad3a6391251d08c476da619e30867f71ce9d6c65a0a5aca02fca1119	4859	confirmed		De fout.	9920941318bdbe8c
@@ -451,8 +451,8 @@ het verslag	werkbasis	73c24e2ddfc0bd01d78df9029cf256a57ecbd926dc6e23bfcd47169bef
 het thuiswerk	werkbasis	b321fd250bd0106cbfd3438a1cca02b7e17d36aaa18ee30adc0e364ac5d954cb	6269	confirmed		Het thuiswerk	a5a0aba1c90331a0
 het kantoor	werkbasis	135943f47c75af4d04c435d4a43072ff0fb1da89d114d2f6840d5dbf47247636	6426	confirmed		Het kantoor.	35c9e30dcfe9742c
 de afspraak	werkbasis	3c52f6df21305271df64090b1e0aaa57a31602863ea26c4c92fa4ac21419f1a5	5642	confirmed		De afspraak	5c03f076fc520652
-Hallo Tom, ik werk vandaag aan een project voor een klant.	werkbasis	c4fa5c3985b2474129f1eebaafac310a6455e07a71c94c040239fb2f81b7859e	19121	confirmed		Hallo Tom, ik werk vandaag aan een project voor een klant.	7b7b179db4e9eca1
-Ik werk al een week aan het project.	werkbasis	4026593e5f456e0bcc41f9b54d459caf7d9983ac71810806ae194f886aba36d5	11755	confirmed		Ik werk al een week aan het project.	2223271d56a879aa
+Hallo Tom, ik werk vandaag aan een project voor een klant.	werkbasis	28f235df62c61f2cd96094c02eaf1e2fe7e0e7bb819ed6ff3ea4947c871f2e5f	19121	confirmed		Hallo Tom, ik werk vandaag aan een project voor een klant.	e537addadc80aebc
+Ik werk al een week aan het project.	werkbasis	e3734a1fc9737193ded17d5e4569c1cf5bd2c4b9ad7df801f80e73a7fccef561	11128	confirmed		Ik werk al een week aan het project.	33de9235a7761ae6
 De klant is vandaag hier.	werkbasis	bf1ae5c1729a4de0160093beb78655a29f74099e7eec13ee558da6a589c967c0	10971	confirmed		De klant is vandaag hier.	030767d970cddbe1
 De code heeft een fout.	werkbasis	b3cacee4e30f28feddc81842e2ede309df2de664b3991d7fc1f6cc7a4c13f964	9247	confirmed		De code heeft een fout.	fa397478c3b73a42
 Misschien is het probleem de server.	werkbasis	7908858164b7dbbca5234574afc05949c7cc61483bc24586b80f13ab2157c007	11128	confirmed		Misschien is het probleem de server.	03cf6c3682e47c2c
@@ -762,7 +762,7 @@ Hij kan mij morgen helpen.	kunnen	8fbd5eb56b54595fac1c2f46b08211f2b022c541a8b203
 Ik moet dat onthouden.	kunnen	0aad832b043116bafa00ae11ee8905bd146fd40e36a5f0f09701375610790bf5	7680	confirmed		Ik moet dat onthouden.	2552689acb127c15
 Wij gaan in Gent wonen.	kunnen	2142e8d3b7edb7da7098e8e0345bc0b42736afaaebd7436162307c6aca498741	9561	confirmed		Wij gaan in Gent wonen.	d2e5fc93917ab968
 Hallo Tom, kun je morgen om tien uur komen?	kunnen	c6c8b486968e42c464709086aded1425b886eba98de636f34d214d892740e3fd	16457	confirmed		Hallo Tom, kun je morgen om tien uur komen?	298b86db47b1ddbe
-Bij Novatech moeten we het project afwerken, want de klant wil het vrijdag.	kunnen	d4d7c81a71af1d7f5314d0f0d505692114c267f3df03fd9a0618c5a783a1e936	22413	confirmed		Bij Novatech moeten we het project afwerken, want de klant wil het vrijdag.	be22643d25d59679
+Bij Novatech moeten we het project afwerken, want de klant wil het vrijdag.	kunnen	50580869952b5886d38bf924f7f968b3e04847b7202d21b074b98bf5ad62d998	22570	confirmed		Bij Novatech moeten we het project afwerken, want de klant wil het vrijdag.	5b870d539a95df72
 Ik denk dat het lukt, maar ik weet het niet zeker.	kunnen	467fa7b0f1dc85137c172271370c595cf5830f0319c2f50c0429c8c0ff2b87b1	15830	confirmed		Ik denk dat het lukt, maar ik weet het niet zeker.	ac5b051c5d6c3c19
 Wil jij dat aan de klant uitleggen?	kunnen	ff3ae845074301385d77ab22db78564660a721d94b275c4b6244905974ff299f	11755	confirmed		Wil jij dat aan de klant uitleggen?	ef7b918d05324a68
 Ik kan dat niet beloven, maar ik wil het proberen.	kunnen	88c7778759966aadb210072acb04f573d5cb69eaeec8791b907210a8d02ed5ab	16143	confirmed		Ik kan dat niet beloven, maar ik wil het proberen.	ad18fcd53467676b
@@ -1041,7 +1041,7 @@ rijst	eten	c2d3d1a5677bd6da28f68917cb71dc2d7537906f3d3c74c016662be7103ee73f	4075
 aardappel	eten	5315452489663cd0258cecd65abf3fb49203cbd8ac6685aa3fbde1c4090201e9	4702	confirmed			1981241298c0ebc1
 tomaat	eten	db4b519f043891b7bdacca25f8832cb06856696bcb9d8bba619008ae763b92be	3918	confirmed			23de385e1a1b7782
 wortel	eten	31665a6c7372d6fc45f15abc331a198d70bba26113ee94c30650f60c8dd265b9	4545	confirmed			5af3620d123ef2f7
-ajuin	eten	d8233be2f202fa5413eb5149993852c7fac743b84a8ac865bf841158f472c398	4545	confirmed			aaf9b8cabf883b20
+ajuin	eten	3bb50b680f095d92ad1b1ae4ddb1aa2bb29d8e60e69e8d1043118d3bb648579c	4388	confirmed			39a8ff3e0c751057
 kip	eten	0cc7011f384faf850ffbc55a6336c7515a9be9b4f4903e55ced4f895aff3b48d	3134	confirmed			87a27f660421d34b
 worst	eten	7766579a3063683faacfa91b9d88f8694aaf6e711a576f312ec2ef133c4258e4	4232	confirmed			6867412273be85ca
 pizza	eten	0d49665196a8a732ddec2626e8bea66699cf566f8cfc54291682c895cdd50811	3605	confirmed			cf2ed21a4feae2a1
@@ -1081,7 +1081,7 @@ de rijst	eten	d979739831c93bbb8e693b19cc166af93de6900b46407e3d4ff78c741d22ae06	5
 de aardappel	eten	8a5fbcc4cb86a3f0eef7f6c43c4a1c9a677842da5c59639296de9226fb7ca31b	5956	confirmed		De aardappel.	d0d3d076487e184a
 de tomaat	eten	9d6eec872d5d595221fa516059224502785216b105fb353f76aea4d606e9f02e	5642	confirmed		De tomaat.	4f8c944866c7c3b7
 de wortel	eten	fdf354f88071d116a150c3ce15bd1387394c89c85d249ebe6330f10c2aaf6976	5485	confirmed		De wortel.	c52d4a9976d79f9f
-de ajuin	eten	6192e8759487e98640d73445d9a0bd0e0929bb3e1968f08f58dfd6ffb64d7295	5485	unconfirmed	not given back: ajuin	De aijen.	0a3e3cb41be9726e
+de ajuin	eten	50ad170aa56295795a60a19ded17fcf0d9edb378071a554a0d0efefb56dee759	5329	unconfirmed	not given back: ajuin	De ION.	017d89fa6afbd38f
 de kip	eten	ea71fbbe4d458a556fc8df744a34daa1fca65a3538337c80819add45e45873be	4075	confirmed		De kip.	5d7536e7ebd93ad4
 de worst	eten	7f9455e497b19052a336ac16757f1eaab629af8c81619dfdf9f6bc69f92676ad	5015	confirmed		De worst.	4d93d1b6d5c70603
 de pizza	eten	d0af76eeebf9f5942ba08315ca473b8c05d3af2c19da3a6fd3ad3cb6ff394b11	4859	unconfirmed	not given back: pizza	De Pisa.	c0ec4fe3e6ef5dea
@@ -1541,7 +1541,7 @@ Ik ben blij, want de zon is warm.	gevoel	7956bf07da97e26394044cbf2cec42814dfa48f
 Mijn werk bij Novatech is interessant, maar soms ook moeilijk.	gevoel	a92c2fa70fad59f5ac5c9a620b62c3b52a82c34b7cc0549da16d2de3fddd0790	21316	confirmed		Mijn werk bij Novatech is interessant, maar soms ook moeilijk.	b8b7f91e9bb8693d
 Gisteren was ik zenuwachtig, want ik had een belangrijke vergadering.	gevoel	b4c0a917ed6474b95646005167a18ffc86c1fd9a612d25e50770532a4cad3323	21786	confirmed		Gisteren was ik zenuwachtig, want ik had een belangrijke vergadering.	d2b5ea5d62ad969b
 Nu is het klaar en ik ben echt tevreden.	gevoel	9021263715077383d6a5635ea76b9ec605e69ca1e669184339c3bfb831384921	13636	confirmed		Nu is het klaar en ik ben echt tevreden.	b8838116cdca4b2b
-Mijn baas vindt het project ook goed.	gevoel	716e4e61c653afadd2ff912aa56ab1648962867cedc97e4bbb345a76fa8f8001	11755	confirmed		Mijn baas vindt het project ook goed.	94d6963e34697fd2
+Mijn baas vindt het project ook goed.	gevoel	c27f78bad3735ba991bef2faa9c9ce8fb1ac878c21cdf96bfbc11c74e052817d	11755	confirmed		Mijn baas vindt het project ook goed.	549286a4aadc4df0
 En jij?	gevoel	11188fd6c04ccef2918dbb1f35fa7066c85d58cafd797afac5ad881dc12b1975	3918	confirmed		En jij?	d0995712cc04c172
 Hoe voel je je vandaag?	gevoel	1386dad649d363743505fcba317d26e1f820ec34ed6c08f10332f32c73e5a7d0	8620	confirmed		Hoe voel je je vandaag?	6fcffa63084205b2
 Ben je blij, of ben je een beetje triestig?	gevoel	91ed5930443472ff2ae74d4b3719537bbd13d5446620853495baa86d2b6a8fdc	14733	confirmed		Ben je blij of ben je een beetje triestig?	26ac43f04b0931d5
@@ -2008,7 +2008,7 @@ Helaas is de server vandaag kapot, dus we moeten eerst even wachten.	woordjes	46
 Trouwens, de koffie is zelfs gratis, en die is meestal lekker.	woordjes	95ae945350a7ce445ef132e405c02f4dddab2e209bd56bdfcb05f815003a5193	21786	confirmed		Trouwens, de koffie is zelfs gratis, en die is meestal lekker.	8ad179bae9ed0a0f
 Eigenlijk heb ik straks een vergadering, maar ze begint waarschijnlijk heel laat.	woordjes	831ee33c29bf17c9d53a6e815368743a653a18d0130d103c5d551417df69fbf4	23980	confirmed		Eigenlijk heb ik straks een vergadering, maar ze begint waarschijnlijk heel laat.	f0ae74c951d6dc3d
 Blijkbaar is de baas ziek, want hij is niet op kantoor.	woordjes	ef56855feb9f4761418f3e26a97d4af33f755a50a3725e1c71387082c34548b1	19905	confirmed		Blijkbaar is de baas ziek, want hij is niet op kantoor.	7abb7753c796aef9
-Dat is jammer, maar ik werk dan gewoon aan mijn project.	woordjes	256bb9d7318279e82a3b94cc033f45f002b8e11a383f878ea40000b19f5c6ad1	17868	confirmed		Dat is jammer, maar ik werk dan gewoon aan mijn project.	5e4dc4c2f0d52ad7
+Dat is jammer, maar ik werk dan gewoon aan mijn project.	woordjes	04b23d0d1376894e60077bd1691db9e96b67018d43d0fb512829e84276a5e4a4	18024	confirmed		Dat is jammer, maar ik werk dan gewoon aan mijn project.	f74a32953ea52bd8
 Om twaalf uur eten we samen in de refter, want dat is gezellig.	woordjes	fd91684cd18ddd967fff1d2030ad537c1b52ce5651a6f2cf0ebec697b7ae17cd	22256	confirmed		Om 12 uur eten we samen in de Refter, want dat is gezellig.	c08292ae02cbf013
 Enkel op vrijdag gaan we soms naar het café, omdat iedereen dan vroeg klaar is.	woordjes	698de568b4910de86e2d2039926cbd372279cd3d8574044dbafd661c343fb719	25391	confirmed		Enkel op vrijdag gaan we soms naar het café omdat iedereen dan vroeg klaar is.	756704061ad7fcd4
 Zeg gewoon wat je nodig hebt, want iedereen wil je helpen.	woordjes	4d7946b8034a99b92e2175b59704e8cf8081739d8a159220367dd324341ab4f0	18651	confirmed		Zeg gewoon wat je nodig hebt, want iedereen wil je helpen.	939a6a0e406b3873
@@ -2466,7 +2466,6 @@ de moeite	dingen	45067fea30cfe4a513264b32b68140605345221e8ca790d7e2afdbc540beee7
 Waar is het ding dat ik zoek?	dingen	b1b92e3626c9becb14341778e17904e1e580e8147833d28002469c26adaad983	8934	confirmed		Waar is het ding dat ik zoek?	a1435fbeef03f1ee
 Ik werk op de plek waar jij woont.	dingen	03942084835272a0607c20896f70346660ee52a28c1f8ed9c2776c3ae0c60527	11598	confirmed		Ik werk op de plek waar jij woont.	0f9dcf3dac81544c
 Dat is de man die ik ken.	dingen	f7371ca6dadacd5f43532371b311e365cfb9bb1a277aae89eeb7e9a7156fc1ee	8307	confirmed		Dat is de man die ik ken.	cddd07a2a1fd9eac
-Goeiedag, Tom, ik heb een idee voor het project bij Novatech.	dingen	bec57cf0a8f06d490da3d30800632c32ed13897bab2c6a08371ca6a1aee5003d	21943	confirmed		Goeiedag, Tom. Ik heb een idee voor het project bij Novatech.	33b4c85c39fa10c0
 Er is een probleem met de planning, en ik weet de reden.	dingen	0112ea562796ef1e02c2c93d1d4ad2bbeec0e72b0980fff1a8735a2909b2ccdc	16927	confirmed		Er is een probleem met de planning en ik weet de reden.	b7921be0f4962a17
 We doen te veel dingen tegelijk, en daarom maken we fouten.	dingen	666dccc47b768d2be02244c348bd0c4105e2f7c7bdfa9d3d5c29dfe53ea8904f	18024	confirmed		We doen te veel dingen tegelijk en daarom maken we fouten.	1901b28edd8f737d
 Er zijn twee manieren, en het verschil is groot.	dingen	27ec3f11ea31a093c3c065f21ddf06fdd6a9c35050f0977179931714d8ac8869	16457	confirmed		Er zijn twee manieren en het verschil is groot.	4cfa4b22becbbca3
@@ -2837,7 +2836,7 @@ de veiligheid	project	d8dbb6f5b916ae33ef61c8f12d25201f5228be0d6da9ce3ec864e83966
 Ik zal het dossier nakijken.	project	9942aa0876f864faeb995d11a8683f929e73083059a1243bdce418e9f2efa432	9404	confirmed		Ik zal het dossier nakijken.	0e73b987440fc08a
 Zal ik de server herstarten?	project	28b854d3c4310478300f2436ca14fd303bb69d6eb0340e0a4a5bb5f492309ae1	9874	confirmed		Zal ik de server herstarten?	881050218983a8af
 Zullen we morgen beginnen?	project	8e4dec7dd5879d328556d7529a7bd2c67448877eeca20508a98edd65289a713c	8150	confirmed		Zullen we morgen beginnen?	2b9854946ac4f8bd
-Goeiedag Tom, vandaag moeten wij de nieuwe versie van het project opleveren.	project	f291669b82e3a77d22da9ba2f0468b960b933f118962b61c51bb2b7dd6595bea	23823	confirmed		Goeiedag Tom, vandaag moeten wij de nieuwe versie van het project opleveren.	2731a0bb54f0314b
+Goeiedag Tom, vandaag moeten wij de nieuwe versie van het project opleveren.	project	515277e5865df8bd4ecc36bd711d2e9278943b22ee7b56f1d8b048777e15bd97	23510	confirmed		Goeiedag Tom, vandaag moeten wij de nieuwe versie van het project opleveren.	025a6ae67f7b40b7
 De klant wacht op de wijziging en ik ben er nog mee bezig.	project	cc7ebf0b147d00b3ba885ad936f3b5131bb90f6be04c6e5a80d34ffa91597e93	18024	confirmed		De klant wacht op de wijziging en ik ben er nog mee bezig.	a76fa1544d43bfe5
 Mijn collega moet de aanpassing nakijken en goedkeuren.	project	1b7a6fcaac758c0e52815f1b45dedc58a5e6bcf4d4409113e146ac03da790fcc	17241	confirmed		Mijn collega moet de aanpassing nakijken en goedkeuren.	4e44ae544f885a7a
 Maar er is een storing en de gebruikers hebben geen toegang.	project	f39b98a64fc5b7750c2ef77ac15f98ef4bd336fb650163235c93f4aa8c70f350	18808	confirmed		Maar er is een storing en de gebruikers hebben geen toegang.	1af2abbbbfc1eca0
@@ -2978,7 +2977,7 @@ Ik wil er twee proeven.	koken	e3eafd8c190a48ef496a34500be1fa5a9687cd6671d3c1cad9
 Vanavond kook ik voor jou een Vlaams gerecht, Tom.	koken	97fa5ab802cf8791ee54daea0bb588c3a9a3f3dc2c5c61ea626ce5c69977feae	18024	confirmed		Vanavond kook ik voor jou een Vlaams gerecht, Tom.	138aac723791aa73
 Zij brengt een fles wijn.	koken	1c5e8c8d372f42cc01830836d3073805035e4415301f929d491723e9541a74c3	9404	confirmed		Zij brengt een fles wijn.	c795d7f974145985
 Ik maak stoofvlees met stoemp.	koken	e307d3e5ef31e373ef166cffd1a87af1394abb06041c859b6f620ed69af08ec0	10501	unconfirmed	not given back: stoofvlees	Ik maak stofvlees met stoemp.	09dcc8d4ea48c231
-Eerst schil ik de ajuin en de knoflook.	koken	f891972876bfff402e795b40a5b39ebf66289f47f537aa3d88f98eb919843800	13636	unconfirmed	not given back: schil, ajuin	Eerst schilde ik de ajan en de knoflook.	e6edd335abc26ff8
+Eerst schil ik de ajuin en de knoflook.	koken	d4c8badd63c02cdd9334f414f427766c6ff2a8ca6fb697ccbe97b27dae66258c	14419	unconfirmed	not given back: schil	Eerst schilde ik de ajuin en de knoflook.	44a7f0915ad6ac5e
 Daarna snij ik het vlees in kleine stukken.	koken	a24728a9793588186e080ae83e805ebfdc15db9de69c7c517719776de394bed2	15360	confirmed		Daarna snij ik het vlees in kleine stukken.	52826ef5a4ef6bfd
 In de pan bak ik het vlees met boter.	koken	faea9df301add52b0cb9b91f774f032237bdae7a6d3f73e282e1fdf492a678fe	12382	confirmed		In de pan bak ik het vlees met boter.	b2f65e9dbd5084ea
 Dan doe ik bier en suiker in de pot.	koken	8a36c21837f6fc2dede7c84d1e947b67846ba9028bfc0b40eb8f7273f582e0f5	14419	confirmed		Dan doe ik bier en suiker in de pot.	a3867583f270b6a2
@@ -3458,7 +3457,7 @@ Nee, geen blokkers.	scenarios	87fd320b07d5c9fa29068deca3c8c1cf2d5d80c46e0678f556
 Ja, redelijk druk. En bij u?	scenarios	97e2838315f435cd2c98987b9e7c3836466f08303fb99807bf3a507cec31e2de	15516	confirmed		Ja, redelijk druk. En bij u?	878506de75bbd454
 Ik volg het voetbal niet zo, eerlijk gezegd.	scenarios	3a3e1649a4e7b60c96faafea883405bd231a9c0651fbbfca6ac4688750162b6e	16143	confirmed		Ik volg het voetbal niet zo, eerlijk gezegd.	382af869f2b644e7
 Ja, tot later. Nog een goede dag!	scenarios	19af2d2faee307f6243dba4b310115e350cbf2647de10ac06db0f085e2a8cc06	17397	confirmed		Ja, tot later. Nog een goede dag.	b84c1cedfaf6c93e
-Ja, natuurlijk. Het project loopt goed.	scenarios	db5d71329afab20b886775039682dceaedaf3a7f1c146a71792e88ad9a420fb4	19121	confirmed		Ja, natuurlijk. Het project loopt goed.	0f2b74115795952c
+Ja, natuurlijk. Het project loopt goed.	scenarios	96f6d6a596d8f7c52283cc90ada53c2735abbc2776216ca6ccf14a76bdad0eda	18651	confirmed		Ja, natuurlijk. Het project loopt goed.	f6be46243fc35fb8
 Ja. We liggen ongeveer op schema.	scenarios	d616fe858bd45516675037e297c6b780c0fcd5c0fa2c457365b0d9565bd3d8e2	16614	confirmed		Ja, we liggen ongeveer op schema.	3e139d125fbe55b0
 Dat wordt krap, denk ik.	scenarios	07bb701cd1696c6c8b2e6be314a63237717f3d8e5e3ba8bb9497317515e2701f	10031	confirmed		Dat wordt krap, denk ik.	f0e35685d2f8a04d
 Dat gaat lukken.	scenarios	1f40c04fef32f50ad1d25a0aaa6be3b4a5b09dcdb3d677999bbdb2d89f3f5687	6269	confirmed		Dat gaat lukken.	f2a44b8415c96873

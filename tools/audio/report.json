@@ -1,19 +1,19 @@
 {
   "version": 1,
   "strings": 3842,
-  "recorded": 3702,
-  "held": 140,
-  "bytes": 28139122,
+  "recorded": 3701,
+  "held": 141,
+  "bytes": 28115925,
   "states": {
-    "confirmed": 3453,
+    "confirmed": 3452,
     "unconfirmed": 249,
-    "held": 140
+    "held": 141
   },
   "reasons": {
     "no dictionary": 109,
     "not given back": 140,
     "uncorrected": 1,
-    "second voice": 60,
+    "second voice": 61,
     "reading": 47,
     "both voices": 18,
     "misread": 15
