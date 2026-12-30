@@ -52,7 +52,9 @@ stop_suites() {
   done
   return 0
 }
-trap 'stop_suites; [ -z "$BEATER" ] || kill "$BEATER" 2>/dev/null || true; rm -rf "$LOGS"' EXIT
+trap 'trap "" INT TERM HUP; stop_suites; [ -z "$BEATER" ] || kill "$BEATER" 2>/dev/null || true; rm -rf "$LOGS"' EXIT
+# Le trap de sortie ignore d'abord INT, TERM et HUP : un second signal pendant l'arrêt ne coupe pas le nettoyage court (suites, boucle, dossier).
+# Ce que l'arrêt ne couvre pas : une suite au milieu d'un spawnSync à elle (hooks.js, audio.js, sources.js...), dont le processus enfant peut lui survivre sous Linux.
 # Un signal d'arrêt, envoyé au seul shell, passe aussi par le trap de sortie : le shell attend xargs avec « wait », que le signal
 # interrompt, alors qu'une commande lancée au premier plan le ferait attendre jusqu'à la fin des suites. Un SIGKILL ne passe par aucun
 # trap, et la boucle des lignes s'arrête alors seule (beat), au plus une seconde après.

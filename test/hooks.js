@@ -77,6 +77,47 @@ for (const f of fs.readdirSync(kit).filter(f => f.endsWith('.md'))) {
   ok(!/[Dd]ispatch[^.]*\bforeground\b/.test(page(f)), f + ' ne demande aucun agent au premier plan');
   ok(!/never\s+end\s+your\s+turn/.test(page(f)), f + ' ne défend plus de terminer son tour');
 }
+/* Un TERM ou un INT reçu par fanout.js arrive à l'enfant, et à l'outil que l'enfant attend. Le vrai travail de l'enfant est remplacé par un faux : le parent du
+   fichier, tel qu'il est écrit, avec un enfant qui note son numéro, lance un petit processus qu'il attend avec spawnSync (comme le processus de contrainte), et
+   dort. Le signal est celui du fichier : « process.emit » appelle ses gestionnaires, car Windows ne laisse envoyer à node aucun signal que le processus puisse
+   voir (il le tue d'un coup) : sous Windows ce contrôle montre que le gestionnaire est branché et qu'il tue l'enfant, pas que le signal d'un autre processus l'atteint ;
+   ailleurs le même contrôle envoie un vrai TERM. L'enfant et son petit processus doivent être morts, et vite. */
+const fanSrc = fs.readFileSync(path.join(ROOT, 'test/tools/fanout.js'), 'utf8');
+const fanParent = fanSrc.slice(0, fanSrc.indexOf('const ROOT = path.resolve(process.argv[2]'));
+const fanDir = tempDir('fanout-stop-');
+const fanFile = path.join(fanDir, 'fanout.js');
+fs.writeFileSync(fanFile, fanParent.replace('  return;\n}', "  if (process.env.EMIT_SIG) setTimeout(() => process.emit(process.env.EMIT_SIG), 1500);\n  else if (process.env.PARENT_PID_FILE) fs.writeFileSync(process.env.PARENT_PID_FILE, String(process.pid));\n  return;\n}")
+  + "const { spawnSync: sp } = require('child_process');\nfs.writeFileSync(process.env.CHILD_PID_FILE, String(process.pid));\nsp(process.execPath, ['-e', \"require('fs').writeFileSync(process.env.TOOL_PID_FILE, String(process.pid)); setTimeout(() => {}, 8000)\"], { stdio: 'inherit' });\n");
+const gone = pid => { try { process.kill(pid, 0); return false; } catch (e) { return e.code === 'ESRCH'; } };
+const fanStop = (how) => {
+  const pf = n => path.join(fanDir, how + '.' + n);
+  const e = Object.assign({}, env, { FANOUT_LIMIT: '', CHILD_PID_FILE: pf('child'), TOOL_PID_FILE: pf('tool'), PARENT_PID_FILE: pf('parent') });
+  if (how === 'emit') e.EMIT_SIG = 'SIGTERM';
+  const t0 = Date.now();
+  const p = require('child_process').spawn(process.execPath, [fanFile], { env: e, stdio: 'ignore' });
+  const done = new Promise(res => p.once('exit', (code, sig) => res({ code, sig })));
+  return { p, done, pf, t0 };
+};
+const fanChecks = async () => {
+  const r = fanStop('emit');
+  const out = await Promise.race([r.done, new Promise(res => setTimeout(() => res({ code: 'trop long' }), 6000))]);
+  const secs = (Date.now() - r.t0) / 1000;
+  if (out.code === 'trop long') r.p.kill();
+  await new Promise(res => setTimeout(res, 500));
+  const pids = ['child', 'tool'].map(n => Number(fs.readFileSync(r.pf(n), 'utf8')));
+  ok(out.code === 143 && secs < 6 && pids.every(gone), 'fanout.js : un TERM reçu par le parent arrête l\'enfant et l\'outil qu\'il attend, sans attendre sa fin, et sort en 143 : ' + JSON.stringify(out) + ' ' + secs + ' s, morts ' + pids.map(gone));
+  if (process.platform !== 'win32') {
+    const t = fanStop('real');
+    /* le TERM part quand l'enfant et l'outil ont écrit leur numéro (jusqu'à dix secondes), non après un délai fixe : une machine chargée ne rend pas le contrôle instable */
+    for (let i = 0; i < 100 && !['child', 'tool'].every(n => fs.existsSync(t.pf(n)) && fs.readFileSync(t.pf(n), 'utf8') !== ''); i++) await new Promise(res => setTimeout(res, 100));
+    t.p.kill('SIGTERM');
+    const o2 = await Promise.race([t.done, new Promise(res => setTimeout(() => res({ code: 'trop long' }), 6000))]);
+    if (o2.code === 'trop long') t.p.kill('SIGKILL');
+    await new Promise(res => setTimeout(res, 500));
+    const p2 = ['child', 'tool'].map(n => Number(fs.readFileSync(t.pf(n), 'utf8')));
+    ok(o2.code === 143 && p2.every(gone), 'fanout.js : un vrai TERM arrête de même l\'enfant et son outil : ' + JSON.stringify(o2) + ' morts ' + p2.map(gone));
+  } else console.log('  (sous Windows, le vrai TERM de fanout.js n\'est pas essayé : node y est tué d\'un coup)');
+};
 for (const f of ['task-controller.md', 'batch-controller.md', 'closing-review.md']) {
   ok(/end your turn: that is how you wait/.test(page(f).replace(/\s+/g, ' ')), f + ' dit comment attendre un agent');
 }
@@ -304,22 +345,23 @@ ok(!orphan.error && Date.now() - killed < 20000, 'run-all.sh : un shell tué (SI
 // six secondes, puis laisse une trace ; un TERM le fait sortir aussitôt, sans trace, comme le vrai node. Le TERM part quand les huit suites tournent (xargs
 // n'en lance pas d'autre avant six secondes), du shell lui-même (un TERM venu de node ne passerait pas par le trap sous Windows). Après le TERM : le code 130,
 // moins de trois secondes, aucune trace laissée par une suite, et le dossier temporaire retiré.
-const termCheck = shell => {
+const termCheck = (shell, twice) => {
 const termDir = tempDir('run-all-term-').split(path.sep).join('/');
 ['bin', 'surv', 'began', 'tmp', 'test'].forEach(d => fs.mkdirSync(path.join(termDir, d)));
-fs.writeFileSync(path.join(termDir, 'bin/node'), '#!/bin/sh\n: > "$SURV/../began/$$"\ntrap \'kill $p; exit 143\' TERM\nsleep 6 &\np=$!\nwait $p\n: > "$SURV/$$"\n');
+/* avec « twice », chaque fausse suite met une seconde à céder au TERM : l'arrêt dure assez pour qu'un second TERM le surprenne, et le délai permis passe de 3 à 8 s (mesuré : 3 à 4 s sur ce bureau) */
+fs.writeFileSync(path.join(termDir, 'bin/node'), '#!/bin/sh\n: > "$SURV/../began/$$"\ntrap \'' + (twice ? 'sleep 1; ' : '') + 'kill $p; exit 143\' TERM\nsleep 6 &\np=$!\nwait $p\n: > "$SURV/$$"\n');
 fs.writeFileSync(path.join(termDir, 'build.sh'), 'echo built\n');
 fs.writeFileSync(path.join(termDir, 'test/run-all.sh'), runAll);
-const termed = spawnSync('sh', ['-c', `cd "${termDir}" && { PATH="$(cd bin && pwd):$PATH" SURV="${termDir}/surv" TMPDIR="${termDir}/tmp" JOBS=8 ${shell} test/run-all.sh > out.txt 2>&1 & P=$!; for i in $(seq 30); do [ $(ls began | wc -l) -ge 8 ] && break; sleep 1; done; t=$(date +%s); kill -TERM $P; wait $P; echo "code=$? secs=$(( $(date +%s) - t ))"; sleep 8; echo "began=$(ls began | wc -l) left=$(ls surv | wc -l)"; }`],
+const termed = spawnSync('sh', ['-c', `cd "${termDir}" && { PATH="$(cd bin && pwd):$PATH" SURV="${termDir}/surv" TMPDIR="${termDir}/tmp" JOBS=8 ${shell} test/run-all.sh > out.txt 2>&1 & P=$!; for i in $(seq 30); do [ $(ls began | wc -l) -ge 8 ] && break; sleep 1; done; t=$(date +%s); kill -TERM $P; ${twice ? 'sleep 0.3; kill -TERM $P; kill -INT $P;' : ''} wait $P; echo "code=$? secs=$(( $(date +%s) - t ))"; sleep 8; echo "began=$(ls began | wc -l) left=$(ls surv | wc -l)"; }`],
   { env: Object.assign({}, env, { CI: '' }), encoding: 'utf8', timeout: 90000 });
 const termOut = termed.stdout || '', termSecs = Number((termOut.match(/secs=(\d+)/) || [])[1]);
-ok(/code=130\b/.test(termOut) && termSecs <= 3 && /began=8 left=0\b/.test(termOut) && fs.readdirSync(path.join(termDir, 'tmp')).length === 0,
-  shell + ' : run-all.sh : un TERM envoyé au seul shell l\'arrête aussitôt (130), les suites avec lui, et retire son dossier temporaire : ' + termOut.trim().replace(/\n/g, ' '));
+ok(/code=130\b/.test(termOut) && termSecs <= (twice ? 8 : 3) && /began=8 left=0\b/.test(termOut) && fs.readdirSync(path.join(termDir, 'tmp')).length === 0,
+  shell + (twice ? ' : run-all.sh : un second TERM et un INT pendant l\'arrêt ne coupent pas le nettoyage (130, aucune suite, dossier temporaire retiré) : ' : ' : run-all.sh : un TERM envoyé au seul shell l\'arrête aussitôt (130), les suites avec lui, et retire son dossier temporaire : ') + termOut.trim().replace(/\n/g, ' '));
 };
 // Chaque shell que la machine a : la CI lance run-all.sh avec dash (ubuntu-latest, sans terminal, donc sans contrôle des tâches), le bureau avec bash.
 // Un shell absent est sauté, et la ligne le dit.
 ['sh', 'dash'].forEach(shell => {
-  if (spawnSync(shell, ['-c', 'exit 0']).status === 0) termCheck(shell);
+  if (spawnSync(shell, ['-c', 'exit 0']).status === 0) { termCheck(shell); termCheck(shell, true); }
   else console.log('  (sauté : ' + shell + ' est absent, le TERM de run-all.sh n\'y est pas essayé)');
 });
 
@@ -397,5 +439,7 @@ ok(rBare.status === 0 && /re-read docs\/agents\/plan-runs\/run-controller\.md/.t
 const tBare = runIn(tCmd, path.join(ROOT, 'test'), JSON.stringify({ source: 'startup', transcript_path: 'C:/x/p/1.jsonl' }));
 ok(tBare.status === 0 && (tBare.stdout || '').includes("This session's transcript: C:/x/p/1.jsonl"), 'sans crochets sous CLAUDE_PROJECT_DIR, le crochet du transcript imprime le chemin');
 
-console.log('\n' + (fails === 0 ? 'ALL CHECKS PASSED' : fails + ' CHECK(S) FAILED'));
-process.exit(fails ? 1 : 0);
+fanChecks().then(() => {
+  console.log('\n' + (fails === 0 ? 'ALL CHECKS PASSED' : fails + ' CHECK(S) FAILED'));
+  process.exit(fails ? 1 : 0);
+});

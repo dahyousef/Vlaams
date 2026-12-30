@@ -528,9 +528,13 @@ async function suite(TMP) {
      verrou le garde jusqu'à sa mort, tuée comprise, et le système le lui reprend ; un autre dépôt, ou la copie d'un dépôt, a le sien */
   fs.writeFileSync(lock15, String(process.pid));
   same((await R.run({ root: R15 }, fakeDeps())).code, 0, 's. un fichier « lock » d\'un autre âge, au numéro d\'un processus vivant, ne bloque rien');
-  const holder = spawn(process.execPath, ['-e', "require(process.argv[1]).lock(process.argv[2]).then(() => { console.log('held'); setInterval(() => {}, 1000); })", path.join(AUDIO, 'lib', 'run'), R15], { stdio: ['ignore', 'pipe', 'inherit'] });
+  /* Le processus qui tient le verrou finit seul quand son parent n'est plus là : son entrée standard se ferme alors, et un TERM reçu par cette suite ne le laisse pas vivre. */
+  const HOLD = "require(process.argv[1]).lock(process.argv[2]).then(() => { console.log('held'); setInterval(() => {}, 1000); process.stdin.on('close', () => process.exit(0)); process.stdin.resume(); })";
+  const startHolder = root => spawn(process.execPath, ['-e', HOLD, path.join(AUDIO, 'lib', 'run'), root], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const heldBy = h => new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('le processus ne prend pas le verrou')), 20000); h.once('exit', () => rej(new Error('le processus est mort'))); h.stdout.once('data', () => { clearTimeout(t); res(); }); });
+  const holder = startHolder(R15);
   try {
-    await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('le processus ne prend pas le verrou')), 20000); holder.once('exit', () => rej(new Error('le processus est mort'))); holder.stdout.once('data', () => { clearTimeout(t); res(); }); });
+    await heldBy(holder);
     const other = (await R.run({ root: R15 }, fakeDeps())).lines[0], elsewhere = (await R.run({ root: R15 + '-bis', workers: 1, packs: ['u1'] }, fakeDeps())).code;
     /* un lien (une jonction sous Windows, qui n'exige aucun droit ; un lien symbolique ailleurs) vers le même dépôt partage son verrou :
        le nom vient du chemin réel, pas de l'écriture du chemin */
@@ -544,6 +548,14 @@ async function suite(TMP) {
     await gone;
     same([other, elsewhere, (await R.run({ root: R15 }, fakeDeps())).code], ['refused: ' + BUSY, 0, 0], 's. le verrou d\'un autre processus refuse d\'une ligne et pas un autre dépôt ; tué, le processus le lâche avec lui');
   } finally { holder.kill('SIGKILL'); }
+  /* un parent qui disparaît (un TERM, une coupure) ferme l'entrée du processus, qui finit seul et lâche le verrou */
+  const orphan = startHolder(at(TMP, 'r15-orphelin'));
+  try {
+    await heldBy(orphan);
+    const left = new Promise(res => orphan.once('exit', res)), late = new Promise(res => setTimeout(() => res('toujours là'), 10000));
+    orphan.stdin.destroy();
+    same(await Promise.race([left.then(() => 'fini'), late]), 'fini', 's. le processus qui tient le verrou finit seul quand son parent n\'est plus là (son entrée se ferme)');
+  } finally { orphan.kill('SIGKILL'); }
 
   /* t. ce qui attend au travail : l'MP3 doit être celui que son état juge, et l'état doit être entier */
   const R16 = at(TMP, 'r16'), stopAfter = n => { let k = 0; return () => (k++ < n + 1 ? 0 : 60000); };
