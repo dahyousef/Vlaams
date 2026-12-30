@@ -417,7 +417,7 @@ NL.tables.en = {
   creditsTatoebaBody: 'Example sentences and phrases, under CC BY 2.0 FR. Some translations are adapted: the lists give the author of each sentence and say which.',
   creditsListExamples: 'The example sentences', creditsListA1: 'The phrases of units 13 to 34', creditsListA2: 'The phrases of units 35 to 56',
   creditsWiktionary: 'Dutch Wiktionary: facts about words',
-  creditsWiktionaryBody: 'The gender of nouns, and which words are Belgian. Read through kaikki.org, under CC BY-SA 3.0. No definition is copied.',
+  creditsWiktionaryBody: 'The gender of nouns, which words are Belgian, and how words are said. Read through kaikki.org, under CC BY-SA 3.0. No definition is copied.',
   creditsListNouns: 'The nouns and their gender',
   creditsOpenTaal: 'OpenTaal: the word list',
   creditsOpenTaalBody: 'It checks the spelling of the course. Under the revised BSD licence or CC BY 3.0.',

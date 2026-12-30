@@ -418,7 +418,7 @@ NL.tables.fr = {
   creditsTatoebaBody: 'Les phrases d’exemple et des phrases des unités, sous CC BY 2.0 FR. Certaines traductions sont adaptées : les listes donnent l’auteur de chaque phrase et disent lesquelles.',
   creditsListExamples: 'Les phrases d’exemple', creditsListA1: 'Les phrases des unités 13 à 34', creditsListA2: 'Les phrases des unités 35 à 56',
   creditsWiktionary: 'Wiktionnaire néerlandais : des faits sur les mots',
-  creditsWiktionaryBody: 'Le genre des noms, et quels mots sont belges. Lu par kaikki.org, sous CC BY-SA 3.0. Aucune définition n’est reprise.',
+  creditsWiktionaryBody: 'Le genre des noms, quels mots sont belges et comment les mots se prononcent. Lu par kaikki.org, sous CC BY-SA 3.0. Aucune définition n’est reprise.',
   creditsListNouns: 'Les noms et leur genre',
   creditsOpenTaal: 'OpenTaal : la liste de mots',
   creditsOpenTaalBody: 'Elle contrôle l’orthographe du cours. Sous licence BSD révisée ou CC BY 3.0.',
