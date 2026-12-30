@@ -129,6 +129,20 @@ async function suite(TMP) {
   same((await why({ evaluate: async () => turn++ < 2 ? true : undefined }))[0], 'the recogniser gave undefined, not a text', 'ce qui n\'est pas un texte n\'est pas un verdict');
   turn = 0;
   same((await why({ evaluate: () => turn++ < 2 ? Promise.resolve(true) : new Promise(() => {}) }, 30))[0], 'the recogniser gave no answer in a minute', 'une carte qui se tait arrête la fabrication');
+  turn = 0;
+  const limit = p => Promise.race([p, new Promise(r => setTimeout(() => r(['rien après 5 s']), 5000).unref())]);
+  const never = () => new Promise(() => {}), late = 'Edge did not start the recogniser in five minutes';
+  same([await limit(why({ evaluate: never }, 30)), await limit(why({ evaluate: () => turn++ < 1 ? Promise.resolve(true) : never() }, 30))], [[late, 1, true], [late, 1, true]], 'un Edge qui ne démarre pas arrête la fabrication, à la carte comme au modèle, et tout est refermé');
+
+  /* ce qui décide d'une chaîne au travail */
+  const { basis, rulesOf } = require(path.join(TOOL, 'lib', 'heard'));
+  const verdict = { uncorrected: [], wrong: [], misread: [], none: [] }, PIN = { [pins.VOICE_A.ONNX]: { sha256: 'a' }, 'ear/config.json': { sha256: 'b' }, [pins.ONNX]: { sha256: 'c' } };
+  const base = [basis(verdict, new Map(), rulesOf('x\n', PIN)), basis(verdict, new Map(), rulesOf('x\r\n', PIN)), basis(verdict, new Map(), rulesOf('x\n', Object.assign({}, PIN, { [pins.ONNX]: { sha256: 'd' } })))];
+  same(new Set(base).size, 1, 'les fins de ligne et la voix du cours, que le cachet porte déjà, n\'y comptent pas');
+  const others = [basis(verdict, new Map(), rulesOf('y\n', PIN)), basis(verdict, new Map(), rulesOf('x\n', Object.assign({}, PIN, { [pins.VOICE_A.ONNX]: { sha256: 'd' } }))),
+    basis(verdict, new Map(), rulesOf('x\n', Object.assign({}, PIN, { 'ear/config.json': { sha256: 'd' } }))), basis(verdict, new Map([['a', 'b']]), rulesOf('x\n', PIN)), basis(Object.assign({}, verdict, { wrong: ['w'] }), new Map(), rulesOf('x\n', PIN))];
+  same(new Set(others.concat(base)).size, 6, 'd\'autres règles, une autre voix A, un autre reconnaisseur, une graphie, un mot contredit : la chaîne est jugée de nouveau');
+  ok(basis(verdict, new Map()) === basis(verdict, new Map(), rulesOf(fs.readFileSync(path.join(TOOL, 'lib', 'heard.js'), 'utf8'), pins.PINS)), 'par défaut, les règles sont celles de heard.js et des épingles');
   ok(/ear = ear \|\| openEar\(o\.root\); return \(await ear\)\.hear\(file\);/.test(fs.readFileSync(path.join(TOOL, 'make.js'), 'utf8')), 'make.js : le reconnaisseur s\'ouvre à la première écoute, qui reçoit son échec');
 }
 

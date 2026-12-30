@@ -395,7 +395,7 @@ async function suite(TMP) {
   const workFile = at(R9, '.cache', 'audio-work', packs.stamp('hallo', 'hallo', [], fp) + '.mp3');
   fs.mkdirSync(path.dirname(workFile), { recursive: true });
   fs.writeFileSync(workFile, 'pas un MP3');
-  fs.writeFileSync(workFile.replace(/mp3$/, 'json'), JSON.stringify({ state: 'confirmed', reason: '', heard: 'hallo' }));
+  fs.writeFileSync(workFile.replace(/mp3$/, 'json'), JSON.stringify({ state: 'confirmed', reason: '', heard: 'hallo', basis: '', sha256: sha('pas un MP3') }));
   made = [];
   res = await R.run({ root: R9, workers: 1, packs: ['u1'] }, fakeDeps());
   same([made, slice(R9, index(R9), 'hallo').subarray(0, FRAME.length).equals(FRAME)], [['hallo', 'dag', 'hoi / doei'], true], 'j. un fichier de travail invalide est refait, jamais mis en paquet');
@@ -502,6 +502,64 @@ async function suite(TMP) {
   same([shas().length, shas().slice(1), index(R14).packs[0].recordings.length], [3, before14.slice(1), 3], 'r. les autres enregistrements restent, « unchecked »');
   ok(/ confirmed /.test(shas()[0]) && report(R14).partial.join() === 'u1', 'r. la première est refaite, et le paquet reste partiel');
 
+  /* s. une commande à la fois : une chaîne ôtée pendant une fabrication serait perdue, ou son paquet le serait */
+  const R15 = at(TMP, 'r15'), all15 = packs.split(COURSE, ['u1', 'u2', 'u3']), stamps15 = R.stamps(COURSE, () => [], PINS2);
+  const lock15 = at(R15, '.cache', 'audio-work', 'lock'), work15 = (r, t, ext) => at(r, '.cache', 'audio-work', stamps15.get(t) + ext);
+  await R.run({ root: R15, workers: 1, packs: ['u1'] }, fakeDeps());
+  const said = [];
+  const inside = f => { try { said.push(f()); } catch (e) { said.push(e.message.replace(/\d+/, 'N')); } };
+  res = await R.run({ root: R15, workers: 1 }, fakeDeps({ make: async (text, out) => {
+    if (!said.length) { inside(() => R.pull(R15, all15, 'hallo', 'x', DAY, stamps15)); inside(() => R.again(R15, all15, 'hallo', stamps15)); said.push((await R.run({ root: R15 }, fakeDeps())).lines[0].replace(/\d+/, 'N')); }
+    return fakeDeps().make(text, out);
+  } }));
+  const BUSY = 'another making or pull is running (process N): wait until it ends, or remove .cache/audio-work/lock if that process is something else';
+  same([said, res.code, index(R15).packs.every(p => fs.existsSync(at(R15, 'audio', p.file))), rows(R15).length, fs.existsSync(lock15)], [[BUSY, BUSY, 'refused: ' + BUSY], 0, true, 7, false], 's. pendant une fabrication, ôter, rendre et fabriquer sont refusés d\'une ligne, et le verrou est lâché à la fin');
+  fs.writeFileSync(lock15, String(spawnSync(process.execPath, ['-e', '']).pid));
+  same([(await R.run({ root: R15 }, fakeDeps())).code, fs.existsSync(lock15)], [0, false], 's. le verrou d\'un processus mort est repris');
+
+  /* t. ce qui attend au travail : l'MP3 doit être celui que son état juge, et l'état doit être entier */
+  const R16 = at(TMP, 'r16'), stopAfter = n => { let k = 0; return () => (k++ < n + 1 ? 0 : 60000); };
+  await R.run({ root: R16, workers: 1, minutes: 1, packs: ['u1'] }, fakeDeps({ now: stopAfter(2) }));
+  fs.writeFileSync(work15(R16, 'hallo', '.mp3'), Buffer.concat([FRAME, Buffer.from('un essai que personne n\'a contrôlé')]));
+  fs.writeFileSync(work15(R16, 'dag', '.json'), '');
+  made = [];
+  res = await R.run({ root: R16, workers: 1, packs: ['u1'] }, fakeDeps());
+  same([made, res.code, slice(R16, index(R16), 'hallo').indexOf('personne')], [['hallo', 'dag', 'hoi / doei'], 0, -1], 't. un MP3 écrit depuis par-dessus, ou un état vide : la chaîne est refaite, jamais mise en paquet telle quelle');
+
+  /* u. ce qu'un arrêt a laissé au travail d'une chaîne rangée depuis ne revient pas */
+  const leave = (r, t) => { const mp3 = slice(r, index(r), t); fs.writeFileSync(work15(r, t, '.mp3'), mp3); fs.writeFileSync(work15(r, t, '.json'), JSON.stringify({ state: 'confirmed', reason: '', heard: t, basis: '', sha256: sha(mp3) })); };
+  leave(R16, 'hallo');
+  fs.writeFileSync(work15(R16, 'dag', '.mp3.2'), 'x');
+  R.pull(R16, all15, 'hallo', 'faux', DAY, stamps15);
+  R.again(R16, all15, 'hallo', stamps15);
+  made = [];
+  await R.run({ root: R16, workers: 1, packs: ['u1'] }, fakeDeps());
+  same([made, fs.readdirSync(at(R16, '.cache', 'audio-work'))], [['hallo'], []], 'u. une chaîne ôtée puis rendue est refaite, pas reprise ; le dossier de travail est vidé de ce qui n\'est plus dû');
+  leave(R16, 'dag');
+  await R.run({ root: R16, workers: 1, packs: ['u1'] }, fakeDeps());
+  same(fs.readdirSync(at(R16, '.cache', 'audio-work')), [], 'u. une fabrication où rien n\'est dû le vide aussi');
+
+  /* v. une chaîne ôtée le reste, même coupée au milieu, tant que son texte, sa lecture et la voix sont ceux qu'on a entendus */
+  for (const cut of ['index.json', 'records.tsv']) {
+    const R17 = at(TMP, 'r17-' + cut), rename = fs.renameSync;
+    await R.run({ root: R17, workers: 1, packs: ['u1'] }, fakeDeps());
+    fs.renameSync = (a, b) => { if (path.basename(b) === cut) throw new Error('coupé'); return rename(a, b); };
+    try { throws(() => R.pull(R17, all15, 'hallo', 'faux', DAY, stamps15), /^coupé$/, 'v. la coupure à ' + cut); } finally { fs.renameSync = rename; }
+    made = [];
+    await R.run({ root: R17, workers: 1, packs: ['u1'] }, fakeDeps());
+    same([made.indexOf('hallo'), heldRows(R17).map(h => h.text + ' ' + h.reason), index(R17).packs[0].recordings.map(r => r[0])], [-1, ['hallo pulled: faux'], ['dag', 'hoi / doei']], 'v. ôtée et coupée avant ' + cut + ' : la fabrication suivante la garde tenue, avec ses mots, hors de son paquet');
+  }
+  const R18 = at(TMP, 'r18'), fix18 = t => t === 'hallo' ? [[0, 'hɑlˈoː']] : [];
+  await R.run({ root: R18, workers: 1, packs: ['u1'] }, fakeDeps());
+  R.pull(R18, all15, 'hallo', 'faux', DAY, R.stamps(COURSE, fix18, PINS2));
+  made = [];
+  await R.run({ root: R18, workers: 1, packs: ['u1'] }, fakeDeps({ corrections: fix18 }));
+  same([made, heldRows(R18)], [['hallo'], []], 'v. ôtée alors que sa lecture a changé depuis l\'enregistrement : la suivante la refait, corrigée');
+
+  /* w. le refus tient sur une ligne */
+  res = await R.run({ root: at(TMP, 'r19'), workers: 1, packs: ['u1'] }, fakeDeps({ make: async () => { throw new Error('la carte s\'arrête\n  at plusieurs lignes'); } }));
+  same(res.lines.slice(-1), ['refused: la carte s\'arrête'], 'w. une erreur de plusieurs lignes n\'en donne qu\'une');
+
   /* ==================================================== 14. les processus : un par voie */
   const { openPool } = require(path.join(AUDIO, 'lib', 'pool'));
   const FAKE = path.join(TMP, 'fake-worker.js');
@@ -509,6 +567,7 @@ async function suite(TMP) {
     "const fs = require('fs');",
     "process.on('message', m => {",
     "  if (m.text === 'stop') { setImmediate(() => { process.exitCode = 3; process.removeAllListeners('message'); process.disconnect(); }); return; }",
+    "  if (m.text === 'mute') return;",
     "  if (m.text === 'boom') { process.send({ error: LINE }); return; }",
     "  fs.writeFileSync(m.out, process.argv[2] + '|' + m.text + (m.voice ? '|' + m.voice + '|' + m.clauses[0].ph : ''));",
     "  process.send({ spoken: m.text, ms: 1, edges: { lead: 0.05, trail: 0.05 } });",
@@ -525,6 +584,10 @@ async function suite(TMP) {
   await rejects(() => pool.make('a', outs[0], 1), /^a worker stopped$/, 'pool : une voie arrêtée refuse la suite');
   same((await pool.make('a', outs[0], 0)).spoken, 'a', 'pool : l\'autre voie continue');
   pool.close();
+  const mute = openPool(TMP, 1, FAKE, 50);
+  await rejects(() => within(mute.make('mute', outs[0], 0)), /^a worker gave no answer in five minutes$/, 'pool : un processus qui se tait rejette son travail');
+  await rejects(() => mute.make('a', outs[0], 0), /^a worker stopped$/, 'pool : et sa voie ne sert plus');
+  mute.close();
   /* le vrai worker.js, dans la copie sans paquet : son refus revient par le pool */
   const real = openPool(TMP, 1, path.join(COPY, 'tools', 'audio', 'worker.js'));
   await rejects(() => within(real.make('hallo', path.join(TMP, 'out-real'), 0)), /^tools\/audio\/node_modules lacks onnxruntime-web: run npm ci --ignore-scripts in tools\/audio$/, 'worker.js, sur une machine sans paquet : le refus d\'une ligne revient');
@@ -536,6 +599,7 @@ async function suite(TMP) {
   same(run(COPY, 'make.js', [path.join(TMP, 'r7'), '--packs', 'overleven', '--first', '5']), { code: 1, lines: ['refused: tools/audio/node_modules lacks onnxruntime-web: run npm ci --ignore-scripts in tools/audio'] }, 'make.js, sur une machine sans paquet, refuse d\'une ligne');
   ok(!fs.existsSync(path.join(TMP, 'r7')), 'et n\'écrit rien');
   same(run(COPY, 'pull.js', [path.join(TMP, 'r7'), 'hallo']), { code: 1, lines: ['usage: node tools/audio/pull.js <repo> <text> <why> | <repo> <text> --again'] }, 'pull.js sans les mots du mainteneur dit son usage');
+  same(['--agian', '   '].map(why => run(COPY, 'pull.js', [path.join(TMP, 'r7'), 'hallo', why]).lines[0].slice(0, 6)), ['usage:', 'usage:'], 'pull.js : un drapeau mal tapé ou des blancs ne sont pas des mots : l\'usage, et rien n\'est ôté');
 }
 
 /* Le code de sortie est posé, jamais process.exit (#195). */

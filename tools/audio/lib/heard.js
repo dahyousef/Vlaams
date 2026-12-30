@@ -5,6 +5,7 @@
      same(text, heard, respellings)   vrai si la transcription rend le texte
      differ(text, heard, respellings) les mots qui diffèrent : ceux du texte, puis « +mot » pour ceux qu'elle ajoute
      await check(p, out, deps)        { state, reason, heard } ; l'MP3 qui part est dans `out`, sauf pour « held »
+     basis(p, respellings, rules)     ce qui décide d'une chaîne sans changer son cachet ; rules : RULES par défaut
      deps = { make(file, voice) → Promise, hear(file) → Promise(texte), respellings }        voice : 'b' ou 'a'
 
    Ne comptent pas : la casse, la ponctuation, la forme de l'apostrophe, un trait d'union, un nombre écrit en chiffres
@@ -12,6 +13,8 @@
    une graphie de tools/audio/respellings.tsv (elle n'y entre que par une décision du contrôleur de la run, sur ce qui
    est écrit, jamais à l'oreille), et le texte écrit en boucle : le reconnaisseur répète un clip très court. */
 const fs = require('fs');
+const { sha256 } = require('./packs');
+const { PINS, VOICE_A } = require('./pins');
 
 const ONES = ['nul', 'een', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien', 'elf', 'twaalf', 'dertien', 'veertien', 'vijftien', 'zestien', 'zeventien', 'achttien', 'negentien'];
 const TENS = ['', '', 'twintig', 'dertig', 'veertig', 'vijftig', 'zestig', 'zeventig', 'tachtig', 'negentig'];
@@ -101,4 +104,10 @@ async function check(p, out, deps) {
   } finally { temp.forEach(f => { if (fs.existsSync(f)) fs.unlinkSync(f); }); }
 }
 
-module.exports = { numeral, words, same, differ, compare, check };
+/* Les règles qui jugent : ce fichier, la voix A et le reconnaisseur. Aucun cachet ne les porte : un état laissé au travail
+   sous d'autres règles n'est pas repris (lib/run.js), et ce qui est versionné reste. */
+const rulesOf = (code, pinned) => sha256(JSON.stringify([code.split('\r').join(''), Object.keys(pinned).filter(k => /^ear\//.test(k) || k === VOICE_A.ONNX || k === VOICE_A.CONFIG).map(k => pinned[k].sha256)]));
+const RULES = rulesOf(fs.readFileSync(__filename, 'utf8'), PINS);
+const basis = (p, respellings, rules) => sha256(JSON.stringify([p.uncorrected, p.wrong, p.misread, p.none, Array.from(respellings), rules || RULES])).slice(0, 16);
+
+module.exports = { numeral, words, same, differ, compare, check, basis, rulesOf };

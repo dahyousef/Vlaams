@@ -186,8 +186,9 @@ prints the usage line, exit code 1.
   exits with code 0: read its `stopped:` line, not its exit code.
 - `--workers n` (default 6) is the number of voice processes. They and the recogniser start the first time something is
   owed: a run with nothing owed loads neither, and one of single words alone never opens the recogniser. The recogniser is
-  one, and the processes take turns at it; one that gives no answer in a minute, or no text, stops the run. A process
-  that dies stops the run: `a worker stopped (exit code <n>)`.
+  one, and the processes take turns at it; one that gives no answer in a minute, or no text, stops the run, and so does an Edge that
+  is not ready in five minutes. A process that dies stops the run (`a worker stopped (exit code <n>)`), and so does one that
+  gives no answer in five minutes.
 
 Each line is printed as soon as it is known, and nothing for a pack that is not selected:
 
@@ -206,12 +207,16 @@ refused: <line>
 `node tools/audio/make.js .`; on the maintainer's desktop it took 44 minutes.
 
 A pack is written only when everything owed to it, within `--first`, is decided. Until then each decided string waits
-in `.cache/audio-work/`: `<stamp>.json` (its state, its reason and what was heard) and, unless it is held,
+in `.cache/audio-work/`: `<stamp>.json` (its state, its reason, what was heard and the sha256 of its MP3) and, unless it is held,
 `<stamp>.mp3`. They are removed once the pack is written. A stopped, refused or killed run keeps them, and the next one
-takes them up (`<R> resumed`), so an interrupted making is resumed by the same line. A string whose reading, or a ruled list, changed
-in between is judged again. Run it once more at the end to see
+takes them up (`<R> resumed`), so an interrupted making is resumed by the same line. A string whose reading, a ruled list, or
+the rules of the sound check changed in between is judged again, and so is one whose MP3 is not the one its state names.
+Run it once more at the end to see
 every pack `up to date`, the same `report:` line and an `audio/index.json` that did not change; `.cache/audio-work/`
-is then empty.
+is then empty: a making starts by clearing it of what is no longer owed.
+
+One command at a time touches the packs and the tables. A making and a pull take `.cache/audio-work/lock`, which holds the
+process's number; a second one is refused in one line, and the lock of a process that died is taken over.
 
 ## Pulling a recording
 
@@ -225,7 +230,8 @@ node tools/audio/pull.js <repo> <text> --again
 The first rewrites the string's pack without it and puts it in `held.tsv`, `pulled: <why>`; it prints `pulled "…": the
 device's voice speaks it; <pack> holds <n> recordings`. The string stays held until its stamp changes, or until the
 second form, which gives back a held string, or an unconfirmed one (it keeps playing until it is remade), and prints `owed again "…": run node tools/audio/make.js . (<n>
-owed)`. `<text>` is the exact text the page speaks. The command needs no voice, no package and no ffmpeg. It changes
+owed)`. `<text>` is the exact text the page speaks. `<why>` is words: blanks, or a flag other than `--again`, print
+the usage. A pull cut in the middle holds, and the next making takes the string out of its pack. The command needs no voice, no package and no ffmpeg. It changes
 what `test/recordings.js` pins: move its constants in the same commit.
 
 ## What it redoes

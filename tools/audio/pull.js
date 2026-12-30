@@ -10,7 +10,8 @@ const { split } = require('./lib/packs');
 const spoken = require('./lib/spoken');
 
 const [repo, text, why] = process.argv.slice(2);
-if (!repo || !text || !why || process.argv.length > 5) { console.log('usage: node tools/audio/pull.js <repo> <text> <why> | <repo> <text> --again'); process.exitCode = 1; }
+/* un drapeau mal tapé ou des blancs ne sont pas les mots du mainteneur */
+if (!repo || !text || !why || !why.trim() || (/^--/.test(why) && why !== '--again') || process.argv.length > 5) { console.log('usage: node tools/audio/pull.js <repo> <text> <why> | <repo> <text> --again'); process.exitCode = 1; }
 else {
   const root = path.resolve(repo);
   try {

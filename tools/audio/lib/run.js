@@ -3,8 +3,9 @@
    le cachet est celui d'aujourd'hui est gardée telle quelle, les autres sont faites et contrôlées, et un paquet n'est
    écrit que quand tout ce qui lui est dû (dans la limite de --first) est fait. Ce qui est fait attend dans
    .cache/audio-work/ : <cachet>.json (l'état, la raison, ce qui a été entendu, ce qui l'a décidé) et, sauf pour une
-   chaîne tenue, <cachet>.mp3. Un run arrêté reprend de là, sauf une chaîne dont la lecture ou les listes décidées à la
-   main ont changé depuis (`basis`) : elle est jugée de nouveau.
+   chaîne tenue, <cachet>.mp3, dont l'état dit le sha256. Un run arrêté reprend de là, sauf une chaîne dont la lecture, les
+   listes décidées à la main ou les règles du contrôle ont changé depuis (`basis`) : elle est jugée de nouveau. Une seule
+   commande à la fois touche aux fichiers : run, pull et again prennent .cache/audio-work/lock.
 
      run({ root, packs, minutes, first, workers }, deps) → { code, lines }
      deps = { strings, unitOrder, pins, corrections(text) → [[clause, phonèmes], …], basis(text) → texte, need() → { ffmpeg },
@@ -23,6 +24,20 @@ const text = f => (read(f) || '').toString();
 const put = (f, data) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.part', data); fs.renameSync(f + '.part', f); };
 /* Une raison commence par son genre : « no dictionary: Leuven » compte dans « no dictionary ». */
 const kind = reason => reason.split(':')[0];
+
+const workDir = root => path.join(root, '.cache', 'audio-work');
+/* Prend le verrou, qui porte le numéro du processus, et rend de quoi le lâcher. Deux commandes à la fois liraient les mêmes
+   fichiers et la dernière écrirait par-dessus l'autre. Le verrou d'un processus qui n'existe plus est repris. */
+const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+function lock(root) {
+  const f = path.join(workDir(root), 'lock');
+  fs.mkdirSync(workDir(root), { recursive: true });
+  const pid = Number(text(f));
+  if (pid > 0 && alive(pid)) throw new Error('another making or pull is running (process ' + pid + '): wait until it ends, or remove .cache/audio-work/lock if that process is something else');
+  fs.rmSync(f, { force: true });
+  fs.writeFileSync(f, String(process.pid), { flag: 'wx' });
+  return () => fs.rmSync(f, { force: true });
+}
 
 /* Ce que les fichiers versionnés disent déjà : les paquets, leurs lignes, et les chaînes tenues.
    → { packs: Map(nom → { unit, file, length, sha256, recordings, rows }), held: Map(texte → ligne) } */
@@ -59,15 +74,17 @@ function store(root, packs, name, unit, items) {
   return pack;
 }
 
-/* index.json, records.tsv et held.tsv d'après `state`, dans l'ordre de `all`, et les paquets qu'aucun index ne nomme ôtés. */
+/* held.tsv, index.json et records.tsv d'après `state`, dans l'ordre de `all`, et les paquets qu'aucun index ne nomme ôtés.
+   held.tsv d'abord : coupée là, une chaîne ôtée est tenue et encore dans son paquet, que la fabrication suivante refait sans
+   elle ; dans l'autre ordre elle ne serait ni l'un ni l'autre, donc refaite, et les mots du mainteneur perdus. */
 function commit(root, all, state) {
   const AUDIO = path.join(root, 'audio'), TOOL = path.join(root, 'tools', 'audio');
   const packs = all.map(p => p.name).filter(n => state.packs.has(n)).map(n => state.packs.get(n));
   const rows = [].concat(...packs.map(p => p.rows));
   const held = [].concat(...all.map(p => p.strings)).map(s => state.held.get(s.text)).filter(Boolean);
+  put(path.join(TOOL, 'held.tsv'), P.heldTsv(held));
   put(path.join(AUDIO, 'index.json'), P.indexJson(packs));
   put(path.join(TOOL, 'records.tsv'), P.recordsTsv(rows));
-  put(path.join(TOOL, 'held.tsv'), P.heldTsv(held));
   const named = new Set(packs.map(p => p.file));
   fs.readdirSync(AUDIO).filter(f => /\.pack(\.part)?$/.test(f) && !named.has(f)).forEach(f => fs.unlinkSync(path.join(AUDIO, f)));
   return { packs, rows, held };
@@ -78,10 +95,13 @@ const stamps = (strings, corrections, pins) => { const fp = P.fingerprint(pins);
 
 /* Ce qui reste dû : les chaînes ni tenues ni enregistrées, contrôlées, avec leur cachet d'aujourd'hui ; et les paquets
    écrits qui en doivent une. */
-function owing(all, state, rows, stampOf) {
+function isOwed(all, state, rows, stampOf) {
   const fresh = new Set(rows.filter(r => stampOf.get(r.text) === r.stamp && STATES.indexOf(r.state) >= 0).map(r => r.text));
-  const owed = s => !fresh.has(s.text) && !state.held.has(s.text);
-  return { owed: [].concat(...all.map(p => p.strings)).filter(owed).length, partial: all.filter(p => state.packs.has(p.name) && p.strings.some(owed)).map(p => p.name) };
+  return [].concat(...all.map(p => p.strings)).filter(s => !fresh.has(s.text) && !state.held.has(s.text));
+}
+function owing(all, state, rows, stampOf) {
+  const owed = new Set(isOwed(all, state, rows, stampOf));
+  return { owed: owed.size, partial: all.filter(p => state.packs.has(p.name) && p.strings.some(s => owed.has(s))).map(p => p.name) };
 }
 
 /* Les comptes de report.json. */
@@ -93,9 +113,10 @@ function counts(rows, held, packs) {
 async function run(opts, deps) {
   const lines = [], say = l => { lines.push(l); if (deps.log) deps.log(l); };
   const root = path.resolve(opts.root);
-  const TOOL = path.join(root, 'tools', 'audio'), WORK = path.join(root, '.cache', 'audio-work');
+  const TOOL = path.join(root, 'tools', 'audio'), WORK = workDir(root);
   const work = (st, ext) => path.join(WORK, st + ext);
-  const refuse = l => { say('refused: ' + l); return { code: 1, lines }; };
+  const refuse = l => { say('refused: ' + String(l).split('\n')[0]); return { code: 1, lines }; };
+  let unlock = null;
   try {
     const all = P.split(deps.strings, deps.unitOrder);
     const bad = (opts.packs || []).filter(n => !all.some(p => p.name === n));
@@ -105,9 +126,14 @@ async function run(opts, deps) {
     const stopAt = opts.minutes ? deps.now() + opts.minutes * 60000 : Infinity;
     const fp = P.fingerprint(deps.pins), stampOf = stamps(deps.strings, deps.corrections, deps.pins);
     const basis = t => deps.basis ? deps.basis(t) : '';
+    unlock = lock(root);
     const state = load(root);
     /* une chaîne tenue dont le cachet a changé est due de nouveau */
     state.held.forEach((h, t) => { if (h.stamp !== stampOf.get(t)) state.held.delete(t); });
+    /* au travail ne reste que ce qui est dû : ce qu'un arrêt a laissé d'une chaîne rangée depuis reviendrait à la place
+       d'un nouvel essai, le jour où elle serait rendue à la fabrication */
+    const waiting = new Set(isOwed(all, state, [].concat(...Array.from(state.packs.values(), p => p.rows)), stampOf).map(s => stampOf.get(s.text)));
+    fs.readdirSync(WORK).filter(f => f !== 'lock' && !(/\.(json|mp3)$/.test(f) && waiting.has(f.replace(/\.\w+$/, '')))).forEach(f => fs.rmSync(path.join(WORK, f), { force: true }));
 
     const save = () => {
       const got = commit(root, all, state);
@@ -130,11 +156,12 @@ async function run(opts, deps) {
       const scoped = opts.first ? owed.slice(0, opts.first) : owed;
       const ready = s => {
         const st = stampOf.get(s.text), note = read(work(st, '.json')), mp3 = read(work(st, '.mp3'));
-        if (!note) return null;
-        const r = JSON.parse(note);
-        if (r.basis !== basis(s.text)) return null;
+        let r = null;
+        try { r = note && JSON.parse(note); } catch (e) { return null; }   // un état écrit à moitié n'en est pas un
+        if (!r || r.basis !== basis(s.text)) return null;
         if (r.state === 'held') return r;
-        return mp3 && isMono48(mp3) ? Object.assign(r, { mp3 }) : null;
+        /* l'MP3 est celui que l'état juge, et non un essai écrit depuis par-dessus, que rien n'a contrôlé */
+        return mp3 && P.sha256(mp3) === r.sha256 && isMono48(mp3) ? Object.assign(r, { mp3 }) : null;
       };
       const todo = scoped.filter(s => !ready(s));
       const resumed = scoped.length - todo.length;
@@ -148,7 +175,7 @@ async function run(opts, deps) {
           const s = todo[next++], st = stampOf.get(s.text);
           try {
             const r = await deps.make(s.text, work(st, '.mp3'), k);
-            put(work(st, '.json'), JSON.stringify({ state: r.state, reason: r.reason, heard: r.heard, basis: basis(s.text) }));
+            put(work(st, '.json'), JSON.stringify({ state: r.state, reason: r.reason, heard: r.heard, basis: basis(s.text), sha256: r.state === 'held' ? '' : P.sha256(read(work(st, '.mp3'))) }));
             made++;
           } catch (e) { error = error || e; }
         }
@@ -182,14 +209,17 @@ async function run(opts, deps) {
     if (error) return refuse(error.message);
     if (timeUp) say('stopped: --minutes ' + opts.minutes + ' is spent; run it again to go on');
     return { code: 0, lines };
-  } catch (e) { return refuse(e.message); }
+  } catch (e) { return refuse(e.message); } finally { if (unlock) unlock(); }
 }
 
 /* Une chaîne ôtée sur la parole du mainteneur (D92) : elle quitte son paquet et entre dans held.tsv, « pulled: ses mots »,
-   avec son cachet d'aujourd'hui, si bien qu'elle n'est refaite que si son texte, sa lecture ou la voix change. `again`
+   avec le cachet de l'enregistrement ôté, si bien qu'elle n'est refaite que si son texte, sa lecture ou la voix a changé
+   depuis cet enregistrement. `again`
    rend une chaîne tenue ou non confirmée à la fabrication : la première sort de held.tsv, la seconde redevient
-   « unchecked » et garde son enregistrement jusque-là. stampOf : stamps(). Rendent la ligne à dire. */
-function pull(root, all, t, why, now, stampOf) {
+   « unchecked » et garde son enregistrement jusque-là ; ce qui l'attendait au travail est ôté : c'est un autre essai qu'on
+   demande. stampOf : stamps(). Rendent la ligne à dire. */
+const locked = work => (root, ...args) => { const unlock = lock(root); try { return work(root, ...args); } finally { unlock(); } };
+const pull = locked((root, all, t, why, now, stampOf) => {
   const state = load(root), p = all.find(x => x.strings.some(s => s.text === t));
   if (!p) throw new Error('the course never speaks ' + JSON.stringify(t));
   const cur = state.packs.get(p.name), row = cur && cur.rows.find(r => r.text === t);
@@ -200,15 +230,16 @@ function pull(root, all, t, why, now, stampOf) {
   const pack = store(root, state.packs, p.name, cur.unit, cur.recordings.map(r => r[0]).filter(x => x !== t).map(x => Object.assign({}, kept.get(x).row, { mp3: kept.get(x).mp3 })));
   recount(root, all, state, stampOf);
   return 'pulled ' + JSON.stringify(t) + ': the device\'s voice speaks it; ' + (pack ? pack.file + ' holds ' + pack.recordings.length + ' recordings' : 'pack ' + p.name + ' is empty');
-}
-function again(root, all, t, stampOf) {
+});
+const again = locked((root, all, t, stampOf) => {
   const state = load(root), row = [].concat(...Array.from(state.packs.values(), p => p.rows)).find(r => r.text === t);
   if (!state.held.has(t) && !(row && row.state === 'unconfirmed')) throw new Error(JSON.stringify(t) + ' is neither held nor unconfirmed');
+  ['.json', '.mp3'].forEach(ext => fs.rmSync(path.join(workDir(root), stampOf.get(t) + ext), { force: true }));
   state.held.delete(t);
   if (row) Object.assign(row, { state: 'unchecked', reason: '', heard: '' });
   const report = recount(root, all, state, stampOf);
   return 'owed again ' + JSON.stringify(t) + ': run node tools/audio/make.js . (' + report.owed + ' owed)';
-}
+});
 /* report.json après une chaîne ôtée ou rendue : ses comptes, et rien de ce que la fabrication seule sait. */
 function recount(root, all, state, stampOf) {
   const got = commit(root, all, state);

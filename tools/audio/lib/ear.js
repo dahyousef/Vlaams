@@ -3,7 +3,8 @@
 
      const ear = await openEar(repo)      les fichiers de .cache/ear/ (épinglés, pins.js) et ceux qu'on lui fait lire
      await ear.hear(file)                 le texte entendu ; une carte qui se tait une minute, ou une page qui rend autre
-                                          chose qu'un texte, est une erreur, jamais un verdict
+                                          chose qu'un texte, est une erreur, jamais un verdict ; de même un Edge qui n'est
+                                          pas prêt en cinq minutes
      await ear.close()
 
    Rien ne sort du poste : la page, la bibliothèque et le modèle viennent d'un serveur local sur 127.0.0.1. Une à la
@@ -57,9 +58,10 @@ async function openEar(repo, chromium, wait) {
     browser = await edge.launch({ channel: 'msedge', headless: true, args: ['--enable-unsafe-webgpu', '--enable-gpu', '--ignore-gpu-blocklist'] });
     const page = await browser.newPage();
     await page.goto('http://127.0.0.1:' + server.address().port + '/');
-    const gpu = await page.evaluate(async () => { const a = navigator.gpu && await navigator.gpu.requestAdapter(); return a ? a.features.has('shader-f16') : false; });
+    const start = promise => within(wait || 300000, promise, 'Edge did not start the recogniser in five minutes');
+    const gpu = await start(page.evaluate(async () => { const a = navigator.gpu && await navigator.gpu.requestAdapter(); return a ? a.features.has('shader-f16') : false; }));
     if (!gpu) throw new Error('Edge finds no graphics card that runs the recogniser (WebGPU, shader-f16)');
-    await page.evaluate('import("/ear/transformers.min.js").then(' + prepare + ')');
+    await start(page.evaluate('import("/ear/transformers.min.js").then(' + prepare + ')'));
     let last = Promise.resolve();
     const hear = file => {
       const turn = last.then(async () => {
