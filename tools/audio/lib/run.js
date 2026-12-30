@@ -27,11 +27,13 @@ const kind = reason => reason.split(':')[0];
 
 const workDir = root => path.join(root, '.cache', 'audio-work');
 /* Prend le verrou et rend de quoi le lâcher. Deux commandes à la fois liraient les mêmes fichiers et la dernière écrirait par-dessus
-   l'autre. Le verrou est une écoute sur un nom que le système réserve, tiré du chemin du dépôt (un tube nommé sous Windows, une prise
+   l'autre. Le verrou est une écoute sur un nom que le système réserve, tiré du chemin réel du dépôt (un lien ou une jonction vers lui partage son verrou ; un tube nommé sous Windows, une prise
    abstraite sous Linux) : une seule commande l'obtient, d'un coup, et le système le reprend quand son processus meurt, tué compris, sans
    fichier qui reste ni numéro de processus qu'un autre processus pourrait porter. Deux dépôts, ou la copie d'un dépôt, ont chacun le leur. */
 const lockName = root => {
-  const key = path.resolve(root), id = crypto.createHash('sha256').update(process.platform === 'win32' ? key.toLowerCase() : key).digest('hex').slice(0, 24);
+  let key = path.resolve(root);
+  try { key = fs.realpathSync(key); } catch (e) { /* un dossier qui n'existe pas encore garde son chemin écrit */ }
+  const id = crypto.createHash('sha256').update(process.platform === 'win32' ? key.toLowerCase() : key).digest('hex').slice(0, 24);
   return process.platform === 'win32' ? '\\\\.\\pipe\\vlaams-audio-' + id : '\0vlaams-audio-' + id;
 };
 const lock = root => new Promise((done, failed) => {

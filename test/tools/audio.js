@@ -532,6 +532,13 @@ async function suite(TMP) {
   try {
     await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('le processus ne prend pas le verrou')), 20000); holder.once('exit', () => rej(new Error('le processus est mort'))); holder.stdout.once('data', () => { clearTimeout(t); res(); }); });
     const other = (await R.run({ root: R15 }, fakeDeps())).lines[0], elsewhere = (await R.run({ root: R15 + '-bis', workers: 1, packs: ['u1'] }, fakeDeps())).code;
+    /* un lien (une jonction sous Windows, qui n'exige aucun droit ; un lien symbolique ailleurs) vers le même dépôt partage son verrou :
+       le nom vient du chemin réel, pas de l'écriture du chemin */
+    const link15 = at(TMP, 'r15-lien');
+    fs.symlinkSync(R15, link15, 'junction');
+    let viaLink;
+    try { viaLink = (await R.run({ root: link15 }, fakeDeps())).lines[0]; } finally { fs.unlinkSync(link15); }
+    same([viaLink, fs.existsSync(R15)], ['refused: ' + BUSY, true], 's. un lien vers le dépôt qui tient le verrou est refusé de même');
     const gone = new Promise(res => holder.once('exit', res));
     holder.kill('SIGKILL');
     await gone;
