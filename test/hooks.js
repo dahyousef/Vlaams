@@ -299,12 +299,14 @@ const killed = Date.now(), orphan = spawnSync('sh', ['-c', `cd "${listDir}" && {
 ok(!orphan.error && Date.now() - killed < 20000, 'run-all.sh : un shell tué (SIGKILL) ne laisse pas la boucle des lignes tenir la sortie ouverte : ' + (orphan.error ? orphan.error.code : Math.round((Date.now() - killed) / 1000) + ' s'));
 
 // Un TERM envoyé au seul shell de run-all.sh (pas à son groupe) l'arrête aussitôt, suites comprises : « wait » est interrompu par le signal,
-// alors qu'une commande au premier plan le ferait attendre la fin des suites. Un faux « node » note qu'il a commencé, dort six secondes, puis laisse une trace ;
+// alors qu'une commande au premier plan le ferait attendre la fin des suites. Un faux « node » note qu'il a commencé, dort six secondes, puis laisse une trace ; si son « sleep » a été coupé avant les
+// cinq secondes, il en dort trois de plus avant la trace : sous Git Bash le TERM d'un groupe n'est pas atomique, le « sleep » peut mourir avant son shell,
+// et un shell qui meurt un instant après son « sleep » n'est pas un survivant, alors que celui qui y échappe laisse sa trace ;
 // le TERM part quand les huit suites tournent (xargs n'en lance pas d'autre avant six secondes), du shell lui-même (un TERM venu de node ne passerait pas par le trap sous Windows). Après le TERM : le code 130, moins de
 // trois secondes, aucune trace laissée par une suite, et le dossier temporaire retiré.
 const termDir = tempDir('run-all-term-').split(path.sep).join('/');
 ['bin', 'surv', 'began', 'tmp', 'test'].forEach(d => fs.mkdirSync(path.join(termDir, d)));
-fs.writeFileSync(path.join(termDir, 'bin/node'), '#!/bin/sh\n: > "$SURV/../began/$$"\nsleep 6\n: > "$SURV/$$"\n');
+fs.writeFileSync(path.join(termDir, 'bin/node'), '#!/bin/sh\n: > "$SURV/../began/$$"\ns=$(date +%s)\nsleep 6\n[ $(( $(date +%s) - s )) -ge 5 ] || sleep 3\n: > "$SURV/$$"\n');
 fs.writeFileSync(path.join(termDir, 'build.sh'), 'echo built\n');
 fs.writeFileSync(path.join(termDir, 'test/run-all.sh'), runAll);
 const termed = spawnSync('sh', ['-c', `cd "${termDir}" && { PATH="$(cd bin && pwd):$PATH" SURV="${termDir}/surv" TMPDIR="${termDir}/tmp" JOBS=8 sh test/run-all.sh > out.txt 2>&1 & P=$!; for i in $(seq 30); do [ $(ls began | wc -l) -ge 8 ] && break; sleep 1; done; t=$(date +%s); kill -TERM $P; wait $P; echo "code=$? secs=$(( $(date +%s) - t ))"; sleep 8; echo "began=$(ls began | wc -l) left=$(ls surv | wc -l)"; }`],

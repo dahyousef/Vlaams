@@ -28,7 +28,19 @@ LOGS=$(mktemp -d)
 BEATER=
 XP=
 # La sortie arrête xargs et son groupe, suites comprises (xargs est seul dans le sien, voir plus bas), puis la boucle des lignes.
-trap '[ -z "$XP" ] || kill -TERM -- "-$XP" 2>/dev/null || kill -TERM "$XP" 2>/dev/null || true; [ -z "$BEATER" ] || kill "$BEATER" 2>/dev/null || true; rm -rf "$LOGS"' EXIT
+# Sous Git Bash, tuer un groupe n'est pas atomique : un processus du groupe peut échapper au signal (son « sleep » meurt, lui non,
+# et il continue seul). Le signal est donc répété jusqu'à ce que le groupe soit vide, deux secondes au plus.
+stop_suites() {
+  [ -n "$XP" ] || return 0
+  kill -TERM -- "-$XP" 2>/dev/null || kill -TERM "$XP" 2>/dev/null || return 0
+  wait "$XP" 2>/dev/null || true
+  end=$(( $(date +%s) + 2 ))
+  while kill -TERM -- "-$XP" 2>/dev/null && [ "$(date +%s)" -le "$end" ]; do
+    sleep 0.1 2>/dev/null || sleep 1
+  done
+  return 0
+}
+trap 'stop_suites; [ -z "$BEATER" ] || kill "$BEATER" 2>/dev/null || true; rm -rf "$LOGS"' EXIT
 # Un signal d'arrêt, envoyé au seul shell, passe aussi par le trap de sortie : le shell attend xargs avec « wait », que le signal
 # interrompt, alors qu'une commande lancée au premier plan le ferait attendre jusqu'à la fin des suites. Un SIGKILL ne passe par aucun
 # trap, et la boucle des lignes s'arrête alors seule (beat), au plus une seconde après.
