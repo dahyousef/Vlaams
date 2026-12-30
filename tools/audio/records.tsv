@@ -49,6 +49,8 @@ Dank u wel.	overleven	ec48789c14cf8b639d6fc97a69648e9d21f65f69b7c14b32c41b029854
 Alstublieft.	overleven	c9724ec5c19d1b73bfd596e90a05c2626966a008fa92aa8af493310bf2164f69	5799	confirmed			4fface27f49e694d
 Tot ziens, Tom!	overleven	c714c78a0d048ecd9ccc4b0e16f9e32edf5ac3383a26035bf5ee4c528c266dfa	7523	confirmed		Tot ziens, Tom.	0f0b7b2cbae9bc15
 Dag!	overleven	6fdf4b0e0fcf4fee090fe54b6632bcfbaed0911405dabe100b8ded61ea97122a	3605	confirmed			8f18bcdb36f4b55d
+nog eens	overleven	bde537a150dc802e822e0c14ba129212cabf78aa6cba38ecbf73292917ac14f4	5329	confirmed		Nog eens?	f4d5b72b30d04d94
+Nog eens, alstublieft.	overleven	731ee225554a92fb121f1cb2d2b96b85b08e0f92b6af136456b7d386d5ef9df0	10971	confirmed		Nog eens, alstublieft.	adff0a656f69aeae
 ik	ikengij	f8f2edbbd30a653579b8fe265867080f478f09b81ef28ebe9b93598b86176dd0	2664	confirmed			16fe0e71fb8ed516
 jij	ikengij	c44de079151c274d2b8bf180a56afe49644d546ce77b2eec0c47f85c5b74fab4	3605	confirmed			b4f5fac0012936fb
 u	ikengij	aeaa3f56f9ad38354fc820c402acfd4ca97a722ce9e0f80a80f038a0adff359b	2508	confirmed			0a5b51519276cb76
@@ -560,6 +562,7 @@ Dat is twintig euro.	winkel	d38a837258e62f3b1ba128e58c04f845b052f9d081fbf52d9106
 Ja, dat kan.	winkel	4cb64d54bfd6b0bc49ff793ca53da880c822c8f5a574d6b3017240aa2cae7e89	6896	confirmed		Ja, dat kan.	f0667448628444ba
 Hier is de bon.	winkel	d676d51007d1adbc0aee5a325de190cf9e56c427655a01b940c962caee182a9c	7210	confirmed		Hier is de bon.	953a014b3035b857
 Tot ziens!	winkel	1e627b30a7be17a496f02363a86bf51435a727b97708b07c1e356f379db9d3cf	5329	confirmed		Tot ziens!	a75794c35d8771fe
+De kassa is daar, rechtdoor.	winkel	ee3f4e0f48839b34e952a50e2dcf33027dbb8f46d4705c2948b76f127ae91ebb	12695	confirmed		De kassa is daar, rechtdoor.	633aa749ab5d5820
 ziek	dokter	e961362dd6037e7ca1e60ded18092a2d954399e92d87afd7ad73bc18519ecf09	3291	confirmed			7ce3a59862fe945e
 pijn	dokter	8b259ee507fa8ebebe9d5040fee14b91ef9692067b5fd2bce7d88f36341d6a02	3448	confirmed			27818841e07f1018
 hoofd	dokter	88712547422fad2e54597aa774884a80805b17d0eba383791b20d7ca143d8a3a	3918	confirmed			c9a56fadb7711af3
@@ -669,6 +672,7 @@ Zaterdag was het warm, maar zondag was het koud en nat.	weekend	a2aba565f0623686
 Zullen we buiten wandelen?	weekend	fca1cb8f9f2f7c024eb39f3758c028af197960ab3a577d1169cf35d1a15d8c2c	8620	confirmed		Zullen we buiten wandelen?	0dcf384a24bd3103
 Ik drink koffie en ik kijk naar het weer.	weekend	8432919eb92f7f2b2f79677b72e6b65e9ac95aee9da958a80ab5c03fd3ae95b9	13322	confirmed		Ik drink koffie en ik kijk naar het weer.	9c6d3d32751be853
 Dan slaap ik lang.	weekend	bc9bcec3e0f81fddf1614d00a4d4b1ba52698285118c14b0557e3c41f355a571	7366	confirmed		Dan slaap ik lang.	a56c3d6489c670d4
+Ik ben moe, maar volgende week heb ik verlof.	weekend	18d523cc244f9133485aeeb0bcf2fc5197fd757fa371846cfa10353ce346cc82	15673	confirmed		Ik ben moe, maar volgende week heb ik verlof.	4d634d97a1a60863
 wie	vragen	1fed0606501c8c433dcaf50b9761bfa82479b8abeed837a7f5d26f80adb7ec88	2821	confirmed			969be4e3ec23bec5
 waarom	vragen	611002977bf1a8ed35a2ea1301f154ac28f0c5dfb196dcf3f974899445398537	4702	confirmed			f60f8e14b4e07351
 wanneer	vragen	f02349aee23f0c38133b1ef98c83cdc18feb45c01bedd4e9149ff66275a647d2	4388	confirmed			101f07615304c2d2
@@ -886,6 +890,7 @@ Iedereen komt, en niemand blijft thuis.	mensen	7340e1ff79867a4ddaa21fce3b0c3b0fa
 Mijn oma geeft mij altijd een koffiekoek.	mensen	dde3bd620ea5603fa7f0b08c9c486477394e7b4bdff1e12502283b1619077443	14263	confirmed		Mijn oma geeft mij altijd een koffiekoek.	bdef3e5ab4863a0e
 En mijn nonkel? Hij krijgt altijd een pintje.	mensen	a1c4f0535a5b663f87d7192f9a8998534423d96024ad3e1ac8609d2f8d891c4c	19905	confirmed		En mijn nonkel? Hij krijgt altijd een pintje.	a0b107a58821a949
 Dat is gezellig!	mensen	80298796a75ec2855874f927db78093dae5eff4a158d91da953a74f117714154	7053	confirmed		Dat is gezellig.	dcc6402e8ff6dbae
+de oom	mensen	1d3ff9f253214041458c89319d08483a2b4a2a76424cd146e10b53af2f61508c	4702	unconfirmed	not given back: oom	De om...	21e7daad896a43d9
 meer	hoeveel	d8107471414f94b06006bd4ba4fcc9ac77c3f88c6333e8193170e2e56134e5cd	3605	confirmed			9ca4d686e19403a4
 erg	hoeveel	947d67a542321081e58d632e1932c692ec751e15cd98c4d758d30c5d059043de	3134	confirmed			315f729475602a5c
 echt	hoeveel	049ea803626337fcab467403e13da82f2430dbbfa2f96b64bed2cf5937ce4699	3448	confirmed			a0923005a651d5e8
@@ -969,6 +974,7 @@ Na zes uur ben ik altijd thuis.	waar	1eae967f079e7e12fca500034ca47f415e5f02579fb
 De straat is heel rustig en het gemeentehuis is niet ver van hier, naast de kerk.	waar	f016bd00ddd2f133e347db7f39cda3314de699ce65bd71ebf424366bd6be2979	28525	confirmed		De straat is heel rustig en het gemeentehuis is niet ver van hier, naast de kerk.	f6179fa657204b53
 Zaterdag drinken wij koffie met de andere buren, rond drie uur.	waar	64e11e009dc590da395130f64c9fcbbdf7063e6e09f42fbc91e4f89f8f089378	21629	confirmed		Zaterdag drinken wij koffie met de andere buren rond drie uur.	d5171116c0808cfb
 Zonder koffie is het niet gezellig, dus komt u ook?	waar	a9740bb5c830d74ed267899edd8653ce8f1d9abb23aea0e58770f1a68d8daddc	16770	confirmed		Zonder koffie is het niet gezellig, dus komt u ook...	4f7bb307857945be
+Uw pakje lag gisteren bij mij, want u was niet thuis.	waar	0c6b1fbda88fa7340871f5b078aff181b66aa707c9a5f0b6301a22dbd891a952	17711	confirmed		Uw pakje lag gisteren bij mij, want u was niet thuis.	43af758b12f31cef
 land	landen	4d4fba92f699af7a55edd384bc9e52cf2246e7f9cbcb29231e1bae374fa63a0f	3918	confirmed			7f45eb6aee56ab5a
 taal	landen	e2df3043cdf347c0b9fc2873a9216df9e96a4de67a10bdd7ba1ff0b4de04df15	3134	confirmed			bee8fd6fb781bc24
 België	landen	2dc9b84082a19f7ea748e296be27dc43a46641d2f4f73813d3d98635ba489bec	4702	confirmed			273d6188a8aae8ba
@@ -1103,6 +1109,8 @@ Daarna eten wij vis met rijst en salade.	eten	d2f3aa17ad283ba57568ab7b6c7fcceceb
 Dan eet jij een pannenkoek met ijs.	eten	a3b2844bce8830346b45e6bb5bbed58a440f570e6e769b8db43c4490a39225df	12382	confirmed		Dan eet jij een pannenkoek met ijs.	b52e86c3da4e5251
 Ik drink water, maar jij drinkt graag een pint.	eten	f22476c21429ac15aa717a54a5c0510c5cc518c60b8bdcb04b56f79b378a5fb8	17554	confirmed		Ik drink water, maar jij drinkt graag een pint.	dbbbcbdb258790e0
 En dan drinken wij koffie met melk en suiker.	eten	655b94772484e0726b9f76e7cb0120c26222dd6af800bb926fce2d33b3845ee1	15830	confirmed		En dan drinken wij koffie met melk en suiker.	fed52abf59d239a5
+de groenten	eten	0b6c323ee85bc148f8f17fac8f95965c51bbcb3a740638ca82cc57b44b8ac1dd	5642	confirmed		De groenten.	47cd6e5c932014e4
+Ik heb goesting!	eten	bdc821a8f095240d6f643f5cc4074ff88110df0a9c53c673a81e2d804e6c7dfa	6583	unconfirmed	not given back: goesting	Ik heb husting.	5d41c2fa755abb7e
 ober	cafe	9f055c3050999b381666d1a84d3a3b65930a7df100df747872522398e67a6102	3605	confirmed			fac3238d997930bf
 bestellen	cafe	41a5f48bcbc71f054799dbddeae73f57bff53b72100799e26d1711a290bc6698	4702	confirmed			3ddbcc5e2cada5d6
 rekening	cafe	29507e8766e7ca0b9849ef2cbed07c30c7adc8cdd945efc8aa132c70620f83da	5172	confirmed			9e24a013044c1883
@@ -1160,6 +1168,7 @@ Nee, dank u wel, de rekening alstublieft.	cafe	560b2dccec3ea42211cde9c68d94eb446
 Je betaalt met de kaart en geeft ook een fooi.	cafe	9a443f77866680c3759bc65b5268f7d4269f38bd026317de44f8683f90f5d8ae	14733	confirmed		Je betaalt met de kaart en geeft ook een fooi.	d58b9ebb95807f1f
 De ober zegt: Tot ziens, Tom!	cafe	7453b73df3547b02f2a4a930afe5c6a7b587e9ec01a67e1cd834a82d3a6613bf	13949	confirmed		De ober zegt, tot ziens, Tom.	ac8383c8503108f8
 Amai, dat was plezant!	cafe	7d20846bdd77503c818cb146314fbb9788bf918019c9eb17d9523332aa7e9a54	10501	confirmed		Amai, dat was plezant.	19c7028c6c7cb6ba
+Op het menu staan soep, pasta en een salade.	cafe	00e245fe044754f868b98f3eccccbda764dc982419d0defe58ac0ba4b98c3b25	17554	confirmed		Op het menu staan soep, pasta en een salade.	1f0df04a151180c8
 schoenen	kleren	5f9fc34f14f5cf8ebcb2cdff2a23fa3d3630e9a6cbaf1cbd2adfa1959c2742cf	4232	confirmed			147d3444f61a75cf
 broek	kleren	1db3ed6e137e7b98e603514231e6adc0e867252bde4748c801b9ec42f759186a	3918	confirmed			c28ab926ef2823a6
 jas	kleren	bcdd161cd45836d578c66926a1d0c1cb565d5b592e987138b04731528df83363	3291	confirmed			807a6cef73f39dbb
@@ -1219,6 +1228,7 @@ Je neemt de jas en een rode muts.	kleren	99ecc0eb7eaeaeeb55900e6928d27af617ddc12
 Je betaalt cash.	kleren	64bff5fc9f6c983d2b09d37d2fba01fb44a9b5234a14e2eba3a821a7dfede14e	7210	confirmed		Je betaalt cash.	e4f966ca94a49f62
 Buiten regent het weer, maar nu heb je het niet meer koud.	kleren	c616ec248b71cf120885cc68df22dcbe42746a3073f7c1fe57c603baea45287c	18494	confirmed		Buiten regent het weer, maar nu heb je het niet meer koud.	07d242aa143dc2ca
 Dank u wel, zegt de vrouw, en tot ziens, Tom.	kleren	3dd1dfa35258e6f930a9897c27ed980462462732266c243e189204dc68193a6b	19748	confirmed		Dank u wel, zegt de vrouw, en tot ziens, Tom.	abd905dfbbb974dc
+de kousen	kleren	64d92791a91020e757d33744edf929ad136c979be299e01ab7f78010b8a6cf91	5172	unconfirmed	not given back: kousen	De Kauze	a460a33ed4117aa5
 tafel	wonen	9eeaf1760d838200707dd3817054e20440c33df68b9b118ee86f8e794f25d2fd	4232	confirmed			2defcb8f21c0303c
 stoel	wonen	fed2ee8295e69f86a114b658ddc2f70fd0f69bdc4d4a40d6146b69abd54a4736	3761	confirmed			e95a443b63784288
 bed	wonen	a824654c66c614024ee9aab810800bdc13a27f513c4a385726aeebcad64ef350	3448	confirmed			ca8aeb868bd72162
@@ -1290,6 +1300,7 @@ Maar mijn buurvrouw helpt mij met de ramen en de vloer.	wonen	37a26638883914dc65
 Daarna drinken we koffie in de zetel, want dat is gezellig.	wonen	0645606682ea714d7527ed8144ce763eb9bf23b067ddd66d501f00f8308745f6	20532	confirmed		Daarna drinken we koffie in de zetel, want dat is gezellig.	15b599dba5108a2f
 Straks is alles klaar.	wonen	8d1f1e4c22cb234a1a34c30ead20da843f894ca0c6f4345d7e4d34693ed38882	9247	confirmed		Straks is alles klaar.	cf134999cf2782c0
 Kom je eens kijken?	wonen	819ec284e409fa5dfe30aaae8d1443632594d4f5abc3c0fab76734c504d2ea6f	6583	confirmed		Kom je eens kijken?	64ef0813efd39436
+de frigo	wonen	5c6c997ace5cb85cf8f8765d9b6f373f5c363e49fb8e74f99d2c343b0770db23	5642	confirmed		De frigo.	784477c96b32360f
 februari	kalender	c31fc258f375876013c8a777c8ddb6a9d80ce45b203263fc4ede238df849bb23	5799	confirmed			4e36b4317d243557
 maart	kalender	dd9d3e20dc8c57c1b74a6de9bbeb26e57d06572f2167e8a7a41b05806cf61f76	3918	confirmed			8541eb41af039d18
 mei	kalender	dd933c81726e28b0ace0f9f0a1db6c713bef7ebe3fe76519485f4c3f11832c20	3918	confirmed			476dafac7f8662bc
@@ -1353,6 +1364,7 @@ Met Kerstmis vieren we het feest thuis en dat is altijd gezellig.	kalender	6a9ba
 Ik ben jarig op twaalf april.	kalender	a1bc4aea2b4a0b65879754544bdf0cc015c7c7364ea7f1dcfd00f0bc3dcec7ae	11912	confirmed		Ik ben jarig op 12 april.	b61c10bf480eb127
 Wanneer ben jij jarig, Tom?	kalender	a5d8ca00105a94337a3b664a767d95bf5bb45ba61c62328c6a41842eac1c8a18	11285	confirmed		Wanneer ben jij jarig, Tom?	28850d58a454a5f8
 Schrijf het op de kalender, dan vergeet je het niet.	kalender	0cb1b0b722b6d159e41c3d55ac1c635ef51159ea5e86dd777eaa9a4bf5292d73	15987	confirmed		Schrijf het op de kalender, dan vergeet je het niet.	a5d733e388ff5cb6
+Ik hang de kalender op de muur in de gang.	kalender	62155cd42a67c83d002fb9b7dc6e973150bfc6aa21b1e2ad3ea0cadf6ad49801	13165	confirmed		Ik hang de kalender op de muur in de gang.	c6e874ba20b31a15
 post	stad	2d5b02afa330091ff0dcd32bbeb6c6bfddd6959837c2a4423c71a0b18266d4d8	3448	confirmed			3c48d90d0fd12ae2
 bank	stad	9bab464d6abf3fe532b51fd35cbe58b4f2f5b49977556bf945522aa8d3e54c5e	3291	confirmed			a8b7d025acdc874b
 bibliotheek	stad	22baebc1e3a3194f6f87f2c674c04484c5d2d196cb0ae643524ee0dd60fe9283	6112	confirmed			8d24d054651502f7
@@ -1425,6 +1437,7 @@ Daarna ga ik naar de bank en de bibliotheek.	stad	6f19ee954a6b8775052fde49cfc3be
 Straks neem ik de bus naar huis.	stad	c8aa518b20139f821da4102b96804f3722fdc6a128b33e542f7ee421d4453548	12068	confirmed		Straks neem ik de bus naar huis.	6613605e8b20d5cf
 De bushalte is op de hoek.	stad	cb86e6e613aa3634147b793328a79e5269515328f93fdb8db35d731c698a6aa0	10814	confirmed		De bushalte is op de hoek.	74454b58df92aec3
 Dan ben ik klaar voor vandaag.	stad	8c7095aaccc7d7b5f94fad1f1f95d63742cf7cff016f4551e128d0de263f1f0b	10031	confirmed		Dan ben ik klaar voor vandaag.	123b0aebf15114ff
+de politie	stad	d1d0f838e30b905682e5ca821590b66510596414c0df66f9eee1c34ff6648cd3	5799	unconfirmed	not given back: politie	De policie.	4a57f90aacf6fdce
 muziek	vrijetijd	1af9c17fb14ec762f0802a93e4949b71b6a1caed730a5e1b443434ab3186c6d0	3918	confirmed			a3e8a0a29859b870
 film	vrijetijd	09df7ca85a8a5103ae173fc16a771b28024dfe364d4f192e4e9564ac07b9fb6a	4232	confirmed			13d2bc7ba1bfa45c
 boek	vrijetijd	d51c58963fc433afed2792c29dba6c4f824bb948ac0ed816e74e78cb3ff35af6	3448	confirmed			011952ef0b2cad0f
@@ -1649,6 +1662,8 @@ Daar speelt ze met haar klasgenoten en met het speelgoed.	school	a5a83ee2a3ce94c
 Thuis toont ze mij haar tekening.	school	dfa390f572c7443d78289f656928a995419332c344e765210e0902535542fa46	10658	confirmed		Thuis toont ze mij haar tekening.	6b92d0fc335b61cd
 In juni krijgen wij het rapport.	school	20c1dc2bf58586549b765b359cdd1cf6ac27b876c1e8732bc1af3b5acc42035e	11128	confirmed		In juni krijgen wij het rapport.	261dbb5ca90db84e
 Ze is trots op haar tekening.	school	57d47c55a5d815740c1c5d1e4fb134231676697b695d2b0df50b83641088ae40	10501	confirmed		Ze is trots op haar tekening.	4f2601dfae1d0554
+Waar is mijn potlood?	school	ae2a371b199bc364ebd05a4a8b600058c4d55e5f4ea599c72306456d4d7b6dd4	7993	confirmed		Waar is mijn potlood?	b822d91a7943d87f
+Om vier uur ga ik haar halen.	school	c5ba676dee4559febf82ccae8b56eb9d9d0bffc8f7ba53e89a1c5b1bed77a039	12068	confirmed		Om vier uur ga ik haar halen.	c9f39e514f59c993
 bellen	afspraak	04c58e09c19b09dddf06bd424300c93ebe04f08cb377c90b1f7d5893008b9136	3761	confirmed			3729dd44fff19ec7
 gsm	afspraak	ecbb08051f13cda54a81fab8981f47055f2db22d9076c9ff4ee44f0b74301907	4859	confirmed			8a21edb0231a8587
 bericht	afspraak	30116bfd438f1b24ef3fe1b5ff49afb2397ee435a3dab0b64ddca4b08c47a64c	4232	confirmed			77bf6501f7ad7a8c
@@ -1764,6 +1779,7 @@ Volgende week hebben we overleg over het contract en het loon.	team	1d5d640197dc
 Daarna krijg je een opleiding, want je wilt graag leren.	team	c602d73f40639109bcb032d52571a364197177d0fdaac13ce88c43bbd1a2431f	18494	confirmed		Daarna krijg je een opleiding, want je wilt graag leren.	0ceca8d6c1c8ec44
 Als je moe bent, mag je even rusten.	team	7f7cdcb162450d0b0f37339ca88981d8e65eb60d3cd566cce5840b6fd03b2650	12539	confirmed		Als je moe bent, mag je even rusten.	cc30d523d03767f9
 Het is gezellig en plezant, en ik hoop dat je je hier goed voelt.	team	eae86580af8cb92e2016c98deaebc51736934fe25d2cbf274c9367f8e12c66a9	21786	confirmed		Het is gezellig en plezant en ik hoop dat je je hier goed voelt.	1af7e86ae0f70f76
+de refter	team	5983fd3639ba3ac5e9201dbd6c26810d10b4f207ef9f4e71a60cdb0065a19e71	4859	unconfirmed	not given back: de, refter	Derefter.	d5fb3d57ac2cd010
 reis	reis	400462de3ccad29dccb412897ddb42b933d8b3d52d2f73eff678afb44df57aef	4075	confirmed			6790a3fb5943dc5e
 hotel	reis	c35e2735927dfb2c52e880e90d402d2e219c58f83464ce48a876dbc0f56db6d6	4545	confirmed			6b217c227c863e85
 koffer	reis	c543200343703a920bda64ffb4303a02143895a077db532461e09ebe704e2418	3605	confirmed			369eb865dc278fd0
@@ -1827,6 +1843,7 @@ De rit duurt een uur.	reis	9a4f9d97341304a94cd7eb131e06cd700e30c917e0c25e7943e08
 Aan zee is het soms koud, maar het is altijd plezant.	reis	88db8d5fa47e44a53d77cd9e5ac5dbe1d6d83474658807dd2959bb25025a15ef	19905	confirmed		Aan zee is het soms koud, maar het is altijd plezant.	345dae05c41dd02f
 Ik wil niets doen, alleen naar de zee kijken.	reis	d13eb3a7a2a59a79122e84c2cf4e6dc986d38997cc1c5d9b005fa72386634e96	16457	confirmed		Ik wil niets doen, alleen naar de zee kijken.	26d970fa3229cd69
 Kom jij ook mee, Tom?	reis	881419bfd023f0149b4dd74516baf7f0a945d9c56d275608f4e346db004afc1f	8777	confirmed		Kom jij ook mee, Tom?	10d46fd8e0f75b50
+de douane	reis	f8fce27724fb4f2167d3ae5d4a0007fb04ffa6739688475d367d5b9e8d8de4a7	5799	confirmed		De douane.	edede4c1bd9aad34
 hond	natuur	c110d8277c2aedf1b2e0d3e5322ec1d54fcb8ba997f3a46dba04b7dac33cc06a	3448	confirmed			97878040c8d1a126
 kat	natuur	2d44ad9c7668f9a30bfb1c9fe0e71371d15a3a0edeb9cf2b579271674afead1d	3134	confirmed			22f0ae1d90f2d1b5
 paard	natuur	e79e0dd74e71b37ec6e8bce214fcf6523e6e95756d1aea9140cfab362dc677d0	3605	confirmed			3e82138079bae035
@@ -1891,6 +1908,7 @@ Dat is echt plezant!	natuur	e39878a75dfde2da654203afb9b9b4d6013faa7ab23a23a08573
 Na de wandeling heb ik honger en dorst.	natuur	7d4e232f9085f0afef8ec8b1743dfe355f131efead39faad4a0b8e35bc3f2fad	13322	confirmed		Na de wandeling heb ik honger en dorst.	f461d11c3729aab4
 Wij eten brood met kaas en drinken water.	natuur	3c9dc43320204010a1f250c5e489bf287a473694edd6c42957c7054a8aaa3f53	15360	confirmed		Wij eten brood met kaas en drinken water.	7655468ae4716970
 Heb je morgen goesting in een wandeling met mij?	natuur	54a3b413c2eb530646185c34653fc78b152a6fd605a0cf5b4526aac2d69e4efc	14733	confirmed		Heb je morgen goesting in een wandeling met mij?	1b349d7735a254af
+de maan	natuur	eb5b99d46f0a0fda7476093eced799396de16ca807199dea958932bd5bb2124f	4702	unconfirmed	not given back: maan	De man.	8f4902ec9443f281
 spoed	spoed	7239fdcde701b00593b134adf283d752e113369208e96b4ede283c164cda13da	3918	confirmed			85dcf666851fc71c
 ambulance	spoed	acc3d449103ca3bc4f4a7b2fc65ada9d71482f4f38cd5a2436299df807855bcb	5172	confirmed			c999a0c8063c54d0
 brandweer	spoed	b76947fa9c83c8ac3738e0e4a5c4d63b9d94d82a3607598c7c9c69f6c7549639	5485	confirmed			a0937575caa87418
@@ -1932,6 +1950,7 @@ Dat is echt ambetant, want ik kan niet fietsen.	spoed	2823a2b5d597cdd581406b84ef
 Gelukkig ben ik niet allergisch voor medicijnen.	spoed	add77b157ab677ea03c256e4c498c5e38d7bd31a233952c57d5c1a5da4d5ade0	14576	confirmed		Gelukkig ben ik niet allergisch voor medicijnen.	9572102fd6bc6fab
 Kun je morgen langskomen?	spoed	5a6a866acc6997882849b662dfb3d36586f8597eacdbabd254b3531775ae7bce	8934	confirmed		Kun je morgen langskomen?	596d73eaf5738258
 Dan drinken wij koffie.	spoed	bbc1cd09e9238276c6d02e2230ddc10570bece4bd9627956370a14b46ba45091	8777	confirmed		Dan drinken wij koffie.	b2320f0b17efb2f0
+Hallo Tom, gisteren was er een ongeval in mijn straat.	spoed	f08e659d7b24e9f2c146ee14fa41a3a36096697de194511a58ab4683bea913b5	19435	confirmed		Hallo Tom, gisteren was er een ongeval in mijn straat.	178289628d0eebf1
 deze	woordjes	d382553f0ab26a94bb7a9179c87d431665da63c8ba40ddd80088565499e13938	4388	confirmed			c1311407833c9f5d
 die	woordjes	80d727f50f85011871506ca6c7ca28182ce82fc8af135f64009d300c857b073c	2978	confirmed			e650ae47f999109b
 aan	woordjes	369829998288b4ac0c7493f949e1d3694a623a0620927b70f70e58d12122ddc9	3605	confirmed			5f3c7b096fbfc2de
@@ -1993,6 +2012,7 @@ Dat is jammer, maar ik werk dan gewoon aan mijn project.	woordjes	256bb9d7318279
 Om twaalf uur eten we samen in de refter, want dat is gezellig.	woordjes	fd91684cd18ddd967fff1d2030ad537c1b52ce5651a6f2cf0ebec697b7ae17cd	22256	confirmed		Om 12 uur eten we samen in de Refter, want dat is gezellig.	c08292ae02cbf013
 Enkel op vrijdag gaan we soms naar het café, omdat iedereen dan vroeg klaar is.	woordjes	698de568b4910de86e2d2039926cbd372279cd3d8574044dbafd661c343fb719	25391	confirmed		Enkel op vrijdag gaan we soms naar het café omdat iedereen dan vroeg klaar is.	756704061ad7fcd4
 Zeg gewoon wat je nodig hebt, want iedereen wil je helpen.	woordjes	4d7946b8034a99b92e2175b59704e8cf8081739d8a159220367dd324341ab4f0	18651	confirmed		Zeg gewoon wat je nodig hebt, want iedereen wil je helpen.	939a6a0e406b3873
+Goeiedag, Tom, welkom bij Novatech.	woordjes	dc603b127faddc9b77cbe7551cbdb331f1040d0e38ebdac47e9cc0238f2846ce	15987	confirmed		Goeiedag, Tom, welkom bij NovaTech.	a4e7b2b24700694c
 gaan	gaanworden	6dcdcc39583cea49415a2e18b07c8800e9d3ec663f768f122f62daa33f53c040	3605	confirmed			25d342c5ed9c62b5
 worden	gaanworden	3af361d561f1e10be60a408f4cc6d06065f9e5f0e00a2d91772ccb4317c29de3	4232	confirmed			0026d045722bcb82
 houden	gaanworden	61f62f5c04a8dbe17ea448f89ba78e23ee8ddb8d253b6074faf3d8b71d044cdc	4075	confirmed			f01ab0ac7d2b12d3
@@ -2118,6 +2138,7 @@ Het is niet gevaarlijk, maar je moet rusten.	lichaam	287a2c95a5e53fcd42de07df3b6
 Blijf een paar dagen thuis en wandel niet te veel.	lichaam	09df2bb925014ff7931d0688fbe828dfdd27b1c26107ed1024dfa3eeeeb50878	17711	confirmed		Blijf een paar dagen thuis en wandel niet te veel.	0f5adfbee36149b1
 Kom volgende week nog eens langs.	lichaam	c8d725cf81eec608234c1cce706822a5747579496bc7d227e4e8d6c0c4689431	11128	confirmed		Kom volgende week nog eens langs.	22b9013acac34973
 Merci, dokter, tot volgende week.	lichaam	e02dd67b444cfc3fab0af2fc315e30d7ea31c836d662f211810c98f8d24971eb	13322	confirmed		Merci dokter, tot volgende week.	c8a0f397a6c02ad3
+Ik heb pijn aan mijn rug en aan mijn nek.	lichaam	bb6a195e0369b7959415e191df0f1ea00704349ba6a25b96cf91cda03087ee7a	12382	confirmed		Ik heb pijn aan mijn rug en aan mijn nek.	5eb83f762510b87e
 tijd	tijdstip	02d83b5937d4c4fbac5168d0274f796d843e9cdce7fb7f51488c2435a744c554	3291	confirmed			151a126c70e693d8
 moment	tijdstip	b57e391d28f8ac8d0317d5930da8f1508d143796995b3fb7f9e67249c01716ed	4702	confirmed			5b5e05f808765478
 seconde	tijdstip	65596f820f0738086f2538f2967202c494296fb0a275f3b12837cd2502ff5855	4702	confirmed			6fbd22ab9bed6888
@@ -2364,6 +2385,7 @@ Mijn oma is bijna negentig, maar zij komt ook.	liefde	1538d4f41caf3ba139328575fa
 Ik ben echt blij voor mijn zus en ik ben heel trots.	liefde	2ad420fccb47dc5307722df2191135300a051a4109204c25d3a0205588a00a0a	17241	confirmed		Ik ben echt blij voor mijn zus en ik ben heel trots.	abdbfefb2f2616b5
 Kun je komen?	liefde	b5317a0bcf8f1627d7c23f872839fdc3e016e28ff5ac2368cf68f3dfb7fe96a5	5172	confirmed		Kun je komen?	a6ff74452247a6b7
 Dan kunnen we haar samen feliciteren.	liefde	f17f1ce2915feb51be26dcd963231844a50b3218231a5d96397228a7c207d120	11912	confirmed		Dan kunnen we haar samen feliciteren.	362b8ae12aa3d065
+Mijn papa wil een cadeau kopen en mijn mama kookt voor iedereen.	liefde	10323c64ef78c846e0dab9c3f86843c2f50133f636aac6984711e83f5b5e15d6	21316	confirmed		Mijn papa wil een cadeau kopen en mijn mama kookt voor iedereen.	6e2a06eacec58199
 mens	dingen	90586bfaf28760d8cd300f7e3b8c1f5b4994333c4a3aec4c9b1d9bacea5b8439	3761	confirmed			2ce2587138274895
 wereld	dingen	144385f2daec2d483a09ffc063258b7e29e45b8c6ab57406cd43b8fd9c62e5b4	4702	confirmed			319f7e737d9339d8
 persoon	dingen	9e2ed951f7019bae318ec9fedf32802801e8c7572ebf49d5fb973425b6701916	4702	confirmed			cdc7197ccb160e01
@@ -2533,6 +2555,7 @@ Ik hoop dat hij vroeg komt, want ik moet naar het werk.	huren	3e18930f9b27d3adb3
 Als alles goed gaat, is de rest van de week rustig.	huren	1d96d7fd4c641e90abc5b9e1ef308913fddc8342b8fca1493147790dffe04bed	18024	confirmed		Als alles goed gaat, is de rest van de week rustig.	b7f5aff59d8e908e
 Dan wil ik graag mijn vrienden uitnodigen voor een feestje.	huren	65b798f4b9223e8863846979ed7143b42b454add84a534279d0d13715cb992dd	17397	confirmed		Dan wil ik graag mijn vrienden uitnodigen voor een feestje.	4f99807761077068
 Je bent altijd welkom, Tom.	huren	730ece9d024863e1c66819b22940b6bdcdfdc0978c59b38f61f595bb510ba0d0	12068	confirmed		Je bent altijd welkom, Tom.	5863402a276da1ad
+De wasmachine staat in de hal.	huren	a067ca4357d0d71abb7d7166f2dc13136c722fe5dd23f383a3f7300d4fa15026	11755	confirmed		De wasmachine staat in de hal.	0c956fe9e7d2eb83
 zoals	verbinden	52abe5b509adef1428c7e5fa98afc9fdf804daaa61ab7e809601da4fb680dba5	4388	confirmed			40722d2389a4fcd9
 volgens	verbinden	5b14a3dbe2877cb51ff2b86444697573662f69503472e6dee7ecd4f91e1ccc6d	5015	confirmed			92f5e8718bfcb017
 tijdens	verbinden	492279c9f649919873df675212db84cf40d7a45fab11988365ece07af25d2d80	4388	confirmed			d6b7e9dbe579507b
@@ -2695,6 +2718,8 @@ Mijn vriendin zegt dat ik gewoon eerlijk moet zijn.	werkzoeken	2f441f7d92c3e7956
 Ik ben nu werkloos, maar ik heb echt veel goesting.	werkzoeken	df2044dac1d53e7a54aeeb4f0324e3dc57fc06b95f56ad8ced5762217382fff4	17711	confirmed		Ik ben nu werkloos, maar ik heb echt veel goesting.	8d6eeab295fb3591
 Dus ik hoop dat ze mij aannemen.	werkzoeken	42e12f5ef781d5d21a8dd7c888f66f91a88700ea1404895d2b508067dcd419aa	10971	confirmed		Dus ik hoop dat ze mij aannemen.	5cc82ea2616d6d39
 Wens me succes, Tom!	werkzoeken	cd6133e3a9bc6146117ebd7916dc331f17bce2bf871cc8c58f92de81344fd3e8	9717	confirmed		Wens me succes, Tom!	da030e6bb3e4963f
+het interimkantoor	werkzoeken	4a7c825fefcde2ccd824ff7b1627880f240fdb9be7a67d91ea2949e4c5717125	7993	unconfirmed	not given back: interimkantoor	Het intrimkantoor.	f421988b82a2dd43
+de kennis	werkzoeken	44754de38bfccabb44b118f6df9af877d94eeabfbc88af6c8bf59f8b5ba86bea	5172	confirmed		De kennis.	9ccf67781edb4ace
 overschrijving	geld	39186d793a3f6f986555d9c816a47cf5813c40f44003565c76a48b1faa78b3be	6269	confirmed			5e12b9e136833f38
 overschrijven	geld	6e8a1c369ed1ecf953c78acd25907572f75f2a3a7dc60ea3ff1b5ba3d5673b44	6426	confirmed			1a8c026bc9bea3da
 bankkaart	geld	037548b92f820b693a6122ce55e3eca317284405efbf7d56f974a4a1d9d49d37	5329	confirmed			0923f7d2c48d5d4c
@@ -2765,6 +2790,7 @@ Ik wil haar vandaag terugbetalen.	geld	cafaba2a10cafafa41e1dce76ebc8dbf08fc3c06b
 Gelukkig kost de overschrijving niets.	geld	72e20b9bfdd1c905403e7fefc3df891e83148c2a80672d081563c840f9691f02	13009	confirmed		Gelukkig kost de overschrijving niets.	d2a68ed49a649312
 Ik wil geen schulden, dus ik leen niets meer.	geld	022879b380975b1bf5c0257c99d66af8e85ea1f89cf23f3705bbaae1ca027ba2	15987	confirmed		Ik wil geen schulden, dus ik leen niets meer.	c6a52132663bd1bc
 Ik betaal altijd met mijn bankkaart, dan heb ik geen wisselgeld nodig.	geld	a66c643f0a116214bab91e5857065e72697c202dca57186639d92eb8a39d0bd5	23196	confirmed		Ik betaal altijd met mijn bankkaart, dan heb ik geen wisselgeld nodig.	8af1132e856cc7f4
+Ik heb het kasticket niet meer.	geld	e6c782e6d09aa5621c8320f4c1d1b2c52e3b027d81fe4a1ea43aaa24934d55f0	10188	unconfirmed	not given back: kasticket	Ik heb het kastticket niet meer.	9c5c89074795cef7
 opleveren	project	346af63f37042d3463a4132aa24e5382d0563916cfe67ffe3fc0c8b116627c92	5642	unconfirmed	no dictionary: opleveren		c2678f1101fc0e8d
 versie	project	b32f41a8e846f9ccc5108e6c9014fd840b614c05c1001530285e04b7c8ccd358	4232	confirmed			80fee1aca0785f57
 wijziging	project	e62dffa24aaf447efd9a41ff0dae581eb7de658c2e9857fec8a1816920d0e032	5329	confirmed			03241c929587cd63
@@ -2821,6 +2847,7 @@ De baas zegt dat de veiligheid prioriteit heeft, ook bij een panne.	project	df66
 Ik kan het dossier controleren en het probleem oplossen.	project	358d4bbeaffa6dc12e8bb33369c22287387f8e789588b7012516ad14f176e261	18808	confirmed		Ik kan het dossier controleren en het probleem oplossen.	72ebf4405c6f0b40
 Mijn schatting is twee uur, dus we kunnen het redden.	project	5be9e52b93e0a4825454b97a84bc26716ec09e83136fe0d9e1b819524e2ed574	15673	confirmed		Mijn schatting is 2 uur, dus we kunnen het redden.	645dea861fd79fd4
 Daarna is het klaar en de klant is tevreden.	project	3fa1ed80bb434305dbf17c88c32039cc5d9dacc4ec0e575dd6e103b92ca799e1	14419	confirmed		Daarna is het klaar en de klant is tevreden.	2d8796c15f12169e
+de versie	project	5356b72b1464006d527b477ce2f17670dad421b5655994194095cfd911b43903	5015	confirmed		De versie.	be50ba22b80425c1
 identiteitskaart	gemeente	30506e0d3d990aa2143ceffc1e06a4303f6734f2dbd3ae8af09d4a456901410a	7993	confirmed			c73523ade438b237
 formulier	gemeente	6969a22263136f740ecf1e5d779c4d2894f4ff2a581cc4b87fc42b53805861c8	5799	confirmed			3653fe7ac4cb6bc5
 invullen	gemeente	3c77c7f69f43ebdd245ba6c1efd72d0169e42e1023aecc2758d96b0fdc518836	4702	confirmed			15900de4c1f10130
@@ -2882,6 +2909,8 @@ Dat kost twintig euro.	gemeente	6a56c1be3e792e68236f2330d86725421b01a72ff4435ec9
 Ik kan met de kaart betalen, gelukkig.	gemeente	d21412361757a4bf537789fb1f8c11a7c452ef70d94f4fb544f1c9475c5312b2	13636	confirmed		Ik kan met de kaart betalen, gelukkig.	06ab577a6edaa1ce
 Straks drink ik een koffie op het plein.	gemeente	d68c9b21d7c86df6c426a4310ae940da1edc59d854d8e67fbc91d3b896705768	13636	confirmed		Straks drink ik een koffie op het plein.	a2394b11029420d6
 Tot maandag, Tom!	gemeente	191e992889599fa3450ee24420127e997914a969ad950d37cd2472998d936908	8620	confirmed		Tot maandag, Tom.	fec231f0306ab392
+het uittreksel	gemeente	52caf6ebec1b10c560490c4a70c0c4f2ac13d7242a2574200b20da8182397e94	6583	confirmed		Het Uittreksel	9681209f6fb8a62f
+Daarna zet ik mijn handtekening op het formulier.	gemeente	c45f6d6526dd91e2052f1443baddc50eaa0b5eba6cac2696d61b73672cd8beae	15830	confirmed		Daarna zet ik mijn handtekening op het formulier.	d1c3b819d0d21576
 recept	koken	b3c75d1dc0844b6559eadb04ce8b6e013850110fad912664b38418240c186797	4232	confirmed			fc422600d94e6871
 pan	koken	fb7eda00357fd19bee19fb5279660063554e3a7c69f38431ad334802f2635318	2978	confirmed			ece42965791824ce
 pot	koken	afff1dbc1053178493176ba89d6a270873accff9923ecc251df5b8f97fb7e26a	2664	confirmed			76aa3af32d767cb2
@@ -2958,6 +2987,8 @@ In de keuken ruikt alles al lekker.	koken	12430264a38a2404841091a7111ff83b47cbed
 Ik meng alles, en dan proef ik even.	koken	dae6c9314d0462fd1c133d40e9fb6b3a784aa18e8fe35d83b70cbcc507fbc43f	13636	confirmed		Ik meng alles, en dan proef ik even.	26581be1d0f88d7b
 Als dessert krijgen we een wafel met chocolade.	koken	57f1875042a03dbfd6986ca3a34eaddea0d42c65dda66c57997721769b337f69	15830	confirmed		Als dessert krijgen we een wafel met chocolade.	a422fa0062d6e595
 Ik hoop dat je veel trek hebt.	koken	0cb528772def23f6d63fe0d49fe4845afe050a10dc0472529d2a4339f631d2e8	10344	confirmed		Ik hoop dat je veel trek hebt.	2e02111f0e72fc32
+de speculoos	koken	27c33cd63f6681e4febbc294f2752b660800d3fde310751ed4f20fa5c4f8a60f	6896	confirmed		De speculoos.	43269b096bc6cef1
+de mayonaise	koken	b864ace3a83845d3602969f59416c05caaa200889859188322595e3f85491ab5	7523	confirmed		De mayonaise.	c39e50b69fcb33a9
 voorstel	overleg	0f9dbb1d80ccac30e25c382e4346065488f1840f2b6053e9b69e2c30b77700cb	5485	confirmed			b661c2fbf20128bf
 voorstellen	overleg	fa5b57a49cc17b1910945fb1104ed910eabbd14ff8cccec9288eeafbc03d7ea5	5329	confirmed			7b0b71a5b51ae3da
 beslissing	overleg	e311d62d227e0858daeb7a3dac6ee44a404edd8914a27f3a0accff0de69e27d4	5015	confirmed			7d2c0da0fc791ba2
@@ -3019,6 +3050,7 @@ Na de vergadering gaan wij naar het café.	overleg	720b31aa58d0f2429ec51649bf0f2
 Daar bestelt iedereen een pintje en een broodje.	overleg	e444bf77754f9116028690d6854ed970dd71f3b289681d29db3b85a926e4aaff	15673	confirmed		Daar bestelt iedereen een pintje en een broodje.	fcac30e1ecabcd4d
 Tom betaalt vandaag de rekening.	overleg	b9f864357434832aeb39c8741385736bf035a062c57b021967715b46e725ff20	10971	confirmed		Tom betaalt vandaag de rekening.	3e3568f35c46a4da
 Dat was een lange dag in Gent, maar iedereen is tevreden.	overleg	8a0566c10bb5fc9531474069d7be42400ccbe3f2d8cc4a8ecee8eb3520a9ac39	18338	confirmed		Dat was een lange dag in Gent, maar iedereen is tevreden.	82289405649c9439
+Ik heb gelijk.	overleg	5af2dca330b7251f0e06db1a1e9133095542843581ae271649087b2f6edd7c86	5799	confirmed		Ik heb gelijk.	3fafaf03f45f008e
 benzine	auto	d34cc239fca6ecc0111df044b9c614ddb71e25869b2c00883fe482f366be5e68	5172	confirmed			a204e3631ca5a3d3
 diesel	auto	f20345b5e6aea386796e12bb63581cc1137f072592bfed154831e65d1797dcf2	4075	confirmed			52f1fb2f66e9023c
 tankstation	auto	7c150f6c5f1f6be213a83a52c63319aa156f5776477a081832f627d804dcb493	6269	unconfirmed	no dictionary: tankstation		0ca597fd3adb858e
@@ -3092,6 +3124,7 @@ Eindelijk nemen wij de afrit en wij gaan parkeren.	auto	59a3d8f72e8621410bdfe7c9
 Op het strand is de zon warm en het water is koud.	auto	df87b5ef2379171e8a5e1204061981b4a2b056443d0df445d719d3c030e250f8	18338	confirmed		Op het strand is de zon warm en het water is koud.	17afa55886a909b9
 Later rijden wij terug naar Gent.	auto	62ede869cda20be6ea71ac3c0ba7c80d57a3799af35fb5cb7fd6e1e3cfd0e218	11598	confirmed		Later rijden wij terug naar Gent.	73b73e96af59b95e
 Het was een mooie dag.	auto	f2a0391aaf1d1f0a7d83349e5ef153bfd3be3af25f2d845bd5faa4c299f43b92	7680	confirmed		Het was een mooie dag.	d2d06a7a95872e0f
+de benzine	auto	f5229f313bd9f4a32c1e51febf7c66ff3f8cb7a94653c136cf0889854756357f	5485	confirmed		De benzine.	8e8f9b1849798b65
 fitness	sport	bff5ca6919f94152ae1c4043fb56950dd120afbe415399736211ae564c9ae55b	4859	unconfirmed	no dictionary: fitness		e779b9d8fb7cf6c9
 training	sport	b8f6313eb60ed75b31c20354e17403fd6b6db438ae7887373da94c9c6c5966d6	4545	confirmed			d20f9bf4de2ff09f
 trainen	sport	a8c53fed4f842ae235dcf3124ac60627cd5dec182aaae6c421bdf37a86de1468	4232	confirmed			880fa1333d27e685
@@ -3152,6 +3185,7 @@ Na de wedstrijd drinken we samen een pintje in het café.	sport	bd8270a5226b81b5
 Daarna kijken we naar de renners op televisie, want volgende week is de koers in Vlaanderen.	sport	7c1171ec37b6543f75c6a218613fe3eb3215d46e17d51ef955592e0eaaa0ba7c	28996	confirmed		Daarna kijken we naar de renners op televisie, want volgende week is de koers in Vlaanderen.	3fe9beb5eb3caca5
 Wij hopen op een plezant weekend.	sport	1fa953bf449f448f84fab59fde742a7fc4f11793ff103634048a251dabb586ae	12225	confirmed		Wij hopen op een plezant weekend.	3fb6edffdf57a69f
 Tot zondag, Tom!	sport	f8ac68684edf0a7837a5a2f073e7937bf157a1287392db72a507a43e928db648	7680	confirmed		Tot zondag, Tom.	23450eec2a851870
+Tennis spelen is gemakkelijk.	sport	e824274af0f7e4d04faf22680766adb989e8bf3f7b4ab9c00c75862616b68cc0	9404	unconfirmed	not given back: tennis, spelen	Tennisspelen is gemakkelijk.	09ef77b63f33e263
 klacht	klachten	4bacfc20059abe63c2ec75f124d19a49899d954a437e175e908ea3d0b1ea7769	3761	confirmed			da019fc4073a580c
 klagen	klachten	b1b98a95dc97fe002002ce2493b6cb8fa686b901c48345ae4179e6f1cd59dd78	4232	confirmed			1fbe9af2931ac203
 defect	klachten	15d31d0f50c3cbe81c79897cc15535520730afa5ec093ceff65b109bc9f4c2cf	4859	confirmed			60a8e827f6ac4284
@@ -3223,6 +3257,7 @@ Daarom stuur ik een mail naar de webshop en ik hoop op een snelle oplossing.	kla
 Ik heb de printer dringend nodig voor mijn werk.	klachten	cb8a838f9e91abf43e06ba2994049aea5c98cfd1e0f588fdaf2cb6d900afb884	14263	confirmed		Ik heb de printer dringend nodig voor mijn werk.	24ce29dc17acd4ee
 Kun je mij helpen, Tom?	klachten	f09d76a7139493dfa40acc4fd815cbc79d660c7560647d9b9ad90cb47bcb54d5	9404	confirmed		Kun je mij helpen, Tom?	bdf15aad759359d8
 Misschien weet jij wie ik moet bellen.	klachten	17aa017691ee1ef1d16ed1e29785e512ca3d0a8a437c963ae25cc43030f83960	11285	confirmed		Misschien weet jij wie ik moet bellen.	073d3f2ee413cdc1
+de webshop	klachten	8c03602f224a206ebf60442dc6e5d03f815a1231f3eb45137ea95d1f96f6cb5b	5172	unconfirmed	not given back: webshop, +wet	De wet shopt.	d0d2b4eabd03e735
 afval	afval	5a074fc60c95026a4698d9409ea1e4e82f0243ab7ece67456e08d26c672c98dd	3605	confirmed			f364809721f71af6
 vuilniszak	afval	689b04d5a8cc8335da52739c110d0d95a6b6b20fea35cf75da98966150279237	5329	confirmed			44af4bb8fe76bd0c
 vuilbak	afval	edb21a40491a8674c99680409d1d74efc3027a9458377dfcb714e2a9facf39f4	4859	unconfirmed	no dictionary: vuilbak		188961eee43e8fea
@@ -3278,6 +3313,7 @@ Het is veel werk, maar het is goed voor iedereen.	afval	3cf12375dd06128780234885
 Wij doen dat samen, en dat is gezellig.	afval	0c716fc2e989accf869c98135c4773bba85365eec6b92d2e40c5bb5fc03c8745	14419	confirmed		Wij doen dat samen, en dat is gezellig.	ad163910957c968f
 Dank u wel voor alles, Tom.	afval	fee729d067ada2d1419e556b185e1a14b8ba2959c06ef945accd61680392e607	11441	confirmed		Dank u wel voor alles, Tom.	0babc2c8c52385c1
 Tot ziens, en een fijn weekend!	afval	47f8fd72840e23d704b9d76d55326086aaca5d7d7e0c2bf64dcc01bcbf1ddfcf	12382	confirmed		Tot ziens en een fijn weekend!	0b0500eea55eea96
+Het blik gaat in de container, want men moet recycleren.	afval	4b141ec89ced3b7b424b8318486a665f05da1fc9ada601b4f0dd912368f195d5	18338	confirmed		Het blik gaat in de container, want men moet recycleren.	dfd9a0f06d8cc3db
 nieuws	nieuws	4ec2ba7aa857b2118c19f92a99add129eed01e08c786c399ff91472e7da21074	3918	confirmed			79e93a0dbb8fdba9
 krant	nieuws	9dd4cc15264e45cc19c0008c211433d859717be463f59e7f647e6ad8757e22c8	3918	confirmed			5bf5bf651657934f
 journaal	nieuws	976a14285a5f120f54c55c97b1910850c5cd4fa857485c817803be2e3461ecfe	5015	confirmed			82aa4d7269e8ee1b
@@ -3349,6 +3385,7 @@ Soms is de reclame op de radio veel te lang.	nieuws	ab470589867bb71f181fd7748119
 Maar ik wil alles weten, dus ik zoek ook op internet.	nieuws	5b806ce58f5ad9f8a1d00007d670ddb6293c3d2135a8babd68852f5257b67930	18494	confirmed		Maar ik wil alles weten, dus ik zoek ook op internet.	7e9ef0044c5c0cc1
 Wat denk jij, Tom?	nieuws	6a4f41231965bdb35f312298be6ba3fb1c6fdb3bf06245ea12254593979ecd98	7680	confirmed		Wat denk jij, Tom?	02005b2642489434
 Tot straks, Tom, dan praten we samen!	nieuws	6c04974b00241c655a06a0ad28bf4b127c2973bcc5b636298a115be8fb982f20	14419	confirmed		Tot straks, Tom, dan praten we samen.	0332b3f20e016cb1
+de wet	nieuws	238ce7e7d200ba827d075928a73dbb7d83c1449531426f2c6b2a8bef9f03c780	4232	confirmed		De wet.	ef5b215ca5969ff6
 Vandaag ga ik verder met de tests.	scenarios	ccf7562b67692f9f18f89b84061494cc8dd618bdd7548f6da02599e4ed151861	12225	confirmed		Vandaag ga ik verder met de tests.	b005536ef4d159e2
 Ik wacht op de klant.	scenarios	783eace14e78eefb34b104905dd01f527fc125e3c86d9464b99dc7b94ea471a1	7680	confirmed		Ik wacht op de klant.	37f8e4c67fe22ed2
 En, hoe was het weekend?	scenarios	8310dc37297400cc6b258a5672dcfeef718c265f74366cd787466926802fa1fa	11128	confirmed		En hoe was het weekend?	4a9b137ef12bd168
@@ -3510,6 +3547,11 @@ Dat is goed, bedankt!	scenarios	0f2d69673341cd6d7321fd6a101f7610275ed5d67ca612f9
 Hebt u uw identiteitskaart bij u?	scenarios	3002cbfede7f116fd5fa06c521dd6d3c27769e4466760bfbfacd4b945171c231	12382	confirmed		Hebt u uw identiteitskaart bij u?	9649fd026c117e1a
 Dat is jammer. Wat stel je voor?	scenarios	5c84e4c683b584c5a872b4826066f45c89d75cba9721fac597674b334d68d207	15360	confirmed		Dat is jammer. Wat stel je voor?	c4ad283543b8d6c7
 Akkoord, vrijdag is goed. Kun je samenvatten wie wat regelt?	scenarios	c9c9af5527133ea56d7d2d0e925833d2f60ab2197f200232f5aabc15daa714b7	24764	confirmed		Akkoord, vrijdag is goed. Kun je samenvatten wie wat regelt?	b21dd58cd51e66f0
+Ik betaal cash, alstublieft.	scenarios	33001295ad3f20a4e3f1868e69442f774bfa53348c24fbff87d78792030e0e9b	11441	confirmed		Ik betaal cash, alstublieft.	94cbd3f9e6ac61e5
+Een pintje, alstublieft. Wat raadt u aan?	scenarios	444c5222ec2b53fdface54b106e6e02939aa0add8d4bfd1c4391bd0a45171635	18808	confirmed		Een pintje, alstublieft. Wat raadt u aan?	66a4e4b68402b709
+Ja, heel lekker. De rekening, alstublieft.	scenarios	1e6eed339c5ca795321a9901e3a410848614797f568a57ad050e96c0d1a42b2b	22099	unconfirmed	not given back: alstublieft	Ja, heel lekker. De rekening, alsjeblieft.	c27ab6bcea21e603
+Dat is vier euro tachtig.	scenarios	a7b21c9554eefb6ad7432871c09c1aed07dd269f202df4b745993985c5cec798	10501	unconfirmed	not given back: euro, tachtig	Dat is 4,80 euro.	71a7a03e90ff5312
+Natuurlijk. Alstublieft, en nog een goede dag!	scenarios	bf47746ada2592cb26c66cb4680a5c94ee44a5fc8c6f34241435d41ec89ba774	20532	unconfirmed	not given back: alstublieft	Natuurlijk! Alsjeblieft, en nog een goede dag!	ecb3fa9a07c9e490
 Liever in het Nederlands, als het mag.	rest	bfcfdf334a414b6a15737464cd6de8cc6f8474d8c42591055829d0e391a1acf8	13792	confirmed		Liever in het Nederlands als het mag.	8828a85bbcba9363
 Ik oefen graag.	rest	07637fc2eda50ea86998e8c0f8b0dacca204a06942853a01a89b6590568d6c20	6896	confirmed		Ik oefen graag.	073faa306321ef39
 Kunt u het opschrijven?	rest	7de2d508b44b6d5fc13ca42eb63231bbd34c485a31a39285f5330a1809a13e24	7680	confirmed		Kunt u het opschrijven?	2431b00f8142deae
@@ -3657,3 +3699,5 @@ de liefde, de hoogte, de bakkerij	rest	b728e9baa64192335e71bf9e1f3dc7b6d1a1f7fa7
 de appel, de eik, de roos	rest	301441144ee73126aada0f13fd43ec789af8e9e8994af152bcd4ecf6dd2e2a73	12852	confirmed		De appel, de eik, de roos.	8b1d1ea2cb0dd6ce
 de drie, de a	rest	732dc5eefda2b3a2748d4d9d1ae7825a9bf50d2fd7c59fd0f4b8fa7ec357de8f	7836	confirmed		De drie, de A.	e8c60a65b0dfb88b
 Goeiemorgen, alles goed met u?	rest	083f07795a1b36f05decc5263b811b43b84d7a39dfb62787cefe98c918e3f3f4	11598	confirmed		Goeiemorgen, alles goed met u.	d6bd32f8b83c6ad3
+Kunnen we dat offline bespreken?	rest	a390cb1ac8511a1b501e5f78c19c8a66649123675fdf2403d258e96ffc810d4f	9717	confirmed		Kunnen we dat offline bespreken?	5f4728533c46bc52
+Ik heb gewerkt.	rest	33ec9f6888f1ed564c79d6754482e4939225b0cd7411eede29ddb4e916e70f34	6269	confirmed		Ik heb gewerkt.	db574e0ad9353449

@@ -1,21 +1,21 @@
 {
   "version": 1,
   "strings": 3842,
-  "recorded": 3658,
-  "held": 184,
-  "bytes": 27683191,
+  "recorded": 3702,
+  "held": 140,
+  "bytes": 28139122,
   "states": {
-    "confirmed": 3422,
-    "unconfirmed": 236,
-    "held": 184
+    "confirmed": 3453,
+    "unconfirmed": 249,
+    "held": 140
   },
   "reasons": {
     "no dictionary": 109,
-    "not given back": 127,
+    "not given back": 140,
     "uncorrected": 1,
-    "second voice": 100,
+    "second voice": 60,
     "reading": 47,
-    "both voices": 22,
+    "both voices": 18,
     "misread": 15
   },
   "owed": 0,
