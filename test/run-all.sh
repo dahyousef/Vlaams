@@ -16,7 +16,10 @@ sh build.sh
 # fois (les cœurs de la machine, huit au plus ; JOBS=1 les lance l'une après l'autre). « t » ajoute une ligne à la liste.
 # Une ligne « ok » ou « ÉCHEC » paraît quand une suite finit ; à la fin, la sortie de chacune, dans l'ordre de la liste.
 # Entre les deux, une ligne toutes les BEAT secondes si une suite a écrit depuis la précédente : wait-suite.sh prend un long
-# silence pour une suite pendue, et une suite qui pend n'écrit plus, donc ne donne pas de ligne.
+# silence pour une suite pendue, et une suite qui pend n'écrit plus, donc ne donne pas de ligne. Une suite qui n'écrit qu'à sa fin
+# n'en donne pas non plus, quoi qu'il arrive : ce silence est le signal. Celles qui durent plus de cinq minutes écrivent au fil de
+# leur travail : lang.js, pace.js et journey.js par test/lib/silence.js, qui mesure leur plus long silence, et fanout.js entre ses
+# genres, sous sa limite de temps, que test/hooks.js tient sous la limite de silence de wait-suite.sh.
 JOBS="${JOBS:-$(nproc 2>/dev/null || echo 4)}"
 [ "$JOBS" -ge 1 ] 2>/dev/null || JOBS=4
 [ "$JOBS" -le 8 ] || JOBS=8
@@ -24,6 +27,9 @@ BEAT="${BEAT:-300}"
 LOGS=$(mktemp -d)
 BEATER=
 trap '[ -z "$BEATER" ] || kill "$BEATER" 2>/dev/null || true; rm -rf "$LOGS"' EXIT
+# Un signal d'arrêt passe aussi par le trap de sortie ; un SIGKILL non, et la boucle des lignes s'arrête alors seule (beat).
+trap 'exit 130' INT TERM HUP
+SHELLPID=$$
 N=100
 t() { N=$((N + 1)); echo "$N $*" >> "$LOGS/list"; }
 
@@ -91,10 +97,13 @@ t node test/pace.js "$ROOT" 1
 LONG='lang\.js|smoke\.js|fanout\.js|pace\.js|journey\.js'
 one='n=$1; shift; s=$(date +%s); if "$@" > "$LOGS/$n.log" 2>&1; then r=ok; else r="ÉCHEC (code $?)"; echo "$n" >> "$LOGS/failed"; fi; echo "$r $(($(date +%s) - s)) s  $*"'
 export LOGS
-# Le sommeil ne garde pas la sortie ouverte : il peut survivre d'un BEAT à la suite.
+# Le sommeil ne garde pas la sortie ouverte : il peut survivre d'un BEAT à la suite. La boucle s'arrête quand son shell n'est plus là
+# (tué sans trap) ou que son dossier de journaux est retiré : sinon elle tiendrait la sortie ouverte, et ne finirait jamais.
 beat() {
   was=0
   while sleep "$BEAT" > /dev/null 2>&1; do
+    kill -0 "$SHELLPID" 2>/dev/null || break
+    [ -d "$LOGS" ] || break
     now=$(cat "$LOGS"/*.log 2>/dev/null | wc -c)
     [ "$now" -eq "$was" ] || echo "… les suites avancent ($now octets écrits)"
     was=$now

@@ -290,6 +290,13 @@ const alive = (from, to) => slow.slice(from, to).filter(l => /^… les suites av
 ok(alive(0, langEnd) >= 2, 'run-all.sh dit que les suites avancent pendant qu\'une seule écrit encore : ' + alive(0, langEnd) + ' ligne(s)');
 ok(langEnd >= 0 && smokeEnd > langEnd && alive(langEnd, smokeEnd) <= 3, 'run-all.sh se tait quand la suite qui reste n\'écrit plus : ' + alive(langEnd, smokeEnd) + ' ligne(s) en huit secondes');
 ok(fs.readdirSync(path.join(listDir, 'tmp')).length === 0, 'run-all.sh retire son dossier temporaire, qu\'il passe ou qu\'il échoue');
+// Un shell tué par SIGKILL ne passe pas par son trap : la boucle des lignes « avancent » doit alors finir seule, sinon elle tient la sortie
+// de la CI ou de l'agent ouverte sans fin. Une suite de quatre secondes garde la sortie un moment après la mort du shell ; la boucle, un BEAT
+// d'une seconde plus tard, doit voir que son shell n'est plus là. spawnSync rend la main quand la sortie est fermée : un délai dépassé la dit tenue.
+fs.writeFileSync(path.join(listDir, 'test', 'lang.js'), '\n');
+fs.writeFileSync(path.join(listDir, 'test', 'smoke.js'), 'setTimeout(() => {}, 4000);\n');
+const killed = Date.now(), orphan = spawnSync('sh', ['-c', `cd "${listDir}" && { BEAT=1 JOBS=8 sh test/run-all.sh & P=$!; sleep 1; kill -9 $P; wait $P; }`], { env: Object.assign({}, env, { CI: '', TMPDIR: listDir + '/tmp' }), encoding: 'utf8', timeout: 25000, killSignal: 'SIGKILL' });
+ok(!orphan.error && Date.now() - killed < 20000, 'run-all.sh : un shell tué (SIGKILL) ne laisse pas la boucle des lignes tenir la sortie ouverte : ' + (orphan.error ? orphan.error.code : Math.round((Date.now() - killed) / 1000) + ' s'));
 
 // La durée de la suite, mesurée deux fois sur le bureau du mainteneur (#153) : 53 min 30 s et 45 min 45 s, 40 min 42 s
 // en CI ; plan 5b1 : 94 min 18 s, puis 98 min 34 s une fois tout son contenu fusionné (#177), 90 min 48 s en CI ;
