@@ -1,8 +1,9 @@
 /* Le contrôle de la lecture, tools/audio/lib/reading.js (D84) : ce que le front end lit pour un mot, comparé au
    dictionnaire, et ce que la voix reçoit à la place.
      node test/tools/reading.js .
-   Sans paquet, sans voix, sans dictionnaire, sans .cache/ et sans réseau : les lignes du front end et les entrées du
-   dictionnaire sont écrites ici, prises du vrai cours. Ce que ce contrôle ne voit pas : si une correction sonne
+   Sans paquet, sans voix, sans dictionnaire, sans .cache/ et sans réseau : les lignes du front end et les prononciations du
+   dictionnaire sont écrites ici, et inventées : aucune prononciation du vrai dictionnaire n'entre dans le dépôt, qui n'en
+   reprend que des faits (ATTRIBUTION.md). Ce que ce contrôle ne voit pas : si une correction sonne
    mieux. Personne n'écoute (D78) : le dictionnaire a raison, par décision. */
 const fs = require('fs'), path = require('path'), os = require('os');
 const ROOT = path.resolve(process.argv[2] || '.');
@@ -17,91 +18,99 @@ const v = (line, ...ipa) => { const r = R.judge('x', line, ipa.map(i => typeof i
 
 async function suite(TMP) {
   /* ==================================================== 1. deux façons d'écrire un son ne sont pas une différence */
-  [['hˈɑnt', '/ɦɑnt/', 'h et ɦ'], ['bˈɵs', '/bʏs/', 'ɵ et ʏ'], ['tˈɛɪt', '/tɛit/', 'ɪ et i après une voyelle'], ['zˈʌʊt', '/zɑut/', 'ʌʊ et ɑu'],
-    ['wˈɛl', '/wɛl/', 'rien à redire'], ['mˈɪːr', '/meːr/', 'ɪː devant r'], ['dˈɔːr', '/doːr/', 'ɔː devant r'], ['mˈɪr', '/meːr/', 'ɪ devant le r final'],
-    ['zˈiːk', '/zik/', 'la longueur de i'], ['hˈuːs', '/ɦus/', 'la longueur de u'], ['hˈɑnd', '/ɦɑnt/', 'd et t en fin de mot'], ['ˈɑfstˌɑnt', '/ˈɑvstɑnt/', 'f et v devant une consonne'],
-    ['bˈɑkkər', '/bɑkər/', 'une consonne double'], ['bˈɑnk', '/bɑŋk/', 'n et ŋ devant k'], ['ʃˈaːl', '/sjaːl/', 'ʃ et sj'], ['kˈɑtʲə', '/kɑtjə/', 'tʲ et tj'],
-    ['mˈiːjə', '/miə/', 'un j entre i et une voyelle'], ['sˈɔɾri', '/ˈsɔ.ri/', 'ɾ devant r'], ['ˌɑlst', '/ɑ(l)st/', 'un son facultatif']]
+  [['hˈɑmp', '/ɦɑmp/', 'h et ɦ'], ['bˈɵp', '/bʏp/', 'ɵ et ʏ'], ['tˈɛɪt', '/tɛit/', 'ɪ et i après une voyelle'], ['zˈʌʊt', '/zɑut/', 'ʌʊ et ɑu'],
+    ['wˈɛl', '/wɛl/', 'rien à redire'], ['flˈɪːr', '/fleːr/', 'ɪː devant r'], ['knˈɔːr', '/knoːr/', 'ɔː devant r'], ['flˈɪr', '/fleːr/', 'ɪ devant le r final'],
+    ['vˈiːp', '/vip/', 'la longueur de i'], ['hˈuːs', '/ɦus/', 'la longueur de u'], ['hˈɑmd', '/ɦɑmt/', 'd et t en fin de mot'], ['ˈɑfstˌɑnt', '/ˈɑvstɑnt/', 'f et v devant une consonne'],
+    ['bˈɑkkər', '/bɑkər/', 'une consonne double'], ['fˈɑnk', '/fɑŋk/', 'n et ŋ devant k'], ['ʃˈaːl', '/sjaːl/', 'ʃ et sj'], ['kˈɑtʲə', '/kɑtjə/', 'tʲ et tj'],
+    ['mˈiːjə', '/miə/', 'un j entre i et une voyelle'], ['mˈɔɾri', '/ˈmɔ.ri/', 'ɾ devant r'], ['ˌɑlst', '/ɑ(l)st/', 'un son facultatif']]
     .forEach(t => same(v(t[0], t[1])[0], 'agrees', 'même son : ' + t[2]));
-  same(v('sˈɔɾri', '/ˈsɔ.ri/')[1], 'sˈɔri', 'ɾ devant r est ôté de ce que la voix lit');
+  same(v('mˈɔɾri', '/ˈmɔ.ri/')[1], 'mˈɔri', 'ɾ devant r est ôté de ce que la voix lit');
   same(v('ˈɔɲə', '/ˈɔnjə/'), ['agrees', 'ˈɔnjə'], 'ɲ s\'écrit nj, le symbole que la voix connaît');
   same(R.settle('ˈɔɾˈrɲ'), 'ˈɔˈrnj', 'les deux symboles sont récrits partout, marque comprise');
+  [['lˈɛɪ', '/lɛi̯/', 'la marque d\'une voyelle qui ne fait pas syllabe'], ['pˈœytɣˌaːp', '/ˈpœytxaːp/', 'ɣ et x après une consonne'], ['ˈɔnɣəp', '/ˈɔŋɣəp/', 'n et ŋ devant ɣ'],
+    ['pˈɪnzdɑp', '/ˈpɪnsdɑp/', 'z et s'], ['ˈɑbsoːl', '/ˈɑpsoːl/', 'b et p'], ['pˈiwjaːp', '/ˈpiu̯jaːp/', 'w et u après une voyelle'], ['pˈiwə', '/ˈpiu̯ə/', 'w et u entre deux voyelles']]
+    .forEach(t => same(v(t[0], t[1]), ['agrees', t[0]], 'même son : ' + t[2]));
 
   /* ==================================================== 2. l'accent */
-  same(v('ɣˈujədˌɑx', '/ɣu.jə.ˈdɑx/'), ['stress', 'ɣujədˈɑx'], 'l\'accent va sur la voyelle que le dictionnaire accentue, et prend la place de la marque secondaire');
-  same(v('hˈɑloː', E('[ɦɑˈloː]', 'x', 'Belgium')), ['stress', 'hɑlˈoː'], 'de même sans marque secondaire');
-  same(v('dˈɑx', '/dɑx/')[0], 'agrees', 'un dictionnaire sans marque ne contredit pas l\'accent');
+  same(v('mˈuləfˌɑp', '/mu.lə.ˈfɑp/'), ['stress', 'muləfˈɑp'], 'l\'accent va sur la voyelle que le dictionnaire accentue, et prend la place de la marque secondaire');
+  same(v('hˈɑmoː', E('[ɦɑˈmoː]', 'x', 'Belgium')), ['stress', 'hɑmˈoː'], 'de même sans marque secondaire');
+  same(v('fˈɑp', '/fɑp/')[0], 'agrees', 'un dictionnaire sans marque ne contredit pas l\'accent');
 
   /* ==================================================== 3. les cinq sons corrigés, et ceux qui ne le sont pas */
   same(v('tˈɪkɛt', '/ˈtɪkət/'), ['rewritten', 'tˈɪkət'], 'une voyelle pleine où le dictionnaire a un schwa');
-  same(v('ʋˈɔnən', '/ˈʋoːnə(n)/'), ['rewritten', 'ʋˈoːnən'], 'ɔ où il a oː');
-  same(v('ˌɑlstɵblˈift', '/ˌɑ(l)styˈblift/'), ['rewritten', 'ˌɑlstyblˈift'], 'ɵ où il a y');
+  same(v('ʋˈɔmən', '/ˈʋoːmə(n)/'), ['rewritten', 'ʋˈoːmən'], 'ɔ où il a oː');
+  same(v('ˌɑlspɵklˈif', '/ˌɑ(l)spyˈklif/'), ['rewritten', 'ˌɑlspyklˈif'], 'ɵ où il a y');
   same(v('pˈɪzaː', '/ˈpi.zaː/'), ['rewritten', 'pˈizaː'], 'ɪ où il a i');
   same(v('wˈeːkər', '/ˈʋeːkər/'), ['rewritten', 'ʋˈeːkər'], 'w où il a ʋ');
   same(v('mˈɛvrʌʊ', '/məˈvrɑu/'), ['rewritten+stress', 'məvrˈʌʊ'], 'un son et l\'accent ensemble');
-  same(v('tˈɑnkən', '/ˈtɛŋkə(n)/'), ['differs', 'tˈɑnkən'], 'un son que la règle ne nomme pas reste tel quel, et compte contre la lecture');
-  same(v('jˈɔp', '/dʒɔp/')[0], 'misread', 'un son d\'emprunt (ʒ) lu à la néerlandaise : mal lu');
+  same(v('pˈɑnkən', '/ˈpɛŋkə(n)/'), ['differs', 'pˈɑnkən'], 'un son que la règle ne nomme pas reste tel quel, et compte contre la lecture');
+  same(v('jˈɔf', '/dʒɔf/')[0], 'misread', 'un son d\'emprunt (ʒ) lu à la néerlandaise : mal lu');
   same(v('bˈɵx', '/bɵɡ/')[0], 'misread', 'un son d\'emprunt (ɡ) : mal lu');
   same(v('dˌeːɑdlˈinə', '/ˈdɛtlɑin/')[0], 'misread', 'trois sons ou plus : mal lu');
   same([v('pˈɑlɔm', '/ˈtɛsɔm/'), v('pˈɑlɔm', '/ˈtɛlɔm/')].map(r => r[0]), ['misread', 'differs'], 'trois sons, puis deux');
   same(v('pˈɑlɔmɛn', '/ˈtɛlɔmən/')[0], 'differs', 'un son que la règle corrige ne compte pas parmi les trois');
   same(v('zˈyːr', '/zyr/')[0], 'agrees', 'la longueur de y');
   same(v('sˈaːnə'), ['none', 'sˈaːnə'], 'sans prononciation au dictionnaire : rien à comparer');
+  same(v('pˈivɪp', '/ˈpɪvɪp/')[0], 'differs', 'i où le dictionnaire a ɪ : la règle ne va que dans l\'autre sens');
 
   /* ==================================================== 4. quelle prononciation compte */
-  same(v('tˈɪkət', '/dʒɔp/', '/ˈtɪkət/')[0], 'agrees', 'la prononciation qui laisse le moins de différences');
-  same(v('hˈɑloː', '/ɦɑˈloː/', '/ˈɦɑloː/')[0], 'agrees', 'à différences égales, celle dont l\'accent s\'accorde');
+  same(v('tˈɪkət', '/dʒɔf/', '/ˈtɪkət/')[0], 'agrees', 'la prononciation qui laisse le moins de différences');
+  same(v('hˈɑmoː', '/ɦɑˈmoː/', '/ˈɦɑmoː/')[0], 'agrees', 'à différences égales, celle dont l\'accent s\'accorde');
   same(v('tˈɪkɛtɛn', '/ˈtɪpɛtɛn/', '/ˈtikətən/')[0], 'rewritten', 'moins de différences sans règle passe avant moins de différences en tout');
-  same(R.judge('x', 'dˈɑx', [E('/dɑx/', 'nord'), E('/dɑx/', 'ici', 'Belgium')]).entry, 'ici', 'puis une prononciation belge : son entrée est nommée');
+  same(R.judge('x', 'fˈɑp', [E('/fɑp/', 'nord'), E('/fɑp/', 'ici', 'Belgium')]).entry, 'ici', 'puis une prononciation belge : son entrée est nommée');
 
   /* ==================================================== 5. la correction dans une proposition */
-  const day = R.judge('goeiedag', 'ɣˈujədˌɑx', [E('/ɣu.jə.ˈdɑx/')]).change, ticket = R.judge('ticket', 'tˈɪkɛt', [E('/ˈtɪkət/')]).change;
-  same(R.apply('ɣˌujədɑx', day), 'ɣujədˌɑx', 'la marque que le mot porte là est celle qui bouge');
-  same(R.apply('ɣujədɑx', day), 'ɣujədɑx', 'un mot sans marque n\'en reçoit pas');
+  const moved = R.judge('moelefap', 'mˈuləfˌɑp', [E('/mu.lə.ˈfɑp/')]).change, ticket = R.judge('ticket', 'tˈɪkɛt', [E('/ˈtɪkət/')]).change;
+  same(R.apply('mˌuləfɑp', moved), 'muləfˌɑp', 'la marque que le mot porte là est celle qui bouge');
+  same(R.apply('muləfɑp', moved), 'muləfɑp', 'un mot sans marque n\'en reçoit pas');
   same(R.apply('dˈɪkɛt', ticket), 'dˈɪkət', 'un son différent au bord du mot n\'empêche rien');
   same([R.apply('tˈɪkɛtə', ticket), R.apply('tˈɪkɑt', ticket)], [null, null], 'un autre nombre de sons, ou un autre son à la place changée : pas de correction');
 
   /* ==================================================== 6. le plan des chaînes */
-  const LINES = { dag: 'dˈɑx', ticket: 'tˈɪkɛt', het: 'hˈət', job: 'jˈɔp', tanken: 'tˈɑnkən', sofie: 'sˈoːfi', ge: 'ɣˈə', bug: 'bˈɵx' };
+  const LINES = { fap: 'fˈɑp', ticket: 'tˈɪkɛt', het: 'hˈət', jof: 'jˈɔf', panken: 'pˈɑnkən', sofie: 'sˈoːfi', ge: 'ɣˈə', bug: 'bˈɵx' };
   const calls = [];
   const lines = async t => {
     calls.push(t);
     return [].concat(...t.split('\n\n').map(x => x.split(/[,.?!](?:\s|$)/).filter(y => y.trim()).map(c => c.trim().split(/\s+/).map(w => LINES[w.toLowerCase()] || (w === 'ge/gij' ? 'ɣˈə ɣˈɛi' : 'zz')).join(' '))));
   };
-  const DICT = { dag: [E('/dɑx/', 'dag')], ticket: [E('/ˈtɪkət/', 'ticket')], het: [E('/ɦət/', 'het')], job: [E('/dʒɔp/', 'job')], tanken: [E('/ˈtɛŋkə(n)/', 'tanken')] };
+  const DICT = { fap: [E('/fɑp/', 'fap')], ticket: [E('/ˈtɪkət/', 'ticket')], het: [E('/ɦət/', 'het')], jof: [E('/dʒɔf/', 'jof')], panken: [E('/ˈpɛŋkə(n)/', 'panken')] };
   const entries = async words => new Map(Object.keys(DICT).filter(k => words.has(k)).map(k => [k, DICT[k]]));
-  const S = ['Dag, het ticket.', 'dag', 'Ticket', 'tanken', 'Sofie', 'de job (werk)', 'het tanken', 'ticket ge/gij'].map(text => ({ text }));
+  const S = ['Fap, het ticket.', 'fap', 'Ticket', 'panken', 'Sofie', 'de jof (werk)', 'het panken', 'ticket ge/gij'].map(text => ({ text }));
   const p = await R.plan(S, { lines, entries });
   const of = t => p.of.get(t);
-  same([of('Dag, het ticket.').clauses.map(c => c.ph), of('Dag, het ticket.').corrections, of('Dag, het ticket.').single], [['dˈɑx', 'hˈət tˈɪkət'], [[1, 'hˈət tˈɪkət']], false], 'une chaîne : chaque proposition, corrigée mot à mot, et ce qui a changé pour le cachet');
-  same([of('dag').corrections, of('dag').single, of('dag').none, of('dag').wrong], [[], true, [], []], 'un mot qui s\'accorde : rien ne change, et son cachet reste celui de 6a');
-  same([of('Ticket').clauses[0].ph, of('tanken').wrong, of('Sofie').none], ['tˈɪkət', ['tanken'], ['Sofie']], 'un mot corrigé, un mot que le dictionnaire contredit, un mot qu\'il n\'a pas');
-  same([of('de job (werk)').spoken, of('de job (werk)').misread, of('het tanken').wrong], ['de job', ['job'], ['tanken']], 'la forme parlée est celle qu\'on lit ; un mot mal lu se retrouve dans la chaîne qui le porte');
+  same([of('Fap, het ticket.').clauses.map(c => c.ph), of('Fap, het ticket.').corrections, of('Fap, het ticket.').single], [['fˈɑp', 'hˈət tˈɪkət'], [[1, 'hˈət tˈɪkət']], false], 'une chaîne : chaque proposition, corrigée mot à mot, et ce qui a changé pour le cachet');
+  same([of('fap').corrections, of('fap').single, of('fap').none, of('fap').wrong], [[], true, [], []], 'un mot qui s\'accorde : rien ne change, et son cachet reste celui de 6a');
+  same([of('Ticket').clauses[0].ph, of('panken').wrong, of('Sofie').none], ['tˈɪkət', ['panken'], ['Sofie']], 'un mot corrigé, un mot que le dictionnaire contredit, un mot qu\'il n\'a pas');
+  same([of('de jof (werk)').spoken, of('de jof (werk)').misread, of('het panken').wrong], ['de jof', ['jof'], ['panken']], 'la forme parlée est celle qu\'on lit ; un mot mal lu se retrouve dans la chaîne qui le porte');
   same([of('ticket ge/gij').uncorrected, of('ticket ge/gij').clauses[0].ph], [['ticket'], 'tˈɪkɛt ɣˈə ɣˈɛi'], 'plus de sons que de mots : la proposition reste telle quelle, et le mot non corrigé est nommé');
-  same(p.words.map(w => w.word + ' ' + w.verdict), ['dag agrees', 'het agrees', 'ticket rewritten', 'tanken differs', 'Sofie none', 'de none', 'job misread', 'ge/gij none'], 'un mot par ligne, écrit en minuscules si le cours l\'écrit ainsi une fois');
-  const left = await R.plan(S, { lines, entries, left: new Set(['tanken', 'ticket']) });
-  const cased = await R.plan([{ text: 'dag' }], { lines, entries: async () => new Map([['dag', [E('/dɔx/', 'Dag'), E('/dɑx/', 'dag')]]]) });
-  const other = await R.plan([{ text: 'dag' }], { lines, entries: async () => new Map([['dag', [E('/dɑx/', 'Dag'), E('/dɔx/', 'dag')]]]) });
+  same(p.words.map(w => w.word + ' ' + w.verdict), ['fap agrees', 'het agrees', 'ticket rewritten', 'panken differs', 'Sofie none', 'de none', 'jof misread', 'ge/gij none'], 'un mot par ligne, écrit en minuscules si le cours l\'écrit ainsi une fois');
+  const left = await R.plan(S, { lines, entries, left: new Set(['panken', 'ticket']) });
+  const cased = await R.plan([{ text: 'fap' }], { lines, entries: async () => new Map([['fap', [E('/fɔp/', 'Fap'), E('/fɑp/', 'fap')]]]) });
+  const other = await R.plan([{ text: 'fap' }], { lines, entries: async () => new Map([['fap', [E('/fɑp/', 'Fap'), E('/fɔp/', 'fap')]]]) });
   same([cased.words[0].verdict, other.words[0].verdict], ['agrees', 'differs'], 'l\'entrée écrite comme le mot compte seule, quand il y en a une');
-  same([left.of.get('tanken').wrong, left.of.get('Ticket').corrections, left.words.filter(w => w.verdict === 'left').length], [[], [], 2], 'un mot de left-as-read.tsv est laissé comme il est lu, et rien ne compte contre lui');
+  same([left.of.get('panken').wrong, left.of.get('Ticket').corrections, left.words.filter(w => w.verdict === 'left').length], [[], [], 2], 'un mot de left-as-read.tsv est laissé comme il est lu, et rien ne compte contre lui');
+  const nja = await R.plan([{ text: 'nja' }], { lines: async () => ['ɲˈaː'], entries: async () => new Map() });
+  same(nja.of.get('nja').corrections, [[0, 'njˈaː']], 'les deux symboles sont récrits aussi dans un mot que rien d\'autre ne corrige');
+  const joined = await R.plan([{ text: 'ticket' }, { text: 'de ticket' }], { entries, lines: async t => t.split('\n\n').map(x => ({ ticket: 'tˈɪkɛt', de: 'də', 'de ticket': 'də tˈɪkɛ' })[x]) });
+  same([joined.of.get('de ticket').uncorrected, joined.of.get('de ticket').corrections], [['ticket'], []], 'un mot que la proposition dit avec un autre nombre de sons n\'est pas corrigé, et il est nommé');
 
   /* ==================================================== 7. les textes passent par cent */
   calls.length = 0;
-  await R.plan(Array.from({ length: 150 }, (x, i) => ({ text: 'dag ' + i })), { lines, entries });
+  await R.plan(Array.from({ length: 150 }, (x, i) => ({ text: 'fap ' + i })), { lines, entries });
   same(calls.length, 4, 'cent cinquante chaînes, 151 mots : quatre appels du front end');
   calls.length = 0;
-  const odd = await R.plan([{ text: 'dag' }, { text: 'het ticket' }, { text: 'Ah ... !' }], { entries, lines: async t => { calls.push(t); return t.split('\n\n').filter(x => x !== 'Ah ... !' || t === x).map(x => x === 'het ticket' ? 'hˈət tˈɪkɛt' : LINES[x] || 'zz'); } });
-  same([odd.of.get('het ticket').clauses[0].ph, calls.slice(0, 5)], ['hˈət tˈɪkət', ['dag\n\nhet ticket\n\nAh ... !', 'dag', 'het ticket\n\nAh ... !', 'het ticket', 'Ah ... !']], 'un lot dont le nombre de lignes n\'est pas le bon est coupé en deux, jusqu\'au texte seul');
+  const odd = await R.plan([{ text: 'fap' }, { text: 'het ticket' }, { text: 'Ah ... !' }], { entries, lines: async t => { calls.push(t); return t.split('\n\n').filter(x => x !== 'Ah ... !' || t === x).map(x => x === 'het ticket' ? 'hˈət tˈɪkɛt' : LINES[x] || 'zz'); } });
+  same([odd.of.get('het ticket').clauses[0].ph, calls.slice(0, 5)], ['hˈət tˈɪkət', ['fap\n\nhet ticket\n\nAh ... !', 'fap', 'het ticket\n\nAh ... !', 'het ticket', 'Ah ... !']], 'un lot dont le nombre de lignes n\'est pas le bon est coupé en deux, jusqu\'au texte seul');
 
   /* ==================================================== 8. le dictionnaire, et la table */
   const file = path.join(TMP, 'nl.jsonl');
-  fs.writeFileSync(file, [{ word: 'Dag', lang_code: 'nl', sounds: [{ ipa: '/dɑx/', tags: ['Belgium'] }, { audio: 'x.ogg' }] }, { word: 'dag', lang_code: 'de', sounds: [{ ipa: '/daːk/' }] }, { word: 'kat', lang_code: 'nl', sounds: [{ ipa: '/kɑt/' }] }, { word: 'dag', lang_code: 'nl' }].map(o => JSON.stringify(o)).join('\n') + '\n\n');
-  same(Array.from(await R.loadDictionary(file, new Set(['dag', 'huis']))), [['dag', [{ word: 'Dag', ipa: '/dɑx/', tags: ['Belgium'] }]]], 'le dictionnaire : les entrées néerlandaises des mots demandés, avec une prononciation');
+  fs.writeFileSync(file, [{ word: 'Fap', lang_code: 'nl', sounds: [{ ipa: '/fɑp/', tags: ['Belgium'] }, { audio: 'x.ogg' }] }, { word: 'fap', lang_code: 'de', sounds: [{ ipa: '/daːk/' }] }, { word: 'kaf', lang_code: 'nl', sounds: [{ ipa: '/kɑf/' }] }, { word: 'fap', lang_code: 'nl' }].map(o => JSON.stringify(o)).join('\n') + '\n\n');
+  same(Array.from(await R.loadDictionary(file, new Set(['fap', 'huis']))), [['fap', [{ word: 'Fap', ipa: '/fɑp/', tags: ['Belgium'] }]]], 'le dictionnaire : les entrées néerlandaises des mots demandés, avec une prononciation');
   const tsv = R.wordsTsv(p.words);
   same(tsv.split('\n').slice(0, 2).concat(tsv.split('\n').filter(l => /^ticket/.test(l))), ['word\tline\tverdict\treads\tentry\tdiffers', 'Sofie\tsˈoːfi\tnone\tsˈoːfi\t\t0', 'ticket\ttˈɪkɛt\trewritten\ttˈɪkət\tticket\t0'], 'words.tsv : une ligne par mot, triée');
   const fixed = R.correctionsTsv(p.of);
-  same([fixed, Array.from(R.parseCorrections(fixed))], ['text\tclause\tphonemes\nDag, het ticket.\t1\thˈət tˈɪkət\nTicket\t0\ttˈɪkət\n', [['Dag, het ticket.', [[1, 'hˈət tˈɪkət']]], ['Ticket', [[0, 'tˈɪkət']]]]], 'corrections.tsv : une ligne par proposition corrigée, et elle se relit');
-  ok(tsv.indexOf('dʒɔp') < 0 && tsv.indexOf('tɛŋk') < 0, 'words.tsv ne copie aucune prononciation du dictionnaire');
+  same([fixed, Array.from(R.parseCorrections(fixed))], ['text\tclause\tphonemes\nFap, het ticket.\t1\thˈət tˈɪkət\nTicket\t0\ttˈɪkət\n', [['Fap, het ticket.', [[1, 'hˈət tˈɪkət']]], ['Ticket', [[0, 'tˈɪkət']]]]], 'corrections.tsv : une ligne par proposition corrigée, et elle se relit');
+  ok(tsv.indexOf('dʒɔf') < 0 && tsv.indexOf('pɛŋk') < 0, 'words.tsv ne copie aucune prononciation du dictionnaire');
 }
 
 async function main() {
