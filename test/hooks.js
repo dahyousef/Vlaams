@@ -88,7 +88,11 @@ const fanDir = tempDir('fanout-stop-');
 const fanFile = path.join(fanDir, 'fanout.js');
 fs.writeFileSync(fanFile, fanParent.replace('  return;\n}', "  if (process.env.EMIT_SIG) setTimeout(() => process.emit(process.env.EMIT_SIG), 1500);\n  else if (process.env.PARENT_PID_FILE) fs.writeFileSync(process.env.PARENT_PID_FILE, String(process.pid));\n  return;\n}")
   + "const { spawnSync: sp } = require('child_process');\nfs.writeFileSync(process.env.CHILD_PID_FILE, String(process.pid));\nsp(process.execPath, ['-e', \"require('fs').writeFileSync(process.env.TOOL_PID_FILE, String(process.pid)); setTimeout(() => {}, 8000)\"], { stdio: 'inherit' });\n");
-const gone = pid => { try { process.kill(pid, 0); return false; } catch (e) { return e.code === 'ESRCH'; } };
+/* sous Linux, un processus tué que son parent n'a pas encore attendu (zombie) répond encore à kill -0 : il est mort pour ce contrôle */
+const gone = pid => {
+  try { process.kill(pid, 0); } catch (e) { return e.code === 'ESRCH'; }
+  try { return /^\d+ \(.*\) Z/.test(fs.readFileSync('/proc/' + pid + '/stat', 'utf8')); } catch (e) { return false; }
+};
 const fanStop = (how) => {
   const pf = n => path.join(fanDir, how + '.' + n);
   const e = Object.assign({}, env, { FANOUT_LIMIT: '', CHILD_PID_FILE: pf('child'), TOOL_PID_FILE: pf('tool'), PARENT_PID_FILE: pf('parent') });
@@ -349,14 +353,17 @@ const termCheck = (shell, twice) => {
 const termDir = tempDir('run-all-term-').split(path.sep).join('/');
 ['bin', 'surv', 'began', 'tmp', 'test'].forEach(d => fs.mkdirSync(path.join(termDir, d)));
 /* avec « twice », chaque fausse suite met une seconde à céder au TERM : l'arrêt dure assez pour qu'un second TERM le surprenne, et le délai permis passe de 3 à 8 s (mesuré : 3 à 4 s sur ce bureau) */
-fs.writeFileSync(path.join(termDir, 'bin/node'), '#!/bin/sh\n: > "$SURV/../began/$$"\ntrap \'' + (twice ? 'sleep 1; ' : '') + 'kill $p; exit 143\' TERM\nsleep 6 &\np=$!\nwait $p\n: > "$SURV/$$"\n');
+/* le faux node doit être exécutable (sous Linux, un fichier sans le bit x est sauté par PATH et le vrai node tourne : code 1 aussitôt), et son trap est posé avant la trace « began » : un TERM qui arrive entre les deux le tuerait sans trap */
+const fakeNode = path.join(termDir, 'bin/node');
+fs.writeFileSync(fakeNode, '#!/bin/sh\ntrap \'' + (twice ? 'sleep 1; ' : '') + 'kill $p; exit 143\' TERM\n: > "$SURV/../began/$$"\nsleep 6 &\np=$!\nwait $p\n: > "$SURV/$$"\n', { mode: 0o755 });
+fs.chmodSync(fakeNode, 0o755);
 fs.writeFileSync(path.join(termDir, 'build.sh'), 'echo built\n');
 fs.writeFileSync(path.join(termDir, 'test/run-all.sh'), runAll);
 const termed = spawnSync('sh', ['-c', `cd "${termDir}" && { PATH="$(cd bin && pwd):$PATH" SURV="${termDir}/surv" TMPDIR="${termDir}/tmp" JOBS=8 ${shell} test/run-all.sh > out.txt 2>&1 & P=$!; for i in $(seq 30); do [ $(ls began | wc -l) -ge 8 ] && break; sleep 1; done; t=$(date +%s); kill -TERM $P; ${twice ? 'sleep 0.3; kill -TERM $P; kill -INT $P;' : ''} wait $P; echo "code=$? secs=$(( $(date +%s) - t ))"; sleep 8; echo "began=$(ls began | wc -l) left=$(ls surv | wc -l)"; }`],
   { env: Object.assign({}, env, { CI: '' }), encoding: 'utf8', timeout: 90000 });
 const termOut = termed.stdout || '', termSecs = Number((termOut.match(/secs=(\d+)/) || [])[1]);
 ok(/code=130\b/.test(termOut) && termSecs <= (twice ? 8 : 3) && /began=8 left=0\b/.test(termOut) && fs.readdirSync(path.join(termDir, 'tmp')).length === 0,
-  shell + (twice ? ' : run-all.sh : un second TERM et un INT pendant l\'arrêt ne coupent pas le nettoyage (130, aucune suite, dossier temporaire retiré) : ' : ' : run-all.sh : un TERM envoyé au seul shell l\'arrête aussitôt (130), les suites avec lui, et retire son dossier temporaire : ') + termOut.trim().replace(/\n/g, ' '));
+  (/began=0\b/.test(termOut) ? 'le faux node n\'a jamais tourné (non exécutable, ou hors de PATH ?) : ' : '') + shell + (twice ? ' : run-all.sh : un second TERM et un INT pendant l\'arrêt ne coupent pas le nettoyage (130, aucune suite, dossier temporaire retiré) : ' : ' : run-all.sh : un TERM envoyé au seul shell l\'arrête aussitôt (130), les suites avec lui, et retire son dossier temporaire : ') + termOut.trim().replace(/\n/g, ' '));
 };
 // Chaque shell que la machine a : la CI lance run-all.sh avec dash (ubuntu-latest, sans terminal, donc sans contrôle des tâches), le bureau avec bash.
 // Un shell absent est sauté, et la ligne le dit.
