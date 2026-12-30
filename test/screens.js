@@ -433,6 +433,7 @@ NL.state.open().then(async () => {
       NL.screens.scenario.click({ dataset: {} }, h.indexOf('data-step="next"') >= 0 ? { step: 'next' } : h.indexOf('data-choice=') >= 0 ? { choice: '0' } : { self: '1' });
     }
     ok(NL.screens.scenario.render('s-garage').indexOf('scn-done') >= 0, '« s-garage » does not play to its end for a learner at unit 34');
+    ok(/<div class="done-actions"><button[^>]*data-step="again"[^>]*>[^]*?<\/button><button[^>]*data-step="back"[^>]*>[^]*?<\/button><\/div>/.test(NL.screens.scenario.render('s-garage')), 'the two buttons at the end of « s-garage » do not sit in a .done-actions, so they touch');
     ok(JSON.stringify(NL.state.meta().scenariosDone) === JSON.stringify(ten.concat('s-garage')) && records() === before, 'playing « s-garage » did more than add its id to scenariosDone');
     console.log('  dix jouées, frontière 34 : ' + Object.keys(FOUR).length + ' conversations d’A2 listées sous leur voie, « ' + suggested + ' » proposée à l’accueil, « s-garage » jouée jusqu’au bout');
     fresh();
