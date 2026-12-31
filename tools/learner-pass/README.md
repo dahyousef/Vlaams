@@ -45,7 +45,7 @@ online (a preview) instead of serving the folder. No header and no secret is sen
 Deployment Protection Exception (D75) is the only way in. An address with a login, a token as a query or a
 fragment is refused, and the message never repeats it; a token written into the path cannot be told from a
 path, so use an address without one. When the page has sync on it opens on the account screen: the pass taps
-« Continuer sans compte » once. Without the variable the folder is served as before.
+« Continuer sans compte » once (not waited for again when the page, reopened, has kept that choice). On a preview Vercel's feedback toolbar (`<vercel-live-feedback>`), which covers buttons, is hidden and removed from the page (not by a Playwright route, which would switch the cache off). Without the variable the folder is served as before.
 
 ## Reading a fault
 

@@ -113,9 +113,29 @@ function remoteUrl() {
   return raw;
 }
 
-/* Une page avec la synchro ouvre sur l'écran du compte : « Continuer sans compte » une fois, jusqu'à l'accueil. */
+/* Sur une préversion, Vercel ajoute sa barre de retours (<vercel-live-feedback>, de vercel.live) : un
+   élément de la page qui couvre des boutons, absent de l'app et de la production. On l'écarte de la page
+   plutôt que de couper ses requêtes : une route de Playwright désactive le cache du navigateur, et la
+   préversion refuse alors (403) l'icône redemandée à chaque écran. */
+const HIDE_VERCEL_LIVE = `(() => {
+  const css = 'vercel-live-feedback { display: none !important; pointer-events: none !important; }';
+  const hook = () => {
+    const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
+    const drop = () => document.querySelectorAll('vercel-live-feedback').forEach(e => e.remove());
+    drop(); new MutationObserver(drop).observe(document.documentElement, { childList: true, subtree: true });
+  };
+  if (document.documentElement) hook(); else document.addEventListener('DOMContentLoaded', hook);
+})();`;
+async function hideVercelLive(context) {
+  await context.addInitScript(HIDE_VERCEL_LIVE);
+}
+
+/* Une page avec la synchro ouvre sur l'écran du compte : « Continuer sans compte » une fois, jusqu'à l'accueil.
+   Si l'apprenant l'a déjà choisi (clé gardée), l'app ne le remontre pas : on n'attend rien. Sans clé, l'écran
+   doit venir, et son absence est signalée. */
 async function skipAccount(page, errors) {
   if (!(await page.evaluate(() => !!(window.NL && NL.sync && NL.sync.enabled)))) return;
+  if (await page.evaluate(() => { try { return !!localStorage.getItem('vlaams/noaccount'); } catch (e) { return false; } })) return;
   try { await page.waitForFunction(() => NL.ui.route === 'compte', null, { timeout: 10000 }); }
   catch (e) { errors.push('error: the account screen did not open within 10 s'); return; }
   await page.click('[data-act="skip"]');
@@ -131,6 +151,7 @@ async function open() {
   const browser = await chromium.launch({ channel: process.env.LEARNER_PASS_CHANNEL || 'chrome', headless: true });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: UA, deviceScaleFactor: 2, hasTouch: true, isMobile: true, locale: 'fr-BE' });
   await context.addInitScript(INIT);
+  if (remote) await hideVercelLive(context);
   const errors = [];
   /* Une seconde page du même contexte (fresh) garde le stockage de la première : c'est ce que la ligne 6 de la vérification demande. */
   const load = async () => {
@@ -154,4 +175,4 @@ function verdict(problems, clean) {
   process.exit(problems.length ? 1 : 0);
 }
 
-module.exports = { open, verdict, sleep, skipAccount, ROOT, SHOTS };
+module.exports = { open, verdict, sleep, skipAccount, hideVercelLive, HIDE_VERCEL_LIVE, ROOT, SHOTS };
