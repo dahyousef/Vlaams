@@ -33,8 +33,8 @@ Your dispatch names the run file and the run's base commit.
    - A fix stays in files the run changed and needs no decision the plan lacks. Write all of them as one
      brief, `<WS>/briefs/task-closing.md`, in `design-sitting.md`'s form, class `mechanical`, a red check for
      each, refactors aside (`CLAUDE.md`).
-   - A ticket is filed with `gh issue create --parent <the spec issue CLAUDE.md names> --label needs-triage`
-     (`docs/agents/issue-tracker.md`): one subject per ticket, at most about six items.
+   - A ticket is filed with `gh issue create --label needs-triage`, linked to the spec issue as `CLAUDE.md`
+     says (`docs/agents/issue-tracker.md`): one subject per ticket, at most about six items.
 
 ## The checklist
 

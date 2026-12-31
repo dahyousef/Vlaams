@@ -79,6 +79,14 @@ région → Ajouter une langue → Nederlands (België)**, en cochant *Voix*. Ç
 installe une voix système que tous les navigateurs voient, Opera compris. Le
 docteur audio a un bouton **Revérifier** — pas besoin de redémarrer.
 
+## Sur l'écran d'accueil
+
+Sur iPhone, **Partager → Sur l'écran d'accueil** installe Vlaams avec sa propre icône :
+pas d'abonnement, pas de renouvellement, pas d'App Store. L'app installée garde sa propre copie
+des données, séparée de celle du navigateur : connecte-toi avec la même adresse et tape le
+**code** du mail, pas le lien, qui s'ouvre dans le navigateur. Si iOS ne reconnaît pas la voix
+dans l'app installée, les exercices oraux passent à enregistre-et-compare.
+
 ## Sauvegarde — à faire avant de changer d'adresse
 
 Passer d'une adresse à une autre, c'est changer d'origine : autre base locale,

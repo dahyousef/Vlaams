@@ -112,9 +112,19 @@ the maintainer answers, runs in sittings.
   their words, from the kind's `UNITS` and the accepted rows. Each appends the new words' lines to `test/data/ids.tsv`;
   `words-a2`'s also adds a line to `test/data/flemish.tsv` for each Flemish form its units assume (`stoemp`,
   `speculoos`).
-  The same rule: a word changes through its rows, by Merging its unit again from the
-  workspace that drafted them, and never to another Dutch word. With that workspace gone it
-  has no path yet (`docs/agents/plan-runs/design-sitting.md`).
+  The same rule: a word changes through its rows, and never to another Dutch word, its article included. A merged
+  word is corrected from the course itself, with no old workspace: a Split that names its course id (`lichaam:w12`)
+  cuts it with `current`, the word as the course holds it, in the batch of its unit. Check refuses a changed `nl` or
+  `art`, and Merge rebuilds the file from the course with the corrected word in its place, leaving `ids.tsv` and
+  `flemish.tsv` alone. A Merge refuses a word the course no longer writes as `current`, so a second correction
+  starts from a new Split (`docs/agents/plan-runs/design-sitting.md`).
+  A merged sentence and a merged phrase are corrected the same way. Split of `examples` cuts a named word whose
+  sentences are in `sourced.js`, with `current`, and always offers the Tatoeba sentences it holds among the candidates;
+  a word whose sentences are written by hand in `examples.js` is not cut. Split of `examples-gen` cuts a named word
+  only when all its sentences are `gen`. Split of `phrases` and `phrases-a2` cuts a named unit that has its phrases,
+  with `current`, and Check keeps each phrase's `nl`, `src` and place; Merge rewrites only that unit's lines of the credit
+  file. Each of these Merges refuses an entry the course no longer writes as `current`. A side the course writes or
+  edits takes the curved apostrophe « ’ » and Check refuses « ' »; a side equal to Tatoeba's text keeps its own.
   The Merges of the `grammar` and `grammar-a2` kinds (`tools/content/kinds/grammar.js`, `grammar-a2.js`, both built
   by `tools/content/lib/grammar.js`) also each write a file whole: `src/content/grammar.a1c.js`, the 13 rules
   that `src/content/grammar.js` lacks, and `src/content/grammar.a2.js`, the 29 rules of units 35 to 55, from the
@@ -151,6 +161,13 @@ the maintainer answers, runs in sittings.
   (`src/core/packs.js`), downloads the packs and keeps them. Both are listed in `build.sh`'s
   `SRC` right after `src/core/speech.js`, in that order. Only `index.html` turns them on
   (`NL_CONFIG.recordings`).
+- The app installs on the home screen from `index.html` alone: the head carries `apple-touch-icon` and
+  `apple-mobile-web-app-title`, `manifest.webmanifest` lists the PNG icons in `icons/`, and `artifact.html` has none of
+  these. The icons are drawn from `icons/maskable.svg` by `node tools/icons/make.js .` (Edge, run once; the PNGs are
+  committed). One function says whether the page runs installed, `NL.util.installed()`, and the texts that mention the
+  address bar or a link opened in the browser have an installed form. Installed, a learner signs in with the six-digit
+  code, never the link: the link opens in the browser, which holds another copy of the storage. On iOS, speech
+  recognition there may be missing: a `service-not-allowed` makes the speaking exercise record and compare.
 - `vlaams-audio` is the name of the Cache Storage that keeps the packs, and `sw.js` keeps it
   by that name. It keeps its spelling like the storage keys above: renaming it leaves every
   kept pack unread. It is not itself a storage key, and no storage key and no stored field was
@@ -166,8 +183,9 @@ The spec lists what else is deliberately not a goal.
 ## Where the thinking is written down
 
 **The current spec is GitHub issue #12**, "New vocabulary every day, English by default, and
-content to B1". Read it before planning or implementing anything. Tickets hang off it as
-sub-issues. `GLOSSARY.md` holds the vocabulary it uses.
+content to B1". Read it before planning or implementing anything. Tickets hung off it as
+sub-issues until it reached GitHub's cap of 100: a new ticket has no parent, and its body's first
+line is `Part of #12` (`docs/agents/issue-tracker.md`). `GLOSSARY.md` holds the vocabulary it uses.
 
 
 - `docs/superpowers/plans/2026-10-12-phase-1-moteur-ecrans-garde-fous.md` — the phase 1
