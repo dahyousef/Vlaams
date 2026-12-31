@@ -3332,6 +3332,8 @@ module.exports = {
     same(runGa('merge.js', [GA, DGA]), { code: 0, lines: ['ok grammar-a2 0 taken, 1 dropped', 'ok grammar.a2.js unchanged: no row taken'] }, 'Merge de lignes toutes écartées ne prend rien, sans refus');
     ok(text(GFILE) === keptA, 'écartée, la ligne laisse grammar.a2.js octet pour octet, règle fondue comprise');
     fs.writeFileSync(GFILE, empty);
+    same(runGa('merge.js', [GA, DGA]), { code: 0, lines: ['ok grammar-a2 0 taken, 1 dropped', 'ok grammar.a2.js unchanged: no row taken'] }, 'de même, le fichier livré vide');
+    ok(text(GFILE) === empty, 'et le fichier vide reste tel que livré');
     console.log('  grammar-a2     ' + K.RULES.length + ' règles, ' + new Set(K.RULES.map(r => r.unit)).size + ' unités ; l\'usine de grammar à l\'octet, gaps, id fixé, boucle de chargement, Merge de bout en bout');
   }
 
@@ -4337,6 +4339,8 @@ module.exports = {
     same(runGs('merge.js', [GS, DGS]), { code: 0, lines: ['ok scenarios-a2 0 taken, 1 dropped', 'ok scenarios.a2.js unchanged: no row taken'] }, 'Merge de lignes toutes écartées ne prend rien, sans refus');
     ok(text(A2F) === afterB, 'écartée, la ligne laisse scenarios.a2.js octet pour octet, conversation fondue comprise');
     fs.writeFileSync(A2F, emptyA2);
+    same(runGs('merge.js', [GS, DGS]), { code: 0, lines: ['ok scenarios-a2 0 taken, 1 dropped', 'ok scenarios.a2.js unchanged: no row taken'] }, 'de même, le fichier livré vide');
+    ok(text(A2F) === emptyA2, 'et le fichier vide reste tel que livré');
     console.log('  scenarios-a2   ' + KA.CONVERSATIONS.length + ' conversations ; l\'usine à l\'octet, les gardes, les refus d\'id, Merge de bout en bout, relancée');
   }
 
