@@ -315,7 +315,7 @@ function fileLines(K, rules) {
 /* Merge : refuse, avant d'écrire, une règle sur une unité que le cours n'a pas (elle est nommée), deux
    règles qui écrivent la même phrase, et une règle déjà dans K.file que nulle ligne prise
    n'écrit (le fichier se récrit entier) ; puis récrit le fichier, les règles dans l'ordre de rules.
-   Relancée avec les mêmes lignes, elle le récrit à l'identique. */
+   Relancée avec les mêmes lignes, elle le récrit à l'identique. Sans ligne prise, elle ne lit ni n'écrit rien et le dit. */
 function write(K, taken, ctx) {
   if (!taken.length) return ['ok ' + K.file + ' unchanged: no row taken'];
   const T = tools(K, ctx), U = T.NL.util;

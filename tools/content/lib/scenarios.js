@@ -238,7 +238,7 @@ function fileLines(K, list) {
 /* Merge : refuse un id de conversations que le cours a écrit à la main (le cours a pu bouger depuis
    Split), avant d'écrire ; puis récrit le fichier entier, dans l'ordre de conversations. Le fichier peut
    déjà tenir ces conversations (Merge relancée) : il est récrit à l'identique. Une conversation qu'il tient
-   et qu'aucune ligne prise n'écrit serait perdue : Merge la refuse. */
+   et qu'aucune ligne prise n'écrit serait perdue : Merge la refuse. Sans ligne prise, elle ne lit ni n'écrit rien et le dit. */
 function write(K, taken, ctx) {
   if (!taken.length) return ['ok ' + K.file + ' unchanged: no row taken'];
   const C = ctx.course();
