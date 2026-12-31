@@ -640,16 +640,18 @@ NL.state.open().then(() => {
       const got = TX.refs([sentence], ui, K);
       ok(want === '' ? got.length === 0 : got.some(r => r.indexOf(want) >= 0), 'garde des références, ' + what + ' : attendu ' + (want === '' ? 'rien' : '« ' + want + ' »') + ', obtenu ' + JSON.stringify(got));
     };
+    /* Les mots à plusieurs sens, pour les deux blocs qui suivent : la liste écrite, et non lue de test/lib/texts.js,
+       pour qu'un mot ôté de SENSES fasse échouer ses lignes. */
+    const MANY = ['dat', 'weer', 'op', 'werk', 'half', 'een', 'in', 'met', 'wat', 'al'];
     { const IK = K.wordItem.get('ik'), BUUR = K.wordItem.get('buurvrouw'), RAAM = K.wordItem.get('raam');
       const uiOf = id => K.items.get(id).ui;
       ok(TX.refs(base(), 0, K).length === 0, 'texte témoin, références : ' + TX.refs(base(), 0, K).join(' ; '));
       brokenRefs('« ik » d’une phrase, son mot pas encore vu', S1, uiOf(IK) - 1, '');
       brokenRefs('« ik » d’une phrase, son mot déjà vu', S1, uiOf(IK), '« ik » is taught by ' + IK);
-      /* Chaque mot à plusieurs sens, nommé ici : la liste écrite, et non lue de test/lib/texts.js, pour qu'un
-         mot ôté de SENSES fasse échouer sa ligne. Chacun nommé par la première phrase qui l'écrit, à l'unité où son
-         élément d'un seul mot est déjà vu. */
+      /* Chaque mot à plusieurs sens, nommé par la première phrase qui l'écrit, à l'unité où son élément d'un seul mot
+         est déjà vu. */
       const phraseOf = (...ws) => [...K.items].filter(([, y]) => y.kind === 'phrase' && ws.every(w => K.textWords(y.nl).some(x => x.toLowerCase() === w))).sort((a, b) => a[1].ui - b[1].ui).map(([id]) => id)[0];
-      ['dat', 'weer', 'op', 'werk', 'half', 'een', 'in', 'met', 'wat', 'al'].forEach(w => brokenRefs('« ' + w + ' » garde sa phrase ' + phraseOf(w), { nl: 'Hallo, ' + w + '.', fr: 'Bonjour.', en: 'Hello.', words: [units[0].id + ':w0', phraseOf(w)] }, uiOf(K.wordItem.get(w)), ''));
+      MANY.forEach(w => brokenRefs('« ' + w + ' » garde sa phrase ' + phraseOf(w), { nl: 'Hallo, ' + w + '.', fr: 'Bonjour.', en: 'Hello.', words: [units[0].id + ':w0', phraseOf(w)] }, uiOf(K.wordItem.get(w)), ''));
       const PDE = phraseOf('de'), PHET = phraseOf('het'), PWERK = phraseOf('het', 'werk');
       brokenRefs('l’article d’un nom déjà vu, nommé par une phrase', { nl: 'Hallo, de buurvrouw.', fr: 'Bonjour, la voisine.', en: 'Hello, the neighbour.', words: [units[0].id + ':w0', PDE, BUUR] }, uiOf(BUUR), 'is the article of « buurvrouw », taught by ' + BUUR);
       brokenRefs('l’article d’un nom pas encore vu', { nl: 'Hallo, de buurvrouw.', fr: 'Bonjour, la voisine.', en: 'Hello, the neighbour.', words: [units[0].id + ':w0', PDE, { fr: 'voisine', en: 'neighbour' }] }, uiOf(BUUR) - 1, '');
@@ -673,8 +675,16 @@ NL.state.open().then(() => {
         brokenRefs('« ' + w + ' » est une forme de « ' + nl + ' »', naming(w, id), uiOf(id), '');
         brokenRefs('« ' + w + ' » n’est pas une forme de « hallo »', naming(w, HALLO), uiOf(id), noForm(w, HALLO));
       });
-      /* « ge » n'est mis de côté qu'au participe, et l'article d'un nom n'est pas sa première lettre. */
-      brokenRefs('« gezond » n’est pas un participe de « werken »', naming('gezond', named('werken')), uiOf(named('werken')), noForm('gezond', named('werken')));
+      /* Ce que sequence.forms donne suffit. Aucune forme qu'il donne aujourd'hui n'échappe à la première lettre ni au
+         morceau du mot : la condition se voit sur un élément planté, et la source des formes sur « werken ». */
+      { const planted = Object.assign({}, K, { items: new Map(K.items).set(HALLO, Object.assign({}, K.items.get(HALLO), { forms: new Set(['kabouter']) })) }), got = TX.refs([naming('kabouter', HALLO)], 0, planted);
+        ok(got.length === 0, 'garde des références : une forme que donne sequence.forms est admise : ' + JSON.stringify(got));
+        const have = [...K.items.get(named('werken')).forms].sort().join(), want = [...sequence.forms(NL.content.byId(named('werken')), NL)].sort().join();
+        ok(have === want && have.indexOf('werkt') >= 0, 'garde des références : les formes de « werken » sont celles de sequence.forms : ' + have + ', attendu ' + want); }
+      /* « ge » n'est mis de côté que devant une fin de participe (d, t, n), ce qui reste commence alors comme l'élément,
+         et l'article d'un nom n'est pas sa première lettre. */
+      brokenRefs('« geweer » n’a pas la fin d’un participe', naming('geweer', named('werken')), uiOf(named('werken')), noForm('geweer', named('werken')));
+      brokenRefs('« gezond », sans son « ge », ne commence pas comme « werken »', naming('gezond', named('werken')), uiOf(named('werken')), noForm('gezond', named('werken')));
       brokenRefs('« hond » ne partage que l’article de « het raam »', naming('hond', RAAM), uiOf(RAAM), noForm('hond', RAAM));
       brokenRefs('« een » est laissé hors de la règle', naming('een', HALLO), 0, ''); }
     /* Un second sens (#161) : un mot de SENSES peut porter sa propre glose. Déjà enseigné, il ne compte pas dans les
@@ -684,7 +694,7 @@ NL.state.open().then(() => {
         t[0].nl = 'Hallo, ik ben {naam}, ' + w + '.'; t[0].words.push({ fr: 'x', en: 'y' });
         return t;
       };
-      ['dat', 'weer', 'op', 'werk', 'half', 'een', 'in', 'met', 'wat', 'al'].forEach(w => {
+      MANY.forEach(w => {
         const at = K.items.get(K.wordItem.get(w)).ui, seen = [at, at - 1].filter(ui => ui >= 0).map(ui => [TX.problems(glossed(w, 80), ui, K), TX.count(glossed(w, 80), ui, K).outside.filter(x => x === 'gloss:' + w)]);
         ok(JSON.stringify(seen) === JSON.stringify([[[], []], [[], ['gloss:' + w]]]), 'garde des textes : « ' + w + ' » avec sa glose, à l’unité ' + (at + 1) + ' qui l’enseigne (sans compter) puis à celle d’avant (compté) : ' + JSON.stringify(seen));
       });

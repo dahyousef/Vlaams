@@ -174,9 +174,10 @@ Ils tournent sans navigateur. Cinq choses ne se vérifient qu'en vrai :
   item qui a la même première lettre (« moe » qui nommerait « mooi ») ou dont le
   néerlandais contient le mot (« en » dans « denken »), ni le second sens d'un
   mot que `SENSES` ne liste pas, ni un mot de `SENSES` qui nomme son item dans
-  l'autre sens (« dat » démonstratif glosé « que »), ni que le néerlandais et ses deux traductions se lisent naturellement.
-  La porte de lecture de la phase 5a et la vérification de l'apprenant (trois
-  textes lus sur le téléphone, D41) le font.
+  l'autre sens (« dat » démonstratif glosé « que »), ni que le néerlandais
+  et ses deux traductions se lisent naturellement. La porte de lecture de la
+  phase 5a et la vérification de l'apprenant (trois textes lus sur le téléphone,
+  D41) le font.
 - le **son des enregistrements**, et ce que fait l'**iPhone** : les suites jugent les octets
   d'un enregistrement (une trame MPEG, mono, 48 kbit/s) et jouent le lecteur contre des
   doubles ; personne n'écoute (D78). Les deux contrôles de la fabrication, la lecture contre le
