@@ -16,10 +16,10 @@
 const fs = require('fs'), path = require('path');
 const kaikki = require('../kaikki');
 const { UNITS } = require('./words-a2');
-const { bareOf, bareRefusals, hoeLang, hoeLangRefusal } = require('../lib/bare');
+const { bareOf, bareRefusals, hoeLangRefusal } = require('../lib/bare');
 const { courseWords } = require('../../../test/lib/dutch');
 const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'spelling'));
-const { oneLine } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
+const { oneLine, hoeLang } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 
 /* Un mot entier : ni lettre, ni apostrophe, ni trait d'union de part et d'autre. Les formes
    remplacent les mots dans l'ordre donné, et gardent la majuscule du premier ; une forme qui

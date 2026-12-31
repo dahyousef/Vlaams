@@ -18,11 +18,12 @@
    relancée, elle récrit le même fichier. Les lignes imprimées sont en anglais, comme celles du kit. */
 const fs = require('fs'), path = require('path');
 const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'spelling'));
-const { literal: lit, pair, icon, idsIn, isObj, keysOf } = require('./table');
-const { oneLine, sig, quotes, strayQuotes, hasU, uTag, vouvoie } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
+const { literal: lit, pair, icon, isObj, keysOf } = require('./table');
+const { idsIn } = require('./ids');
+const { oneLine, sig, quotes, strayQuotes, hoeLang, vouvoie } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 const { dutchWords, courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
 const { names, foreignQuotes, bareDutch, htmlTokens } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
-const { bareOf, bareRefusals, hoeLang, hoeLangRefusal } = require('./bare');
+const { bareOf, bareRefusals, hoeLangRefusal, registerRefusal } = require('./bare');
 
 const TOKENS = ['naam', 'stad', 'bedrijf'];
 
@@ -38,7 +39,7 @@ const sourceOf = (K, C, id) => {
    un autre genre, et les conversations de K ne peuvent pas le reprendre. */
 const own = (K, repo) => {
   const f = path.join(repo, 'src', 'content', K.file);
-  return new Set(fs.existsSync(f) ? (fs.readFileSync(f, 'utf8').match(/^ {4}id: '[^']+'/gm) || []).map(l => l.slice(l.indexOf('\'') + 1, -1)) : []);
+  return fs.existsSync(f) ? idsIn(f) : new Set();
 };
 /* Le fichier de K.fixed qui écrit l'id, trouvé à ses lignes id: '…' ; '' quand K.fixed n'en a pas ou n'en trouve pas. */
 const holder = (K, repo, id) => {
@@ -128,9 +129,7 @@ function check(row, input, ctx) {
     const a = text(where + '.nl', v.nl, 'nl'), b = text(where + '.fr', v.fr, 'fr'), c = text(where + '.en', v.en, 'en');
     if (extra.indexOf('be') >= 0) text(where + '.be', v.be, 'nl');
     if (b && c && sig(v.fr) !== sig(v.en)) say(where, 'fr and en hold different digits or {…} tokens');
-    if (a && b && c && hasU(v.nl) && /\((formal|informal)/.test(v.en) && v.en.indexOf(uTag(v.fr)) < 0) {
-      say(where + '.en', '« ' + v.nl + ' » says u and its English carries a register label: the label must be « ' + uTag(v.fr) + ' »');
-    }
+    if (a && b && c) { const m = registerRefusal(where, v); if (m) why.push(m); }
     return a;
   };
 
@@ -192,11 +191,22 @@ function check(row, input, ctx) {
   return why;
 }
 
+/* Les lignes que tout fichier du genre écrit après son en-tête : les aides T, Y, C et S. */
+const FIXED_LINES = [
+  'NL.content = NL.content || {};',
+  'NL.content.scenarios = NL.content.scenarios || [];',
+  '(function () {',
+  '  \'use strict\';',
+  '  const T = (nl, g, be) => ({ them: { nl, ...NL.gloss.pair(g), be } });',
+  '  const Y = (ask, choices, hint) => ({ you: { ask, choices, hint } });',
+  '  const C = (nl, g, reply, note) => ({ nl, ...NL.gloss.pair(g), reply, note });',
+  '  const S = o => NL.content.scenarios.push(o);'
+];
 /* Le texte du fichier : l'en-tête, puis chaque conversation de CONVERSATIONS qui a une ligne prise, dans
    l'ordre. Les chaînes s'écrivent entre apostrophes droites, échappées ; l'icône en séquence \u{…}, comme
    le fichier écrit à la main. */
 function scenarios(K, list) {
-  const lines = K.head.slice();
+  const lines = K.head.concat(FIXED_LINES);
   list.forEach(({ c, row }) => {
     lines.push('', '  S({',
       '    id: ' + lit(c.id) + ', track: ' + lit(c.track) + ', level: \'' + K.level + '\', icon: ' + icon(row.icon) + ',',

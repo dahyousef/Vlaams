@@ -24,13 +24,13 @@
 const fs = require('fs'), path = require('path');
 const tatoeba = require('../tatoeba');
 const table = require('../lib/table');
-const { bareOf, bareRefusals, hoeLang, hoeLangRefusal } = require('../lib/bare');
+const { bareOf, bareRefusals, hoeLangRefusal } = require('../lib/bare');
 const sequence = require('../../../test/lib/sequence');
 const { UNITS } = require('./words-a2');
 const spelling = require('../../../test/lib/spelling');
 const { courseWords } = require('../../../test/lib/dutch');
 const { tokens } = spelling;
-const { oneLine, sig } = require('../../../test/lib/text');
+const { oneLine, sig, hoeLang } = require('../../../test/lib/text');
 
 const MAX = 40;
 const FIELDS = ['src', 'nl', 'gap', 'en', 'enSrc', 'fr', 'frSrc'];

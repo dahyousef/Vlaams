@@ -7,7 +7,7 @@ const kaikki = require('../kaikki');
 const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'spelling'));
 const dehetTable = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dehet'));
 const { courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
-const { bareOf } = require('./bare');
+const { bareOf, proseBare } = require('./bare');
 const { literal: lit, pair, icon } = require('./table');
 const { oneLine, sig } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 
@@ -257,9 +257,7 @@ function kind(o) {
     if (!input.sample) {
       /* Le néerlandais que la prose du cours écrit nu (bareOf, lib/bare.js), lu une fois par cours. */
       const P = bareOf(T.C);
-      U.uniq(courseWords(row.nl)).filter(w => !P.dutch.has(w) && P.bare.has(w)).forEach(w => {
-        why.push('« ' + w + ' » is written bare in French and in English by the course\'s prose (' + P.bare.get(w) + '): test/lang.js 6d.4 would fail once the word is in the course; choose another word');
-      });
+      U.uniq(courseWords(row.nl)).filter(w => !P.dutch.has(w) && P.bare.has(w)).forEach(w => why.push(proseBare(P, w)));
     }
     /* Une parenthèse dans fr ôte la transparence que test/lang.js 2b calcule : sans elle le mot se lit comme le néerlandais. */
     if (/\(/.test(row.fr)) {

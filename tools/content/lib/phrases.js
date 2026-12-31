@@ -1,20 +1,20 @@
-/* L'usine des genres de phrases : kind({ units, file, lexicon, credit, head }) rend le module d'un genre
+/* L'usine des genres de phrases : kind({ units, file, lexicon, credit, range, name }) rend le module d'un genre
    (tools/content/kinds/phrases.js, phrases-a2.js) qui coupe, vérifie et fond les cinq phrases de Tatoeba de
    chacune de ses unités (tools/content/lib/kit.js). units est la liste UNITS du genre words qui les crée
    (words.js, words-a2.js), file le fichier de src/content/ que Merge récrit entier, lexicon le fichier des
-   mêmes unités, chargé avant file, credit le fichier de docs/attribution/ que Merge récrit entier, head les
-   six lignes françaises d'en-tête de file. Le genre est passé aux fonctions en paramètre, jamais en état du
+   mêmes unités, chargé avant file, credit le fichier de docs/attribution/ que Merge récrit entier, range
+   les unités du genre telles que l'en-tête les dit, name le nom du genre : l'usine écrit les six lignes d'en-tête de file. Le genre est passé aux fonctions en paramètre, jamais en état du
    module : deux genres se chargent ensemble sans se mêler. Ce que fait un genre
    est dit dans l'en-tête de tools/content/kinds/phrases.js. */
 const fs = require('fs'), path = require('path');
 const tatoeba = require('../tatoeba');
 const examples = require('../kinds/examples');
 const { literal: lit, pair, isObj, keysOf } = require('./table');
-const { bareOf, bareRefusals, hoeLang, hoeLangRefusal } = require('./bare');
+const { bareOf, bareRefusals, hoeLangRefusal } = require('./bare');
 const sequence = require('../../../test/lib/sequence');
 const spelling = require('../../../test/lib/spelling');
 const { tokens } = spelling;
-const { oneLine, sig, hasU, uTag } = require('../../../test/lib/text');
+const { oneLine, sig, hasU, uTag, hoeLang } = require('../../../test/lib/text');
 const { courseWords } = require('../../../test/lib/dutch');
 
 const MAX = 40, PER_BATCH = 6, PHRASES = 5;
@@ -193,7 +193,13 @@ function kind(o) {
   /* Le texte du fichier : l'en-tête, puis chaque unité et ses cinq phrases, dans l'ordre de UNITS. U range les
      phrases dans l'unité au chargement et lève une erreur, avec l'id de l'unité, quand elle manque : sinon des
      phrases qu'aucune unité ne liste ne sont jamais construites, et rien ne le dit. */
-  const HEADER = o.head.concat([
+  const HEADER = [
+    '/* Phrases des unités ' + o.range + ', prises dans Tatoeba (docs/attribution/' + o.credit + ' les crédite).',
+    '   Même forme que les phrases de lexicon.a1.js, plus src, le numéro de la phrase de Tatoeba.',
+    '   Écrit par la fusion du genre ' + o.name + ' (tools/content/kinds/' + o.name + '.js) depuis ses lignes prises :',
+    '   une correction passe par ses lignes, jamais par ce fichier (CLAUDE.md). Les unités de',
+    '   ' + o.lexicon + ' gardent phrases: [] dans leur fichier ; U range les phrases de chaque unité dans sa',
+    '   liste au chargement, et lève une erreur, avec l’id de l’unité, quand l’unité manque. */',
     'NL.content = NL.content || {};',
     'NL.content.units = NL.content.units || [];',
     '(function () {',
@@ -204,7 +210,7 @@ function kind(o) {
     '    if (!u) throw new Error(\'' + o.file + ' : les phrases de l’unité « \' + id + \' » n’ont pas leur unité dans le cours (' + o.lexicon + ' se charge avant)\');',
     '    (u.phrases = u.phrases || []).push(...phrases);',
     '  };'
-  ]);
+  ];
   function file(units) {
     const lines = HEADER.slice();
     units.forEach(({ unit, phrases }) => {

@@ -3,7 +3,7 @@
    celui de « hoe lang » en deux mots, que test/content.js refuse (le cours écrit la durée « hoelang », #128).
    Chaque texte est rendu sans le champ qui le précède : qui l'appelle le fait précéder du sien.
 
-     const { bareOf, bareRefusals, wordRefusal, proseBare, hoeLang, hoeLangRefusal } = require('./bare');
+     const { bareOf, bareRefusals, wordRefusal, proseBare, hoeLang, hoeLangRefusal, registerRefusal } = require('./bare');
      bareOf(C)               { dutch, bare } : les mots du cours, et chaque mot que 6d.4 lirait comme du
                              néerlandais laissé nu, avec le premier champ qui l'écrit ; lu une fois par cours
      bareRefusals(B, words)  les refus de 6d.3 et 6d.4 pour des mots (B = bareOf(C)), un par mot, dans leur
@@ -12,6 +12,7 @@
      proseBare(B, w)         le refus de 6d.4 seul, pour un mot que B.bare tient
      hoeLang(s)              vrai quand s écrit « hoe lang » en deux mots (test/lib/text.js)
      hoeLangRefusal(at)      le refus de « hoe lang », at nommant le champ
+     registerRefusal(where, item)  le refus d'un libellé de registre faux sur un « u » (item : { nl, fr, en }) ; null sinon
 
    La règle de « hoe lang » reste dans test/lib/text.js : test/content.js la lit aussi, et rien sous test/, hors
    de test/tools/, ne requiert tools/. Ce module la rend telle quelle. */
@@ -19,7 +20,7 @@ const path = require('path');
 const tree = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'tree'));
 const { dutchWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
 const { QUOTED_FIELDS, HTML_FIELDS, QUOTE_OK, names, bareDutch } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
-const { hoeLang } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
+const { hoeLang, hasU, uTag } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 
 /* Le néerlandais du cours que la prose du cours écrit nu, en français et en anglais (test/lang.js 6d.4) :
    dutch, les mots du cours, et bare, chaque mot que 6d.4 lirait comme du néerlandais laissé nu, une fois
@@ -57,4 +58,9 @@ const bareRefusals = (B, words) => [...new Set(words)].filter(w => !B.dutch.has(
 /* Le refus de « hoe lang » en deux mots (hoeLang) : at nomme le champ. */
 const hoeLangRefusal = at => at + ' writes « hoe lang »: the course writes the duration « hoelang » (#128)';
 
-module.exports = { bareOf, bareRefusals, wordRefusal, proseBare, hoeLang, hoeLangRefusal };
+/* Le refus d'une étiquette de registre fausse : un « u » que l'anglais glose you avec un libellé (formal|informal) qui n'est
+   pas celui du français (uTag, test/content.js §6). where nomme le champ, item porte { nl, fr, en } ; null quand il n'y a rien à refuser. */
+const registerRefusal = (where, item) => (hasU(item.nl) && /\((formal|informal)/.test(item.en) && item.en.indexOf(uTag(item.fr)) < 0
+  ? where + '.en: « ' + item.nl + ' » says u and its English carries a register label: the label must be « ' + uTag(item.fr) + ' »' : null);
+
+module.exports = { bareOf, bareRefusals, wordRefusal, proseBare, hoeLang, hoeLangRefusal, registerRefusal };

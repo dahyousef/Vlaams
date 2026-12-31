@@ -21,9 +21,9 @@ const spelling = require('../../../test/lib/spelling');
    tokenFreeWords(s), accents gardés. Ce n'est pas NL.util.words (fondé sur norm, qui ôte les
    accents) : celui-ci sert à compter les mots d'une réponse, celui-là à lire le néerlandais cité. */
 const { tokenFreeWords, courseWords } = require('../../../test/lib/dutch');
-const { oneLine, quotes, strayQuotes } = require('../../../test/lib/text');
+const { oneLine, quotes, strayQuotes, hoeLang } = require('../../../test/lib/text');
 const { SHARED_OK } = require('../../../test/lib/quoted');
-const { bareOf, bareRefusals, hoeLang } = require('../lib/bare');
+const { bareOf, bareRefusals, hoeLangRefusal } = require('../lib/bare');
 const { isObj, keysOf } = require('../lib/table');
 const fs = require('fs'), path = require('path');
 
@@ -262,7 +262,7 @@ function check(row, input, ctx) {
   /* « hoe lang » : le cours écrit la durée « hoelang » (#128), et test/content.js refuse deux mots. */
   const fields = [['ask', [row.ask.fr, row.ask.en]], ['model', [row.model]]].concat(row.need.map((n, i) =>
     ['need ' + (i + 1), [n.what.fr, n.what.en, n.miss, n.rx || ''].concat(n.any || [])]));
-  fields.forEach(([at, ss]) => { if (ss.some(s => hoeLang(s))) out.push(at + ' writes « hoe lang »: the course writes the duration « hoelang » (#128), and test/content.js refuses it'); });
+  fields.forEach(([at, ss]) => { if (ss.some(s => hoeLang(s))) out.push(hoeLangRefusal(at)); });
   /* Ce que le modèle ajoute au cours : Merge le rend néerlandais du cours, que test/lang.js lit en 6d. */
   bareRefusals(F.B, courseWords(row.model)).forEach(m => out.push('the model: ' + m));
 

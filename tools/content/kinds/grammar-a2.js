@@ -67,11 +67,6 @@ module.exports = require('../lib/grammar').kind({
   file: 'grammar.a2.js',
   fixed: ['grammar.js', 'grammar.a1c.js'],
   lexicon: 'lexicon.a2.js',
-  head: [
-    '/* Règles de grammaire des unités 35 à 55 (A2). Même forme que grammar.js.',
-    '   Écrit par la fusion du genre grammar-a2 (tools/content/kinds/grammar-a2.js) depuis ses lignes prises :',
-    '   une correction passe par ses lignes, jamais par ce fichier (CLAUDE.md). Les unités de',
-    '   lexicon.a2.js gardent grammar: [] dans leur fichier ; la boucle en bas range chaque règle dans la',
-    '   liste de son unité au chargement, et lève une erreur, avec l’id de la règle, quand l’unité manque. */'
-  ]
+  range: '35 à 55 (A2)',
+  name: 'grammar-a2'
 });
