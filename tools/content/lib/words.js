@@ -329,7 +329,7 @@ function kind(o) {
       throw new Error(o.file + ' holds the unit ' + u.id + ', and no taken row writes it: Merge rewrites the file whole');
     });
     const units = UNITS.filter(u => by.has(u.id)).map(u => ({ u, rows: by.get(u.id).sort((a, b) => a.input.slot - b.input.slot).map(x => x.row) }));
-    const added = ids.append(ctx.repo, [].concat(...units.map(({ u, rows }) => rows.map((r, i) => ({ id: u.id + ':w' + i, nl: r.nl })))));
+    const idsPlan = ids.plan(ctx.repo, [].concat(...units.map(({ u, rows }) => rows.map((r, i) => ({ id: u.id + ':w' + i, nl: r.nl })))));
 
     /* Les formes que les unités prises assument (flemish de UNITS), que flemish.tsv ne liste pas et qu'une ligne prise emploie. */
     const fl = path.join(ctx.repo, FLEMISH), flText = fs.readFileSync(fl, 'utf8'), listed = spelling.readFlemish(fl), fnew = [];
@@ -346,8 +346,9 @@ function kind(o) {
       entries.sort((a, b) => { const x = a.split('\t')[0], y = b.split('\t')[0]; return x < y ? -1 : x > y ? 1 : 0; });
       fs.writeFileSync(fl, keep.concat(entries).map(l => l + feol).join(''));
     }
+    idsPlan.commit();
     const n = units.reduce((s, x) => s + x.rows.length, 0);
-    const out = ['ok ' + o.file + ' ' + n + ' words in ' + units.length + ' units', 'ok ids.tsv ' + added + ' added'];
+    const out = ['ok ' + o.file + ' ' + n + ' words in ' + units.length + ' units', 'ok ids.tsv ' + idsPlan.count + ' added'];
     if (units.some(x => x.u.flemish)) out.push('ok flemish.tsv ' + fnew.length + ' added');
     return out;
   }

@@ -251,7 +251,7 @@ function kind(o) {
     });
     const out = units.map(u => ({ unit: u.id, phrases: taken.find(x => x.id === u.id).row.phrases, input: taken.find(x => x.id === u.id).input }));
 
-    const added = ids.append(ctx.repo, [].concat(...out.map(({ unit, phrases }) => phrases.map((d, i) => ({ id: unit + ':p' + i, nl: d.nl })))));
+    const idsPlan = ids.plan(ctx.repo, [].concat(...out.map(({ unit, phrases }) => phrases.map((d, i) => ({ id: unit + ':p' + i, nl: d.nl })))));
 
     const f = path.join(ctx.repo, FILE), old = fs.readFileSync(f, 'utf8'), eol = eolOf(old);
     fs.writeFileSync(f, fileLines(out).map(l => l + eol).join(''));
@@ -269,7 +269,8 @@ function kind(o) {
       rows.push([unit, d.src, owner(c.owner)].concat(side(d.enSrc, en), side(d.frSrc, fr), [adapted]).join('\t'));
     }));
     fs.writeFileSync(cf, head.concat([CREDITS], rows).join(ceol) + ceol);
-    return ['ok ' + o.file + ' ' + rows.length + ' phrases in ' + out.length + ' units', 'ok ids.tsv ' + added + ' added', 'ok ' + o.credit + ' ' + rows.length + ' rows'];
+    idsPlan.commit();
+    return ['ok ' + o.file + ' ' + rows.length + ' phrases in ' + out.length + ' units', 'ok ids.tsv ' + idsPlan.count + ' added', 'ok ' + o.credit + ' ' + rows.length + ' rows'];
   }
 
   return {
