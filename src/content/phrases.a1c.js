@@ -172,7 +172,7 @@ NL.content.units = NL.content.units || [];
     P('Neem een taxi naar het hotel.', { fr: 'Prenez un taxi jusqu\'à l\'hôtel.', en: 'Take a taxi to the hotel.' }, 377869),
     P('Dit is mijn kamer.', { fr: 'Voici ma chambre.', en: 'This is my room.' }, 7904231),
     P('Reis je alleen?', { fr: 'Voyages-tu seul ?', en: 'Are you traveling alone?' }, 11872634),
-    P('Mag ik uw paspoort, alstublieft?', { fr: 'Puis-je voir votre passeport s\'il vous plaît ?', en: 'May I see your passport, please? (formal)' }, 638476)
+    P('Mag ik uw paspoort, alstublieft?', { fr: 'Puis-je voir votre passeport s’il vous plaît ?', en: 'May I see your passport, please? (formal)' }, 638476)
   ]);
 
   U('natuur', [
