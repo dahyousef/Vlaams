@@ -18,6 +18,12 @@
    (src/content/examples.js). Les phrases sourcées n'y sont pas : Merge les écrit, et une
    seconde Merge ne doit pas trouver ses propres lignes périmées.
 
+   Une phrase fondue se corrige par une ligne rebâtie depuis le cours (D105) : nommé par son id,
+   un mot qui a ses phrases sourcées est coupé avec current, sa liste telle que le cours la tient,
+   et ses candidates tiennent toujours les phrases de Tatoeba de current. Merge remplace la liste,
+   et skip la laisse. L'empreinte ne couvrant pas ces phrases, Merge refuse un mot dont le cours
+   ne tient plus ni current ni la liste corrigée : il a bougé depuis Split.
+
    Le genre examples-gen (tools/content/kinds/examples-gen.js) reprend d'ici RULES, cut (écrit dans
    lib/batches.js, que le genre phrases lit aussi), MAX et stamp ; le genre flemish, OWN. Le néerlandais que la prose du cours écrit nu, et ce que
    Check en refuse, sont dans lib/bare.js. Ce que Check imprime est en anglais, comme le reste du kit. */
@@ -93,16 +99,36 @@ function RULES(d, at, src, C, repo) {
 /* Les unités que Split coupe sans id nommé : les 22 de words-a2 (35 à 56). Un id nommé se coupe, de son unité qu'elle soit. */
 const OWN = new Set(UNITS.map(u => u.id));
 
-/* Split : chaque mot sans phrase qui a au moins une candidate, avec ses candidates. */
+/* Une phrase telle que src/content/sourced.js l'écrit, ses champs dans cet ordre : ce que Merge écrit, et ce que current
+   tient du cours. */
+const sentenceOf = d => ({ nl: d.nl, fr: d.fr, en: d.en, gap: d.gap, src: d.src });
+
+/* La candidate d'une phrase de l'extrait, comme tatoeba.rank l'écrit : une phrase de Tatoeba que current tient et que le
+   classement ne garde pas (il en garde 8) reste ainsi parmi les candidates. */
+function candidateOf(T, id, s, U) {
+  const x = T.nld.get(id);
+  if (!x) throw new Error(s.id + ' « ' + s.nl + ' » holds the sentence ' + id + ', which .cache/tatoeba/extract.tsv does not have');
+  const tr = (k, ids) => ids.map(i => ({ id: i, text: T[k].get(i).text, owner: T[k].get(i).owner }));
+  return { id: x.id, nl: x.text, owner: x.owner, en: tr('eng', x.eng), fr: tr('fra', x.fra), tiles: U.tiles(x.text).length };
+}
+
+/* Split : chaque mot sans phrase qui a au moins une candidate, avec ses candidates. Nommé, un mot qui a ses phrases
+   sourcées est coupé aussi, une correction : sa ligne porte current, sa liste telle que le cours la tient, et ses
+   candidates tiennent toujours les phrases de Tatoeba de current. Un mot dont les phrases sont écrites à la main
+   (src/content/examples.js) ne se coupe pas, et le kit refuse son id. */
 function split(C, ctx) {
   const T = extractOf(C, ctx.repo), v = seen(C, ctx.repo), groups = [];
   const named = new Set(ctx.ids || []);
   C.sources.forEach(s => {
-    if (s.kind !== 'word' || (s.drills && s.drills.length) || !(named.has(s.id) || OWN.has(s.unit))) return;
-    const candidates = tatoeba.rank(T, s, { NL: C.NL, first: v.first, ui: v.order.indexOf(s.unit), known: v.S.known });
+    if (s.kind !== 'word') return;
+    const held = s.drills && s.drills.length;
+    if (held ? !named.has(s.id) || hand(s) : !(named.has(s.id) || OWN.has(s.unit))) return;
+    const ranked = tatoeba.rank(T, s, { NL: C.NL, first: v.first, ui: v.order.indexOf(s.unit), known: v.S.known });
+    const current = held ? s.drills.map(sentenceOf) : null;
+    const candidates = current ? ranked.concat(current.filter(d => Number.isInteger(d.src) && !ranked.some(c => c.id === d.src)).map(d => candidateOf(T, d.src, s, C.NL.util))) : ranked;
     if (!candidates.length) return;
     if (!groups.length || groups[groups.length - 1].unit !== s.unit) groups.push({ unit: s.unit, rows: [] });
-    groups[groups.length - 1].rows.push({ id: s.id, nl: s.nl, unit: s.unit, art: s.art || null, meaning: C.NL.gloss.meaning(s), candidates });
+    groups[groups.length - 1].rows.push(Object.assign({ id: s.id, nl: s.nl, unit: s.unit, art: s.art || null, meaning: C.NL.gloss.meaning(s) }, current ? { current } : {}, { candidates }));
   });
   return cut(groups, MAX);
 }
@@ -178,6 +204,25 @@ function credit(taken, ctx) {
   return ['ok tatoeba.tsv ' + sorted.length + ' rows'];
 }
 
+/* Une correction (input.current) dont le mot a bougé depuis Split : l'empreinte ne couvre pas les phrases sourcées
+   (une seconde Merge ne doit pas trouver ses propres lignes périmées), si bien qu'un mot dont le cours (src, sa source
+   à Merge) ne tient plus ni current ni la liste corrigée a été corrigé autrement depuis, et la fusion est refusée.
+   kit.merge lit chaque ligne avant d'écrire une table : rien ne s'écrit. */
+function refuseMoved(input, src, corrected) {
+  const held = (src.drills || []).map(sentenceOf), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  if (same(held, input.current) || same(held, corrected)) return;
+  throw new Error(input.id + ' « ' + src.nl + ' » has ' + (held.length ? held.map(d => '« ' + d.nl + ' »').join(', ') : 'no sentence') +
+    ' in the course, neither its current nor its corrected sentences: the course moved since Split');
+}
+
+/* Merge d'une ligne : ses phrases sous le néerlandais du mot, à la place de celles qu'il avait ; une ligne sans phrase
+   (skip) laisse l'entrée telle qu'elle est. */
+function merge(row, input, src) {
+  const list = row.sentences.map(sentenceOf);
+  if (input.current) refuseMoved(input, src, list.length ? list : input.current);
+  return { sourced: list.length ? list : undefined };
+}
+
 module.exports = {
   stamp: ['meaning', 'art', hand],
   fields: ['sentences'],
@@ -185,7 +230,7 @@ module.exports = {
   tables: ['sourced'],
   split,
   check,
-  merge: row => ({ sourced: row.sentences.length ? row.sentences.map(d => ({ nl: d.nl, fr: d.fr, en: d.en, gap: d.gap, src: d.src })) : undefined }),
+  merge,
   write: credit,
   readWhole: row => {
     const list = row.sentences || [];

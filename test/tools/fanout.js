@@ -91,6 +91,18 @@ const text = f => fs.readFileSync(f, 'utf8');
 const put = (dir, file, v) => fs.writeFileSync(path.join(dir, file), typeof v === 'string' ? v : JSON.stringify(v, null, 2) + '\n');
 /* Les lignes d'entrée d'un lot, ou aucune quand Split ne l'a pas écrit : un ÉCHEC, pas un plantage. */
 const rowsOf = (dir, b) => { try { return JSON.parse(text(path.join(dir, b, 'input.json'))); } catch (e) { return []; } };
+/* Les lignes d'un fichier récrit qui ont changé, fin de ligne ôtée ; un nombre de lignes changé se dit. */
+const changedLines = (was, now) => {
+  const a = was.split('\n'), b = now.split('\n');
+  return a.length === b.length ? b.filter((l, k) => l !== a[k]).map(l => l.replace(/\r$/, '')) : ['lines ' + a.length + ', then ' + b.length];
+};
+/* La ligne rédigée et gardée par son relecteur (verdict : les champs qu'un genre ajoute au verdict), le dossier du lot
+   fait au besoin : un Split refusé ne fait pas tomber les contrôles qui suivent. */
+const draftC = (lot, id, stamp, row, verdict) => {
+  fs.mkdirSync(lot, { recursive: true });
+  put(lot, 'draft.json', [Object.assign({ id, stamp }, row)]);
+  put(lot, 'review.json', [Object.assign({ id, verdict: 'keep' }, verdict)]);
+};
 const runIn = (dir, script, args) => {
   const r = spawnSync(process.execPath, [path.join(dir, 'tools', 'content', script)].concat(args), { encoding: 'utf8' });
   return { code: r.status, lines: (r.stdout || '').split(/\r?\n/).filter(Boolean) };
@@ -2530,18 +2542,6 @@ module.exports = {
     const CC = course(WC), ctxC = { repo: WC, course: () => CC };
     const lexC = f => path.join(WC, 'src', 'content', f), IDC = path.join(WC, 'test', 'data', 'ids.tsv'), FLC = path.join(WC, 'test', 'data', 'flemish.tsv');
     const idsC = text(IDC), flC = text(FLC);
-    /* Les lignes d'un fichier récrit qui ont changé, fin de ligne ôtée ; un nombre de lignes changé se dit. */
-    const changedLines = (was, now) => {
-      const a = was.split('\n'), b = now.split('\n');
-      return a.length === b.length ? b.filter((l, k) => l !== a[k]).map(l => l.replace(/\r$/, '')) : ['lines ' + a.length + ', then ' + b.length];
-    };
-    /* La ligne rédigée et gardée par son relecteur, le dossier du lot fait au besoin : un Split refusé ne fait pas
-       tomber les contrôles qui suivent. */
-    const draftC = (lot, id, stamp, row) => {
-      fs.mkdirSync(lot, { recursive: true });
-      put(lot, 'draft.json', [Object.assign({ id, stamp }, row)]);
-      put(lot, 'review.json', [{ id, verdict: 'keep' }]);
-    };
 
     /* Pour chaque genre : un Split nommé de l'id du cours d'un mot fondu, un refus des ids qu'il ne coupe pas, la ligne
        inchangée fondue sans changer un octet, puis l'anglais corrigé, qui change une ligne du lexique et rien d'autre. */
@@ -3595,6 +3595,92 @@ module.exports = {
     same([cc.indexOf('n’est pas créditée dans docs/attribution/tatoeba-phrases.a2.tsv') > 0, cc.indexOf('docs/attribution/tatoeba-phrases.tsv crédite la phrase 901 de l’unité « woordjes », qui n’est pas dans src/content/phrases.a1c.js') > 0], [true, true],
       'content.js refuse une phrase d’A2 créditée dans le fichier d’A1 seulement');
     console.log('  phrases-a2     22 unités, 4 lots ; l\'usine, A1 à l\'octet près, une phrase une ligne, les gardes de Check, le chargement, Merge de bout en bout, relancée, second Split, le crédit');
+  }
+
+  /* ==================================================== la correction d'une phrase fondue */
+  {
+    /* tools/content/kinds/examples.js : une phrase d'exemple fondue se corrige par une ligne rebâtie depuis le cours (D105,
+       #191). Un Split nommé coupe un mot qui a ses phrases sourcées avec current, sa liste telle que src/content/sourced.js la
+       tient, et ses candidates tiennent toujours les phrases de Tatoeba de current ; un mot dont les phrases sont écrites à la
+       main (src/content/examples.js) ne se coupe pas. Merge remplace la liste, skip la laisse, et le crédit ne change que dans
+       les lignes du mot. L'empreinte ne couvre pas les phrases sourcées : Merge refuse un mot dont le cours ne tient plus ni
+       current ni la liste corrigée. Une copie du dépôt dont le cours est le vrai, sauf les mots que ces contrôles corrigent,
+       remis à ce qu'ils tenaient avant la fusion des corrections du plan 7 : la fusion du vrai cours ne les fait pas bouger.
+       Et un extrait de Tatoeba fait ici, sous les vraies épingles, des phrases que les corrections lisent. */
+    const WP = path.join(TMP, 'corrections-phrases');
+    copyKit(ROOT, WP, KIT.concat('docs/attribution'));
+    const runWp = (script, args) => runIn(WP, script, args);
+    const KE = require(path.join(WP, 'tools', 'content', 'kinds', 'examples'));
+    const SRCW = path.join(WP, 'src', 'content', 'sourced.js'), CREDW = path.join(WP, 'docs', 'attribution', 'tatoeba.tsv');
+    /* Les lignes d'un mot dans un crédit trié par mot, remises à lines, à leur place. */
+    const creditOf = (file, word, lines) => {
+      const all = text(file).split(/\r?\n/), eol = /\r\n/.test(text(file)) ? '\r\n' : '\n', mine = l => l.split('\t')[0] === word, at = all.findIndex(mine);
+      fs.writeFileSync(file, all.slice(0, at).concat(lines, all.slice(at).filter(l => !mine(l))).join(eol));
+    };
+    const MIDDAG = [{ nl: 'Het was heel heet deze middag.', fr: 'Il a fait très chaud cet après-midi.', en: 'It was very hot this afternoon.', gap: 'middag', src: 1622171 },
+      { nl: 'Heb je morgen middag iets te doen?', fr: 'Tu es occupé demain après-midi ?', en: 'Are you busy tomorrow afternoon?', gap: 'middag', src: 7275276 }];
+    table.update(SRCW, { 'de middag': MIDDAG });
+    creditOf(CREDW, 'de middag', ['de middag\t1622171\tGlobetrotter\t242543\tCK\t6461312\tAiji\t-', 'de middag\t7275276\tPaulP\t323148\tCK\t1009631\telgranjuego\t-']);
+    const tatoebaW = require(path.join(WP, 'tools', 'content', 'tatoeba'));
+    fs.mkdirSync(path.join(WP, '.cache', 'tatoeba'), { recursive: true });
+    fs.writeFileSync(path.join(WP, '.cache', 'tatoeba', 'extract.tsv'), ['# ' + tatoebaW.KEYS.map(k => k + ' ' + cache.PINS[k].sha256).join(' '),
+      'nld\t847797\tVulgaris\t0\tHet was bijna middag.\t33292\t',
+      'nld\t1622171\tGlobetrotter\t1\tHet was heel heet deze middag.\t242543\t6461312,6461313',
+      'nld\t7118926\tMicsmithel\t1\tEr is geen stroom meer.\t\t4322695',
+      'nld\t7275276\tPaulP\t1\tHeb je morgen middag iets te doen?\t323148\t1009631',
+      'nld\t10299580\tMicsmithel\t1\tHij is tegen de middag terug.\t\t8685255',
+      'eng\t33292\tCK\tIt was nearly noon.', 'eng\t242543\tCK\tIt was very hot this afternoon.', 'eng\t323148\tCK\tAre you busy tomorrow afternoon?',
+      'fra\t1009631\telgranjuego\tTu es occupé demain après-midi ?', 'fra\t4322695\tgillux\tY a plus de jus.', 'fra\t6461312\tAiji\tIl a fait très chaud cet après-midi.',
+      'fra\t6461313\tAiji\tIl faisait très chaud cette après-midi.', 'fra\t8685255\tJulien_PDC\tIl revient pour midi.'].join('\n') + '\n');
+    const CW = course(WP), kindE = kit.loadKind(WP, 'examples');
+    const credRows = () => text(CREDW).split(/\r?\n/).filter(l => l && l[0] !== '#' && l !== KE.CREDITS).length;
+
+    /* Split nommé : tijdstip:w5, « de middag », que Tatoeba montrait l'après-midi (#191) ; un mot aux phrases écrites à la main, non. */
+    const DX = path.join(WP, 'drafts', 'examples'), LX = path.join(DX, 'tijdstip');
+    same(runWp('split.js', [WP, DX, 'tijdstip:w5']), { code: 0, lines: ['tijdstip 1'] }, 'examples : un Split nommé de tijdstip:w5, un mot qui a ses phrases sourcées, le coupe');
+    const inX = rowsOf(DX, 'tijdstip'), rowX = inX[0] || {};
+    same([Object.keys(rowX), rowX.stamp === kit.stamp(kindE, CW.byId('tijdstip:w5'), CW.NL), rowX.current],
+      [['id', 'stamp', 'copies', 'nl', 'unit', 'art', 'meaning', 'current', 'candidates'], true, MIDDAG], 'examples : la ligne porte current, les deux phrases de « de middag » telles que sourced.js les tient');
+    same((rowX.candidates || []).map(c => c.id), [1622171, 7275276, 847797, 10299580], 'examples : ses candidates tiennent les phrases de current et les deux du midi, 847797 et 10299580');
+    same(runWp('split.js', [WP, path.join(WP, 'refus', 'examples'), 'overleven:w16']), { code: 1, lines: ['fail examples overleven:w16: not a row the kind\'s split cuts'] },
+      'examples : un mot dont les phrases sont écrites à la main (src/content/examples.js, « verstaan ») ne se coupe pas');
+
+    /* Merge : les deux phrases du midi remplacent les deux de l'après-midi ; sourced.js ne change que d'une ligne, le crédit que
+       des lignes du mot ; relancée, rien. */
+    const NOON = [{ src: 847797, nl: 'Het was bijna middag.', gap: 'middag', en: 'It was nearly noon.', enSrc: 33292, fr: 'Il était presque midi.', frSrc: null },
+      { src: 10299580, nl: 'Hij is tegen de middag terug.', gap: 'middag', en: 'He will be back around noon.', enSrc: null, fr: 'Il revient pour midi.', frSrc: 8685255 }];
+    draftC(LX, 'tijdstip:w5', rowX.stamp, { sentences: NOON });
+    same(runWp('check.js', [LX]), { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows', 'ok review.json 1 keep, 0 dispute'] }, 'examples : la correction passe Check');
+    const srcWas = text(SRCW), credWas = text(CREDW), nCred = credRows();
+    const MERGED_X = ['ok examples 1 taken, 0 dropped', 'ok sourced.js 1 set, 0 removed', 'ok tatoeba.tsv ' + nCred + ' rows'];
+    same(runWp('merge.js', [WP, DX]), { code: 0, lines: MERGED_X }, 'examples : la correction se fond');
+    same(changedLines(srcWas, text(SRCW)), ['  \'de middag\': [{ nl: \'Het was bijna middag.\', fr: \'Il était presque midi.\', en: \'It was nearly noon.\', gap: \'middag\', src: 847797 }, ' +
+      '{ nl: \'Hij is tegen de middag terug.\', fr: \'Il revient pour midi.\', en: \'He will be back around noon.\', gap: \'middag\', src: 10299580 }],'], 'examples : sourced.js ne diffère que de la ligne de « de middag »');
+    same(changedLines(credWas, text(CREDW)), ['de middag\t847797\tVulgaris\t33292\tCK\t-\t-\tfr', 'de middag\t10299580\tMicsmithel\t-\t-\t8685255\tJulien_PDC\ten'],
+      'examples : le crédit ne change que dans les lignes de « de middag »');
+    const srcFixed = text(SRCW), credFixed = text(CREDW);
+    same(runWp('merge.js', [WP, DX]), { code: 0, lines: MERGED_X }, 'examples : relancée, Merge de la correction se fond encore');
+    same([text(SRCW) === srcFixed, text(CREDW) === credFixed], [true, true], 'examples : relancée, Merge laisse sourced.js et le crédit octet pour octet');
+
+    /* skip : la ligne d'une correction sans phrase laisse l'entrée telle qu'elle est. */
+    const DS = path.join(WP, 'garde', 'examples');
+    same(runWp('split.js', [WP, DS, 'tijdstip:w5']), { code: 0, lines: ['tijdstip 1'] }, 'examples : un second Split nommé coupe le mot corrigé');
+    const inS = rowsOf(DS, 'tijdstip');
+    same((inS[0] || {}).current, NOON.map(d => ({ nl: d.nl, fr: d.fr, en: d.en, gap: d.gap, src: d.src })), 'examples : son current est la liste corrigée, telle que le cours la tient');
+    draftC(path.join(DS, 'tijdstip'), 'tijdstip:w5', (inS[0] || {}).stamp, { sentences: [], skip: 'the course keeps its two noon sentences' });
+    same(runWp('merge.js', [WP, DS]), { code: 0, lines: ['ok examples 1 taken, 0 dropped', 'ok sourced.js 0 set, 0 removed', 'ok tatoeba.tsv ' + nCred + ' rows'] }, 'examples : une correction sans phrase (skip) se fond');
+    same([text(SRCW) === srcFixed, text(CREDW) === credFixed], [true, true], 'examples : skip laisse l\'entrée, sourced.js et le crédit octet pour octet');
+
+    /* Une autre correction du même mot, fondue depuis : le cours ne tient plus ni current ni la liste corrigée du premier lot. */
+    const D2X = path.join(WP, 'seconde', 'examples');
+    same(runWp('split.js', [WP, D2X, 'tijdstip:w5']), { code: 0, lines: ['tijdstip 1'] }, 'examples : un troisième Split nommé coupe le mot corrigé');
+    draftC(path.join(D2X, 'tijdstip'), 'tijdstip:w5', (rowsOf(D2X, 'tijdstip')[0] || {}).stamp, { sentences: NOON.slice(0, 1) });
+    same(runWp('merge.js', [WP, D2X]), { code: 0, lines: ['ok examples 1 taken, 0 dropped', 'ok sourced.js 1 set, 0 removed', 'ok tatoeba.tsv ' + (nCred - 1) + ' rows'] }, 'examples : l\'autre correction se fond');
+    const srcMoved = text(SRCW), credMoved = text(CREDW);
+    same(runWp('merge.js', [WP, DX]), { code: 1, lines: ['fail examples -: tijdstip:w5 « de middag » has « Het was bijna middag. » in the course, neither its current nor its corrected sentences: the course moved since Split'] },
+      'examples : Merge refuse une correction dont le mot a été corrigé autrement depuis Split');
+    same([text(SRCW) === srcMoved, text(CREDW) === credMoved], [true, true], 'examples : refusée, Merge n\'a rien écrit');
+    console.log('  corrections    une phrase d\'exemple : Split nommé, refus d\'un mot écrit à la main, Merge, relancée, skip, refusée après une autre');
   }
 
   /* ==================================================== le genre scenarios */
