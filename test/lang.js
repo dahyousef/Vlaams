@@ -19,7 +19,7 @@ let fails = 0, checks = 0;
    mesure son plus long silence. Tout ce qu'il écrit passe par say() ou progress(), pour qu'une ligne ne coupe pas l'autre. */
 const silence = meter(ROOT);
 let midLine = false;
-const say = s => { silence.wrote(); process.stdout.write((midLine ? '\n' : '') + s + '\n'); midLine = false; };
+const say = silence.writer(() => { const newline = midLine ? '\n' : ''; midLine = false; return newline; });
 const progress = (s, last) => { silence.wrote(); process.stdout.write(s + (last ? '\n' : '')); midLine = !last; };
 const ok = (c, m) => { checks++; if (!c) { say('  FAIL: ' + m); fails++; } };
 

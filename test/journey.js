@@ -13,7 +13,7 @@ let fails = 0, checks = 0;
 /* wait-suite.sh takes a long silence in the suite's file for a hung suite (#177). The journey measures its own longest
    silence, and fails at half that bound: everything it writes goes through say(). */
 const silence = meter(ROOT);
-const say = s => { silence.wrote(); process.stdout.write(s + '\n'); };
+const say = silence.writer();
 const ok = (c, m) => { checks++; if (!c) { say('   ✗ ' + m); fails++; } };
 const head = s => say('\n' + s);
 
