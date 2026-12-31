@@ -761,7 +761,8 @@ NL.util = (function () {
   }
 
   /* Installée : ouverte par son icône, sans la barre d'adresse du navigateur. iOS le dit aussi par navigator.standalone.
-     Un texte qui parle de cette barre a une seconde forme, sa clé suivie de App : installedKey() donne celle à lire. */
+     Un texte qui parle de cette barre, ou du lien de connexion, a une seconde forme, sa clé suivie de App :
+     installedKey() donne celle à lire. */
   const installed = () => navigator.standalone === true ||
     !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   const installedKey = k => installed() ? k + 'App' : k;
@@ -1403,10 +1404,12 @@ NL.tables.fr = {
   accEyebrow: 'Compte',
   accTitle: 'Connecte-toi',
   accBody: 'Ta progression est enregistrée dans ton compte et te suit sur le téléphone, le portable et le PC. Pas de mot de passe : on t’envoie un lien par mail.',
+  accBodyApp: 'Ta progression est enregistrée dans ton compte et te suit sur le téléphone, le portable et le PC. Pas de mot de passe : on t’envoie un code par mail.',
   accInstalled: 'Tu apprends déjà dans ton navigateur ? Connecte-toi avec la même adresse : cette app garde sa propre copie.',
   accEmail: 'Ton adresse mail',
   accEmailPh: 'prenom@exemple.be',
   accSend: 'Recevoir le lien',
+  accSendApp: 'Recevoir le code',
   accHaveCode: 'J’ai un code',
   accSending: 'Envoi…',
   accSkip: 'Continuer sans compte',
@@ -1880,10 +1883,12 @@ NL.tables.en = {
   accEyebrow: 'Account',
   accTitle: 'Sign in',
   accBody: 'Your progress is saved in your account and follows you on your phone, laptop and PC. No password: we email you a link.',
+  accBodyApp: 'Your progress is saved in your account and follows you on your phone, laptop and PC. No password: we email you a code.',
   accInstalled: 'Already learning in your browser? Sign in with the same address: this app keeps its own copy.',
   accEmail: 'Your email address',
   accEmailPh: 'name@example.com',
   accSend: 'Get the link',
+  accSendApp: 'Get the code',
   accHaveCode: 'I have a code',
   accSending: 'Sending…',
   accSkip: 'Continue without an account',
@@ -16366,13 +16371,13 @@ NL.screens.compte = (function () {
     } else {
       body = '<span class="eyebrow">' + t.accEyebrow + '</span>' +
         '<h1>' + t.accTitle + '</h1>' +
-        '<p>' + t.accBody + '</p>' +
+        '<p>' + t[NL.util.installedKey('accBody')] + '</p>' +
         (app ? '<p>' + t.accInstalled + '</p>' : '') +
         '<label class="acc-field"><span>' + t.accEmail + '</span>' +
         '<input class="textin" id="acc-email" type="email" autocomplete="email" value="' + esc(email) + '" placeholder="' + NL.t.accEmailPh + '"></label>' +
         NL.ui.ifText(msg, 'p', 'acc-err') +
         '<div class="acc-actions">' +
-        '<button class="btn btn-primary wide" data-act="send"' + (busy ? ' disabled' : '') + '>' + (busy ? t.accSending : t.accSend) + '</button>' +
+        '<button class="btn btn-primary wide" data-act="send"' + (busy ? ' disabled' : '') + '>' + (busy ? t.accSending : t[NL.util.installedKey('accSend')]) + '</button>' +
         (app ? '<button class="btn wide" data-act="havecode"' + (busy ? ' disabled' : '') + '>' + t.accHaveCode + '</button>' : '') +
         '<button class="btn btn-ghost wide" data-act="skip">' + t.accSkip + '</button>' +
         '</div><p class="acc-note">' + t.accSkipNote + '</p>';

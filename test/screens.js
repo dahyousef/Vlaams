@@ -830,6 +830,12 @@ NL.state.open().then(async () => {
       ok(P.NL.util.installed() === !!how, where + 'NL.util.installed() is ' + P.NL.util.installed());
       P.NL.ui.go('compte');
       ok(has(t.accInstalled) === !!how, where + 'accInstalled is ' + (how ? 'missing' : 'shown'));
+      /* Le lien demandé ici ne connecte pas l'app installée : l'étape de l'adresse y promet un code. */
+      ['accBody', 'accSend'].forEach(k => {
+        const said = P.app.innerHTML.split('>' + t[k] + '<').length - 1, saidApp = P.app.innerHTML.split('>' + t[k + 'App'] + '<').length - 1;
+        ok(said === (how ? 0 : 1) && saidApp === (how ? 1 : 0), where + 'the email step shows ' + k + ' ' + said + ' times and ' + k + 'App ' + saidApp + ' times');
+        ok(!/link|lien/.test(t[k + 'App'] || 'link') && /code/.test(t[k + 'App']), where + k + 'App is missing, offers a link or names no code: ' + t[k + 'App']);
+      });
       ok(has('data-act="havecode"') === !!how && has('>' + t.accHaveCode + '<') === !!how, where + 'the « ' + t.accHaveCode + ' » button is ' + (how ? 'missing' : 'shown'));
       if (how) {
         P.fields['acc-email'] = 'pas-une-adresse'; P.tap({ act: 'havecode' }); await settle();
@@ -1160,6 +1166,7 @@ NL.state.open().then(async () => {
       rules.push({ sel: sel.trim().replace(/\s+/g, ' '), decl });
       return m;
     });
+    const decl = sel => (rules.filter(r => r.sel === sel)[0] || { decl: {} }).decl;
     const tokensOf = sel => { const r = rules.filter(x => x.sel === sel)[0]; const o = {}; if (r) Object.keys(r.decl).forEach(k => { if (k.indexOf('--') === 0) o[k] = r.decl[k]; }); return o; };
     const light = tokensOf(':root');
     const darkMedia = tokensOf(':root:not([data-theme="light"])'), darkAttr = tokensOf(':root[data-theme="dark"]');
@@ -1207,7 +1214,6 @@ NL.state.open().then(async () => {
       ok(!!toast && /var\(--stone\)/.test(toast.decl.color || ''), 'styles.css: .toast has no --stone text');
       if (toast) low('.toast', th, toast.decl.color, toast.decl.background);
       /* Les paires qu'une règle seule ne montre pas. */
-      const decl = sel => (rules.filter(r => r.sel === sel)[0] || { decl: {} }).decl;
       low('.btn-ghost.danger:hover', th, 'var(--fout)', decl('.btn-ghost.danger:hover').background || 'var(--sunk)');
       low('.reg-cell.be:hover', th, 'var(--amber-deep)', decl('.reg-cell.be:hover').background || 'var(--groen-soft)');
       low('.nav-nl on --card', th, decl('.nav-nl').color || 'var(--ink)', 'var(--card)');
@@ -1232,6 +1238,10 @@ NL.state.open().then(async () => {
       const said = rules.filter(r => r.sel === sel).map(r => Object.keys(r.decl).map(k => r.decl[k]).join(' ')).join(' ');
       edges.forEach(e => ok(said.indexOf(e) >= 0, 'styles.css: ' + sel + ' ignores ' + e));
     });
+    /* .lesson fait 100dvh : sous la marge du haut, elle ne garde son pied à l'écran que si elle prend la hauteur qui reste. */
+    const full = decl('.screen.full'), lesson = decl('.screen.full>.lesson');
+    ok(full.display === 'flex' && full['flex-direction'] === 'column', 'styles.css: .screen.full is not a flex column');
+    ok(lesson.flex === '1' && lesson['min-height'] === '0', 'styles.css: a full-screen lesson does not take the height that is left, so its foot leaves the screen: .screen.full>.lesson ' + JSON.stringify(lesson));
   }
 
   console.log('\n' + checks + ' checks, ' + (fails ? fails + ' FAILED' : 'SCREENS OK'));

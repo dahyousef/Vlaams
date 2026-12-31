@@ -110,7 +110,8 @@ NL.util = (function () {
   }
 
   /* Installée : ouverte par son icône, sans la barre d'adresse du navigateur. iOS le dit aussi par navigator.standalone.
-     Un texte qui parle de cette barre a une seconde forme, sa clé suivie de App : installedKey() donne celle à lire. */
+     Un texte qui parle de cette barre, ou du lien de connexion, a une seconde forme, sa clé suivie de App :
+     installedKey() donne celle à lire. */
   const installed = () => navigator.standalone === true ||
     !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   const installedKey = k => installed() ? k + 'App' : k;

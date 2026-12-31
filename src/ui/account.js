@@ -53,13 +53,13 @@ NL.screens.compte = (function () {
     } else {
       body = '<span class="eyebrow">' + t.accEyebrow + '</span>' +
         '<h1>' + t.accTitle + '</h1>' +
-        '<p>' + t.accBody + '</p>' +
+        '<p>' + t[NL.util.installedKey('accBody')] + '</p>' +
         (app ? '<p>' + t.accInstalled + '</p>' : '') +
         '<label class="acc-field"><span>' + t.accEmail + '</span>' +
         '<input class="textin" id="acc-email" type="email" autocomplete="email" value="' + esc(email) + '" placeholder="' + NL.t.accEmailPh + '"></label>' +
         NL.ui.ifText(msg, 'p', 'acc-err') +
         '<div class="acc-actions">' +
-        '<button class="btn btn-primary wide" data-act="send"' + (busy ? ' disabled' : '') + '>' + (busy ? t.accSending : t.accSend) + '</button>' +
+        '<button class="btn btn-primary wide" data-act="send"' + (busy ? ' disabled' : '') + '>' + (busy ? t.accSending : t[NL.util.installedKey('accSend')]) + '</button>' +
         (app ? '<button class="btn wide" data-act="havecode"' + (busy ? ' disabled' : '') + '>' + t.accHaveCode + '</button>' : '') +
         '<button class="btn btn-ghost wide" data-act="skip">' + t.accSkip + '</button>' +
         '</div><p class="acc-note">' + t.accSkipNote + '</p>';
