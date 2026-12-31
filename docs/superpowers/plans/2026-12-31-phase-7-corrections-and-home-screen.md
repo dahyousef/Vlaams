@@ -42,6 +42,8 @@ below. The learner's own words on the app: « i just want an icon to click on in
 | K4 | The phrases get the route too. | #192 has one phrase to change (`reis`, 638476), and phrases had no path either. |
 | K5 | One pull request, `phase-7` → `main`. | One run, one release: a branch between them would only add a merge. |
 | K6 | The pass runs on the built folder before the release and on the live page after it, not on the preview. | The preview is locked, and opening it is a chore for the maintainer each time. |
+| K8 | The last box of #161, a Check that lists every word with several senses, is not built. | The ten words of `SENSES` were read whole for this plan, and a text's reader reads every word anyway. |
+| K9 | A locked unit's card dims its icon and its title only; its hint is read at full strength. | Under D108 the hint is text to read: it says what opens the unit. |
 | K7 | #173's two changes to the docs are written in Task 10, and that pull request is closed on the maintainer's yes. | It has waited since 5 December. |
 
 ## What was measured for this plan
@@ -61,8 +63,8 @@ At `ec1d573`, with throwaway scripts outside the repository:
 - **Briefs give decisions, not bodies.** A brief is its task below, word for word. It fixes files, names, signatures,
   tests and values; the implementer writes the code in the file's own style. `design-sitting.md`'s « exact code » does
   not apply. A choice this plan leaves open is the implementer's; one that changes a listed name or value is a ruling.
-- **The whole suite** (about 25 minutes, D102) runs after Tasks 4, 7 and 11, and after Task 12's fixes if there are
-  any. Otherwise a task runs the suites it names. It never runs beside a making or a pass in Edge.
+- **The whole suite** (about 25 minutes, D102) runs after Tasks 4 and 11, and after Task 12's fixes if there are any.
+  Not after Task 7: strings are owed there until Task 11, so the verifier could not pass it. Otherwise a task runs the suites it names. It never runs beside a making or a pass in Edge.
 - **Models:** `engine` tasks and content readers Opus; `mechanical` tasks and drafters Sonnet; verifiers Haiku.
 - **Side by side:** the drafting lane (Task 6) runs beside Tasks 8 to 10. Task 7 waits for it.
 
@@ -74,9 +76,10 @@ nothing else on GitHub.
 1. Branch `phase-7` from `phase-7-plan`, worktree `.claude/worktrees/phase-7`.
 2. `<WS>` = `.superpowers/sdd/2026-12-31-phase-7-corrections-and-home-screen/` in it, as `run-controller.md` says.
 3. Ticket: « Phase 7: corrections, and Vlaams on the home screen », first line `Part of #12`, no parent.
-4. `.cache/`: the kit's fetch and extract commands, `--from` files already on this desktop, as plan 5b3's set-up gives
-   them; the voice, `ear` and `kaikki/nl.jsonl` by junction from `.claude/worktrees/phase-6b/.cache/`, whose worktree
-   is kept until the run ends.
+4. `.cache/`: tatoeba and kaikki by the kit's fetch and extract commands, `--from` the main checkout's `.cache/`, as plan
+   5b3's set-up gives them, never by junction (an extract would write into the other worktree); the folders `voice` and
+   `ear` by junction from `.claude/worktrees/phase-6b/.cache/`, whose worktree is kept until the run ends.
+   Then `npm ci --ignore-scripts` in `tools/audio` and in `tools/learner-pass`.
 5. `<WS>/drafts/examples-gen/named.txt`: the 47 words of Task 6, one a line.
 
 ## Global Constraints
@@ -97,7 +100,8 @@ nothing else on GitHub.
 1. A learner halfway through the course updates: no word loses its progress, and due dates stay (Task 7, step 5).
 2. A correction of one word rewrites a file of 600: every other line stays byte for byte (Task 2, step 1).
 3. An id named by mistake, or a second Merge: refused or without effect, never a half-written file (Tasks 2, 3).
-4. The installed app starts with empty storage: a learner with an account sees how to get their progress back (Task 9).
+4. The installed app starts with empty storage: a learner with an account sees how to get their progress back; and iOS
+   may not let it recognise speech: the speaking exercises still work, by recording and comparing (Task 9).
 5. A phone in the system's dark theme with no choice made in the app gets the dark tokens too; they are written twice in
    `styles.css` (Task 8, step 1).
 
@@ -113,7 +117,7 @@ nothing else on GitHub.
 8  Colours                                        mechanical  waits none
 9  The home-screen app                            engine      waits 8
 10 Small tidying, and the docs                    mechanical  waits 4, 5
-7  Merge the corrections                          mechanical  waits 6      then the whole suite
+7  Merge the corrections                          mechanical  waits 6
 11 Recordings                                     mechanical  waits 7, 10  then the whole suite
 12 GATE: closing review, learner pass, release    gate        waits all
 ```
@@ -158,13 +162,16 @@ path). Test `test/tools/fanout.js`.
   skips the sample, lemma, « already an item » and prose rules, which are for new words; keeps the others, comparing
   meanings with every item of the course but itself, the words of its kind's own units included.
 - `write`: corrections and slot rows never mix in one Merge (it throws). With corrections, it rebuilds every unit from the
-  course, puts the corrected rows in, writes the file, and leaves `ids.tsv` and `flemish.tsv` alone.
+  course, puts the corrected rows in, writes the file, and leaves `ids.tsv` and `flemish.tsv` alone. The stamp covers the unit,
+  not the word, so `write` throws « the course moved since Split » when the course's word is neither `current` nor
+  already the corrected row.
 
 - [ ] Step 1: write the failing tests in `fanout.js`, on a temporary copy of the repository:
   - a named Split of `lichaam:w12` gives one row whose `current.nl` is `de duim`; an unknown id is refused, « not a row
     the kind's split cuts »;
   - its English corrected from `thumb` to `thumb (of the hand)` Merges, and the lexicon differs in exactly one line;
   - Merge of an unchanged row leaves the file's bytes as they were; a second Merge changes nothing;
+  - a Merge after another correction of the same word is refused, « the course moved since Split »;
   - `nl` changed to `de vinger`, and `art` changed to `het`, are each refused, « a correction keeps the Dutch »;
   - an English shared with an unrelated word of the same file is refused, naming that word;
   - the first test and the second again, for one word of `lexicon.a1c.js` through the kind `words`.
@@ -195,7 +202,9 @@ Class: engine — Tickets: #191, #192
   - `afval:w19` edited to « Il n'y a plus de courant. » is refused, and passes with « ’ »; an untouched Tatoeba side with
     « ' » passes; a `gen` English with « o'clock » is refused;
   - a correction of `reis` changes one line of `phrases.a1c.js`; a phrase whose `nl` changes is refused;
-  - a second Merge of each changes nothing. The fixture « Elle parle bien l'anglais. » on an edited side now writes « ’ ».
+  - a second Merge of each changes nothing. Two fixtures now
+    write « ’ », their expected table entries too: « Elle parle bien l'anglais. » on an edited side, and the
+    `examples-gen` one, « It is three o'clock. »
 - [ ] Step 2: they fail. Step 3: implement. Step 4: `fanout.js` and `content.js` pass. Step 5: commit, one per ticket.
 
 ### Task 4: The nine hand-written tasks
@@ -207,9 +216,16 @@ sentence on the nine tasks that have no path), `test/tools/fanout.js`.
 `RULES` gains `g-v2, g-present, g-gegij, g-dehet, g-scheidbaar, g-getallen, g-halfuur, g-perfect-intro, g-bezit`. Each
 has its task, so only a named Split cuts it. No task changes in this plan.
 
+A row of `open` that has its task carries `current`, the task as the table holds it, each `rx` as its source. Six of the
+nine do not pass today's Check as they stand (`g-v2`, `g-dehet`, `g-getallen`, `g-gegij`, `g-halfuur`, `g-bezit`: words of
+later units, an `any` with a space at one end), and they work in the app. So for a row with `current`, Check runs its
+rules on `current` too and leaves out each reason `current` already gives: a correction may keep an old fault and adds none.
+
 - [ ] Step 1: replace the check that pins the refusal: a named Split of `g-v2` gives the batch `rules`, one row, with the
-  rule's title, example and five drills; an unnamed Split cuts none of the nine; a Merge of `g-v2` with its task as it
-  stands leaves the entries of `open.js` equal. Run → fails.
+  rule's title, example, five drills and `current`; an unnamed Split cuts none of the nine; a Merge of `g-v2` with its
+  task as it stands leaves the entries of `open.js` equal; the same row with one more fault is refused for that fault
+  alone. Run → fails. The checks that count `RULES` follow: « les 42 règles » is 51, `K.RULES.slice(13)` and the `dropR`
+  loop name the 42 by themselves, so that « rules 13 » and `NINE_KEYS` stay.
 - [ ] Step 2: implement; `fanout.js`, `content.js` and `hooks.js` pass; `sh build.sh`; commit. Then the whole suite.
 
 ### Task 5: Lezen — a second sense, and a word of another form
@@ -274,7 +290,7 @@ sentence, and the 20 « dat » left as *que*. A place still disputed is ruled (D
 Class: mechanical — Merges: examples, examples-gen, phrases, texts — Tickets: #194, #191, #161, #192
 
 **Files:** by Merge: `src/content/{sourced,phrases.a1c,texts}.js`, `docs/attribution/{tatoeba,tatoeba-phrases}.tsv`. Test
-`test/content.js`, `test/journey.js`; the built pages.
+`test/content.js`, `test/journey.js`; `TESTING.md` (its line « 17 mots sur 912 n'ont pas encore de phrase »); the built pages.
 
 - [ ] Step 1: in `test/content.js`, write the demands first: every word has a sentence, with no allowance left; no « ' » on
   a side whose credit says it was written or edited, nor in a `gen` sentence. Run → fails with 40 words and 10 sides.
@@ -283,7 +299,7 @@ Class: mechanical — Merges: examples, examples-gen, phrases, texts — Tickets
 - [ ] Step 4: `content.js`, `lang.js` and `dehet.js` pass. `test/recordings.js` fails only on strings owed, 42 at most.
 - [ ] Step 5: in `test/journey.js`, a learner whose records are from before: `lichaam:w12` at rung 3, due in 9 days. With the
   new content the record is unchanged, and the word can now be served as a cloze.
-- [ ] Step 6: `sh build.sh`, commit, then the whole suite: `test/recordings.js` is the one failure allowed, on the strings owed.
+- [ ] Step 6: `sh build.sh`; `content.js`, `lang.js`, `dehet.js`, `journey.js`, `screens.js` and `tools/fanout.js` pass; commit.
 
 ### Task 8: Colours
 Class: mechanical — Ticket: #171
@@ -303,13 +319,18 @@ Class: mechanical — Ticket: #171
 `color:#fff` becomes `var(--on-fill)` in `.btn-blue`, `.btn-good`, `.btn-bad`, `.speaker`, `.mic.play`,
 `.mic.listening`, `.v-icon`, `.bub.you .bub-nl`, `.seg-btn.on`, `.fchip.on` and `.art`. `.bub.you .bub-en` and
 `.bub-score` take `var(--on-fill)` with no transparency. `.stat.streak` takes `--amber-deep`. `.switch span` keeps its
-white: it is a knob, not text.
+white: it is a knob, not text. Opacity on text goes: `.nav-nl` takes `--ink-3`, and the colour of its button when that is
+on; `.unit-card.locked` loses its opacity, and its icon and title take the dimming (K9), the title in `--ink-3`. Two
+hovers move to a pair that passes: `.btn-ghost.danger:hover` keeps `--card` under `--fout`, and `.reg-cell.be:hover`
+keeps `--amber-soft`.
 
 - [ ] Step 1: a failing check in `test/screens.js`, with no browser. It reads the tokens of `:root`, of the
   `prefers-color-scheme` block and of `[data-theme="dark"]`; the two dark blocks are equal. In each theme, every rule
   that sets both `color` and `background` to a token or a hex colour is at 4.5:1 or more; so is every token used as
-  `color` on `--card` and on `--stone`, and `--ink-3` on `--sunk`. The toast's `--stone` text is read against its own
-  rule only. No rule writes `color:#fff`. The message names the rule, the theme and the ratio. Run → fails.
+  `color` on `--card` and on `--stone`, and `--ink-3` on `--sunk`. Two tokens are read elsewhere: `--on-fill` on `--groen`,
+  `--goed` and `--fout`, and the toast's `--stone` in its own rule. The pairs a rule alone does not show are named in a list:
+  the two hovers above, `.nav-nl` on `--card`, the hint of a locked card. No rule that holds text has an `opacity` under 1,
+  `:disabled` and `.tile.spent` apart. No rule writes `color:#fff`. The message names the rule, the theme and the ratio. Run → fails.
 - [ ] Step 2: change the tokens and the rules. The check passes. `sh build.sh`.
 - [ ] Step 3: in Edge, screenshots of Today, the verdicts of a session, a conversation and *Lezen*, both themes, to
   `<WS>/reports/colours/`; the reviewer looks at them. Commit.
@@ -319,22 +340,34 @@ Class: engine — Ticket: this plan's
 
 **Files:** Create `icons/apple-touch-icon.png` (180×180), `icons/icon-192.png`, `icons/icon-512.png`,
 `tools/icons/make.js`. Modify `build.sh` (the head of `index.html` only), `manifest.webmanifest`, `sw.js` (`ASSETS`),
-`src/core/{fr,en}.js`, `src/ui/account.js`. Test `test/smoke.js`, `test/store.js`, `test/screens.js`.
+`src/core/{fr,en,speech}.js`, `src/ui/account.js`. Test `test/smoke.js`, `test/store.js`, `test/screens.js` (no suite plays
+`IOS_SHELL` today: its first check is written here).
 
 - `node tools/icons/make.js <repo>` renders `icons/maskable.svg` in Edge at the three sizes: a full square with no
   transparency, since iOS rounds the corners itself. It is run once and the PNGs are committed; `README.md` has its line.
 - Head: `<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">` and
   `<meta name="apple-mobile-web-app-title" content="Vlaams">`. The manifest lists the 192 and 512 PNGs beside the SVGs.
 - `sw.js` keeps its cache's name `vlaams-v3`; `ASSETS` gains the touch icon.
-- On an installed copy (`display-mode: standalone`, or `navigator.standalone`) with no account signed in, the account
-  screen adds one line, key `accInstalled`. English: « Already learning in your browser? Sign in with the same address:
-  this app keeps its own copy. Type the code from the email here, because the link opens in the browser. » French: « Tu
-  apprends déjà dans ton navigateur ? Connecte-toi avec la même adresse : cette app garde sa propre copie. Tape ici le
-  code reçu par e-mail, car le lien s’ouvre dans le navigateur. »
+- *Installed* means `display-mode: standalone` or `navigator.standalone`; one function says it, `NL.util.installed()`.
+- **Signing in, installed.** A link asked for here and opened in the browser cannot sign this copy in (`flowType: 'pkce'`), so:
+  - the email step adds `accInstalled`: « Already learning in your browser? Sign in with the same address: this app keeps
+    its own copy. » / « Tu apprends déjà dans ton navigateur ? Connecte-toi avec la même adresse : cette app garde sa
+    propre copie. »
+  - the « sent » step shows `accSentCode(e)` in place of `accSentTo(e)`: « An email was sent to <b>…</b>. Type its code here. Do
+    not tap the link: it opens in the browser. » / « Un e-mail a été envoyé à <b>…</b>. Tape ici son code. Ne touche pas le
+    lien : il s’ouvre dans le navigateur. »
+  - the email step has a button `accHaveCode`, « I have a code » / « J’ai un code », to the « sent » step for the address
+    typed: iOS may reload the app while the mail is read. It asks for no second mail.
+- **Speaking, installed, on iOS.** Reports disagree on whether iOS recognises speech there (WebKit bug 225298). Nothing is
+  assumed: the app tries. A `service-not-allowed` there means no service, not a refusal: `noService()` then gives `'ios'`
+  for the rest of the visit, the exercise falls back to recording and comparing as in `IOS_SHELL`, and no text speaks of the
+  address bar's padlock. A `not-allowed` there says to allow the microphone in the iPhone's Settings.
 
 - [ ] Step 1: failing tests: `index.html` has the two head lines and `artifact.html` neither; each PNG's header gives its
   size and a colour type without alpha; every icon the manifest lists is in `dist/icons`; `store.js`'s list of the
-  worker's files; the line shows when installed and signed out, not in a browser tab, not once signed in.
+  worker's files; installed, the three texts of signing in show, and in a browser tab today's; « I have a code » opens the code field and sends
+  nothing; installed on iOS, `service-not-allowed` gives record-and-compare at once and `micRefused()` stays false, while
+  `not-allowed` stays a refusal.
 - [ ] Step 2: they fail. Step 3: implement, `sh build.sh`. Step 4: those suites and `lang.js` pass.
 - [ ] Step 5: in Edge at 390×844, standalone: Today, a session, *Lezen*, the account screen and an offline reload. Nothing
   sits under the top or bottom edge once `env(safe-area-inset-*)` is given a value; fix what does. Commit.
@@ -343,7 +376,7 @@ Class: engine — Ticket: this plan's
 Class: mechanical — Tickets: #165, #166, #167, #186
 
 **Files:** Modify `src/ui/lezen.js`, `tools/content/kinds/texts.js`, `test/lib/{silence,text}.js`,
-`test/{journey,pace,lang}.js`, `GLOSSARY.md`, `CLAUDE.md`, `README.md`, `docs/agents/plan-runs/closing-review.md`.
+`test/{journey,pace,lang,content}.js`, `GLOSSARY.md`, `CLAUDE.md`, `README.md`, `docs/agents/plan-runs/closing-review.md`.
 
 - [ ] Step 1 (#167): in `lezen.js`, `open` → `openText`, `word` → `tapped`, `t` → `text`, `s` → `sentence`, `k` → `index`,
   `w` → `wordIndex`, `f` → `frontier`; the function `sentence` → `sentenceHtml`, and the local `tapped` → `tappedPart`.
@@ -377,15 +410,18 @@ Class: gate — Ticket: this plan's
 - [ ] Step 2: ask the maintainer: « Open the pull request `phase-7` → `main`? Merging it releases. » On yes, open it and wait for CI.
 - [ ] Step 3: push-notify when it can be merged. The merge is the maintainer's.
 - [ ] Step 4: after the merge, the pass on `https://vlaams-gold.vercel.app`: a session, a changed text, offline; the icon answers 200.
-- [ ] Step 5: give the maintainer the iPhone steps: remove the old icon if there is one; Safari, Share, Add to Home Screen;
-  open it and sign in with the code. Then five things to try: a sound, speaking, *Lezen*, a session in flight mode,
-  closing and opening again. What they report is fixed then; the release does not wait on it.
+- [ ] Step 5: give the maintainer the iPhone steps, in this order, on Wi-Fi (the new icon downloads the recordings again, about
+  28 MB). **First, if there is an old Vlaams icon: open it, sign in, and wait until it says the progress is saved. An icon
+  removed takes its own copy with it.** Only then remove it. Safari, Share, Add to Home Screen; open it and sign in with the
+  code. If the mail shows no code, the mail template lacks it (`README.md`, « Magic Link »): give those steps. Then five
+  things to try: a sound, speaking, *Lezen*, a session in flight mode, closing and opening again. What they report is fixed
+  then; the release does not wait on it.
 - [ ] Step 6: on their yes, close the 14 tickets and #163, #164, #168, #169 and #170, each with the line that shows why; close #173.
 - [ ] Step 7: measure, report, and remove the run's own temporary files as the maintainer's rules allow.
 
 ## How far to trust this plan
 
 Proved: the rebuild of both lexicons, the places of the ten words, the colours, the noon candidates. Not run: any code of
-Tasks 1 to 10. Three things may cost time: the phrases' credit file (Task 3), whose lines hold columns the course does
-not; the sentences of small words (*door*, *enkele*, *west*), which may use nothing from a later unit; and iOS, which no
+Tasks 1 to 10. An Opus reviewer measured the plan against the code on 31 December; its 2 Critical, 7 Important and 5
+Minor findings are written in. Two things may cost time: the sentences of small words (*door*, *enkele*, *west*), which may use nothing from a later unit; and iOS, which no
 machine here can play. Edge stands in for it, so Task 12's step 5 is the first real look.
