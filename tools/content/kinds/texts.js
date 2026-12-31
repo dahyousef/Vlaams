@@ -19,6 +19,7 @@
    les imprime, et les agents du kit les lisent. */
 const path = require('path');
 const { courseWords } = require('../../../test/lib/dutch');
+const { has } = require('../../../test/lib/text');
 const { bareOf, bareRefusals } = require('../lib/bare');
 
 /* Deux unités par lot, dans l'ordre du cours : units-1-2 … units-33-34. */
@@ -42,14 +43,14 @@ function split(C, ctx) {
   const G = C.NL.gloss, line = s => [s.nl, s.id, G.of(s, 'en'), G.of(s, 'fr'), s.be || ''].join('\t');
   const index = new Map(units.map((x, i) => [x.id, i]));
   units.forEach((u, ui) => {
-    if (Object.prototype.hasOwnProperty.call(have, u.id) && !named.has(u.id)) return;
+    if (has(have, u.id) && !named.has(u.id)) return;
     const b = batchOf(ui, units.length);
     (batches[b] = batches[b] || []).push(Object.assign({
       id: u.id, unit: ui + 1, name: { fr: u.name.fr, en: u.name.en }, nlName: u.nlName, blurb: u.blurb,
       words: { min: T.floor(ui, units), max: T.LIMITS.max, outside: T.LIMITS.glossed },
       taught: C.sources.filter(s => index.get(s.unit) <= ui).map(line),
       later: C.sources.filter(s => index.get(s.unit) > ui).map(line)
-    }, Object.prototype.hasOwnProperty.call(have, u.id) ? { current: have[u.id] } : {}));
+    }, has(have, u.id) ? { current: have[u.id] } : {}));
   });
   return Object.keys(batches).map(b => ({ batch: b, rows: batches[b] }));
 }
