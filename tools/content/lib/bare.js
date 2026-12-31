@@ -13,6 +13,7 @@
      hoeLang(s)              vrai quand s écrit « hoe lang » en deux mots (test/lib/text.js)
      hoeLangRefusal(at)      le refus de « hoe lang », at nommant le champ
      registerRefusal(where, item)  le refus d'un libellé de registre faux sur un « u » (item : { nl, fr, en }) ; null sinon
+     straightRefusal(at, side, text)  le refus d'une apostrophe droite dans une traduction écrite (side : en ou fr) ; null sinon
 
    La règle de « hoe lang » reste dans test/lib/text.js : test/content.js la lit aussi, et rien sous test/, hors
    de test/tools/, ne requiert tools/. Ce module la rend telle quelle. */
@@ -63,4 +64,8 @@ const hoeLangRefusal = at => at + ' writes « hoe lang »: the course writes the
 const registerRefusal = (where, item) => (hasU(item.nl) && /\((formal|informal)/.test(item.en) && item.en.indexOf(uTag(item.fr)) < 0
   ? where + '.en: « ' + item.nl + ' » says u and its English carries a register label: the label must be « ' + uTag(item.fr) + ' »' : null);
 
-module.exports = { bareOf, bareRefusals, wordRefusal, proseBare, hoeLang, hoeLangRefusal, registerRefusal };
+/* Le refus d'une apostrophe droite dans une traduction écrite pour le cours (D17) : at nomme la phrase, side la langue (en ou fr),
+   text la traduction ; null quand elle n'en a pas. */
+const straightRefusal = (at, side, text) => (/'/.test(text) ? at + ': a written ' + side + ' writes a straight apostrophe « \' »: write « ’ »' : null);
+
+module.exports = { bareOf, bareRefusals, wordRefusal, proseBare, hoeLang, hoeLangRefusal, registerRefusal, straightRefusal };

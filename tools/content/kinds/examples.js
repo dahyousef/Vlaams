@@ -18,13 +18,15 @@
    (src/content/examples.js). Les phrases sourcées n'y sont pas : Merge les écrit, et une
    seconde Merge ne doit pas trouver ses propres lignes périmées.
 
-   Le genre examples-gen (tools/content/kinds/examples-gen.js) reprend d'ici RULES, cut, MAX et
-   stamp ; le genre phrases (phrases.js), cut. Le néerlandais que la prose du cours écrit nu, et ce que
+   Le genre examples-gen (tools/content/kinds/examples-gen.js) reprend d'ici RULES, cut (écrit dans
+   lib/batches.js, que le genre phrases lit aussi), MAX et stamp ; le genre flemish, OWN. Le néerlandais que la prose du cours écrit nu, et ce que
    Check en refuse, sont dans lib/bare.js. Ce que Check imprime est en anglais, comme le reste du kit. */
 const fs = require('fs'), path = require('path');
 const tatoeba = require('../tatoeba');
 const table = require('../lib/table');
-const { bareOf, bareRefusals, hoeLangRefusal } = require('../lib/bare');
+const { eolOf } = table;
+const { bareOf, bareRefusals, hoeLangRefusal, straightRefusal } = require('../lib/bare');
+const { cut } = require('../lib/batches');
 const sequence = require('../../../test/lib/sequence');
 const { UNITS } = require('./words-a2');
 const spelling = require('../../../test/lib/spelling');
@@ -88,26 +90,6 @@ function RULES(d, at, src, C, repo) {
   return out;
 }
 
-/* Les lots : des unités entières, dans l'ordre du cours, autant de lots qu'il en faut pour que
-   chacun tienne à peu près MAX lignes, et le plus gros le plus petit possible. Un lot porte le
-   nom de sa première unité, et de sa dernière quand il en a plusieurs. */
-function cut(groups, max) {
-  const total = groups.reduce((n, g) => n + g.rows.length, 0);
-  if (!total) return [];
-  const want = Math.ceil(total / max);
-  const pack = cap => groups.reduce((out, g) => {
-    const last = out[out.length - 1];
-    if (last && last.n + g.rows.length <= cap) { last.units.push(g); last.n += g.rows.length; } else out.push({ units: [g], n: g.rows.length });
-    return out;
-  }, []);
-  let cap = Math.max.apply(null, [Math.ceil(total / want)].concat(groups.map(g => g.rows.length)));
-  while (pack(cap).length > want) cap++;
-  return pack(cap).map(p => ({
-    batch: p.units[0].unit + (p.units.length > 1 ? '-' + p.units[p.units.length - 1].unit : ''),
-    rows: [].concat.apply([], p.units.map(g => g.rows))
-  }));
-}
-
 /* Les unités que Split coupe sans id nommé : les 22 de words-a2 (35 à 56). Un id nommé se coupe, de son unité qu'elle soit. */
 const OWN = new Set(UNITS.map(u => u.id));
 
@@ -150,7 +132,7 @@ function check(row, input, ctx) {
     const changed = [], sides = [['en', 'eng'], ['fr', 'fra']];
     const written = sides.filter(([l]) => d[l + 'Src'] === null);
     if (written.length === 2) { out.push(at + ': enSrc and frSrc are both null: a sentence keeps at least one translation Tatoeba links'); return; }
-    written.forEach(([l]) => { if (/'/.test(d[l])) out.push(at + ': a written ' + l + ' writes a straight apostrophe « \' »: write « ’ »'); });
+    written.forEach(([l]) => { const m = straightRefusal(at, l, d[l]); if (m) out.push(m); });
     sides.forEach(([l, k]) => {
       const id = d[l + 'Src'], t = T[k].get(id);
       if (id === null) {
@@ -174,7 +156,7 @@ function check(row, input, ctx) {
    étaient. Triées par mot, puis par numéro. */
 function credit(taken, ctx) {
   const file = path.join(ctx.repo, 'docs', 'attribution', 'tatoeba.tsv');
-  const was = fs.readFileSync(file, 'utf8'), eol = /\r\n/.test(was) ? '\r\n' : '\n';
+  const was = fs.readFileSync(file, 'utf8'), eol = eolOf(was);
   const all = was.split(/\r?\n/), head = all.filter(l => l[0] === '#');
   const old = all.filter(l => l && l[0] !== '#' && l !== CREDITS).map(l => l.split('\t'));
   const sourced = table.load(path.join(ctx.repo, 'src', 'content', 'sourced.js')).entries;
@@ -209,5 +191,5 @@ module.exports = {
     const list = row.sentences || [];
     return list.some(d => d.enSrc === null || d.frSrc === null) ? 'written translation' : list.some(d => 'edited' in d) ? 'edited translation' : '';
   },
-  MAX, CREDITS, RULES, cut
+  MAX, CREDITS, RULES, OWN, cut
 };

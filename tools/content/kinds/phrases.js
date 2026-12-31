@@ -15,7 +15,7 @@
    La règle stricte : chaque forme d'une phrase est enseignée à son unité ou avant (les mots-outils de
    test/lib/sequence.js exceptés) ; une phrase n'enseigne donc rien de neuf, et AHEAD_BUDGET
    (test/content.js) ne bouge pas. Une candidate a de 3 à 8 tuiles (moins de 3, et test/content.js
-   compte un échelon sans exercice), écrit un mot de l'unité, n'est ni le néerlandais d'un élément ni
+   compte un échelon sans exercice), écrit un mot de l'unité, n'est ni le néerlandais d'un item ni
    celui d'une phrase d'exemple, et ne tombe sous aucune garde de la suite (rules). Le classement :
    traduite dans les deux langues, en anglais seul, en français seul (D17) ; puis les mots de l'unité
    qu'elle écrit, le plus d'abord ; puis sans je, jij, jou, jouw ; puis d'un auteur de langue

@@ -18,7 +18,7 @@
    relancée, elle récrit le même fichier. Les lignes imprimées sont en anglais, comme celles du kit. */
 const fs = require('fs'), path = require('path');
 const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'spelling'));
-const { literal: lit, pair, icon, isObj, keysOf } = require('./table');
+const { literal: lit, pair, icon, isObj, keysOf, eolOf } = require('./table');
 const { idsIn } = require('./ids');
 const { oneLine, sig, quotes, strayQuotes, hoeLang, vouvoie } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 const { dutchWords, courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
@@ -247,7 +247,7 @@ function write(K, taken, ctx) {
     if (!by.has(id)) throw new Error(K.file + ' holds the conversation ' + id + ', and no taken row writes it: Merge rewrites the file whole');
   });
   const list = K.conversations.filter(c => by.has(c.id)).map(c => ({ c, row: by.get(c.id).row }));
-  const file = path.join(ctx.repo, 'src', 'content', K.file), old = fs.readFileSync(file, 'utf8'), eol = /\r\n/.test(old) ? '\r\n' : '\n';
+  const file = path.join(ctx.repo, 'src', 'content', K.file), old = fs.readFileSync(file, 'utf8'), eol = eolOf(old);
   fs.writeFileSync(file, fileLines(K, list).map(l => l + eol).join(''));
   return ['ok ' + K.file + ' ' + list.length + ' scenarios'];
 }

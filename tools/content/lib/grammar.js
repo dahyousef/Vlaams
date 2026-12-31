@@ -20,7 +20,7 @@
 const fs = require('fs'), path = require('path');
 const sequence = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'sequence'));
 const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'spelling'));
-const { literal: lit, pair, keysOf } = require('./table');
+const { literal: lit, pair, keysOf, eolOf } = require('./table');
 const { idsIn } = require('./ids');
 const { oneLine, sig, untoken, strayQuotes, hoeLang } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 const { dutchWords, courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
@@ -331,7 +331,7 @@ function write(K, taken, ctx) {
   T.C.RAW.patterns.filter(p => K.rules.some(r => r.id === p.id) && !T.shipped.has(p.id) && !taken.some(x => x.id === p.id)).forEach(p => {
     throw new Error(K.file + ' holds the rule ' + p.id + ', and no taken row writes it: Merge rewrites the file whole');
   });
-  const file = path.join(ctx.repo, 'src', 'content', K.file), old = fs.readFileSync(file, 'utf8'), eol = /\r\n/.test(old) ? '\r\n' : '\n';
+  const file = path.join(ctx.repo, 'src', 'content', K.file), old = fs.readFileSync(file, 'utf8'), eol = eolOf(old);
   const out = rules.map(r => ({ rule: r, row: taken.find(x => x.id === r.id).row, level: unitOf(T.C, r.unit).level }));
   fs.writeFileSync(file, fileLines(K, out).map(l => l + eol).join(''));
   return ['ok ' + K.file + ' ' + out.length + ' rules in ' + new Set(out.map(x => x.rule.unit)).size + ' units'];

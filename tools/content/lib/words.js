@@ -8,7 +8,8 @@ const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', '
 const dehetTable = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dehet'));
 const { courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
 const { bareOf, proseBare } = require('./bare');
-const { literal: lit, pair, icon } = require('./table');
+const { literal: lit, pair, icon, eolOf } = require('./table');
+const ids = require('./ids');
 const { oneLine, sig } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 
 function kind(o) {
@@ -17,7 +18,6 @@ function kind(o) {
   const POS = ['noun', 'name', 'verb', 'adj', 'adv', 'pron', 'prep', 'conj', 'num', 'other'];
   const EVIDENCE = /^(wiktionary:\S(.*\S)?|course)$/;
   const LEXICON = path.join('src', 'content', o.file);
-  const IDS = path.join('test', 'data', 'ids.tsv');
   const FLEMISH = path.join('test', 'data', 'flemish.tsv');
   const has = (x, k) => Object.prototype.hasOwnProperty.call(x, k);
   /* Le nom vérifié à la main (test/lib/dehet.js VERIFIED), ou null. */
@@ -329,14 +329,7 @@ function kind(o) {
       throw new Error(o.file + ' holds the unit ' + u.id + ', and no taken row writes it: Merge rewrites the file whole');
     });
     const units = UNITS.filter(u => by.has(u.id)).map(u => ({ u, rows: by.get(u.id).sort((a, b) => a.input.slot - b.input.slot).map(x => x.row) }));
-    const ids = path.join(ctx.repo, IDS), text = fs.readFileSync(ids, 'utf8'), ieol = /\r\n/.test(text) ? '\r\n' : '\n';
-    const pinned = new Map(text.split(/\r?\n/).filter(Boolean).map(l => l.split('\t')));
-    const added = [];
-    units.forEach(({ u, rows }) => rows.forEach((r, i) => {
-      const id = u.id + ':w' + i;
-      if (!pinned.has(id)) { added.push(id + '\t' + r.nl); return; }
-      if (pinned.get(id) !== r.nl) throw new Error('test/data/ids.tsv pins ' + id + ' to « ' + pinned.get(id) + ' », and Merge writes « ' + r.nl + ' » there');
-    }));
+    const added = ids.append(ctx.repo, [].concat(...units.map(({ u, rows }) => rows.map((r, i) => ({ id: u.id + ':w' + i, nl: r.nl })))));
 
     /* Les formes que les unités prises assument (flemish de UNITS), que flemish.tsv ne liste pas et qu'une ligne prise emploie. */
     const fl = path.join(ctx.repo, FLEMISH), flText = fs.readFileSync(fl, 'utf8'), listed = spelling.readFlemish(fl), fnew = [];
@@ -345,17 +338,16 @@ function kind(o) {
       if (rows.some(r => spelling.tokens(r.nl).some(t => spelling.stem(t) === f))) fnew.push([f, u.flemish[f]]);
     }));
 
-    const lex = path.join(ctx.repo, LEXICON), old = fs.readFileSync(lex, 'utf8'), eol = /\r\n/.test(old) ? '\r\n' : '\n';
+    const lex = path.join(ctx.repo, LEXICON), old = fs.readFileSync(lex, 'utf8'), eol = eolOf(old);
     fs.writeFileSync(lex, fileLines(units).map(l => l + eol).join(''));
-    if (added.length) fs.writeFileSync(ids, text + (text && !/\r?\n$/.test(text) ? ieol : '') + added.map(l => l + ieol).join(''));
     if (fnew.length) {
-      const feol = /\r\n/.test(flText) ? '\r\n' : '\n', lines = flText.split(/\r?\n/).filter(Boolean);
+      const feol = eolOf(flText), lines = flText.split(/\r?\n/).filter(Boolean);
       const keep = lines.filter(l => l[0] === '#'), entries = lines.filter(l => l[0] !== '#').concat(fnew.map(x => x[0] + '\t' + x[1]));
       entries.sort((a, b) => { const x = a.split('\t')[0], y = b.split('\t')[0]; return x < y ? -1 : x > y ? 1 : 0; });
       fs.writeFileSync(fl, keep.concat(entries).map(l => l + feol).join(''));
     }
     const n = units.reduce((s, x) => s + x.rows.length, 0);
-    const out = ['ok ' + o.file + ' ' + n + ' words in ' + units.length + ' units', 'ok ids.tsv ' + added.length + ' added'];
+    const out = ['ok ' + o.file + ' ' + n + ' words in ' + units.length + ' units', 'ok ids.tsv ' + added + ' added'];
     if (units.some(x => x.u.flemish)) out.push('ok flemish.tsv ' + fnew.length + ' added');
     return out;
   }

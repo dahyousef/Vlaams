@@ -24,6 +24,7 @@
      table.pair(g)                 le littéral { fr: …, en: … } d'un sens, ses autres clés laissées
      table.icon(s)                 le littéral d'une icône, chaque caractère en séquence \u{…}
      table.isObj(v)                vrai pour un objet qui n'est ni null ni une liste
+     table.eolOf(text)             la fin de ligne d'un texte : CRLF s'il en a une, LF sinon
      table.keysOf(v, keys)         vrai pour un tel objet qui a les clés keys, dans un ordre quelconque, et nulle autre
 
    pair et icon servent les genres qui récrivent un fichier entier : pair, les usines lib/grammar.js,
@@ -69,6 +70,8 @@ const pair = g => '{ fr: ' + literal(g.fr) + ', en: ' + literal(g.en) + ' }';
 const icon = s => '\'' + Array.from(s).map(c => '\\u{' + c.codePointAt(0).toString(16).toUpperCase() + '}').join('') + '\'';
 /* La forme d'une valeur lue en JSON : un objet, ni null ni une liste ; un objet qui a les clés want, ni plus ni moins. */
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+/* La fin de ligne d'un texte : CRLF quand il en a une, LF sinon ; un fichier récrit garde la sienne. */
+const eolOf = text => (/\r\n/.test(text) ? '\r\n' : '\n');
 const keysOf = (v, want) => isObj(v) && Object.keys(v).sort().join() === want.slice().sort().join();
 
 function load(file) {
@@ -80,7 +83,7 @@ function load(file) {
   vm.runInNewContext(text, sandbox, { filename: file });
   const all = sandbox.NL.content.byDutch;
   if (Object.keys(all).join('|') !== name) throw new Error(file + ': sets ' + Object.keys(all).map(n => 'byDutch[\'' + n + '\']').join(', ') + ', and a table file sets byDutch[\'' + name + '\'] alone');
-  return { head: text.slice(0, at), eol: /\r\n/.test(text) ? '\r\n' : '\n', name, entries: all[name] };
+  return { head: text.slice(0, at), eol: eolOf(text), name, entries: all[name] };
 }
 
 function serialize(t) {
@@ -110,4 +113,4 @@ function update(file, changes) {
   return { set: p.set, removed: p.removed };
 }
 
-module.exports = { MARKER, literal, pair, icon, isObj, keysOf, load, serialize, prepare, update };
+module.exports = { MARKER, literal, pair, icon, isObj, eolOf, keysOf, load, serialize, prepare, update };

@@ -8,9 +8,10 @@
    est dit dans l'en-tête de tools/content/kinds/phrases.js. */
 const fs = require('fs'), path = require('path');
 const tatoeba = require('../tatoeba');
-const examples = require('../kinds/examples');
-const { literal: lit, pair, isObj, keysOf } = require('./table');
-const { bareOf, bareRefusals, hoeLangRefusal } = require('./bare');
+const { literal: lit, pair, isObj, keysOf, eolOf } = require('./table');
+const ids = require('./ids');
+const { cut } = require('./batches');
+const { bareOf, bareRefusals, hoeLangRefusal, straightRefusal } = require('./bare');
 const sequence = require('../../../test/lib/sequence');
 const spelling = require('../../../test/lib/spelling');
 const { tokens } = spelling;
@@ -22,7 +23,6 @@ const MAX = 40, PER_BATCH = 6, PHRASES = 5;
    compterait un échelon de secours de plus (HOLLOW_BUDGET). 8 : la plus longue phrase du cours (grammar.TILES). */
 const TILES = { min: 3, max: 8 };
 const FIELDS = ['src', 'nl', 'en', 'enSrc', 'fr', 'frSrc'];
-const IDS = path.join('test', 'data', 'ids.tsv');
 const CREDITS = 'unit	nld	nld_owner	eng	eng_owner	fra	fra_owner	adapted';
 
 function kind(o) {
@@ -30,7 +30,7 @@ function kind(o) {
   const FILE = path.join('src', 'content', o.file), CREDIT = path.join('docs', 'attribution', o.credit);
 
   /* Le cours lu pour les lignes, une fois par chargement : l'ordre des unités, la première unité de chaque
-     forme, l'orthographe, le néerlandais déjà pris (les éléments, leurs phrases d'exemple, les règles et
+     forme, l'orthographe, le néerlandais déjà pris (les items, leurs phrases d'exemple, les règles et
      leurs exercices), ce que test/lang.js 6d.4 refuserait (bareOf, lib/bare.js), l'extrait quand on le
      demande, et les phrases des lignes que Check a déjà vues dans ce passage (drafted, par id de ligne :
      kit.js fait un ctx par lot, et une reprise ou un change remplace la ligne qu'il reprend). */
@@ -116,7 +116,7 @@ function kind(o) {
   }
 
   /* Split : une ligne par unité de UNITS sans phrase, ses MAX premières candidates, en lots d'unités entières de
-     PER_BATCH au plus (examples.cut). Une unité fondue a ses phrases : un second Split ne la coupe pas. Sans unité à
+     PER_BATCH au plus (batches.cut). Une unité fondue a ses phrases : un second Split ne la coupe pas. Sans unité à
      couper, il ne lit pas l'extrait. Une phrase va à une seule ligne, la première unité de UNITS qui la garde (par son
      id et par son néerlandais comme write() le compare) : une unité ne prend que les candidates qu'elle garde, ses MAX
      premières, de sorte qu'une phrase qu'une unité classe au-delà reste libre pour la suivante. */
@@ -131,13 +131,13 @@ function kind(o) {
       kept.forEach(c => { claimed.add(c.id); claimed.add(U.norm(c.nl)); });
       return { unit: u.id, rows: [{ id: u.id, unit: u.id, n: u.n, name: u.name, words: (u.words || []).map(w => w.nl), candidates: kept }] };
     });
-    return examples.cut(groups, PER_BATCH);
+    return cut(groups, PER_BATCH);
   }
 
   /* Check : cinq phrases, chacune une candidate de la ligne, telle que l'extrait l'écrit, ses traductions liées
      (D17 : null pour une langue que Tatoeba ne lie pas, écrite alors pour le cours), les règles à HEAD, et ce que
-     test/content.js tient des sens d'un élément : les mêmes chiffres en fr et en en, ni jeton ni nom par défaut,
-     l'étiquette d'un u glosé you, un anglais qu'aucun autre élément ne dit sans un sens français commun (ni du
+     test/content.js tient des sens d'un item : les mêmes chiffres en fr et en en, ni jeton ni nom par défaut,
+     l'étiquette d'un u glosé you, un anglais qu'aucun autre item ne dit sans un sens français commun (ni du
      cours, ni de la ligne, ni d'une autre ligne vue dans ce passage), et l'apostrophe « ’ » d'un côté écrit. */
   function check(row, input, ctx) {
     const out = [], list = row.phrases;
@@ -159,7 +159,7 @@ function kind(o) {
       if (d.nl !== s.text) out.push(at + ': nl is not Tatoeba\'s sentence ' + d.src + ', « ' + s.text + ' »: a phrase is taken as Tatoeba writes it');
       const sides = [['en', 'eng'], ['fr', 'fra']], written = sides.filter(([l]) => d[l + 'Src'] === null);
       if (written.length === 2) { out.push(at + ': enSrc and frSrc are both null: a phrase keeps at least one translation Tatoeba links'); return; }
-      written.forEach(([l]) => { if (/'/.test(d[l])) out.push(at + ': a written ' + l + ' writes a straight apostrophe « \' »: write « ’ »'); });
+      written.forEach(([l]) => { const m = straightRefusal(at, l, d[l]); if (m) out.push(m); });
       sides.forEach(([l, k]) => {
         const id = d[l + 'Src'];
         if (id === null) { if (s[k].length) out.push(at + ': ' + l + 'Src is null, but Tatoeba links ' + s[k].join(', ') + ' to ' + d.src + ': take one'); return; }
@@ -172,8 +172,8 @@ function kind(o) {
       else seen.set(key, j + 1);
       rules(d.nl, ui, tl, at).forEach(r => out.push(r));
       if (sig(d.en) !== sig(d.fr)) out.push(at + ': en and fr do not hold the same digits');
-      [['nl', d.nl, U.bare], ['fr', d.fr, U.bareFr]].forEach(([l, text, cut]) => {
-        if (cut(text) !== text) out.push(at + ': test/smoke.js ARTICLES would cut ' + l + ' « ' + text + ' » to « ' + cut(text) + ' » (a leading article goes unless the text ends in . ! ? or …): end the phrase with . ! ? or …');
+      [['nl', d.nl, U.bare], ['fr', d.fr, U.bareFr]].forEach(([l, text, strip]) => {
+        if (strip(text) !== text) out.push(at + ': test/smoke.js ARTICLES would cut ' + l + ' « ' + text + ' » to « ' + strip(text) + ' » (a leading article goes unless the text ends in . ! ? or …): end the phrase with . ! ? or …');
       });
       if ([d.en, d.fr].some(x => spelling.named(x, tl.NL))) out.push(at + ': en and fr name no one by default and hold no {…} token');
       if (hasU(d.nl) && /\byou(r)?\b/i.test(d.en) && d.en.indexOf(uTag(d.fr)) < 0) {
@@ -251,24 +251,16 @@ function kind(o) {
     });
     const out = units.map(u => ({ unit: u.id, phrases: taken.find(x => x.id === u.id).row.phrases, input: taken.find(x => x.id === u.id).input }));
 
-    const ids = path.join(ctx.repo, IDS), text = fs.readFileSync(ids, 'utf8'), ieol = /\r\n/.test(text) ? '\r\n' : '\n';
-    const pinned = new Map(text.split(/\r?\n/).filter(Boolean).map(l => l.split('\t')));
-    const added = [];
-    out.forEach(({ unit, phrases }) => phrases.forEach((d, i) => {
-      const id = unit + ':p' + i;
-      if (!pinned.has(id)) { added.push(id + '\t' + d.nl); return; }
-      if (pinned.get(id) !== d.nl) throw new Error('test/data/ids.tsv pins ' + id + ' to « ' + pinned.get(id) + ' », and Merge writes « ' + d.nl + ' » there');
-    }));
+    const added = ids.append(ctx.repo, [].concat(...out.map(({ unit, phrases }) => phrases.map((d, i) => ({ id: unit + ':p' + i, nl: d.nl })))));
 
-    const f = path.join(ctx.repo, FILE), old = fs.readFileSync(f, 'utf8'), eol = /\r\n/.test(old) ? '\r\n' : '\n';
+    const f = path.join(ctx.repo, FILE), old = fs.readFileSync(f, 'utf8'), eol = eolOf(old);
     fs.writeFileSync(f, fileLines(out).map(l => l + eol).join(''));
-    if (added.length) fs.writeFileSync(ids, text + (text && !/\r?\n$/.test(text) ? ieol : '') + added.map(l => l + ieol).join(''));
 
     /* Le crédit : une ligne par phrase, dans l'ordre du fichier ; une traduction écrite pour le cours (D17) :
        « - » dans ses deux colonnes, sa langue dans adapted, comme une traduction changée (examples.credit). */
-    const cf = path.join(ctx.repo, CREDIT), was = fs.existsSync(cf) ? fs.readFileSync(cf, 'utf8') : '', ceol = /\r\n/.test(was) ? '\r\n' : '\n';
+    const cf = path.join(ctx.repo, CREDIT), was = fs.existsSync(cf) ? fs.readFileSync(cf, 'utf8') : '', ceol = eolOf(was);
     const head = was.split(/\r?\n/).filter(l => l[0] === '#');
-    const owner = o => o || '-', side = (id, t) => (t ? [id, owner(t.owner)] : ['-', '-']);
+    const owner = x => x || '-', side = (id, t) => (t ? [id, owner(t.owner)] : ['-', '-']);
     const rows = [];
     out.forEach(({ unit, phrases, input }) => phrases.forEach(d => {
       const c = input.candidates.find(x => x.id === d.src);
@@ -277,7 +269,7 @@ function kind(o) {
       rows.push([unit, d.src, owner(c.owner)].concat(side(d.enSrc, en), side(d.frSrc, fr), [adapted]).join('\t'));
     }));
     fs.writeFileSync(cf, head.concat([CREDITS], rows).join(ceol) + ceol);
-    return ['ok ' + o.file + ' ' + rows.length + ' phrases in ' + out.length + ' units', 'ok ids.tsv ' + added.length + ' added', 'ok ' + o.credit + ' ' + rows.length + ' rows'];
+    return ['ok ' + o.file + ' ' + rows.length + ' phrases in ' + out.length + ' units', 'ok ids.tsv ' + added + ' added', 'ok ' + o.credit + ' ' + rows.length + ' rows'];
   }
 
   return {

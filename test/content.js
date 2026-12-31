@@ -135,7 +135,7 @@ NL.state.open().then(() => {
   console.log('  exercices       ' + pairs + ' construits, ' + broken + ' échec(s), ' + hollow + ' échelon(s) de secours');
 
   /* Les leurres de « Comment le dit-on ici ? » (src/content/decoys.js) : deux formes distinctes par
-     élément, dont aucune n'est une réponse que le cours accepte, pour cet élément ou pour un autre :
+     item, dont aucune n'est une réponse que le cours accepte, pour cet item ou pour un autre :
      son néerlandais, ses formes flamandes, ses « on dit aussi » (NL.ex.accepted). Sinon l'exercice
      compte faux ce qui est juste. Un leurre est faux exprès : l'orthographe ne le lit pas. */
   ok(typeof NL.ex.accepted === 'function', 'NL.ex.accepted n’est pas exporté : les leurres ne se comparent à rien');
@@ -152,9 +152,9 @@ NL.state.open().then(() => {
   const decoyed = items.filter(x => x.decoys);
   const wrongDecoys = decoyFaults(decoyed.map(x => [x.id, x.decoys]));
   ok(wrongDecoys.length === 0, wrongDecoys.length + ' leurre(s) fautif(s) : ' + wrongDecoys.slice(0, 3).join(' ; '));
-  console.log('  leurres         ' + decoyed.length + ' élément(s) avec leurs leurres, ' + wrongDecoys.length + ' faute(s)');
+  console.log('  leurres         ' + decoyed.length + ' item(s) avec leurs leurres, ' + wrongDecoys.length + ' faute(s)');
 
-  /* Un élément de « Comment le dit-on ici ? » sans leurres écrits tire ses options au hasard, et la
+  /* Un item de « Comment le dit-on ici ? » sans leurres écrits tire ses options au hasard, et la
      bonne se devine. Chacun a les siens, que le genre explanations-be écrit dans src/content/decoys.js. */
   const undecoyed = items.filter(x => NL.srs.supports(x, 'vlaams') && !x.decoys).map(x => x.id);
   ok(undecoyed.length === 0, undecoyed.length + ' item(s) de « Comment le dit-on ici ? » sans leurres écrits : ' + undecoyed.slice(0, 6).join(', '));
