@@ -317,6 +317,7 @@ function fileLines(K, rules) {
    n'écrit (le fichier se récrit entier) ; puis récrit le fichier, les règles dans l'ordre de rules.
    Relancée avec les mêmes lignes, elle le récrit à l'identique. */
 function write(K, taken, ctx) {
+  if (!taken.length) return ['ok ' + K.file + ' unchanged: no row taken'];
   const T = tools(K, ctx), U = T.NL.util;
   const rules = K.rules.filter(r => taken.some(x => x.id === r.id));
   const problems = against(K, T, rules);

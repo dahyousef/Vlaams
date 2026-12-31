@@ -240,6 +240,7 @@ function fileLines(K, list) {
    déjà tenir ces conversations (Merge relancée) : il est récrit à l'identique. Une conversation qu'il tient
    et qu'aucune ligne prise n'écrit serait perdue : Merge la refuse. */
 function write(K, taken, ctx) {
+  if (!taken.length) return ['ok ' + K.file + ' unchanged: no row taken'];
   const C = ctx.course();
   refuseRepeats(K, C, ctx.repo);
   const by = new Map(taken.map(x => [x.id, x]));

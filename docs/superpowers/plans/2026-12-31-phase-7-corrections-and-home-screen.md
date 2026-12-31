@@ -118,6 +118,7 @@ nothing else on GitHub.
 8  Colours                                        mechanical  waits none
 9  The home-screen app                            engine      waits 8
 10 Small tidying, and the docs                    mechanical  waits 4, 5
+10b A Merge with every row dropped writes nothing   mechanical  waits 2, 3, 4, 10
 7  Merge the corrections                          mechanical  waits 6
 11 Recordings                                     mechanical  waits 7, 10  then the whole suite
 12 GATE: closing review, learner pass, release    gate        waits all
@@ -396,6 +397,27 @@ Class: mechanical — Tickets: #165, #166, #167, #186
 - [ ] Step 5: `CLAUDE.md` and `README.md`: the correction route in place of each sentence that says a merged row has no
   path; the home-screen app; #173's two changes. The sentences `test/hooks.js` pins still stand.
 - [ ] Step 6: `screens.js`, `lang.js`, `journey.js`, `pace.js`, `hooks.js`, `content.js` pass; build; one commit per ticket.
+
+### Task 10b: A Merge with every row dropped writes nothing
+Class: mechanical — Ticket: #213
+
+**Files:** Modify `tools/content/lib/grammar.js` (`write`), `tools/content/lib/scenarios.js` (`write`). Test `test/tools/fanout.js`.
+
+**Behaviour.**
+- `write(K, taken, ctx)` of `grammar` and `scenarios` (and their `-a2`) begins with
+  `if (!taken.length) return ['ok ' + K.file + ' unchanged: no row taken'];`, as `words` and `phrases` do: nothing is
+  read, nothing written, whether the file holds rules or conversations or not.
+- Through `merge.js`, a kind whose rows are all dropped prints `ok <kind> 0 taken, N dropped` then
+  `ok <file> unchanged: no row taken`, exits 0, and leaves the file byte for byte as it was. A non-empty `taken` behaves
+  as before, every refusal included.
+- The direct calls of `write([])` in `fanout.js` that pinned a refusal now pass one taken row; those that pinned
+  `0 rules in 0 units` and `0 scenarios` pin the new line.
+
+- [ ] Step 1: failing tests, each on the kind's own copy: `grammar`, `grammar-a2`, `scenarios`, `scenarios-a2`, a row ruled
+  `drop` after a first row was merged: code 0, the two lines, bytes unchanged; and for one kind of each, the shipped empty file.
+- [ ] Step 2: `node test/tools/fanout.js .`: the new checks fail on the old code, and only them. Step 3: implement.
+  Step 4: the suite passes. Step 5: commit
+  `fix(content): a Merge with every row dropped writes nothing, in grammar and scenarios (#213)`.
 
 ### Task 11: Recordings
 Class: mechanical — Ticket: this plan's

@@ -89,6 +89,18 @@ fs.mkdirSync(KINDS, { recursive: true });
 const kindFile = (name, text) => fs.writeFileSync(path.join(KINDS, name + '.js'), text);
 const text = f => fs.readFileSync(f, 'utf8');
 const put = (dir, file, v) => fs.writeFileSync(path.join(dir, file), typeof v === 'string' ? v : JSON.stringify(v, null, 2) + '\n');
+/* Un lot déjà fondu, copié, dont le mainteneur écarte la ligne : les deux lectures la contestent, le lot ne prend rien, et Merge le dit. */
+const dropped = (src, dest) => {
+  fs.cpSync(src, dest, { recursive: true });
+  fs.readdirSync(dest, { withFileTypes: true }).filter(d => d.isDirectory()).forEach(d => {
+    const lot = path.join(dest, d.name), first = JSON.parse(text(path.join(lot, 'input.json')))[0];
+    put(lot, 'review.json', [{ id: first.id, verdict: 'dispute: unclear' }]);
+    put(lot, 'retry.json', JSON.parse(text(path.join(lot, 'draft.json'))));
+    put(lot, 'retry-review.json', [{ id: first.id, verdict: 'dispute: still unclear' }]);
+    put(lot, 'disputes.md', '## ' + first.id + '\nSource: ' + d.name + '\nRow: ' + first.id + '\nFirst reader: dispute\n');
+    put(lot, 'rulings.json', [{ id: first.id, ruling: 'drop', words: 'leave it', confirmed: true, date: '2026-12-31' }]);
+  });
+};
 /* Les lignes d'entrée d'un lot, ou aucune quand Split ne l'a pas écrit : un ÉCHEC, pas un plantage. */
 const rowsOf = (dir, b) => { try { return JSON.parse(text(path.join(dir, b, 'input.json'))); } catch (e) { return []; } };
 /* Les lignes d'un fichier récrit qui ont changé, fin de ligne ôtée ; un nombre de lignes changé se dit. */
@@ -3135,7 +3147,16 @@ module.exports = {
     same(runGr('merge.js', [GR, E2E]), { code: 0, lines: ['ok grammar 1 taken, 0 dropped', 'ok grammar.a1c.js 1 rules in 1 units'] }, 'Merge relancée écrit la même chose');
     ok(text(GFILE) === merged, 'Merge relancée laisse le fichier à l\'identique');
     same(runGr('split.js', [GR, path.join(GR, 'apres', 'grammar')]), { code: 0, lines: ['vragen 2', 'kunnen 1', 'doen 3', 'mensen 1', 'waar 1', 'eten 1', 'cafe 1', 'wonen 1', 'kalender 1'] }, 'un second Split ne coupe plus la règle fondue');
+    /* Toutes les lignes écartées : Merge ne prend rien et n'écrit rien, que le fichier tienne une règle ou non. */
+    const DGR = path.join(GR, 'ecartee', 'grammar'), kept = text(GFILE);
+    dropped(E2E, DGR);
+    same(runGr('merge.js', [GR, DGR]), { code: 0, lines: ['ok grammar 0 taken, 1 dropped', 'ok grammar.a1c.js unchanged: no row taken'] }, 'Merge de lignes toutes écartées ne prend rien, sans refus');
+    ok(text(GFILE) === kept, 'écartée, la ligne laisse grammar.a1c.js octet pour octet, règle fondue comprise');
     fs.writeFileSync(GFILE, empty);
+    same(runGr('merge.js', [GR, DGR]), { code: 0, lines: ['ok grammar 0 taken, 1 dropped', 'ok grammar.a1c.js unchanged: no row taken'] }, 'de même, le fichier livré vide');
+    ok(text(GFILE) === empty, 'et le fichier vide reste tel que livré');
+    same(K.write([], ctxG), ['ok grammar.a1c.js unchanged: no row taken'], 'write([]) ne prend rien');
+    ok(text(GFILE) === empty, 'et laisse grammar.a1c.js tel que livré');
     console.log('  grammar        ' + K.RULES.length + ' règles, ' + new Set(K.RULES.map(r => r.unit)).size + ' unités ; chaque garde, la boucle de chargement, Merge de bout en bout, relancée, second Split');
   }
 
@@ -3288,7 +3309,7 @@ module.exports = {
     /* De bout en bout, une règle : write([]) laisse le fichier livré ; rédigée et relue, check.js, Merge, le fichier récrit et chargé,
        Merge relancée, un second Split ; write refuse une règle fondue que nulle ligne prise n'écrit. */
     const GFILE = path.join(GA, 'src', 'content', 'grammar.a2.js'), empty = text(GFILE);
-    same([K.write([], ctxA), text(GFILE) === empty], [['ok grammar.a2.js 0 rules in 0 units'], true], 'write([]) laisse grammar.a2.js tel que livré');
+    same([K.write([], ctxA), text(GFILE) === empty], [['ok grammar.a2.js unchanged: no row taken'], true], 'write([]) laisse grammar.a2.js tel que livré');
     const E2E = path.join(GA, 'bout-en-bout', 'grammar-a2');
     same(runGa('split.js', [GA, E2E, 'g-deze-die']), { code: 0, lines: ['woordjes 1'] }, 'Split nommé coupe une règle');
     const dir = path.join(E2E, 'woordjes'), inp = JSON.parse(text(path.join(dir, 'input.json')));
@@ -3306,6 +3327,10 @@ module.exports = {
     const after = runGa('split.js', [GA, path.join(GA, 'apres', 'grammar-a2')]);
     same([after.code, after.lines.length, after.lines.some(l => /^woordjes /.test(l))], [0, 20, false], 'un second Split ne coupe plus la règle fondue');
     throws(() => K.write([{ id: 'g-scheidbaar-ge', row: GOOD }], { repo: GA, course: () => CM }), /^grammar\.a2\.js holds the rule g-deze-die, and no taken row writes it: Merge rewrites the file whole$/, 'Merge refuse une règle fondue que nulle ligne prise n\'écrit');
+    const DGA = path.join(GA, 'ecartee', 'grammar-a2'), keptA = text(GFILE);
+    dropped(E2E, DGA);
+    same(runGa('merge.js', [GA, DGA]), { code: 0, lines: ['ok grammar-a2 0 taken, 1 dropped', 'ok grammar.a2.js unchanged: no row taken'] }, 'Merge de lignes toutes écartées ne prend rien, sans refus');
+    ok(text(GFILE) === keptA, 'écartée, la ligne laisse grammar.a2.js octet pour octet, règle fondue comprise');
     fs.writeFileSync(GFILE, empty);
     console.log('  grammar-a2     ' + K.RULES.length + ' règles, ' + new Set(K.RULES.map(r => r.unit)).size + ' unités ; l\'usine de grammar à l\'octet, gaps, id fixé, boucle de chargement, Merge de bout en bout');
   }
@@ -4148,10 +4173,10 @@ module.exports = {
        depuis Split), et une conversation du fichier que plus aucune ligne prise n'écrit (il est récrit entier). */
     KS.CONVERSATIONS.push({ id: 's-bakker', unit: 'cafe', n: 21, track: 'leven', place: 'x', situation: 'y' });
     try {
-      throws(() => KS.write([], { repo: SD, course: () => CM }), /^CONVERSATIONS id « s-bakker » is the id of the course's scenario « s-bakker » \(At the baker’s\): a conversation never repeats an existing scenario's id$/,
+      throws(() => KS.write([{ id: 's-afspraak' }], { repo: SD, course: () => CM }), /^CONVERSATIONS id « s-bakker » is the id of the course's scenario « s-bakker » \(At the baker’s\): a conversation never repeats an existing scenario's id$/,
         'Merge refuse un id de CONVERSATIONS que le cours a écrit à la main');
     } finally { KS.CONVERSATIONS.pop(); }
-    throws(() => KS.write([], { repo: SD, course: () => CM }), /^scenarios\.a1c\.js holds the conversation s-cafe, and no taken row writes it: Merge rewrites the file whole$/,
+    throws(() => KS.write([{ id: 's-afspraak' }], { repo: SD, course: () => CM }), /^scenarios\.a1c\.js holds the conversation s-cafe, and no taken row writes it: Merge rewrites the file whole$/,
       'Merge refuse de récrire un fichier dont une conversation n\'a plus de ligne prise');
     same(runSd('split.js', [SD, path.join(SD, 'apres', 'scenarios')]), { code: 0, lines: ['s-afspraak 1', 's-school 1', 's-gemeente 1'] }, 'un second Split ne coupe plus la conversation fondue');
     /* Ce que le mainteneur lit d'une ligne : sa conversation, et la conversation écrite (comme le genre words : un genre sans table). */
@@ -4160,6 +4185,17 @@ module.exports = {
     same(everyS.slice(2, 6), ['1 rows: 1 taken, 0 dropped.', '', '- `s-cafe` (s-cafe) — ' + KS.CONVERSATIONS[0].place + ' · ' + KS.CONVERSATIONS[0].place, '  - course-written; kept by the first reader'],
       'l\'outil de lecture montre la conversation d\'une ligne');
     same(readingS.list(SD, E2SS).lines.filter(l => /^ {2}- row: /.test(l)).length, 1, 'la liste du contrôle du contenu la montre entière : chaque conversation est lue entière');
+    /* Toutes les lignes écartées : Merge ne prend rien et n'écrit rien, que le fichier tienne une conversation ou non. */
+    const DSD = path.join(SD, 'ecartee', 'scenarios'), keptS = text(A1C);
+    dropped(E2S, DSD);
+    same(runSd('merge.js', [SD, DSD]), { code: 0, lines: ['ok scenarios 0 taken, 1 dropped', 'ok scenarios.a1c.js unchanged: no row taken'] }, 'Merge de lignes toutes écartées ne prend rien, sans refus');
+    ok(text(A1C) === keptS, 'écartée, la ligne laisse scenarios.a1c.js octet pour octet, conversation fondue comprise');
+    fs.writeFileSync(A1C, emptyFile);
+    same(runSd('merge.js', [SD, DSD]), { code: 0, lines: ['ok scenarios 0 taken, 1 dropped', 'ok scenarios.a1c.js unchanged: no row taken'] }, 'de même, le fichier livré vide');
+    ok(text(A1C) === emptyFile, 'et le fichier vide reste tel que livré');
+    same(KS.write([], { repo: SD, course: () => CM }), ['ok scenarios.a1c.js unchanged: no row taken'], 'write([]) ne prend rien');
+    ok(text(A1C) === emptyFile, 'et laisse scenarios.a1c.js tel que livré');
+    fs.writeFileSync(A1C, keptS);
     console.log('  scenarios      ' + KS.CONVERSATIONS.length + ' conversations ; chaque règle, Merge de bout en bout, relancée, second Split');
   }
 
@@ -4276,7 +4312,7 @@ module.exports = {
 
     /* De bout en bout : write([]) laisse le fichier vide, puis une ligne nommée à Split, rédigée et relue, check.js, Merge, le fichier récrit,
        Merge relancée à l'identique, scenarios.a1c.js intact, et un fichier qui tient une conversation sans ligne prise refusé. */
-    same(KA.write([], ctxB), ['ok scenarios.a2.js 0 scenarios'], 'write([]) dit zéro conversation');
+    same(KA.write([], ctxB), ['ok scenarios.a2.js unchanged: no row taken'], 'write([]) ne prend rien');
     ok(text(A2F) === emptyA2, 'et laisse le fichier tel que livré');
     const E2B = path.join(GS, 'bout-en-bout', 'drafts', 'scenarios-a2');
     same(runGs('split.js', [GS, E2B, 's-huisbaas']), { code: 0, lines: ['s-huisbaas 1'] }, 'Split nommé coupe une conversation');
@@ -4294,8 +4330,12 @@ module.exports = {
     same([CN.RAW.scenarios.length, CN.RAW.scenarios[10].id, CN.RAW.scenarios[10].level, CN.RAW.scenarios[10].track], [11, 's-huisbaas', 'A2', 'leven'], 'le cours relu a onze conversations, la nouvelle en dernier, au niveau A2');
     same(runGs('merge.js', [GS, E2B]), mergedB, 'relancée, Merge dit la même chose');
     ok(text(A2F) === afterB, 'le fichier est le même octet pour octet');
-    throws(() => KA.write([], { repo: GS, course: () => CN }), /^scenarios\.a2\.js holds the conversation s-huisbaas, and no taken row writes it: Merge rewrites the file whole$/,
+    throws(() => KA.write([{ id: 's-garage' }], { repo: GS, course: () => CN }), /^scenarios\.a2\.js holds the conversation s-huisbaas, and no taken row writes it: Merge rewrites the file whole$/,
       'Merge refuse de récrire un fichier dont une conversation n\'a plus de ligne prise');
+    const DGS = path.join(GS, 'ecartee', 'scenarios-a2');
+    dropped(E2B, DGS);
+    same(runGs('merge.js', [GS, DGS]), { code: 0, lines: ['ok scenarios-a2 0 taken, 1 dropped', 'ok scenarios.a2.js unchanged: no row taken'] }, 'Merge de lignes toutes écartées ne prend rien, sans refus');
+    ok(text(A2F) === afterB, 'écartée, la ligne laisse scenarios.a2.js octet pour octet, conversation fondue comprise');
     fs.writeFileSync(A2F, emptyA2);
     console.log('  scenarios-a2   ' + KA.CONVERSATIONS.length + ' conversations ; l\'usine à l\'octet, les gardes, les refus d\'id, Merge de bout en bout, relancée');
   }
