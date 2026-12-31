@@ -64,7 +64,8 @@ At `ec1d573`, with throwaway scripts outside the repository:
   tests and values; the implementer writes the code in the file's own style. `design-sitting.md`'s « exact code » does
   not apply. A choice this plan leaves open is the implementer's; one that changes a listed name or value is a ruling.
 - **The whole suite** (about 25 minutes, D102) runs after Tasks 4 and 11, and after Task 12's fixes if there are any.
-  Not after Task 7: strings are owed there until Task 11, so the verifier could not pass it. Otherwise a task runs the suites it names. It never runs beside a making or a pass in Edge.
+  Not after Task 7: strings are owed there until Task 11, so the verifier could not pass it. Task 11 begins with one more
+  run, read by the run controller. Otherwise a task runs the suites it names. It never runs beside a making or a pass in Edge.
 - **Models:** `engine` tasks and content readers Opus; `mechanical` tasks and drafters Sonnet; verifiers Haiku.
 - **Side by side:** the drafting lane (Task 6) runs beside Tasks 8 to 10. Task 7 waits for it.
 
@@ -193,6 +194,8 @@ Class: engine — Tickets: #191, #192
 - `phrases` and `phrases-a2` Split: a named unit that has its phrases is cut, with `current`, its five phrases, first
   among the candidates. Check: a correction keeps each phrase's `nl`, `src` and place. `write` rebuilds the other
   units from the course and keeps their lines of the credit file as they are.
+- The stamps do not cover the sentences or the phrases, so each Merge follows Task 2's rule: it throws « the course moved
+  since Split » when the course holds neither `current` nor the corrected entry.
 - D109, through `bare.straightRefusal`: refused on a written side, on an edited side that is not Tatoeba's text, and on
   both sides in `examples-gen`. A side equal to Tatoeba's text is never refused.
 
@@ -202,7 +205,7 @@ Class: engine — Tickets: #191, #192
   - `afval:w19` edited to « Il n'y a plus de courant. » is refused, and passes with « ’ »; an untouched Tatoeba side with
     « ' » passes; a `gen` English with « o'clock » is refused;
   - a correction of `reis` changes one line of `phrases.a1c.js`; a phrase whose `nl` changes is refused;
-  - a second Merge of each changes nothing. Two fixtures now
+  - a Merge after another correction of the same entry is refused, for each kind; a second Merge of each changes nothing. Two fixtures now
     write « ’ », their expected table entries too: « Elle parle bien l'anglais. » on an edited side, and the
     `examples-gen` one, « It is three o'clock. »
 - [ ] Step 2: they fail. Step 3: implement. Step 4: `fanout.js` and `content.js` pass. Step 5: commit, one per ticket.
@@ -220,11 +223,13 @@ A row of `open` that has its task carries `current`, the task as the table holds
 nine do not pass today's Check as they stand (`g-v2`, `g-dehet`, `g-getallen`, `g-gegij`, `g-halfuur`, `g-bezit`: words of
 later units, an `any` with a space at one end), and they work in the app. So for a row with `current`, Check runs its
 rules on `current` too and leaves out each reason `current` already gives: a correction may keep an old fault and adds none.
+A reason about a row's shape that `current` already gives does not end Check either: the model, the grading and the quotes
+are still read. Only the rows of rules carry `current`; a phrase's row stays as it is.
 
 - [ ] Step 1: replace the check that pins the refusal: a named Split of `g-v2` gives the batch `rules`, one row, with the
   rule's title, example, five drills and `current`; an unnamed Split cuts none of the nine; a Merge of `g-v2` with its
   task as it stands leaves the entries of `open.js` equal; the same row with one more fault is refused for that fault
-  alone. Run → fails. The checks that count `RULES` follow: « les 42 règles » is 51, `K.RULES.slice(13)` and the `dropR`
+  alone, and `g-gegij` with the model « Zqxw blub foo. » is refused. Run → fails. The checks that count `RULES` follow: « les 42 règles » is 51, `K.RULES.slice(13)` and the `dropR`
   loop name the 42 by themselves, so that « rules 13 » and `NINE_KEYS` stay.
 - [ ] Step 2: implement; `fanout.js`, `content.js` and `hooks.js` pass; `sh build.sh`; commit. Then the whole suite.
 
@@ -322,7 +327,8 @@ Class: mechanical — Ticket: #171
 white: it is a knob, not text. Opacity on text goes: `.nav-nl` takes `--ink-3`, and the colour of its button when that is
 on; `.unit-card.locked` loses its opacity, and its icon and title take the dimming (K9), the title in `--ink-3`. Two
 hovers move to a pair that passes: `.btn-ghost.danger:hover` keeps `--card` under `--fout`, and `.reg-cell.be:hover`
-keeps `--amber-soft`.
+keeps `--amber-soft`. `.v-be`, `.v-note` and `.doc-list li span` lose their opacity; the two locked tiles, `.tile-card.lz-locked`
+and `.tile-card.defi.locked`, are dimmed as K9 dims a locked unit, their hint at full strength.
 
 - [ ] Step 1: a failing check in `test/screens.js`, with no browser. It reads the tokens of `:root`, of the
   `prefers-color-scheme` block and of `[data-theme="dark"]`; the two dark blocks are equal. In each theme, every rule
@@ -330,7 +336,7 @@ keeps `--amber-soft`.
   `color` on `--card` and on `--stone`, and `--ink-3` on `--sunk`. Two tokens are read elsewhere: `--on-fill` on `--groen`,
   `--goed` and `--fout`, and the toast's `--stone` in its own rule. The pairs a rule alone does not show are named in a list:
   the two hovers above, `.nav-nl` on `--card`, the hint of a locked card. No rule that holds text has an `opacity` under 1,
-  `:disabled` and `.tile.spent` apart. No rule writes `color:#fff`. The message names the rule, the theme and the ratio. Run → fails.
+  `:disabled`, `.tile.spent` and `.pair.gone` apart. No rule writes `color:#fff`. The message names the rule, the theme and the ratio. Run → fails.
 - [ ] Step 2: change the tokens and the rules. The check passes. `sh build.sh`.
 - [ ] Step 3: in Edge, screenshots of Today, the verdicts of a session, a conversation and *Lezen*, both themes, to
   `<WS>/reports/colours/`; the reviewer looks at them. Commit.
@@ -340,8 +346,8 @@ Class: engine — Ticket: this plan's
 
 **Files:** Create `icons/apple-touch-icon.png` (180×180), `icons/icon-192.png`, `icons/icon-512.png`,
 `tools/icons/make.js`. Modify `build.sh` (the head of `index.html` only), `manifest.webmanifest`, `sw.js` (`ASSETS`),
-`src/core/{fr,en,speech}.js`, `src/ui/account.js`. Test `test/smoke.js`, `test/store.js`, `test/screens.js` (no suite plays
-`IOS_SHELL` today: its first check is written here).
+`src/core/{fr,en,speech,util}.js`, `src/ex/index.js`, `src/ui/{account,shell,doctor}.js`. Test `test/smoke.js`, `test/store.js`, `test/screens.js`,
+`test/journey.js` (its `IOS` run plays `IOS_SHELL` today; the installed copy is played the same way).
 
 - `node tools/icons/make.js <repo>` renders `icons/maskable.svg` in Edge at the three sizes: a full square with no
   transparency, since iOS rounds the corners itself. It is run once and the PNGs are committed; `README.md` has its line.
@@ -357,11 +363,14 @@ Class: engine — Ticket: this plan's
     not tap the link: it opens in the browser. » / « Un e-mail a été envoyé à <b>…</b>. Tape ici son code. Ne touche pas le
     lien : il s’ouvre dans le navigateur. »
   - the email step has a button `accHaveCode`, « I have a code » / « J’ai un code », to the « sent » step for the address
-    typed: iOS may reload the app while the mail is read. It asks for no second mail.
+    typed: iOS may reload the app while the mail is read. It checks the address as
+    `send()` does, and asks for no second mail.
 - **Speaking, installed, on iOS.** Reports disagree on whether iOS recognises speech there (WebKit bug 225298). Nothing is
   assumed: the app tries. A `service-not-allowed` there means no service, not a refusal: `noService()` then gives `'ios'`
-  for the rest of the visit, the exercise falls back to recording and comparing as in `IOS_SHELL`, and no text speaks of the
-  address bar's padlock. A `not-allowed` there says to allow the microphone in the iPhone's Settings.
+  for the rest of the visit, and `canListen` and `listenBlocked` read `noService()`, no longer the constant `NO_SERVICE`: the
+  exercise falls back to recording and comparing as in `IOS_SHELL`. Installed, no text speaks of the address bar's padlock:
+  `micDenied`, `micRefusedLine`, `docRecDenied` and `capabilityRefusedNote` each have an installed form, in both languages,
+  a refused recording included. A `not-allowed` there says to allow the microphone in the iPhone's Settings.
 
 - [ ] Step 1: failing tests: `index.html` has the two head lines and `artifact.html` neither; each PNG's header gives its
   size and a colour type without alpha; every icon the manifest lists is in `dist/icons`; `store.js`'s list of the
@@ -393,6 +402,8 @@ Class: mechanical — Ticket: this plan's
 
 **Files:** by the tool: `audio/` and its tables in `tools/audio/`. Modify `test/recordings.js` (its constants).
 
+- [ ] Step 0: `sh test/run-all.sh` once, before any recording is made: every suite passes but `recordings.js`, on the strings
+  owed. The run controller reads this run itself; no verifier passes it. A late fix to a sentence after the making would mean recording it again.
 - [ ] Step 1: nothing else runs on the desktop. `node tools/audio/make.js` makes the strings owed; note recorded and held.
   A held string is not tried again. A ruling on a reading needs a written source, as in phase 6.
 - [ ] Step 2: 0 owed, and no string the course no longer speaks is left in the packs, by the tool's own pass.
