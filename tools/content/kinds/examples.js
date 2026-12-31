@@ -11,8 +11,9 @@
    Une ligne écrite : { id, stamp, sentences: [phrase…] }, de 0 à 2 phrases, et skip, la raison
    sur une ligne, quand il n'y en a aucune. Une phrase : { src, nl, gap, en, enSrc, fr, frSrc },
    enSrc ou frSrc valant null pour la traduction que le rédacteur écrit quand Tatoeba n'en lie
-   pas (jamais les deux), avec l'apostrophe « ’ », jamais l'apostrophe droite, et edited, la
-   raison sur une ligne, quand en ou fr, liée, n'est pas le texte de Tatoeba.
+   pas (jamais les deux), et edited, la raison sur une ligne, quand en ou fr, liée, n'est pas le
+   texte de Tatoeba. Un côté que le cours écrit ou change prend l'apostrophe « ’ », jamais
+   l'apostrophe droite ; un côté laissé tel que Tatoeba l'écrit garde la sienne (D109).
 
    L'empreinte : le sens, l'article et le nombre de phrases écrites à la main
    (src/content/examples.js). Les phrases sourcées n'y sont pas : Merge les écrit, et une
@@ -25,7 +26,7 @@
    ne tient plus ni current ni la liste corrigée : il a bougé depuis Split.
 
    Le genre examples-gen (tools/content/kinds/examples-gen.js) reprend d'ici RULES, cut (écrit dans
-   lib/batches.js, que le genre phrases lit aussi), MAX et stamp ; le genre flemish, OWN. Le néerlandais que la prose du cours écrit nu, et ce que
+   lib/batches.js, que le genre phrases lit aussi), MAX, stamp, sentenceOf et refuseMoved ; le genre flemish, OWN. Le néerlandais que la prose du cours écrit nu, et ce que
    Check en refuse, sont dans lib/bare.js. Ce que Check imprime est en anglais, comme le reste du kit. */
 const fs = require('fs'), path = require('path');
 const tatoeba = require('../tatoeba');
@@ -166,7 +167,11 @@ function check(row, input, ctx) {
         return;
       }
       if (s[k].indexOf(id) < 0 || !t) { out.push(at + ': ' + l + 'Src ' + id + ' is not a translation Tatoeba links to ' + d.src); return; }
-      if (d[l] !== t.text) changed.push(l + ' « ' + d[l] + ' » is not Tatoeba\'s ' + id + ', « ' + t.text + ' »');
+      if (d[l] === t.text) return;
+      changed.push(l + ' « ' + d[l] + ' » is not Tatoeba\'s ' + id + ', « ' + t.text + ' »');
+      /* D109 : un côté que le cours change écrit « ’ », comme un côté qu'il écrit ; un côté laissé tel que Tatoeba l'écrit garde le sien. */
+      const m = straightRefusal(at, l, d[l]);
+      if (m) out.push(m);
     });
     if (changed.length && !oneLine(d.edited)) changed.forEach(c => out.push(at + ': ' + c + ': take it as written, or say why in edited, on one line with no space at either end'));
     if (!changed.length && 'edited' in d) out.push(at + ': edited is for a translation that is not Tatoeba\'s, and ' + (written.length ? 'the linked one is' : 'both are'));
@@ -236,5 +241,5 @@ module.exports = {
     const list = row.sentences || [];
     return list.some(d => d.enSrc === null || d.frSrc === null) ? 'written translation' : list.some(d => 'edited' in d) ? 'edited translation' : '';
   },
-  MAX, CREDITS, RULES, OWN, cut
+  MAX, CREDITS, RULES, OWN, cut, sentenceOf, refuseMoved
 };

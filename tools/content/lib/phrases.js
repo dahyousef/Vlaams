@@ -91,8 +91,9 @@ function kind(o) {
   }
 
   /* Les candidates d'une unité, classées, sans limite : chaque phrase de l'extrait qui écrit un mot de l'unité
-     (une de ses formes, ou ses formes à la suite pour un mot de plusieurs) et passe les règles. */
-  function rank(T, u, ui, tl) {
+     (une de ses formes, ou ses formes à la suite pour un mot de plusieurs) et passe les règles. keep, facultatif : les
+     numéros des phrases que l'unité a déjà (une correction), gardées sans relire les règles. */
+  function rank(T, u, ui, tl, keep) {
     const NL = tl.NL, U = NL.util, pool = new Map();
     const run = (s, word) => (' ' + tokens(s).join(' ') + ' ').indexOf(' ' + word.join(' ') + ' ') >= 0;
     (u.words || []).forEach(w => {
@@ -104,7 +105,7 @@ function kind(o) {
     const je = c => (tokens(c.nl).some(t => tatoeba.JE.indexOf(t) >= 0) ? 1 : 0);
     const cls = c => (c.en.length && c.fr.length ? 0 : c.en.length ? 1 : 2);
     const order = (u.words || []).map(w => w.nl);
-    return [...pool.values()].filter(x => U.bare(x.s.text) === x.s.text && !rules(x.s.text, ui, tl, 's').length)
+    return [...pool.values()].filter(x => (keep && keep.has(x.s.id)) || (U.bare(x.s.text) === x.s.text && !rules(x.s.text, ui, tl, 's').length))
       .map(x => ({
         id: x.s.id, nl: x.s.text, owner: x.s.owner, native: x.s.native,
         en: x.s.eng.map(id => ({ id, text: T.eng.get(id).text, owner: T.eng.get(id).owner })),
@@ -115,21 +116,34 @@ function kind(o) {
       .map(c => ({ id: c.id, nl: c.nl, owner: c.owner, en: c.en, fr: c.fr, tiles: c.tiles, words: c.words }));
   }
 
+  /* Une phrase telle que le fichier du genre l'écrit : ce que current tient du cours, et ce que Merge compare. */
+  const phraseOf = p => ({ nl: p.nl, fr: p.fr, en: p.en, src: p.src });
+
   /* Split : une ligne par unité de UNITS sans phrase, ses MAX premières candidates, en lots d'unités entières de
-     PER_BATCH au plus (batches.cut). Une unité fondue a ses phrases : un second Split ne la coupe pas. Sans unité à
-     couper, il ne lit pas l'extrait. Une phrase va à une seule ligne, la première unité de UNITS qui la garde (par son
-     id et par son néerlandais comme write() le compare) : une unité ne prend que les candidates qu'elle garde, ses MAX
-     premières, de sorte qu'une phrase qu'une unité classe au-delà reste libre pour la suivante. */
+     PER_BATCH au plus (batches.cut). Une unité fondue a ses phrases : un second Split ne la coupe pas, sauf nommée
+     (ctx.ids) : une correction, dont la ligne porte current, ses cinq phrases telles que le cours les tient, premières
+     de ses candidates. Sans unité à couper, il ne lit pas l'extrait. Une phrase va à une seule ligne, la première unité
+     de UNITS qui la garde (par son id et par son néerlandais comme write() le compare) : une unité ne prend que les
+     candidates qu'elle garde, ses MAX premières, de sorte qu'une phrase qu'une unité classe au-delà reste libre pour la
+     suivante. */
   function split(C, ctx) {
-    const tl = tools(ctx), problems = against(C, UNITS);
+    const tl = tools(ctx), problems = against(C, UNITS), named = new Set(ctx.ids || []);
     if (problems.length) throw new Error(problems.join('; '));
-    const todo = UNITS.map(u => unitOf(C, u.id)).filter(u => !(u.phrases || []).length);
+    const todo = UNITS.map(u => unitOf(C, u.id)).filter(u => !(u.phrases || []).length || named.has(u.id));
     if (!todo.length) return [];
     const T = tl.extract(), U = tl.NL.util, claimed = new Set();
     const groups = todo.map(u => {
-      const kept = rank(T, u, tl.order.indexOf(u.id), tl).filter(c => !claimed.has(c.id) && !claimed.has(U.norm(c.nl))).slice(0, MAX);
+      const current = (u.phrases || []).length ? u.phrases.map(phraseOf) : null;
+      const ranked = rank(T, u, tl.order.indexOf(u.id), tl, new Set((current || []).map(p => p.src)));
+      const mine = (current || []).map(p => {
+        const c = ranked.find(x => x.id === p.src);
+        if (!c) throw new Error(u.id + ': its phrase ' + p.src + ' « ' + p.nl + ' » is not a sentence of .cache/tatoeba/extract.tsv that writes a word of the unit');
+        return c;
+      });
+      const kept = mine.concat(ranked.filter(c => mine.indexOf(c) < 0 && !claimed.has(c.id) && !claimed.has(U.norm(c.nl)))).slice(0, MAX);
       kept.forEach(c => { claimed.add(c.id); claimed.add(U.norm(c.nl)); });
-      return { unit: u.id, rows: [{ id: u.id, unit: u.id, n: u.n, name: u.name, words: (u.words || []).map(w => w.nl), candidates: kept }] };
+      const row = Object.assign({ id: u.id, unit: u.id, n: u.n, name: u.name, words: (u.words || []).map(w => w.nl) }, current ? { current } : {}, { candidates: kept });
+      return { unit: u.id, rows: [row] };
     });
     return cut(groups, PER_BATCH);
   }
@@ -138,7 +152,9 @@ function kind(o) {
      (D17 : null pour une langue que Tatoeba ne lie pas, écrite alors pour le cours), les règles à HEAD, et ce que
      test/content.js tient des sens d'un item : les mêmes chiffres en fr et en en, ni jeton ni nom par défaut,
      l'étiquette d'un u glosé you, un anglais qu'aucun autre item ne dit sans un sens français commun (ni du
-     cours, ni de la ligne, ni d'une autre ligne vue dans ce passage), et l'apostrophe « ’ » d'un côté écrit. */
+     cours hors des phrases de l'unité, que la ligne récrit, ni de la ligne, ni d'une autre ligne vue dans ce passage),
+     et l'apostrophe « ’ » d'un côté que le cours écrit ou change (D109). Une correction (input.current) garde chaque
+     phrase, son néerlandais, son numéro et sa place : seules ses traductions changent. */
   function check(row, input, ctx) {
     const out = [], list = row.phrases;
     if (!Array.isArray(list) || list.length !== PHRASES || list.some(d => !isObj(d))) {
@@ -148,12 +164,18 @@ function kind(o) {
     const tl = tools(ctx), C = tl.C, U = tl.NL.util, G = tl.NL.gloss, ui = tl.order.indexOf(input.unit);
     let T;
     try { T = tl.extract(); } catch (e) { return out.concat([e.message]); }
-    const changed = [], seen = new Map(), mine = [];
+    const changed = [], seen = new Map(), mine = [], current = input.current || null;
     const others = [].concat(...[...tl.drafted].filter(([id]) => id !== row.id).map(([, items]) => items));
+    const course = C.sources.filter(x => !(x.kind === 'phrase' && x.unit === input.unit));
     list.forEach((d, j) => {
       const at = 'phrase ' + (j + 1);
       if (!keysOf(d, FIELDS)) { out.push(at + ' has the fields ' + FIELDS.join(', ') + ', not ' + Object.keys(d).join(', ')); return; }
       if (![d.nl, d.en, d.fr].every(oneLine)) { out.push(at + ': nl, en and fr are each a string on one line with no space at either end'); return; }
+      const c = current && current[j];
+      if (current && (!c || d.src !== c.src || d.nl !== c.nl)) {
+        out.push(at + ' is ' + d.src + ' « ' + d.nl + ' », and the course writes ' + (c ? c.src + ' « ' + c.nl + ' »' : 'no phrase') + ' there: a correction keeps each phrase, its number and its place');
+        return;
+      }
       const s = T.nld.get(d.src);
       if (!(input.candidates || []).some(c => c.id === d.src) || !s) { out.push(at + ': src ' + d.src + ' is not one of the row\'s candidates'); return; }
       if (d.nl !== s.text) out.push(at + ': nl is not Tatoeba\'s sentence ' + d.src + ', « ' + s.text + ' »: a phrase is taken as Tatoeba writes it');
@@ -165,7 +187,10 @@ function kind(o) {
         if (id === null) { if (s[k].length) out.push(at + ': ' + l + 'Src is null, but Tatoeba links ' + s[k].join(', ') + ' to ' + d.src + ': take one'); return; }
         const t = T[k].get(id);
         if (s[k].indexOf(id) < 0 || !t) { out.push(at + ': ' + l + 'Src ' + id + ' is not a translation Tatoeba links to ' + d.src); return; }
-        if (d[l] !== t.text) changed.push(at + ': ' + l + ' « ' + d[l] + ' » is not Tatoeba\'s ' + id + ', « ' + t.text + ' »');
+        if (d[l] === t.text) return;
+        changed.push(at + ': ' + l + ' « ' + d[l] + ' » is not Tatoeba\'s ' + id + ', « ' + t.text + ' »');
+        const m = straightRefusal(at, l, d[l]);
+        if (m) out.push(m);
       });
       const key = U.norm(d.nl);
       if (seen.has(key)) out.push(at + ' « ' + d.nl + ' » repeats phrase ' + seen.get(key));
@@ -180,7 +205,7 @@ function kind(o) {
         out.push(at + ': nl says « u » and en « you »: en carries « ' + uTag(d.fr) + ' » (« (informal, Flemish u) » when fr says tu, « (formal) » otherwise), as test/content.js asks');
       }
       const item = { id: input.unit + ':p' + j, kind: 'phrase', nl: d.nl, fr: d.fr, en: d.en };
-      C.sources.concat(others, mine).filter(x => G.sameMeaning(item, x) && !G.sameSense(item, x)).forEach(x =>
+      course.concat(others, mine).filter(x => G.sameMeaning(item, x) && !G.sameSense(item, x)).forEach(x =>
         out.push(at + ': en « ' + d.en + ' » shares a sense with ' + x.id + ' « ' + x.nl + ' » (' + x.en + '), which shares no French sense and no Dutch: give one of them another English, or the French they share'));
       mine.push(item);
     });
@@ -222,12 +247,55 @@ function kind(o) {
     return lines;
   }
 
-  /* Merge : refuse, avant d'écrire, une unité que le cours n'a pas, deux lignes prises qui écrivent la même phrase,
+  /* Les lignes du crédit d'une unité prise : une par phrase, dans l'ordre de la ligne ; une traduction écrite pour le
+     cours (D17) : « - » dans ses deux colonnes, sa langue dans adapted, comme une traduction changée (examples.credit). */
+  const owner = x => x || '-', side = (id, t) => (t ? [id, owner(t.owner)] : ['-', '-']);
+  const creditLines = (unit, phrases, input) => phrases.map(d => {
+    const c = input.candidates.find(x => x.id === d.src);
+    const en = c.en.find(x => x.id === d.enSrc), fr = c.fr.find(x => x.id === d.frSrc);
+    const adapted = [!en || d.en !== en.text ? 'en' : '', !fr || d.fr !== fr.text ? 'fr' : ''].filter(Boolean).join(' ') || '-';
+    return [unit, d.src, owner(c.owner)].concat(side(d.enSrc, en), side(d.frSrc, fr), [adapted]).join('\t');
+  });
+  /* Le crédit récrit : ses lignes « # », l'en-tête des colonnes, puis rows. */
+  const creditText = (was, rows) => was.split(/\r?\n/).filter(l => l[0] === '#').concat([CREDITS], rows).join(eolOf(was)) + eolOf(was);
+
+  /* Merge de corrections (input.current) : chaque unité de UNITS que le cours a, avec ses phrases telles qu'il les tient,
+     la phrase corrigée de chaque ligne prise à sa place ; le fichier n'est récrit que s'il change. Le crédit garde, telles
+     qu'elles sont, les lignes de chaque unité qu'aucune ligne prise n'écrit. ids.tsv ne change pas : Check garde le
+     néerlandais de chaque phrase. L'empreinte ne couvre pas les phrases : une unité dont le cours ne tient plus ni
+     current ni la ligne corrigée (Merge relancée) a bougé depuis Split, et la fusion est refusée avant d'écrire. */
+  function correct(corrections, ctx) {
+    const C = tools(ctx).C, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const units = UNITS.map(u => unitOf(C, u.id)).filter(u => u && (u.phrases || []).length).map(u => ({ unit: u.id, phrases: u.phrases.map(phraseOf), lines: null }));
+    let changed = 0;
+    corrections.forEach(x => {
+      const at = units.find(y => y.unit === x.id), row = x.row.phrases.map(phraseOf), held = at ? at.phrases : [];
+      if (!same(held, x.input.current) && !same(held, row)) throw new Error(x.id + ': the course holds phrases that are neither its current nor its corrected row: the course moved since Split');
+      if (!same(held, row)) changed++;
+      at.phrases = row;
+      at.lines = creditLines(x.id, x.row.phrases, x.input);
+    });
+    const f = path.join(ctx.repo, FILE), old = fs.readFileSync(f, 'utf8'), next = fileLines(units).map(l => l + eolOf(old)).join('');
+    const cf = path.join(ctx.repo, CREDIT), was = fs.readFileSync(cf, 'utf8');
+    const kept = was.split(/\r?\n/).filter(l => l && l[0] !== '#' && l !== CREDITS);
+    const rows = [].concat(...units.map(y => y.lines || kept.filter(l => l.split('\t')[0] === y.unit))), credit = creditText(was, rows);
+    if (next !== old) fs.writeFileSync(f, next);
+    if (credit !== was) fs.writeFileSync(cf, credit);
+    return ['ok ' + o.file + ' ' + corrections.length + ' units corrected, ' + changed + ' changed', 'ok ' + o.credit + ' ' + rows.length + ' rows'];
+  }
+
+  /* Merge : sans ligne prise (toutes écartées), rien ne s'écrit. Sinon des corrections (input.current) ou des unités
+     nouvelles, jamais les deux ensemble. Pour des unités nouvelles, refuse, avant d'écrire, une unité que le cours n'a
+     pas, deux lignes prises qui écrivent la même phrase,
      une phrase qui redit un néerlandais du cours (il a pu bouger depuis Split), une unité que le fichier du genre tient
      et que nulle ligne prise n'écrit (le fichier se récrit entier), et un id qu'ids.tsv épingle à une autre phrase ;
      puis récrit le fichier, ajoute à ids.tsv et récrit le crédit, ses lignes « # » gardées. Relancée avec les
      mêmes lignes, elle récrit la même chose et n'ajoute rien à ids.tsv. */
   function write(taken, ctx) {
+    if (!taken.length) return ['ok ' + o.file + ' unchanged: no row taken'];
+    const corrections = taken.filter(x => x.input.current), fresh = taken.filter(x => !x.input.current);
+    if (corrections.length && fresh.length) throw new Error(corrections[0].id + ' is a correction and ' + fresh[0].id + ' a new unit: a Merge takes corrections or new units, never both');
+    if (corrections.length) return correct(corrections, ctx);
     const tl = tools(ctx), C = tl.C, U = tl.NL.util;
     const units = UNITS.filter(u => taken.some(x => x.id === u.id));
     const problems = against(C, units);
@@ -256,19 +324,10 @@ function kind(o) {
     const f = path.join(ctx.repo, FILE), old = fs.readFileSync(f, 'utf8'), eol = eolOf(old);
     fs.writeFileSync(f, fileLines(out).map(l => l + eol).join(''));
 
-    /* Le crédit : une ligne par phrase, dans l'ordre du fichier ; une traduction écrite pour le cours (D17) :
-       « - » dans ses deux colonnes, sa langue dans adapted, comme une traduction changée (examples.credit). */
-    const cf = path.join(ctx.repo, CREDIT), was = fs.existsSync(cf) ? fs.readFileSync(cf, 'utf8') : '', ceol = eolOf(was);
-    const head = was.split(/\r?\n/).filter(l => l[0] === '#');
-    const owner = x => x || '-', side = (id, t) => (t ? [id, owner(t.owner)] : ['-', '-']);
-    const rows = [];
-    out.forEach(({ unit, phrases, input }) => phrases.forEach(d => {
-      const c = input.candidates.find(x => x.id === d.src);
-      const en = c.en.find(x => x.id === d.enSrc), fr = c.fr.find(x => x.id === d.frSrc);
-      const adapted = [!en || d.en !== en.text ? 'en' : '', !fr || d.fr !== fr.text ? 'fr' : ''].filter(Boolean).join(' ') || '-';
-      rows.push([unit, d.src, owner(c.owner)].concat(side(d.enSrc, en), side(d.frSrc, fr), [adapted]).join('\t'));
-    }));
-    fs.writeFileSync(cf, head.concat([CREDITS], rows).join(ceol) + ceol);
+    /* Le crédit : une ligne par phrase, dans l'ordre du fichier (creditLines). */
+    const cf = path.join(ctx.repo, CREDIT), was = fs.existsSync(cf) ? fs.readFileSync(cf, 'utf8') : '';
+    const rows = [].concat(...out.map(({ unit, phrases, input }) => creditLines(unit, phrases, input)));
+    fs.writeFileSync(cf, creditText(was, rows));
     idsPlan.commit();
     return ['ok ' + o.file + ' ' + rows.length + ' phrases in ' + out.length + ' units', 'ok ids.tsv ' + idsPlan.count + ' added', 'ok ' + o.credit + ' ' + rows.length + ' rows'];
   }
