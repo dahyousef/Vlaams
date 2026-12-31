@@ -89,6 +89,8 @@ fs.mkdirSync(KINDS, { recursive: true });
 const kindFile = (name, text) => fs.writeFileSync(path.join(KINDS, name + '.js'), text);
 const text = f => fs.readFileSync(f, 'utf8');
 const put = (dir, file, v) => fs.writeFileSync(path.join(dir, file), typeof v === 'string' ? v : JSON.stringify(v, null, 2) + '\n');
+/* Les lignes d'entrée d'un lot, ou aucune quand Split ne l'a pas écrit : un ÉCHEC, pas un plantage. */
+const rowsOf = (dir, b) => { try { return JSON.parse(text(path.join(dir, b, 'input.json'))); } catch (e) { return []; } };
 const runIn = (dir, script, args) => {
   const r = spawnSync(process.execPath, [path.join(dir, 'tools', 'content', script)].concat(args), { encoding: 'utf8' });
   return { code: r.status, lines: (r.stdout || '').split(/\r?\n/).filter(Boolean) };
@@ -1426,8 +1428,6 @@ module.exports = {
     const KD = path.join(OP, 'drafts', 'open'), LOTS = ['units-1-6', 'units-7-12'];
     const LAST = 'units-31-34';
     const A2 = [['units-35-36', 8], ['units-37-38', 9], ['units-39-40', 9], ['units-41-42', 9], ['units-43-44', 9], ['units-45-46', 8], ['units-47-48', 9], ['units-49-50', 9], ['units-51-52', 9], ['units-53-54', 9], ['units-55-56', 7]];
-    /* Les lignes d'entrée d'un lot, ou aucune quand Split ne l'a pas écrit : un ÉCHEC, pas un plantage. */
-    const rowsOf = (dir, b) => { try { return JSON.parse(text(path.join(dir, b, 'input.json'))); } catch (e) { return []; } };
 
     /* Split tient les phrases sans tâche : les 66 des unités 13 à 34, six unités par lot. */
     same(K.PHRASES.length, 168, 'PHRASES tient 168 phrases, trois par unité');
@@ -1758,7 +1758,6 @@ module.exports = {
     Object.keys(table.load(TEXTS).entries).forEach(k => { drop[k] = null; });
     table.update(TEXTS, drop);
     const K = kit.loadKind(TX, 'texts'), CT = course(TX), units = CT.RAW.units;
-    const rowsOf = (dir, b) => { try { return JSON.parse(text(path.join(dir, b, 'input.json'))); } catch (e) { return []; } };
 
     /* Split : chaque unité sans texte, deux par lot, dans l'ordre du cours. */
     const LOTS = [];
@@ -2536,9 +2535,8 @@ module.exports = {
       const a = was.split('\n'), b = now.split('\n');
       return a.length === b.length ? b.filter((l, k) => l !== a[k]).map(l => l.replace(/\r$/, '')) : ['lines ' + a.length + ', then ' + b.length];
     };
-    /* L'entrée d'un lot coupé, ou [] : un Split refusé ne fait pas tomber les contrôles qui suivent. */
-    const inputC = (dir, unit) => (fs.existsSync(path.join(dir, unit, 'input.json')) ? JSON.parse(text(path.join(dir, unit, 'input.json'))) : []);
-    /* La ligne rédigée et gardée par son relecteur (le dossier du lot fait au besoin, pour la même raison). */
+    /* La ligne rédigée et gardée par son relecteur, le dossier du lot fait au besoin : un Split refusé ne fait pas
+       tomber les contrôles qui suivent. */
     const draftC = (lot, id, stamp, row) => {
       fs.mkdirSync(lot, { recursive: true });
       put(lot, 'draft.json', [Object.assign({ id, stamp }, row)]);
@@ -2551,7 +2549,7 @@ module.exports = {
       const K = require(path.join(WC, 'tools', 'content', 'kinds', o.kind)), unit = o.id.split(':')[0], u = K.UNITS.find(x => x.id === unit);
       const dir = path.join(WC, 'drafts', o.kind), lot = path.join(dir, unit);
       same(runWc('split.js', [WC, dir, o.id]), { code: 0, lines: [unit + ' 1'] }, o.kind + ' : un Split nommé de ' + o.id + ', un mot fondu, coupe une ligne dans le lot de son unité');
-      const inp = inputC(dir, unit), stampC = (inp[0] || {}).stamp;
+      const inp = rowsOf(dir, unit), stampC = (inp[0] || {}).stamp;
       same(inp, [{ id: o.id, stamp: kit.stamp(K, K.sourceOf(CC, o.id), CC.NL), copies: [], unit, n: u.n, nlName: u.nlName, name: u.name, current: o.current }],
         o.kind + ' : la ligne porte son unité et current, « ' + o.current.nl + ' » tel que le cours le tient');
       same(runWc('split.js', [WC, path.join(WC, 'refus', o.kind), unit + ':w99', o.other]), { code: 1, lines: [unit + ':w99', o.other].map(x => 'fail ' + o.kind + ' ' + x + ': not a row the kind\'s split cuts') },
@@ -2576,7 +2574,7 @@ module.exports = {
     /* Une autre correction du même mot, fondue depuis : le cours n'écrit plus ni current ni la ligne corrigée. */
     const D2 = path.join(WC, 'seconde', 'words-a2');
     same(runWc('split.js', [WC, D2, 'lichaam:w12']), { code: 0, lines: ['lichaam 1'] }, 'un second Split nommé coupe le mot corrigé');
-    const in2 = inputC(D2, 'lichaam');
+    const in2 = rowsOf(D2, 'lichaam');
     same((in2[0] || {}).current, { nl: 'de duim', fr: 'le pouce', en: 'thumb (of the hand)', art: 'de' }, 'son current est le mot corrigé, tel que le cours le tient');
     draftC(path.join(D2, 'lichaam'), 'lichaam:w12', (in2[0] || {}).stamp, Object.assign({}, A2.row, { en: 'thumb (digit)' }));
     same(runWc('merge.js', [WC, D2]), { code: 0, lines: ['ok words-a2 1 taken, 0 dropped', 'ok lexicon.a2.js 1 words corrected, 1 changed'] }, 'la seconde correction se fond');
@@ -2584,6 +2582,37 @@ module.exports = {
     same(runWc('merge.js', [WC, A2.dir]), { code: 1, lines: ['fail words-a2 -: lichaam:w12 is « de duim » { fr: \'le pouce\', en: \'thumb (digit)\' } in the course, neither its current nor its corrected row: the course moved since Split'] },
       'Merge refuse une correction dont le mot a été corrigé autrement depuis Split');
     same(text(A2F) === moved, true, 'refusée, Merge n\'a rien écrit');
+
+    /* Un Split qui nomme deux fois le même mot ne le coupe qu'une fois. */
+    same(runWc('split.js', [WC, path.join(WC, 'deux-fois', 'words-a2'), 'lichaam:w12', 'lichaam:w12']), { code: 0, lines: ['lichaam 1'] },
+      'un Split qui nomme deux fois lichaam:w12 ne le coupe qu\'une fois');
+
+    /* Une correction contestée deux fois, que le mainteneur écarte : Merge ne prend rien et n'écrit rien. */
+    const D3 = path.join(WC, 'ecartee', 'words-a2'), L3 = path.join(D3, 'lichaam');
+    same(runWc('split.js', [WC, D3, 'lichaam:w12']), { code: 0, lines: ['lichaam 1'] }, 'un Split nommé coupe la correction qui sera écartée');
+    const row3 = Object.assign({ id: 'lichaam:w12', stamp: (rowsOf(D3, 'lichaam')[0] || {}).stamp }, A2.row);
+    fs.mkdirSync(L3, { recursive: true });
+    put(L3, 'draft.json', [row3]);
+    put(L3, 'review.json', [{ id: 'lichaam:w12', verdict: 'dispute: the English is no clearer' }]);
+    put(L3, 'retry.json', [row3]);
+    put(L3, 'retry-review.json', [{ id: 'lichaam:w12', verdict: 'dispute: still no clearer' }]);
+    put(L3, 'disputes.md', '## lichaam:w12\nSource: lichaam\nRow: de duim\nFirst reader: dispute\n');
+    put(L3, 'rulings.json', [{ id: 'lichaam:w12', ruling: 'drop', words: 'the course keeps its word', confirmed: true, date: '2026-12-31' }]);
+    same(runWc('merge.js', [WC, D3]), { code: 0, lines: ['ok words-a2 0 taken, 1 dropped', 'ok lexicon.a2.js unchanged: no row taken'] },
+      'Merge d\'une correction écartée ne prend rien, sans refus');
+    same(text(A2F) === moved, true, 'écartée, la correction laisse le lexique octet pour octet');
+
+    /* Un mot que le cours n'a plus depuis Split (lexicon.a2.js vidé) : Merge refuse, et n'écrit rien. Une copie à elle. */
+    const WN = path.join(TMP, 'corrections-sans-mot'), DN = path.join(WN, 'drafts', 'words-a2'), A2N = path.join(WN, 'src', 'content', 'lexicon.a2.js');
+    copyKit(ROOT, WN);
+    fs.cpSync(path.join(WC, '.cache'), path.join(WN, '.cache'), { recursive: true });
+    same(runIn(WN, 'split.js', [WN, DN, 'lichaam:w12']), { code: 0, lines: ['lichaam 1'] }, 'un Split nommé coupe le mot que le cours va perdre');
+    draftC(path.join(DN, 'lichaam'), 'lichaam:w12', (rowsOf(DN, 'lichaam')[0] || {}).stamp, Object.assign({}, A2.row, { en: 'thumb (of the hand)' }));
+    beforeA2(WN);
+    const emptied = text(A2N);
+    same(runIn(WN, 'merge.js', [WN, DN]), { code: 1, lines: ['fail words-a2 -: lichaam:w12 is no longer a word of the course: the course moved since Split'] },
+      'Merge refuse une correction dont le mot n\'est plus dans le cours');
+    same(text(A2N) === emptied, true, 'refusée, Merge laisse lexicon.a2.js tel que vidé');
 
     /* Check d'une correction : le néerlandais et l'article restent ceux du cours ; le sens se compare à tout le cours sauf le
        mot lui-même, les mots du genre compris. */
@@ -2599,7 +2628,7 @@ module.exports = {
 
     correction({ kind: 'words', file: 'lexicon.a1c.js', otherFile: 'lexicon.a2.js', id: 'wonen:w0', other: 'lichaam:w12', evidence: 'wiktionary:tafel',
       current: { nl: 'de tafel', fr: 'la table', en: 'table', art: 'de' }, en: 'table (furniture)', line: '      W(\'de tafel\', { fr: \'la table\', en: \'table (furniture)\' }, \'de\'),' });
-    console.log('  corrections    un mot de chaque lexique : Split nommé, refus, Merge inchangée, corrigée, relancée, refusée après une autre');
+    console.log('  corrections    un mot de chaque lexique : Split nommé, nommé deux fois, refus, Merge inchangée, corrigée, relancée, écartée, refusée après une autre ou sans son mot');
   }
 
   /* ==================================================== la garde du lemme */

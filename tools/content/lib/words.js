@@ -57,12 +57,12 @@ function kind(o) {
       }))
     }));
     const named = Array.from(new Set((ctx && ctx.ids) || [])).map(id => ({ id, m: mergedOf(C, id) })).filter(x => x.m);
-    const fixes = UNITS.map(u => ({
+    const corrections = UNITS.map(u => ({
       batch: u.id,
       rows: named.filter(x => x.m.u === u).sort((a, b) => a.m.k - b.m.k)
         .map(x => ({ id: x.id, unit: u.id, n: u.n, nlName: u.nlName, name: u.name, current: lexiconWord(x.m.w) }))
     })).filter(b => b.rows.length);
-    return slots.concat(fixes);
+    return slots.concat(corrections);
   }
 
   /* Le cours, son orthographe, la table de / het et l'extrait du Wiktionnaire, lus une fois par
@@ -181,11 +181,11 @@ function kind(o) {
     /* Une correction (input.current, un mot fondu qu'un Split nommé a coupé) garde le néerlandais du mot, son article
        compris : c'est la clé des tables, d'ids.tsv et des fiches de l'apprenant. Les règles des mots nouveaux, le
        témoin, le lemme, « déjà dans le cours » et la prose, ne la lisent pas ; les autres, si. */
-    const fix = input.current || null;
-    if (fix) {
+    const current = input.current || null;
+    if (current) {
       const shown = v => (v === null ? 'null' : '« ' + v + ' »');
-      if (row.nl !== fix.nl) why.push('nl is « ' + row.nl + ' », and the course writes « ' + fix.nl + ' »: a correction keeps the Dutch');
-      if (row.art !== fix.art) why.push('art is ' + shown(row.art) + ', and the course writes ' + shown(fix.art) + ': a correction keeps the Dutch');
+      if (row.nl !== current.nl) why.push('nl is « ' + row.nl + ' », and the course writes « ' + current.nl + ' »: a correction keeps the Dutch');
+      if (row.art !== current.art) why.push('art is ' + shown(row.art) + ', and the course writes ' + shown(current.art) + ': a correction keeps the Dutch');
       if (why.length) return why;
     }
     const T = tools(ctx), U = T.NL.util, G = T.NL.gloss;
@@ -225,7 +225,7 @@ function kind(o) {
 
     /* Les autres lignes du dossier ne se comparent qu'à une ligne pas encore lue par son relecteur. */
     const sib = ctx.kindDir && unread(ctx, row.id, file) ? siblings(ctx, row.id) : new Map();
-    if (!fix) {
+    if (!current) {
       /* Un mot nouveau ne redit pas le néerlandais d'un élément du cours (contrainte du plan), et un
          slot qui a son mot-témoin l'écrit, sauf si le cours a déjà ce mot (le rédacteur le dit dans unsure). */
       const had = T.itemOf(row.nl);
@@ -276,7 +276,7 @@ function kind(o) {
     if (sig(row.fr) !== sig(row.en)) why.push('fr and en hold different digits or {…} tokens');
     /* Un mot nouveau se compare au cours hors des unités de UNITS (ses mots fondus sont les lignes elles-mêmes) ; une
        correction, à tout le cours sauf elle, les mots des unités de UNITS compris. */
-    (fix ? T.C.sources.filter(s => s.id !== row.id) : T.others).filter(s => G.sameMeaning(item, s) && !G.sameSense(item, s)).forEach(s => {
+    (current ? T.C.sources.filter(s => s.id !== row.id) : T.others).filter(s => G.sameMeaning(item, s) && !G.sameSense(item, s)).forEach(s => {
       why.push('en shares a sense with ' + s.id + ' « ' + s.nl + ' » (' + s.en + '), which shares no French sense and no Dutch: give one of them another English, or the French they share');
     });
     sib.forEach((o, id) => {
@@ -288,7 +288,7 @@ function kind(o) {
     /* Un lieu libre n'écrit pas un mot que la prose du cours écrit déjà nu en français et en anglais : test/lang.js 6d.4
        lit tout le néerlandais du cours, et le mot y ferait rougir cette prose à Merge. Un mot fixé n'est jamais refusé ici,
        ni une correction, dont le néerlandais est déjà celui du cours. */
-    if (!input.sample && !fix) {
+    if (!input.sample && !current) {
       /* Le néerlandais que la prose du cours écrit nu (bareOf, lib/bare.js), lu une fois par cours. */
       const P = bareOf(T.C);
       U.uniq(courseWords(row.nl)).filter(w => !P.dutch.has(w) && P.bare.has(w)).forEach(w => why.push(proseBare(P, w)));
@@ -333,11 +333,11 @@ function kind(o) {
      flemish.tsv ne changent pas : le néerlandais non plus. L'empreinte est celle de l'unité, pas du mot : un mot que
      le cours n'écrit plus ni comme current ni comme la ligne corrigée (Merge relancée) a bougé depuis Split, et la
      fusion est refusée avant d'écrire. */
-  function correct(fixes, ctx) {
+  function correct(corrections, ctx) {
     const C = ctx.course();
     const units = UNITS.map(u => ({ u, c: C.units.find(x => x.id === u.id) })).filter(x => x.c).map(({ u, c }) => ({ u, rows: c.words.map(lexiconWord) }));
     let changed = 0;
-    fixes.forEach(x => {
+    corrections.forEach(x => {
       const m = mergedOf(C, x.id), at = m ? units.find(y => y.u === m.u) : null, row = lexiconWord(x.row);
       if (!at) throw new Error(x.id + ' is no longer a word of the course: the course moved since Split');
       const was = at.rows[m.k];
@@ -349,10 +349,11 @@ function kind(o) {
     });
     const lex = path.join(ctx.repo, LEXICON), old = fs.readFileSync(lex, 'utf8'), next = fileLines(units).map(l => l + eolOf(old)).join('');
     if (next !== old) fs.writeFileSync(lex, next);
-    return ['ok ' + o.file + ' ' + fixes.length + ' words corrected, ' + changed + ' changed'];
+    return ['ok ' + o.file + ' ' + corrections.length + ' words corrected, ' + changed + ' changed'];
   }
 
-  /* Merge : des corrections (input.current) ou des mots nouveaux, jamais les deux ensemble. Pour des mots nouveaux,
+  /* Merge : sans ligne prise (toutes écartées), rien ne s'écrit. Sinon des corrections (input.current) ou des mots
+     nouveaux, jamais les deux ensemble. Pour des mots nouveaux,
      refuse deux lignes prises qui écrivent le même mot (elle les nomme toutes : chaque lot n'a vu que
      les siennes), une qui redit un élément du cours (le cours a pu bouger depuis Split), et une qu'ids.tsv
      épingle à un autre mot, le tout avant d'écrire ;
@@ -360,9 +361,10 @@ function kind(o) {
      nouveau. Le lexique peut déjà tenir ces unités (Merge relancée) : il est récrit à l'identique, et
      ids.tsv n'ajoute rien, ses lignes disant les mêmes mots. */
   function write(taken, ctx) {
-    const fixes = taken.filter(x => x.input.current), fresh = taken.filter(x => !x.input.current);
-    if (fixes.length && fresh.length) throw new Error(fixes[0].id + ' is a correction and ' + fresh[0].id + ' a new word: a Merge takes corrections or new words, never both');
-    if (fixes.length) return correct(fixes, ctx);
+    if (!taken.length) return ['ok ' + o.file + ' unchanged: no row taken'];
+    const corrections = taken.filter(x => x.input.current), fresh = taken.filter(x => !x.input.current);
+    if (corrections.length && fresh.length) throw new Error(corrections[0].id + ' is a correction and ' + fresh[0].id + ' a new word: a Merge takes corrections or new words, never both');
+    if (corrections.length) return correct(corrections, ctx);
     const T = tools(ctx), U = T.NL.util;
     const seen = new Map(), by = new Map(), twice = [], lem = taken.map(x => ({ x, l: lemmasOf(x.row, T) })), lemmas = [];
     taken.forEach(x => {
