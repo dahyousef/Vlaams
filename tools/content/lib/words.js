@@ -32,18 +32,37 @@ function kind(o) {
     return u ? Object.assign({}, u, { nl: u.id, fr: u.name.fr, en: u.name.en }) : undefined;
   };
 
+  /* Un mot fondu, par son id du cours (lichaam:w12) : son unité de UNITS, le mot tel que le cours le tient et son rang
+     dans les mots de l'unité ; null pour un autre id. */
+  function mergedOf(C, id) {
+    const m = /^([^:]+):w(0|[1-9]\d*)$/.exec(id), cu = m && OWN.has(m[1]) ? C.units.find(u => u.id === m[1]) : null;
+    const w = cu ? cu.words[Number(m[2])] : undefined;
+    return w ? { u: unitOf(id), w, k: Number(m[2]) } : null;
+  }
+  /* Ce que le lexique écrit d'un mot : son néerlandais, ses deux sens et son article (null sans article). */
+  const lexiconWord = w => ({ nl: w.nl, fr: w.fr, en: w.en, art: w.art || null });
+  const sameWord = (a, b) => a.nl === b.nl && a.fr === b.fr && a.en === b.en && (a.art || null) === (b.art || null);
+
   /* Split : un lot par unité de UNITS que le cours n'a pas encore, une ligne par slot. Après Merge,
-     les unités fondues sont dans le cours : un second Split ne coupe rien pour elles, même nommé. Ce
-     genre ignore ctx.ids, et le kit refuse un id qu'il ne coupe pas : une ligne fondue ne se récrit pas
-     par un Split nommé (docs/agents/plan-runs/design-sitting.md). */
-  function split(C) {
+     les unités fondues sont dans le cours : un second Split ne coupe plus leurs slots, même nommés.
+     Nommé (ctx.ids), il coupe aussi chaque mot fondu dont on lui donne l'id du cours, une correction :
+     sa ligne porte current, le mot tel que le cours le tient, dans le lot de son unité. Le kit refuse
+     un id qu'il ne coupe pas (docs/agents/plan-runs/design-sitting.md). */
+  function split(C, ctx) {
     const have = new Set(C.units.map(u => u.id));
-    return UNITS.filter(u => !have.has(u.id)).map(u => ({
+    const slots = UNITS.filter(u => !have.has(u.id)).map(u => ({
       batch: u.id,
       rows: Array.from({ length: u.target }, (x, k) => ({
         id: u.id + ':s' + String(k).padStart(2, '0'), unit: u.id, n: u.n, nlName: u.nlName, name: u.name, target: u.target, slot: k, sample: fixed(u)[k] || null
       }))
     }));
+    const named = Array.from(new Set((ctx && ctx.ids) || [])).map(id => ({ id, m: mergedOf(C, id) })).filter(x => x.m);
+    const fixes = UNITS.map(u => ({
+      batch: u.id,
+      rows: named.filter(x => x.m.u === u).sort((a, b) => a.m.k - b.m.k)
+        .map(x => ({ id: x.id, unit: u.id, n: u.n, nlName: u.nlName, name: u.name, current: lexiconWord(x.m.w) }))
+    })).filter(b => b.rows.length);
+    return slots.concat(fixes);
   }
 
   /* Le cours, son orthographe, la table de / het et l'extrait du Wiktionnaire, lus une fois par
@@ -159,6 +178,16 @@ function kind(o) {
     if (POS.indexOf(row.pos) < 0) why.push('pos is one of ' + POS.join(', '));
     if (typeof row.evidence !== 'string' || !EVIDENCE.test(row.evidence)) why.push('evidence is wiktionary:<lemma> or course');
     if (why.length) return why;
+    /* Une correction (input.current, un mot fondu qu'un Split nommé a coupé) garde le néerlandais du mot, son article
+       compris : c'est la clé des tables, d'ids.tsv et des fiches de l'apprenant. Les règles des mots nouveaux, le
+       témoin, le lemme, « déjà dans le cours » et la prose, ne la lisent pas ; les autres, si. */
+    const fix = input.current || null;
+    if (fix) {
+      const shown = v => (v === null ? 'null' : '« ' + v + ' »');
+      if (row.nl !== fix.nl) why.push('nl is « ' + row.nl + ' », and the course writes « ' + fix.nl + ' »: a correction keeps the Dutch');
+      if (row.art !== fix.art) why.push('art is ' + shown(row.art) + ', and the course writes ' + shown(fix.art) + ': a correction keeps the Dutch');
+      if (why.length) return why;
+    }
     const T = tools(ctx), U = T.NL.util, G = T.NL.gloss;
     const bare = U.bare(row.nl), key = U.norm(bare);
 
@@ -194,36 +223,38 @@ function kind(o) {
       if (m) why.push('a word that is not a noun carries no article: nl is « ' + m[2] + ' »');
     }
 
-    /* Un mot nouveau ne redit pas le néerlandais d'un élément du cours (contrainte du plan), et un
-       slot qui a son mot-témoin l'écrit, sauf si le cours a déjà ce mot (le rédacteur le dit dans unsure). */
-    const had = T.itemOf(row.nl);
-    if (had) why.push('« ' + row.nl + ' » is already an item of the course, ' + had.id + ' « ' + had.nl + ' »: a new word never repeats an existing item\'s Dutch');
-    if (input.sample && !T.itemOf(input.sample) && U.norm(U.bare(input.sample)) !== key) why.push('this slot writes the sample « ' + input.sample + ' », not « ' + row.nl + ' »');
-
-    /* Une unité par lemme (D45). Le cours se lit tel qu'il est écrit : la forme d'un de ses mots est refusée, son lemme à lui n'est pas lu. */
-    const mine = lemmasOf(row, T);
-    mine.set.forEach(x => {
-      const c = x === mine.bare ? null : T.wordOf.get(x);
-      if (c) why.push('« ' + row.nl + ' » is a form of « ' + x + ' », which ' + c.id + ' « ' + c.nl + ' » already teaches: one unit per lemma');
-    });
     /* Les autres lignes du dossier ne se comparent qu'à une ligne pas encore lue par son relecteur. */
     const sib = ctx.kindDir && unread(ctx, row.id, file) ? siblings(ctx, row.id) : new Map();
-    sib.forEach((o, id) => {
-      const ol = lemmasOf(o, T), x = shared(mine, ol);
-      if (x !== null) {
-        if (ol.set.has(mine.bare) && !mine.set.has(ol.bare)) why.push('« ' + row.nl + ' » is the lemma of « ' + o.nl + ' », which row ' + id + ' already teaches: one unit per lemma');
-        else if (ol.set.has(mine.bare) || mine.set.has(ol.bare)) why.push('« ' + row.nl + ' » is a form of « ' + x + ' », which row ' + id + ' (« ' + o.nl + ' ») already teaches: one unit per lemma');
-        else why.push('« ' + row.nl + ' » and « ' + o.nl + ' » (row ' + id + ') share the lemma « ' + x + ' »: one unit per lemma');
+    if (!fix) {
+      /* Un mot nouveau ne redit pas le néerlandais d'un élément du cours (contrainte du plan), et un
+         slot qui a son mot-témoin l'écrit, sauf si le cours a déjà ce mot (le rédacteur le dit dans unsure). */
+      const had = T.itemOf(row.nl);
+      if (had) why.push('« ' + row.nl + ' » is already an item of the course, ' + had.id + ' « ' + had.nl + ' »: a new word never repeats an existing item\'s Dutch');
+      if (input.sample && !T.itemOf(input.sample) && U.norm(U.bare(input.sample)) !== key) why.push('this slot writes the sample « ' + input.sample + ' », not « ' + row.nl + ' »');
+
+      /* Une unité par lemme (D45). Le cours se lit tel qu'il est écrit : la forme d'un de ses mots est refusée, son lemme à lui n'est pas lu. */
+      const mine = lemmasOf(row, T);
+      mine.set.forEach(x => {
+        const c = x === mine.bare ? null : T.wordOf.get(x);
+        if (c) why.push('« ' + row.nl + ' » is a form of « ' + x + ' », which ' + c.id + ' « ' + c.nl + ' » already teaches: one unit per lemma');
+      });
+      sib.forEach((o, id) => {
+        const ol = lemmasOf(o, T), x = shared(mine, ol);
+        if (x !== null) {
+          if (ol.set.has(mine.bare) && !mine.set.has(ol.bare)) why.push('« ' + row.nl + ' » is the lemma of « ' + o.nl + ' », which row ' + id + ' already teaches: one unit per lemma');
+          else if (ol.set.has(mine.bare) || mine.set.has(ol.bare)) why.push('« ' + row.nl + ' » is a form of « ' + x + ' », which row ' + id + ' (« ' + o.nl + ' ») already teaches: one unit per lemma');
+          else why.push('« ' + row.nl + ' » and « ' + o.nl + ' » (row ' + id + ') share the lemma « ' + x + ' »: one unit per lemma');
+        }
+        if (ol.bare === mine.bare) why.push('« ' + row.nl + ' » is already written by row ' + id + ': one word, one slot');
+      });
+      /* Un lieu libre ne prend ni un mot fixé ni son lemme : les mots fixés ne changent jamais, et une ligne libre qui en prendrait un, une fois lue, refuserait pour toujours la ligne fixée. */
+      if (!input.sample) {
+        UNITS.forEach(u => fixed(u).forEach(w => {
+          const f = fixedLemmas(w, T), x = shared(mine, f);
+          if (f.bare === mine.bare) why.push('« ' + row.nl + ' » is « ' + w + ' », a fixed word of unit ' + u.id + ': an open place never takes a fixed word, so choose another word');
+          else if (x !== null) why.push('« ' + row.nl + ' » shares the lemma « ' + x + ' » with « ' + w + ' », a fixed word of unit ' + u.id + ': an open place never takes the lemma of a fixed word, so choose another word');
+        }));
       }
-      if (ol.bare === mine.bare) why.push('« ' + row.nl + ' » is already written by row ' + id + ': one word, one slot');
-    });
-    /* Un lieu libre ne prend ni un mot fixé ni son lemme : les mots fixés ne changent jamais, et une ligne libre qui en prendrait un, une fois lue, refuserait pour toujours la ligne fixée. */
-    if (!input.sample) {
-      UNITS.forEach(u => fixed(u).forEach(w => {
-        const f = fixedLemmas(w, T), x = shared(mine, f);
-        if (f.bare === mine.bare) why.push('« ' + row.nl + ' » is « ' + w + ' », a fixed word of unit ' + u.id + ': an open place never takes a fixed word, so choose another word');
-        else if (x !== null) why.push('« ' + row.nl + ' » shares the lemma « ' + x + ' » with « ' + w + ' », a fixed word of unit ' + u.id + ': an open place never takes the lemma of a fixed word, so choose another word');
-      }));
     }
 
     /* La preuve : un lemme de l'extrait, de la même nature, que nl emploie ; ou course. */
@@ -243,7 +274,9 @@ function kind(o) {
     if ((row.pos === 'verb' || G.wordClass(item, 'fr') === 'verb') && !/^to\s+\S/i.test(row.en)) why.push('a verb\'s en starts with « to »');
     if (row.art && /^(the|an|a)\s/i.test(row.en)) why.push('a noun\'s en takes no article');
     if (sig(row.fr) !== sig(row.en)) why.push('fr and en hold different digits or {…} tokens');
-    T.others.filter(s => G.sameMeaning(item, s) && !G.sameSense(item, s)).forEach(s => {
+    /* Un mot nouveau se compare au cours hors des unités de UNITS (ses mots fondus sont les lignes elles-mêmes) ; une
+       correction, à tout le cours sauf elle, les mots des unités de UNITS compris. */
+    (fix ? T.C.sources.filter(s => s.id !== row.id) : T.others).filter(s => G.sameMeaning(item, s) && !G.sameSense(item, s)).forEach(s => {
       why.push('en shares a sense with ' + s.id + ' « ' + s.nl + ' » (' + s.en + '), which shares no French sense and no Dutch: give one of them another English, or the French they share');
     });
     sib.forEach((o, id) => {
@@ -253,8 +286,9 @@ function kind(o) {
     });
 
     /* Un lieu libre n'écrit pas un mot que la prose du cours écrit déjà nu en français et en anglais : test/lang.js 6d.4
-       lit tout le néerlandais du cours, et le mot y ferait rougir cette prose à Merge. Un mot fixé n'est jamais refusé ici. */
-    if (!input.sample) {
+       lit tout le néerlandais du cours, et le mot y ferait rougir cette prose à Merge. Un mot fixé n'est jamais refusé ici,
+       ni une correction, dont le néerlandais est déjà celui du cours. */
+    if (!input.sample && !fix) {
       /* Le néerlandais que la prose du cours écrit nu (bareOf, lib/bare.js), lu une fois par cours. */
       const P = bareOf(T.C);
       U.uniq(courseWords(row.nl)).filter(w => !P.dutch.has(w) && P.bare.has(w)).forEach(w => why.push(proseBare(P, w)));
@@ -294,13 +328,41 @@ function kind(o) {
     return lines;
   }
 
-  /* Merge : refuse deux lignes prises qui écrivent le même mot (elle les nomme toutes : chaque lot n'a vu que
+  /* Merge de corrections : chaque unité de UNITS que le cours a, rebâtie depuis le cours, ses mots tels qu'il les
+     tient, chaque ligne corrigée à la place de son mot ; le lexique n'est récrit que s'il change. ids.tsv et
+     flemish.tsv ne changent pas : le néerlandais non plus. L'empreinte est celle de l'unité, pas du mot : un mot que
+     le cours n'écrit plus ni comme current ni comme la ligne corrigée (Merge relancée) a bougé depuis Split, et la
+     fusion est refusée avant d'écrire. */
+  function correct(fixes, ctx) {
+    const C = ctx.course();
+    const units = UNITS.map(u => ({ u, c: C.units.find(x => x.id === u.id) })).filter(x => x.c).map(({ u, c }) => ({ u, rows: c.words.map(lexiconWord) }));
+    let changed = 0;
+    fixes.forEach(x => {
+      const m = mergedOf(C, x.id), at = m ? units.find(y => y.u === m.u) : null, row = lexiconWord(x.row);
+      if (!at) throw new Error(x.id + ' is no longer a word of the course: the course moved since Split');
+      const was = at.rows[m.k];
+      if (!sameWord(was, x.input.current) && !sameWord(was, row)) {
+        throw new Error(x.id + ' is « ' + was.nl + ' » ' + pair(was) + ' in the course, neither its current nor its corrected row: the course moved since Split');
+      }
+      if (!sameWord(was, row)) changed++;
+      at.rows[m.k] = row;
+    });
+    const lex = path.join(ctx.repo, LEXICON), old = fs.readFileSync(lex, 'utf8'), next = fileLines(units).map(l => l + eolOf(old)).join('');
+    if (next !== old) fs.writeFileSync(lex, next);
+    return ['ok ' + o.file + ' ' + fixes.length + ' words corrected, ' + changed + ' changed'];
+  }
+
+  /* Merge : des corrections (input.current) ou des mots nouveaux, jamais les deux ensemble. Pour des mots nouveaux,
+     refuse deux lignes prises qui écrivent le même mot (elle les nomme toutes : chaque lot n'a vu que
      les siennes), une qui redit un élément du cours (le cours a pu bouger depuis Split), et une qu'ids.tsv
      épingle à un autre mot, le tout avant d'écrire ;
      puis récrit le lexique entier, dans l'ordre des slots, et ajoute à ids.tsv une ligne par mot
      nouveau. Le lexique peut déjà tenir ces unités (Merge relancée) : il est récrit à l'identique, et
      ids.tsv n'ajoute rien, ses lignes disant les mêmes mots. */
   function write(taken, ctx) {
+    const fixes = taken.filter(x => x.input.current), fresh = taken.filter(x => !x.input.current);
+    if (fixes.length && fresh.length) throw new Error(fixes[0].id + ' is a correction and ' + fresh[0].id + ' a new word: a Merge takes corrections or new words, never both');
+    if (fixes.length) return correct(fixes, ctx);
     const T = tools(ctx), U = T.NL.util;
     const seen = new Map(), by = new Map(), twice = [], lem = taken.map(x => ({ x, l: lemmasOf(x.row, T) })), lemmas = [];
     taken.forEach(x => {

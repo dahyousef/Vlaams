@@ -2435,8 +2435,8 @@ module.exports = {
   /* ==================================================== le genre words-a2 */
   {
     /* tools/content/kinds/words-a2.js : les 22 unités A2 (35 à 56), faites par la même usine que le genre words
-       (tools/content/lib/words.js). Le Split du genre words ignore ctx.ids et saute en silence une unité que le
-       cours a déjà : un id d'unité A2 égal à celui d'une unité du cours ne couperait rien, d'où le test des ids. */
+       (tools/content/lib/words.js). Le Split du genre words saute en silence une unité que le cours a déjà : un
+       id d'unité A2 égal à celui d'une unité du cours ne couperait rien, d'où le test des ids. */
     const { oneLine } = require('../lib/text');
     const K1 = require(path.join(ROOT, 'tools', 'content', 'kinds', 'words')), K2 = require(path.join(ROOT, 'tools', 'content', 'kinds', 'words-a2'));
     const fixed = u => u.samples.concat(u.must || [], u.rules || []), U = C.NL.util;
@@ -2512,6 +2512,94 @@ module.exports = {
     same([course(WB).units.length, text(path.join(WB, 'src', 'content', 'lexicon.a2.js')) === K2.fileLines([]).map(l => l + '\n').join(''), /^(woordjes|gaanworden):/m.test(text(path.join(WB, 'test', 'data', 'ids.tsv')))],
       [12, true, false], 'beforeWords vide lexicon.a2.js et ôte ses lignes de ids.tsv : le cours d\'avant la tranche, 12 unités');
     console.log('  words-a2       ' + K2.UNITS.length + ' unités, ' + K2.UNITS.reduce((s, u) => s + u.target, 0) + ' slots ; Split sur le cours d\'avant, Merge de bout en bout, relancée, fixtures vidées');
+  }
+
+  /* ==================================================== la correction d'un mot fondu */
+  {
+    /* tools/content/lib/words.js, pour ses deux genres : un mot fondu se corrige par une ligne rebâtie depuis le cours
+       (D105, #130). Un Split nommé de son id du cours le coupe avec current, le mot tel que le cours le tient, dans le lot
+       de son unité. Check garde son néerlandais, article compris, et compare son sens à tout le cours sauf lui. Merge
+       récrit le lexique depuis le cours, la ligne corrigée à sa place, et laisse ids.tsv et flemish.tsv ; l'empreinte est
+       celle de l'unité, et Merge refuse un mot que le cours n'écrit plus ni comme current ni comme la ligne corrigée.
+       Une copie du dépôt dont le cours est le vrai, et un extrait des sens fait ici sous la vraie épingle. */
+    const WC = path.join(TMP, 'corrections');
+    copyKit(ROOT, WC);
+    const runWc = (script, args) => runIn(WC, script, args);
+    const SC = path.join(WC, '.cache', 'kaikki', 'senses.tsv');
+    fs.mkdirSync(path.dirname(SC), { recursive: true });
+    fs.writeFileSync(SC, '# kaikki/nl.jsonl sha256 ' + cache.PINS['kaikki/nl.jsonl'].sha256 + '\n' + ['duim\tnoun\tde\tthumb', 'tafel\tnoun\tde\ttable'].join('\n') + '\n');
+    const CC = course(WC), ctxC = { repo: WC, course: () => CC };
+    const lexC = f => path.join(WC, 'src', 'content', f), IDC = path.join(WC, 'test', 'data', 'ids.tsv'), FLC = path.join(WC, 'test', 'data', 'flemish.tsv');
+    const idsC = text(IDC), flC = text(FLC);
+    /* Les lignes d'un fichier récrit qui ont changé, fin de ligne ôtée ; un nombre de lignes changé se dit. */
+    const changedLines = (was, now) => {
+      const a = was.split('\n'), b = now.split('\n');
+      return a.length === b.length ? b.filter((l, k) => l !== a[k]).map(l => l.replace(/\r$/, '')) : ['lines ' + a.length + ', then ' + b.length];
+    };
+    /* L'entrée d'un lot coupé, ou [] : un Split refusé ne fait pas tomber les contrôles qui suivent. */
+    const inputC = (dir, unit) => (fs.existsSync(path.join(dir, unit, 'input.json')) ? JSON.parse(text(path.join(dir, unit, 'input.json'))) : []);
+    /* La ligne rédigée et gardée par son relecteur (le dossier du lot fait au besoin, pour la même raison). */
+    const draftC = (lot, id, stamp, row) => {
+      fs.mkdirSync(lot, { recursive: true });
+      put(lot, 'draft.json', [Object.assign({ id, stamp }, row)]);
+      put(lot, 'review.json', [{ id, verdict: 'keep' }]);
+    };
+
+    /* Pour chaque genre : un Split nommé de l'id du cours d'un mot fondu, un refus des ids qu'il ne coupe pas, la ligne
+       inchangée fondue sans changer un octet, puis l'anglais corrigé, qui change une ligne du lexique et rien d'autre. */
+    const correction = o => {
+      const K = require(path.join(WC, 'tools', 'content', 'kinds', o.kind)), unit = o.id.split(':')[0], u = K.UNITS.find(x => x.id === unit);
+      const dir = path.join(WC, 'drafts', o.kind), lot = path.join(dir, unit);
+      same(runWc('split.js', [WC, dir, o.id]), { code: 0, lines: [unit + ' 1'] }, o.kind + ' : un Split nommé de ' + o.id + ', un mot fondu, coupe une ligne dans le lot de son unité');
+      const inp = inputC(dir, unit), stampC = (inp[0] || {}).stamp;
+      same(inp, [{ id: o.id, stamp: kit.stamp(K, K.sourceOf(CC, o.id), CC.NL), copies: [], unit, n: u.n, nlName: u.nlName, name: u.name, current: o.current }],
+        o.kind + ' : la ligne porte son unité et current, « ' + o.current.nl + ' » tel que le cours le tient');
+      same(runWc('split.js', [WC, path.join(WC, 'refus', o.kind), unit + ':w99', o.other]), { code: 1, lines: [unit + ':w99', o.other].map(x => 'fail ' + o.kind + ' ' + x + ': not a row the kind\'s split cuts') },
+        o.kind + ' : un id qui n\'est pas un mot fondu du genre est refusé');
+      const was = text(lexC(o.file)), otherWas = text(lexC(o.otherFile)), row = Object.assign({}, o.current, { pos: 'noun', evidence: o.evidence });
+      draftC(lot, o.id, stampC, row);
+      same(runWc('merge.js', [WC, dir]), { code: 0, lines: ['ok ' + o.kind + ' 1 taken, 0 dropped', 'ok ' + o.file + ' 1 words corrected, 0 changed'] }, o.kind + ' : la ligne inchangée se fond');
+      same(text(lexC(o.file)) === was, true, o.kind + ' : fondue inchangée, la ligne laisse ' + o.file + ' octet pour octet');
+      draftC(lot, o.id, stampC, Object.assign({}, row, { en: o.en }));
+      same(runWc('merge.js', [WC, dir]), { code: 0, lines: ['ok ' + o.kind + ' 1 taken, 0 dropped', 'ok ' + o.file + ' 1 words corrected, 1 changed'] }, o.kind + ' : l\'anglais corrigé se fond');
+      same(changedLines(was, text(lexC(o.file))), [o.line], o.kind + ' : ' + o.file + ' ne diffère que de la ligne du mot corrigé');
+      same([text(lexC(o.otherFile)) === otherWas, text(IDC) === idsC, text(FLC) === flC], [true, true, true], o.kind + ' : ' + o.otherFile + ', ids.tsv et flemish.tsv ne changent pas');
+      return { K, dir, inp, row };
+    };
+
+    const A2 = correction({ kind: 'words-a2', file: 'lexicon.a2.js', otherFile: 'lexicon.a1c.js', id: 'lichaam:w12', other: 'wonen:w0', evidence: 'wiktionary:duim',
+      current: { nl: 'de duim', fr: 'le pouce', en: 'thumb', art: 'de' }, en: 'thumb (of the hand)', line: '      W(\'de duim\', { fr: \'le pouce\', en: \'thumb (of the hand)\' }, \'de\'),' });
+    const A2F = lexC('lexicon.a2.js'), corrected = text(A2F);
+    same(runWc('merge.js', [WC, A2.dir]), { code: 0, lines: ['ok words-a2 1 taken, 0 dropped', 'ok lexicon.a2.js 1 words corrected, 0 changed'] }, 'relancée, Merge de la correction ne change rien');
+    same(text(A2F) === corrected, true, 'relancée, Merge laisse le lexique octet pour octet');
+
+    /* Une autre correction du même mot, fondue depuis : le cours n'écrit plus ni current ni la ligne corrigée. */
+    const D2 = path.join(WC, 'seconde', 'words-a2');
+    same(runWc('split.js', [WC, D2, 'lichaam:w12']), { code: 0, lines: ['lichaam 1'] }, 'un second Split nommé coupe le mot corrigé');
+    const in2 = inputC(D2, 'lichaam');
+    same((in2[0] || {}).current, { nl: 'de duim', fr: 'le pouce', en: 'thumb (of the hand)', art: 'de' }, 'son current est le mot corrigé, tel que le cours le tient');
+    draftC(path.join(D2, 'lichaam'), 'lichaam:w12', (in2[0] || {}).stamp, Object.assign({}, A2.row, { en: 'thumb (digit)' }));
+    same(runWc('merge.js', [WC, D2]), { code: 0, lines: ['ok words-a2 1 taken, 0 dropped', 'ok lexicon.a2.js 1 words corrected, 1 changed'] }, 'la seconde correction se fond');
+    const moved = text(A2F);
+    same(runWc('merge.js', [WC, A2.dir]), { code: 1, lines: ['fail words-a2 -: lichaam:w12 is « de duim » { fr: \'le pouce\', en: \'thumb (digit)\' } in the course, neither its current nor its corrected row: the course moved since Split'] },
+      'Merge refuse une correction dont le mot a été corrigé autrement depuis Split');
+    same(text(A2F) === moved, true, 'refusée, Merge n\'a rien écrit');
+
+    /* Check d'une correction : le néerlandais et l'article restent ceux du cours ; le sens se compare à tout le cours sauf le
+       mot lui-même, les mots du genre compris. */
+    const VINGER = CC.sources.find(s => s.nl === 'de vinger') || {};
+    const atC = more => A2.K.check(Object.assign({ id: 'lichaam:w12' }, A2.row, more), A2.inp[0] || {}, ctxC);
+    same([atC({}), atC({ nl: 'de vinger' }), atC({ art: 'het' }), atC({ en: 'finger' })], [[],
+      ['nl is « de vinger », and the course writes « de duim »: a correction keeps the Dutch'],
+      ['art is « het », and the course writes « de »: a correction keeps the Dutch'],
+      ['en shares a sense with ' + VINGER.id + ' « de vinger » (finger), which shares no French sense and no Dutch: give one of them another English, or the French they share']],
+      'une correction passe telle quelle, garde son néerlandais et son article, et ne prend pas l\'anglais d\'un autre mot du lexique');
+    throws(() => A2.K.write([{ id: 'lichaam:w12', row: A2.row, input: A2.inp[0] || {} }, { id: 'woordjes:s00', row: A2.row, input: { unit: 'woordjes', slot: 0 } }], ctxC),
+      /^lichaam:w12 is a correction and woordjes:s00 a new word: a Merge takes corrections or new words, never both$/, 'Merge refuse des corrections mêlées à des mots nouveaux');
+
+    correction({ kind: 'words', file: 'lexicon.a1c.js', otherFile: 'lexicon.a2.js', id: 'wonen:w0', other: 'lichaam:w12', evidence: 'wiktionary:tafel',
+      current: { nl: 'de tafel', fr: 'la table', en: 'table', art: 'de' }, en: 'table (furniture)', line: '      W(\'de tafel\', { fr: \'la table\', en: \'table (furniture)\' }, \'de\'),' });
+    console.log('  corrections    un mot de chaque lexique : Split nommé, refus, Merge inchangée, corrigée, relancée, refusée après une autre');
   }
 
   /* ==================================================== la garde du lemme */
