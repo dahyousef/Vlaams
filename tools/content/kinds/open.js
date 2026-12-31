@@ -117,9 +117,9 @@ function sourceOf(C, id) {
     drills: p.drills.map(d => ({ nl: d.nl, fr: d.fr, en: d.en })), copies: []
   };
 }
-/* La tâche telle que la table la tient, chaque rx par sa source : ce que porte current. */
 /* Une expression lue d'une table vient d'un autre contexte : instanceof ne la reconnaît pas. */
 const isRegExp = v => Object.prototype.toString.call(v) === '[object RegExp]';
+/* La tâche telle que la table la tient, chaque rx par sa source : ce que porte current. */
 const sourceTask = t => ({
   ask: t.ask,
   need: t.need.map(n => (isRegExp(n.rx) ? Object.assign({}, n, { rx: n.rx.source }) : n)),
@@ -337,8 +337,9 @@ function merge(row, input) {
 }
 
 /* Split : les phrases de PHRASES sans tâche, plus les ids nommés (ctx.ids), chacune dans le lot de son
-   unité ; une règle qui a sa tâche et qu'on nomme porte current ; une règle de A2 dans le lot de son unité, après les phrases, une règle de A1 dans le lot
-   « rules », le dernier ; les lots sont rangés par leur première unité. Un jeton et un id perdu se refusent sur toutes les
+   unité ; une règle qui a sa tâche et qu'on nomme porte current ; une règle de A2 dans le lot de son
+   unité, après les phrases, une règle de A1 dans le lot « rules », le dernier ; les lots sont rangés par
+   leur première unité. Un jeton et un id perdu se refusent sur toutes les
    phrases de PHRASES, tâche ou non : une phrase fondue dont le néerlandais change se voit encore. */
 function split(C, ctx) {
   const F = facts(C, ctx.repo), batches = {}, first = {}, named = new Set((ctx && ctx.ids) || []);
