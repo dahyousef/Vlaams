@@ -183,7 +183,11 @@ _Avoid_: dialogue, role-play, scene
 
 **Text**:
 A short passage written for the course, one per unit, read on *Lezen* and graded by nothing.
-_Avoid_: story, article, reading
+_Avoid_: story, article
+
+**Reading**:
+The screen, *Lezen* in the app, where the texts are read: the list of them, then one text open sentence by sentence. It is the screen; what is read on it is a *Text*.
+_Avoid_: reader, library
 
 **Recording**:
 One fixed string of the course, spoken ahead of time by the course's voice.
