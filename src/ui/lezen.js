@@ -74,7 +74,7 @@
     },
     click(el, d) {
       if (d.unit) { NL.ui.go('lezen', d.unit); return; }
-      if (d.act === 'word') { const sentence = +d.s, wordIndex = +d.w; tapped = tapped && tapped.s === sentence && tapped.w === wordIndex ? null : { s: sentence, w: wordIndex }; NL.ui.render(); return; }
+      if (d.act === 'word') { const sentenceIndex = +d.s, wordIndex = +d.w; tapped = tapped && tapped.s === sentenceIndex && tapped.w === wordIndex ? null : { s: sentenceIndex, w: wordIndex }; NL.ui.render(); return; }
       if (d.act === 'tr') { shown[d.s] = !shown[d.s]; NL.ui.render(); }
     }
   };
