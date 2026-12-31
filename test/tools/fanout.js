@@ -1439,9 +1439,12 @@ module.exports = {
        mêmes boucles : table.update ignore une clé que la table n'a pas). */
     const K = kit.loadKind(OP, 'open'), C0 = course(OP);
     const drop = {}, dropR = {};
+    /* Les neuf règles écrites à la main viennent en tête de RULES, dans l'ordre du cours ; les 42 autres suivent. */
+    const NINE_IDS = ['g-v2', 'g-present', 'g-gegij', 'g-dehet', 'g-scheidbaar', 'g-getallen', 'g-halfuur', 'g-perfect-intro', 'g-bezit'];
+    const RULES42 = K.RULES.filter(id => NINE_IDS.indexOf(id) < 0);
     K.PHRASES.slice(36).forEach(id => { drop[C0.byId(id).nl] = null; });
     table.update(path.join(OP, 'src', 'content', 'open.phrases.js'), drop);
-    K.RULES.forEach(id => { dropR[id] = null; });
+    RULES42.forEach(id => { dropR[id] = null; });
     table.update(path.join(OP, 'src', 'content', 'open.js'), dropR);
     const CO = course(OP), U = CO.NL.util;
     const ctx = { repo: OP, course: () => CO };
@@ -1456,7 +1459,7 @@ module.exports = {
       'Split ne coupe que les phrases et les règles sans tâche : six unités entières par lot de A1, deux par lot de A2 (phrases et règles ensemble), puis les 13 règles de A1');
     const heldRows = ['units-13-18', 'units-19-24', 'units-25-30', LAST].concat(A2.map(a => a[0])).map(b => rowsOf(HELD, b));
     same([].concat(...heldRows).filter(r => !r.drills).map(r => r.id), K.PHRASES.slice(36), 'les 132 phrases, dans l\'ordre du cours');
-    same([].concat(...heldRows).filter(r => r.drills).map(r => r.id), K.RULES.slice(13), 'les 29 règles de A2, chacune dans le lot de son unité, dans l\'ordre du cours');
+    same([].concat(...heldRows).filter(r => r.drills).map(r => r.id), RULES42.slice(13), 'les 29 règles de A2, chacune dans le lot de son unité, dans l\'ordre du cours');
     same(heldRows.slice(4).map(rows => rows.every((r, i) => !r.drills || rows.slice(i).every(x => x.drills))), A2.map(() => true), 'dans un lot de A2, les phrases passent avant les règles');
     const sizeOf = file => { try { return fs.statSync(file).size; } catch (e) { return -1; } };
     const biggest = A2.map(a => sizeOf(path.join(HELD, a[0], 'input.json'))).reduce((m, n) => Math.max(m, n), 0);
@@ -1467,7 +1470,7 @@ module.exports = {
     const RULE_IDS = ['g-niet-geen', 'g-bijzin', 'g-vraag', 'g-twee-werkwoorden', 'g-perfect-zijn', 'g-was-had', 'g-deelwoord',
       'g-hem-haar', 'g-er-is', 'g-meervoud', 'g-gebiedend', 'g-verkleinwoord', 'g-om-op-in'];
     const RULE_IDS_A2 = ['g-deze-die', 'g-scheidbaar-ge', 'g-mijn-hand', 'g-verleden-zwak', 'g-geleden', 'g-vergrotend', 'g-verleden-sterk', 'g-indirecte-vraag', 'g-toen-als', 'g-vast-voorzetsel', 'g-betrekkelijk', 'g-zou', 'g-staan-liggen', 'g-nadat-na', 'g-wederkerend', 'g-te-infinitief', 'g-jaartal', 'g-samenstelling', 'g-zullen', 'g-om-te', 'g-aan-het', 'g-er-twee', 'g-er-voorzetsel', 'g-mag-niet', 'g-laten', 'g-overtreffend', 'g-passief', 'g-hem-het', 'g-men-je'];
-    same(K.RULES, RULE_IDS.concat(RULE_IDS_A2), 'RULES tient les 42 règles, dans l\'ordre du cours');
+    same(K.RULES, NINE_IDS.concat(RULE_IDS, RULE_IDS_A2), 'RULES tient les 51 règles, dans l\'ordre du cours : les neuf écrites à la main d\'abord');
     const RL = rowsOf(HELD, 'rules');
     same(RL.map(r => r.id), RULE_IDS, 'le lot « rules » tient les 13 règles de A1, dans l\'ordre du cours');
     const erRow = RL.find(r => r.id === 'g-er-is') || { vocab: [] };
@@ -1483,9 +1486,39 @@ module.exports = {
     ok(kit.stamp(K, Object.assign({}, erSrc, { example: { nl: 'Er is een hond.', fr: erSrc.example.fr, en: erSrc.example.en } }), CO.NL) !== erRow.stamp, 'et avec un autre exemple');
     const NR = path.join(OP, 'named-rule', 'open');
     same(runOp('split.js', [OP, NR, 'g-er-is']), { code: 0, lines: ['rules 1'] }, 'une règle nommée se coupe');
-    same(runOp('split.js', [OP, path.join(OP, 'named-rule2', 'open'), 'g-v2']), { code: 1, lines: ['fail open g-v2: not a row the kind\'s split cuts'] }, 'une règle écrite à la main ne se coupe pas');
     const OPENJS = path.join(OP, 'src', 'content', 'open.js'), NINE = table.load(OPENJS).entries, NINE_KEYS = Object.keys(NINE);
     same(NINE_KEYS, ['g-bezit', 'g-dehet', 'g-gegij', 'g-getallen', 'g-halfuur', 'g-perfect-intro', 'g-present', 'g-scheidbaar', 'g-v2'], 'open.js tient les neuf tâches écrites à la main, triées');
+    /* Les neuf tâches écrites à la main ont leurs lignes (#213) : un Split nommé coupe g-v2 avec current, la tâche telle que la
+       table la tient, chaque rx par sa source ; un Split sans nom n'en coupe aucune ; un Merge de la tâche telle quelle ne
+       change rien ; une faute de plus est refusée seule. Six des neuf ne passent pas le Check d'aujourd'hui : current en
+       ôte les raisons qu'il donne déjà. */
+    same(RL.map(r => r.id).filter(id => NINE_IDS.indexOf(id) >= 0), [], 'un Split sans nom ne coupe aucune des neuf');
+    const NG = path.join(OP, 'named-nine', 'open'), NGB = path.join(NG, 'rules');
+    same(runOp('split.js', [OP, NG, 'g-v2']), { code: 0, lines: ['rules 1'] }, 'un Split nommé de g-v2 donne le lot rules, une ligne');
+    const g2row = rowsOf(NG, 'rules')[0], g2pat = CO.RAW.patterns.find(p => p.id === 'g-v2');
+    const asSource = t => Object.assign({}, t, { need: t.need.map(n => (Object.prototype.toString.call(n.rx) === '[object RegExp]' ? Object.assign({}, n, { rx: n.rx.source }) : n)) });
+    same(Object.assign({}, g2row, { vocab: null }), {
+      id: 'g-v2', stamp: kit.stamp(K, K.sourceOf(CO, 'g-v2'), CO.NL), copies: [], unit: 'overleven', title: g2pat.title, rule: g2pat.rule,
+      example: { nl: g2pat.nl, fr: g2pat.fr, en: g2pat.en }, explain: g2pat.explain,
+      drills: g2pat.drills.map(d => ({ nl: d.nl, fr: d.fr, en: d.en })), vocab: null, current: asSource(NINE['g-v2'])
+    }, 'g-v2 : la règle, son exemple, ses cinq exercices, et current, la tâche telle que la table la tient');
+    same(g2row.drills.length, 5, 'ses cinq exercices');
+    const taskRow = (id, stamp, patch) => Object.assign({ id, stamp }, JSON.parse(JSON.stringify(asSource(NINE[id]))), patch || {});
+    put(NGB, 'draft.json', [taskRow('g-v2', g2row.stamp)]);
+    put(NGB, 'review.json', [{ id: 'g-v2', verdict: 'keep', right: ['Vandaag werk ik thuis aan mijn project.', 'Morgen vertrek ik vroeg naar Gent.'] }]);
+    same(runOp('check.js', [NGB]), { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows', 'ok review.json 1 keep, 0 dispute'] }, 'la tâche de g-v2 telle quelle passe Check');
+    const openBefore = text(OPENJS);
+    same(runOp('merge.js', [OP, NG]), { code: 0, lines: ['ok open 1 taken, 0 dropped', 'ok open.phrases.js 0 set, 0 removed', 'ok open.js 1 set, 0 removed'] }, 'Merge de g-v2 telle quelle');
+    same([text(OPENJS) === openBefore, table.literal(table.load(OPENJS).entries['g-v2'])], [true, table.literal(NINE['g-v2'])], 'les entrées de open.js sont égales');
+    const faulty = taskRow('g-v2', g2row.stamp);
+    faulty.ask.fr += ' C\'est tout.';
+    put(NGB, 'draft.json', [faulty]);
+    same(runOp('check.js', [NGB]).lines.filter(l => /^fail draft/.test(l)), ['fail draft.json g-v2: ask.fr writes a straight apostrophe « \' »: write « ’ »'], 'une faute de plus est refusée pour elle seule');
+    const NGG = path.join(OP, 'named-nine-gegij', 'open'), NGGB = path.join(NGG, 'rules');
+    same(runOp('split.js', [OP, NGG, 'g-gegij']), { code: 0, lines: ['rules 1'] }, 'un Split nommé de g-gegij');
+    put(NGGB, 'draft.json', [taskRow('g-gegij', rowsOf(NGG, 'rules')[0].stamp, { model: 'Zqxw blub foo.' })]);
+    const bad = runOp('check.js', [NGGB]);
+    ok(bad.code === 1 && bad.lines.some(l => l.indexOf('fail draft.json g-gegij: the model « Zqxw blub foo. » does not meet need 1') === 0), 'g-gegij avec le modèle « Zqxw blub foo. » est refusée : ' + JSON.stringify(bad.lines));
     const REAL = path.join(ROOT, 'src', 'content', 'open.js');
     ok(table.serialize(table.load(REAL)) === text(REAL), 'le open.js du vrai cours se récrit à l\'identique');
     ok(CO.NL.content.openTasks === CO.NL.content.byDutch.open, 'NL.content.openTasks est la table open');

@@ -102,8 +102,10 @@ the maintainer answers, runs in sittings.
   the texts of *Lezen*, one per unit, A1's and A2's, keyed by unit id (`overleven`), which the app reads as
   `NL.content.unitTexts`, at least 100 words from unit 35, 80 from unit 7, 40 before (`test/lib/texts.js`). Change an entry through its kind's
   rows, not by hand: a hand edit leaves no row behind it, and the next Merge of that item
-  writes over it. The nine tasks of units 1 to 12 in `open.js` have no rows and no path to
-  change yet: the `open` kind's Split refuses them, even named (`test/tools/fanout.js`).
+  writes over it. The nine tasks of units 1 to 12 in `open.js` were written by hand, and have rows now: a Split
+  of the `open` kind cuts one only when it is named, and its row carries `current`, the task as the table holds it
+  (`test/tools/fanout.js`). Check reads the row and `current` by the same rules and leaves out each reason
+  `current` already gives, so a correction may keep an old fault and adds none.
   The Merges of the `words` and `words-a2` kinds
   (`tools/content/kinds/words.js`, `words-a2.js`, both built by `tools/content/lib/words.js`) each write another file
   whole: `src/content/lexicon.a1c.js`, the units 13 to 34, and `src/content/lexicon.a2.js`, the units 35 to 56, with
