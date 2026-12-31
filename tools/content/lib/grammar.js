@@ -290,7 +290,7 @@ const FIXED_LINES = [
   '  const D = (nl, g, gap) => ({ nl, ...NL.gloss.pair(g), gap });',
   '  const P = p => NL.content.patterns.push(p);'
 ];
-function patterns(K, rules) {
+function fileLines(K, rules) {
   const lines = K.head.concat(FIXED_LINES);
   rules.forEach(({ rule, row, level }) => {
     lines.push('', '  P({',
@@ -333,7 +333,7 @@ function write(K, taken, ctx) {
   });
   const file = path.join(ctx.repo, 'src', 'content', K.file), old = fs.readFileSync(file, 'utf8'), eol = /\r\n/.test(old) ? '\r\n' : '\n';
   const out = rules.map(r => ({ rule: r, row: taken.find(x => x.id === r.id).row, level: unitOf(T.C, r.unit).level }));
-  fs.writeFileSync(file, patterns(K, out).map(l => l + eol).join(''));
+  fs.writeFileSync(file, fileLines(K, out).map(l => l + eol).join(''));
   return ['ok ' + K.file + ' ' + out.length + ' rules in ' + new Set(out.map(x => x.rule.unit)).size + ' units'];
 }
 
@@ -365,7 +365,7 @@ function kind(o) {
     write: (taken, ctx) => write(K, taken, ctx),
     RULES: o.rules,
     TILES,
-    patterns: rules => patterns(K, rules)
+    fileLines: rules => fileLines(K, rules)
   };
 }
 

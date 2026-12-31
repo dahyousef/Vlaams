@@ -119,7 +119,7 @@ function batchOf(units, ui) {
 const KEYS = ['what', 'rx', 'any', 'min', 'miss'];
 const MIN = [3, 12];
 
-const pair = v => keysOf(v, ['fr', 'en']) && ['fr', 'en'].every(l => oneLine(v[l]));
+const isPair = v => keysOf(v, ['fr', 'en']) && ['fr', 'en'].every(l => oneLine(v[l]));
 
 /* Ce que Check lit du cours, une fois par cours : l'index de chaque unité, les mots enseignés
    jusqu'à chacune, la première unité de chaque forme (test/lib/sequence.js), l'orthographe
@@ -198,7 +198,7 @@ function check(row, input, ctx) {
   const C = ctx.course(), F = facts(C, ctx.repo), U = C.NL.util;
   const ui = F.index.get(input.unit);
   const out = [];
-  if (!pair(row.ask)) out.push('ask is { "fr": …, "en": … }, each one line with no space at either end');
+  if (!isPair(row.ask)) out.push('ask is { "fr": …, "en": … }, each one line with no space at either end');
   if (!oneLine(row.model)) out.push('model is one line of Dutch with no space at either end');
   if (!Array.isArray(row.need) || row.need.length < 2 || row.need.length > 4) out.push('need is a list of 2 to 4 needs');
   if (out.length) return out;
@@ -206,7 +206,7 @@ function check(row, input, ctx) {
     const at = 'need ' + (i + 1);
     if (!isObj(n)) { out.push(at + ' is an object'); return; }
     Object.keys(n).filter(k => KEYS.indexOf(k) < 0).forEach(k => out.push(at + ': unknown field ' + k));
-    if (!pair(n.what)) out.push(at + ': what is { "fr": …, "en": … }, each one line with no space at either end');
+    if (!isPair(n.what)) out.push(at + ': what is { "fr": …, "en": … }, each one line with no space at either end');
     if (!oneLine(n.miss)) out.push(at + ': miss is one line of Dutch with no space at either end');
     const how = ['rx', 'any', 'min'].filter(k => n[k] !== undefined);
     if (how.length !== 1) { out.push(at + ': exactly one of rx, any and min'); return; }
@@ -214,7 +214,7 @@ function check(row, input, ctx) {
     else if (typeof n.rx === 'string' && typeof regex(n.rx) === 'string') out.push(at + ': rx « ' + n.rx + ' » does not compile: ' + regex(n.rx));
     if (n.any !== undefined && (!Array.isArray(n.any) || !n.any.length || !n.any.every(oneLine))) out.push(at + ': any is a list of words or runs of words, each with no space at either end');
     if (n.min !== undefined && !(Number.isInteger(n.min) && n.min >= MIN[0] && n.min <= MIN[1])) out.push(at + ': min is a whole number from ' + MIN[0] + ' to ' + MIN[1]);
-    if (n.min !== undefined && pair(n.what) && ['fr', 'en'].some(l => (n.what[l].match(/\d+/g) || []).indexOf(String(n.min)) < 0)) out.push(at + ': its what names its number, ' + n.min + ', in fr and in en');
+    if (n.min !== undefined && isPair(n.what) && ['fr', 'en'].some(l => (n.what[l].match(/\d+/g) || []).indexOf(String(n.min)) < 0)) out.push(at + ': its what names its number, ' + n.min + ', in fr and in en');
   });
   if (out.length) return out;
   const mins = row.need.filter(n => n.min !== undefined).length;

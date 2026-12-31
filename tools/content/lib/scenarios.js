@@ -42,7 +42,7 @@ const own = (K, repo) => {
   return fs.existsSync(f) ? idsIn(f) : new Set();
 };
 /* Le fichier de K.fixed qui écrit l'id, trouvé à ses lignes id: '…' ; '' quand K.fixed n'en a pas ou n'en trouve pas. */
-const holder = (K, repo, id) => {
+const alreadyIn = (K, repo, id) => {
   const f = K.fixed.find(x => fs.existsSync(path.join(repo, 'src', 'content', x)) &&
     idsIn(path.join(repo, 'src', 'content', x)).has(id));
   return f ? ', written by src/content/' + f : '';
@@ -52,7 +52,7 @@ function refuseRepeats(K, C, repo) {
   K.conversations.forEach(c => {
     const had = C.RAW.scenarios.find(s => s.id === c.id);
     if (had && !mine.has(c.id)) {
-      throw new Error('CONVERSATIONS id « ' + c.id + ' » is the id of the course\'s scenario « ' + c.id + ' » (' + had.title.en + ')' + holder(K, repo, c.id) + ': a conversation never repeats an existing scenario\'s id');
+      throw new Error('CONVERSATIONS id « ' + c.id + ' » is the id of the course\'s scenario « ' + c.id + ' » (' + had.title.en + ')' + alreadyIn(K, repo, c.id) + ': a conversation never repeats an existing scenario\'s id');
     }
     if (seen.has(c.id)) throw new Error('CONVERSATIONS names « ' + c.id + ' » twice');
     seen.add(c.id);
@@ -205,7 +205,7 @@ const FIXED_LINES = [
 /* Le texte du fichier : l'en-tête, puis chaque conversation de CONVERSATIONS qui a une ligne prise, dans
    l'ordre. Les chaînes s'écrivent entre apostrophes droites, échappées ; l'icône en séquence \u{…}, comme
    le fichier écrit à la main. */
-function scenarios(K, list) {
+function fileLines(K, list) {
   const lines = K.head.concat(FIXED_LINES);
   list.forEach(({ c, row }) => {
     lines.push('', '  S({',
@@ -248,7 +248,7 @@ function write(K, taken, ctx) {
   });
   const list = K.conversations.filter(c => by.has(c.id)).map(c => ({ c, row: by.get(c.id).row }));
   const file = path.join(ctx.repo, 'src', 'content', K.file), old = fs.readFileSync(file, 'utf8'), eol = /\r\n/.test(old) ? '\r\n' : '\n';
-  fs.writeFileSync(file, scenarios(K, list).map(l => l + eol).join(''));
+  fs.writeFileSync(file, fileLines(K, list).map(l => l + eol).join(''));
   return ['ok ' + K.file + ' ' + list.length + ' scenarios'];
 }
 
@@ -266,7 +266,7 @@ function kind(o) {
     merge: () => ({}),
     write: (taken, ctx) => write(K, taken, ctx),
     CONVERSATIONS: o.conversations,
-    scenarios: list => scenarios(K, list)
+    fileLines: list => fileLines(K, list)
   };
 }
 

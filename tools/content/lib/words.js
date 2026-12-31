@@ -279,7 +279,7 @@ function kind(o) {
     '  const W = (nl, g, art) => ({ kind: \'word\', nl, ...NL.gloss.pair(g), art });',
     '  const U = o => NL.content.units.push(o);'
   ];
-  function lexicon(units) {
+  function fileLines(units) {
     const lines = HEADER.slice();
     units.forEach(({ u, rows }) => {
       lines.push('', '  U({',
@@ -346,7 +346,7 @@ function kind(o) {
     }));
 
     const lex = path.join(ctx.repo, LEXICON), old = fs.readFileSync(lex, 'utf8'), eol = /\r\n/.test(old) ? '\r\n' : '\n';
-    fs.writeFileSync(lex, lexicon(units).map(l => l + eol).join(''));
+    fs.writeFileSync(lex, fileLines(units).map(l => l + eol).join(''));
     if (added.length) fs.writeFileSync(ids, text + (text && !/\r?\n$/.test(text) ? ieol : '') + added.map(l => l + ieol).join(''));
     if (fnew.length) {
       const feol = /\r\n/.test(flText) ? '\r\n' : '\n', lines = flText.split(/\r?\n/).filter(Boolean);
@@ -361,7 +361,7 @@ function kind(o) {
   }
 
   return { stamp: [u => u.n, u => u.name.en, u => u.target], fields: ['nl', 'fr', 'en', 'art', 'pos', 'evidence'], tables: [], sourceOf, split, check,
-    forMaintainer: row => (row.evidence === 'course' ? 'evidence course' : ''), merge: () => ({}), write, UNITS, lexicon };
+    forMaintainer: row => (row.evidence === 'course' ? 'evidence course' : ''), merge: () => ({}), write, UNITS, fileLines };
 }
 
 module.exports = { kind };

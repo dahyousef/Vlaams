@@ -211,7 +211,7 @@ function kind(o) {
     '    (u.phrases = u.phrases || []).push(...phrases);',
     '  };'
   ];
-  function file(units) {
+  function fileLines(units) {
     const lines = HEADER.slice();
     units.forEach(({ unit, phrases }) => {
       lines.push('', '  U(' + lit(unit) + ', [');
@@ -261,7 +261,7 @@ function kind(o) {
     }));
 
     const f = path.join(ctx.repo, FILE), old = fs.readFileSync(f, 'utf8'), eol = /\r\n/.test(old) ? '\r\n' : '\n';
-    fs.writeFileSync(f, file(out).map(l => l + eol).join(''));
+    fs.writeFileSync(f, fileLines(out).map(l => l + eol).join(''));
     if (added.length) fs.writeFileSync(ids, text + (text && !/\r?\n$/.test(text) ? ieol : '') + added.map(l => l + ieol).join(''));
 
     /* Le crédit : une ligne par phrase, dans l'ordre du fichier ; une traduction écrite pour le cours (D17) :
@@ -292,7 +292,7 @@ function kind(o) {
     write,
     readWhole: row => ((row.phrases || []).some(d => d.enSrc === null || d.frSrc === null) ? 'written translation'
       : 'edited' in row ? 'edited translation' : ''),
-    tools, rules, rank, file,
+    tools, rules, rank, fileLines,
     MAX, PER_BATCH, PHRASES, TILES, CREDITS, HEADER, UNITS
   };
 }
