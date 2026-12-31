@@ -88,7 +88,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .iconbtn.tiny{padding:4px}
 
 /* ---------- chrome ---------- */
-.topbar{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+.topbar{position:sticky;top:0;padding-top:env(safe-area-inset-top);z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
 .bar-in{max-width:980px;margin:0 auto;padding:9px 16px;display:flex;align-items:center;gap:14px}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0}
 .mark{width:34px;height:34px;border-radius:10px;background:var(--groen);display:grid;place-items:center;flex:none}
@@ -107,8 +107,10 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .nav-btn.on{color:var(--groen)}
 .nav-btn.on svg{stroke-width:2.4}
 
-.screen{max-width:980px;margin:0 auto;padding-bottom:78px}
-.screen.full{max-width:none;padding:0;height:100dvh;overflow:hidden}
+.screen{max-width:980px;margin:0 auto;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+/* Plein écran : la zone de l'horloge reste libre en haut ; la séance prend la hauteur qui reste, sous un avis s'il y en a un. */
+.screen.full{max-width:none;padding:env(safe-area-inset-top) 0 0;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+.screen.full>.lesson{flex:1;min-height:0}
 .wrap{max-width:640px;margin:0 auto;padding:18px 16px 24px}
 
 /* ---------- cards ---------- */
@@ -373,9 +375,10 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .rev-en{margin:0;font-size:14px;color:var(--ink-3)}
 
 /* ---------- sheets / dialogs ---------- */
-.sheet{position:fixed;inset:0;z-index:60;background:rgba(9,18,14,.55);display:grid;place-items:center;padding:18px}
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(9,18,14,.55);display:grid;place-items:center;
+  padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))}
 .sheet-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px;max-width:440px;
-  width:100%;max-height:88dvh;overflow-y:auto;box-shadow:0 20px 50px rgba(9,18,14,.35)}
+  width:100%;max-height:min(88dvh,calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));overflow-y:auto;box-shadow:0 20px 50px rgba(9,18,14,.35)}
 .sheet-card h3{font-size:20px;margin-bottom:10px}
 .sheet-card > p{margin:0 0 16px;color:var(--ink-2);font-size:14.5px}
 .sheet-actions{display:flex;flex-direction:column;gap:8px;margin-top:16px}
@@ -399,7 +402,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .ex-row{text-align:left;background:var(--sunk);border-radius:10px;padding:9px 12px;display:flex;flex-direction:column}
 .ex-row b{font-size:15px} .ex-row i{font-style:normal;font-size:12.5px;color:var(--ink-3)}
 
-.toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--stone);
+.toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--stone);
   padding:11px 18px;border-radius:99px;font-size:14px;box-shadow:var(--shadow);max-width:90vw;
   pointer-events:none}
 
@@ -527,6 +530,8 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .sentence{font-size:22px;line-height:1.45}
 .sentence.prompt{margin-bottom:26px}
 .lesson-body{padding:6px 18px 22px}
+/* Sans pied (le compte, le docteur, un bilan), c'est le corps qui laisse libre la barre du bas. */
+.lesson-body:last-child{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
 .opts{gap:11px}
 .opt{padding:16px 17px}
 .tri{margin-top:18px}
@@ -597,7 +602,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .pips{align-items:center;gap:4px}
 .pips b{font-family:var(--mono);font-size:9.5px;font-weight:600;letter-spacing:.1em;
   text-transform:uppercase;color:var(--ink-3);margin-left:5px}
-.unit-card.now{border-color:var(--amber);border-width:1.5px;position:relative;scroll-margin-top:76px}
+.unit-card.now{border-color:var(--amber);border-width:1.5px;position:relative;scroll-margin-top:calc(76px + env(safe-area-inset-top))}
 .now-tag{position:absolute;top:-9px;left:16px;background:var(--amber);color:#231202;
   font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
   padding:3px 9px;border-radius:6px}
@@ -755,9 +760,15 @@ NL.util = (function () {
     return Math.round(d / (30 * DAY)) + ' mnd';
   }
 
+  /* Installée : ouverte par son icône, sans la barre d'adresse du navigateur. iOS le dit aussi par navigator.standalone.
+     Un texte qui parle de cette barre a une seconde forme, sa clé suivie de App : installedKey() donne celle à lire. */
+  const installed = () => navigator.standalone === true ||
+    !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  const installedKey = k => installed() ? k + 'App' : k;
+
   const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
-  return { esc, shuffle, sample, one, clamp, uniq, norm, words, tiles, bare, bareFr, lev, near, tolFor, typedOk, ratio, diffWords, dayKey, dayDiff, daysBack, ago, debounce, MIN, HOUR, DAY };
+  return { esc, shuffle, sample, one, clamp, uniq, norm, words, tiles, bare, bareFr, lev, near, tolFor, typedOk, ratio, diffWords, dayKey, dayDiff, daysBack, ago, installed, installedKey, debounce, MIN, HOUR, DAY };
 })();
 </script>
 <script>
@@ -1086,6 +1097,7 @@ NL.tables.fr = {
   micNotedOk: 'Noté comme réussi.',
   micNotedNo: 'Noté — on le retravaillera.',
   micDenied: 'Micro bloqué. Autorise-le dans la barre d’adresse, ou évalue-toi toi-même.',
+  micDeniedApp: 'Micro bloqué. Autorise-le dans les réglages de l’appareil (sur un iPhone, dans les Réglages de l’iPhone), ou évalue-toi toi-même.',
   micSilence: 'Rien entendu. Touche à nouveau et parle un peu plus fort.',
   micNetwork: 'La reconnaissance a besoin d’une connexion. Dis-le à voix haute et évalue-toi.',
   micFail: 'Ça n’a pas marché. Réessaie.',
@@ -1244,6 +1256,7 @@ NL.tables.fr = {
   copyHow: imp => 'Copie ce texte et garde-le. C’est toute ta progression : colle-le dans « ' + imp + ' » sur l’autre appareil.',
   pasteHow: 'Colle ici la sauvegarde exportée depuis l’autre appareil.',
   micRefusedLine: 'Micro refusé par le navigateur : autorise-le avec le cadenas de la barre d’adresse.',
+  micRefusedLineApp: 'Micro refusé : autorise-le dans les réglages de l’appareil (sur un iPhone, dans les Réglages de l’iPhone).',
   micActiveLine: 'Reconnaissance vocale active (nl-BE).',
   setExport: 'Exporter ma progression',
   setImport: 'Importer une sauvegarde',
@@ -1300,6 +1313,7 @@ NL.tables.fr = {
   docRecNone: 'Rien n’a été capté.',
   docRecFramed: 'Le micro est bloqué parce que la page est intégrée dans un cadre. Ouvre la version hébergée pour l’utiliser.',
   docRecDenied: 'Autorisation refusée. Clique sur l’icône de cadenas dans la barre d’adresse pour l’accorder.',
+  docRecDeniedApp: 'Autorisation refusée. Autorise le micro dans les réglages de l’appareil (sur un iPhone, dans les Réglages de l’iPhone).',
   docRecNoMic: 'Aucun micro détecté sur cette machine.',
   docRecOther: 'Le micro n’est pas disponible ici.',
   /* --- le docteur : les enregistrements du cours --- */
@@ -1335,6 +1349,7 @@ NL.tables.fr = {
   capabilityNoVoiceNoteRec: 'La reconnaissance est disponible, et le cours parle avec ses enregistrements flamands. Ce qui n’en a pas est lu par une voix qui n’est pas néerlandaise : installe la voix flamande ci-dessous pour cela.',
   capabilityRefused: 'Micro refusé',
   capabilityRefusedNote: 'Le navigateur a refusé l’accès au micro. Autorise-le avec l’icône de cadenas dans la barre d’adresse, puis teste le micro ci-dessous. En attendant, les exercices oraux te demandent de t’évaluer toi-même.',
+  capabilityRefusedNoteApp: 'L’accès au micro a été refusé. Autorise-le dans les réglages de l’appareil (sur un iPhone, dans les Réglages de l’iPhone), puis teste le micro ci-dessous. En attendant, les exercices oraux te demandent de t’évaluer toi-même.',
   capabilityCompare: 'Enregistre et compare',
   capabilityCompareNote: 'Pas de reconnaissance vocale ici. Tu peux quand même t’enregistrer et te comparer au modèle, ce qui est une vraie méthode de travail.',
   capabilitySelf: 'Auto-évaluation',
@@ -1388,14 +1403,17 @@ NL.tables.fr = {
   accEyebrow: 'Compte',
   accTitle: 'Connecte-toi',
   accBody: 'Ta progression est enregistrée dans ton compte et te suit sur le téléphone, le portable et le PC. Pas de mot de passe : on t’envoie un lien par mail.',
+  accInstalled: 'Tu apprends déjà dans ton navigateur ? Connecte-toi avec la même adresse : cette app garde sa propre copie.',
   accEmail: 'Ton adresse mail',
   accEmailPh: 'prenom@exemple.be',
   accSend: 'Recevoir le lien',
+  accHaveCode: 'J’ai un code',
   accSending: 'Envoi…',
   accSkip: 'Continuer sans compte',
   accSkipNote: 'Sans compte, la progression reste sur cet appareil uniquement. Tu pourras te connecter plus tard depuis les réglages : rien ne sera perdu.',
   accCheckMail: 'Regarde tes mails',
   accSentTo: e => 'Un lien a été envoyé à <b>' + e + '</b>. Clique dessus, ou tape ici le code reçu — utile si le lien s’ouvre dans un autre navigateur.',
+  accSentCode: e => 'Un e-mail a été envoyé à <b>' + e + '</b>. Tape ici son code. Ne touche pas le lien : il s’ouvre dans le navigateur.',
   accCode: 'Code reçu par mail',
   accVerify: 'Valider le code',
   accResend: 'Renvoyer le mail',
@@ -1556,6 +1574,7 @@ NL.tables.en = {
   micNotedOk: 'Marked as correct.',
   micNotedNo: 'Noted — we’ll work on it again.',
   micDenied: 'Microphone blocked. Allow it in the address bar, or rate yourself.',
+  micDeniedApp: 'Microphone blocked. Allow it in this device’s settings (on an iPhone, in the iPhone’s Settings), or rate yourself.',
   micSilence: 'Heard nothing. Tap again and speak a little louder.',
   micNetwork: 'Recognition needs a connection. Say it out loud and rate yourself.',
   micFail: 'That didn’t work. Try again.',
@@ -1714,6 +1733,7 @@ NL.tables.en = {
   copyHow: imp => 'Copy this text and keep it. It is all your progress: paste it into “' + imp + '” on the other device.',
   pasteHow: 'Paste here the backup exported from the other device.',
   micRefusedLine: 'Microphone refused by the browser: allow it with the padlock in the address bar.',
+  micRefusedLineApp: 'Microphone refused: allow it in this device’s settings (on an iPhone, in the iPhone’s Settings).',
   micActiveLine: 'Speech recognition active (nl-BE).',
   setExport: 'Export my progress',
   setImport: 'Import a backup',
@@ -1770,6 +1790,7 @@ NL.tables.en = {
   docRecNone: 'Nothing was picked up.',
   docRecFramed: 'The microphone is blocked because the page is embedded in a frame. Open the hosted version to use it.',
   docRecDenied: 'Permission refused. Click the padlock icon in the address bar to grant it.',
+  docRecDeniedApp: 'Permission refused. Allow the microphone in this device’s settings (on an iPhone, in the iPhone’s Settings).',
   docRecNoMic: 'No microphone detected on this machine.',
   docRecOther: 'The microphone is not available here.',
   /* --- the doctor: the course's recordings --- */
@@ -1805,6 +1826,7 @@ NL.tables.en = {
   capabilityNoVoiceNoteRec: 'Recognition is available, and the course speaks with its Flemish recordings. What has none is read by a voice that is not Dutch: install the Flemish voice below for that.',
   capabilityRefused: 'Microphone refused',
   capabilityRefusedNote: 'The browser refused access to the microphone. Allow it with the padlock icon in the address bar, then test the microphone below. Meanwhile, spoken exercises ask you to rate yourself.',
+  capabilityRefusedNoteApp: 'Access to the microphone was refused. Allow it in this device’s settings (on an iPhone, in the iPhone’s Settings), then test the microphone below. Meanwhile, spoken exercises ask you to rate yourself.',
   capabilityCompare: 'Record and compare',
   capabilityCompareNote: 'No speech recognition here. You can still record yourself and compare with the model, which is a real way to work.',
   capabilitySelf: 'Self-assessment',
@@ -1858,14 +1880,17 @@ NL.tables.en = {
   accEyebrow: 'Account',
   accTitle: 'Sign in',
   accBody: 'Your progress is saved in your account and follows you on your phone, laptop and PC. No password: we email you a link.',
+  accInstalled: 'Already learning in your browser? Sign in with the same address: this app keeps its own copy.',
   accEmail: 'Your email address',
   accEmailPh: 'name@example.com',
   accSend: 'Get the link',
+  accHaveCode: 'I have a code',
   accSending: 'Sending…',
   accSkip: 'Continue without an account',
   accSkipNote: 'Without an account, progress stays on this device only. You can sign in later from the settings: nothing will be lost.',
   accCheckMail: 'Check your email',
   accSentTo: e => 'A link was sent to <b>' + e + '</b>. Click it, or type the code you received here — useful if the link opens in another browser.',
+  accSentCode: e => 'An email was sent to <b>' + e + '</b>. Type its code here. Do not tap the link: it opens in the browser.',
   accCode: 'Code received by email',
   accVerify: 'Confirm the code',
   accResend: 'Resend the email',
@@ -2902,9 +2927,11 @@ NL.speech = (function () {
   const IOS = /iPad|iPhone|iPod/.test(UA) ||
     (/Macintosh/.test(UA) && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1);
   const IOS_SHELL = IOS && /CriOS|EdgiOS|FxiOS|OPiOS|OPT\//.test(UA);
-  const NO_SERVICE = OPERA || IOS_SHELL;
+  /* L'app installée sur l'écran d'accueil d'un iPhone : on ne sait pas si iOS y reconnaît la parole (WebKit 225298).
+     Elle essaie donc ; « service-not-allowed » y veut dire « pas de service », et le reste de la visite s'en passe. */
+  let serviceMissing = false;
   /* Pourquoi il n'y a pas de service : l'interface n'explique pas iOS comme Opera. */
-  const noService = () => OPERA ? 'opera' : IOS_SHELL ? 'ios' : null;
+  const noService = () => OPERA ? 'opera' : IOS_SHELL || serviceMissing ? 'ios' : null;
 
   function browserName() {
     if (OPERA) return 'Opera';
@@ -2918,8 +2945,8 @@ NL.speech = (function () {
     return NL.t.browserYours;
   }
 
-  const canListen = () => !!SR && !NO_SERVICE && navigator.onLine !== false;
-  const listenBlocked = () => (!SR || NO_SERVICE) ? 'browser' : navigator.onLine === false ? 'offline' : null;
+  const canListen = () => !!SR && !noService() && navigator.onLine !== false;
+  const listenBlocked = () => (!SR || noService()) ? 'browser' : navigator.onLine === false ? 'offline' : null;
 
   /* Un refus du micro se retient : sans ça, le docteur audio annonce « la
      reconnaissance fonctionne » juste après que le navigateur l'a refusée. Une
@@ -2956,7 +2983,8 @@ NL.speech = (function () {
       if (interim.trim()) { partial = interim.trim(); opts.onpartial && opts.onpartial(partial); }
     };
     r.onerror = e => {
-      const kind = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'denied'
+      if (e.error === 'service-not-allowed' && IOS && NL.util.installed()) serviceMissing = true;
+      const kind = serviceMissing ? 'browser' : e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'denied'
         : e.error === 'no-speech' ? 'silence'
           : e.error === 'network' ? 'network' : e.error || 'error';
       active = null;
@@ -13609,12 +13637,12 @@ NL.ex = (function () {
 
   const recErr = k => k === 'framed'
     ? NL.t.recErrFramed
-    : k === 'denied' ? NL.t.micDenied
+    : k === 'denied' ? NL.t[U.installedKey('micDenied')]
       : k === 'nomic' ? NL.t.recErrNoMic
         : NL.t.recErrOther;
 
   function micError(kind) {
-    return kind === 'denied' ? NL.t.micDenied
+    return kind === 'denied' ? NL.t[U.installedKey('micDenied')]
       : kind === 'silence' ? NL.t.micSilence
         : kind === 'network' ? NL.t.micNetwork
           : NL.t.micFail;
@@ -14111,7 +14139,7 @@ NL.ui = (function () {
   const micLine = kind => kind === 'browser' ? (NL.speech.noService() === 'ios' ? t.micNoBrowserIOS : t.micNoBrowser)
     : kind === 'offline' ? t.micOffline
       /* Même règle que le docteur audio : après un refus, ne pas dire « active ». */
-      : kind === 'refused' ? t.micRefusedLine
+      : kind === 'refused' ? t[U.installedKey('micRefusedLine')]
         : t.micActiveLine;
 
   const toggle = (k, label, on) =>
@@ -16099,7 +16127,10 @@ NL.screens.doctor = (function () {
   const dis = ok => (ok ? '' : ' disabled');
   /* Un texte qui décrit la voix de l'appareil comme celle du cours a une seconde forme, sa clé suivie de Rec, pour une page
      qui joue ses enregistrements : cette voix n'y est plus que le filet. Un texte sans seconde forme se lit tel quel. */
-  const said = k => t[recOn() && t[k + 'Rec'] !== undefined ? k + 'Rec' : k];
+  const recForm = k => t[recOn() && t[k + 'Rec'] !== undefined ? k + 'Rec' : k];
+  /* Ce qui parle de la barre d'adresse a une autre forme dans l'app installée, sa clé suivie de App (NL.util.installedKey). */
+  const REFUSALS = ['capabilityRefusedNote', 'docRecDenied'];
+  const said = k => REFUSALS.indexOf(k) >= 0 ? t[NL.util.installedKey(k)] : recForm(k);
   let tableAsked = false;
   /* Le docteur se redessine s'il est à l'écran. */
   const again = () => { if (NL.ui.route === 'doctor') NL.ui.render(); };
@@ -16214,7 +16245,7 @@ NL.screens.doctor = (function () {
       (S.rec === 'rec' ? t.recStop : t.docMicTest) + '</button>' +
       (NL.speech.hasRecording() ? '<button class="btn" data-act="playrec">' + t.recYours + '</button>' : '') +
       '</div>' +
-      (S.micKey ? '<p class="doc-verdict ' + (S.mic ? 'good' : 'bad') + '">' + esc(t[S.micKey]) + '</p>' : '') +
+      (S.micKey ? '<p class="doc-verdict ' + (S.mic ? 'good' : 'bad') + '">' + esc(said(S.micKey)) + '</p>' : '') +
       '</section>' +
 
       '<section class="doc-block"><h4>' + t.errTitle + '</h4>' + errorBlock() + '</section>' +
@@ -16305,6 +16336,9 @@ NL.screens.compte = (function () {
 
   function render() {
     const st = NL.sync.status();
+    /* Un lien demandé ici s'ouvre dans le navigateur, qui n'a pas la moitié du secret gardée ici (PKCE) : il ne connecte
+       pas l'app installée. Elle demande donc le code. */
+    const app = NL.util.installed();
     let body;
 
     if (st.user) {
@@ -16320,7 +16354,7 @@ NL.screens.compte = (function () {
     } else if (step === 'sent') {
       body = '<span class="eyebrow">' + t.accEyebrow + '</span>' +
         '<h1>' + t.accCheckMail + '</h1>' +
-        '<p>' + t.accSentTo(esc(email)) + '</p>' +
+        '<p>' + (app ? t.accSentCode : t.accSentTo)(esc(email)) + '</p>' +
         '<label class="acc-field"><span>' + t.accCode + '</span>' +
         '<input class="textin acc-code" id="acc-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></label>' +
         NL.ui.ifText(msg, 'p', 'acc-err') +
@@ -16333,11 +16367,13 @@ NL.screens.compte = (function () {
       body = '<span class="eyebrow">' + t.accEyebrow + '</span>' +
         '<h1>' + t.accTitle + '</h1>' +
         '<p>' + t.accBody + '</p>' +
+        (app ? '<p>' + t.accInstalled + '</p>' : '') +
         '<label class="acc-field"><span>' + t.accEmail + '</span>' +
         '<input class="textin" id="acc-email" type="email" autocomplete="email" value="' + esc(email) + '" placeholder="' + NL.t.accEmailPh + '"></label>' +
         NL.ui.ifText(msg, 'p', 'acc-err') +
         '<div class="acc-actions">' +
         '<button class="btn btn-primary wide" data-act="send"' + (busy ? ' disabled' : '') + '>' + (busy ? t.accSending : t.accSend) + '</button>' +
+        (app ? '<button class="btn wide" data-act="havecode"' + (busy ? ' disabled' : '') + '>' + t.accHaveCode + '</button>' : '') +
         '<button class="btn btn-ghost wide" data-act="skip">' + t.accSkip + '</button>' +
         '</div><p class="acc-note">' + t.accSkipNote + '</p>';
     }
@@ -16351,14 +16387,27 @@ NL.screens.compte = (function () {
   const val = id => ((document.getElementById(id) || {}).value || '').trim();
   const looksLikeEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
-  async function send() {
+  /* L'adresse tapée, gardée ; fausse, l'écran le dit. */
+  function readEmail() {
     email = val('acc-email') || email;
-    if (!looksLikeEmail(email)) { msg = t.accBadEmail; NL.ui.render(); return; }
+    if (looksLikeEmail(email)) return true;
+    msg = t.accBadEmail; NL.ui.render();
+    return false;
+  }
+
+  async function send() {
+    if (!readEmail()) return;
     busy = true; msg = ''; NL.ui.render();
     const r = await NL.sync.signIn(email);
     busy = false;
     if (r.error) msg = t.accFailed(r.error); else step = 'sent';
     NL.ui.render();
+  }
+
+  /* Le mail est déjà parti : iOS peut recharger l'app pendant qu'on le lit. On va au code sans en demander un second. */
+  function haveCode() {
+    if (!readEmail()) return;
+    step = 'sent'; msg = ''; NL.ui.render();
   }
 
   async function verify() {
@@ -16377,6 +16426,7 @@ NL.screens.compte = (function () {
     skipped,
     click(el, d) {
       if (d.act === 'send' || d.act === 'resend') return send();
+      if (d.act === 'havecode') return haveCode();
       if (d.act === 'verify') return verify();
       if (d.act === 'change') { step = 'email'; msg = ''; NL.ui.render(); return; }
       if (d.act === 'skip') { setSkipped(true); NL.ui.go('vandaag'); return; }
@@ -16392,6 +16442,7 @@ NL.screens.compte = (function () {
     },
     key(e) {
       if (e.key !== 'Enter') return;
+      if (e.target && e.target.tagName === 'BUTTON') return;   // Entrée sur un bouton le presse : elle n'envoie pas le mail
       e.preventDefault();
       if (NL.sync.user) return;
       if (step === 'sent') verify(); else send();

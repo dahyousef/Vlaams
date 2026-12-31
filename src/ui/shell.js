@@ -237,7 +237,7 @@ NL.ui = (function () {
   const micLine = kind => kind === 'browser' ? (NL.speech.noService() === 'ios' ? t.micNoBrowserIOS : t.micNoBrowser)
     : kind === 'offline' ? t.micOffline
       /* Même règle que le docteur audio : après un refus, ne pas dire « active ». */
-      : kind === 'refused' ? t.micRefusedLine
+      : kind === 'refused' ? t[U.installedKey('micRefusedLine')]
         : t.micActiveLine;
 
   const toggle = (k, label, on) =>

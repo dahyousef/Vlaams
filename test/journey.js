@@ -26,7 +26,7 @@ const voices = VOICE === 'none' ? [{ name: 'Microsoft Hazel', lang: 'en-GB' }]
 /* Opera définit l'API de reconnaissance sans service derrière : pas de stub. */
 const B = browser.open({
   root: ROOT, seed: browser.SEED, ua: browser.UA[BROWSER], voices, media: true, byId: 'stub',
-  recogniser: BROWSER !== 'OPR',
+  recogniser: BROWSER === 'APP' ? 'no-service' : BROWSER !== 'OPR', installed: BROWSER === 'APP' ? 'navigator' : null,
   location: { origin: 'https://claude.ai', href: 'https://claude.ai/x' },
   onTimerError: e => { say('   ✗ timer threw: ' + e.message); fails++; }
 });
@@ -75,9 +75,19 @@ function view(screen, arg) {
   NL.speech.say('Goeiedag');
   ok(spoken.length > 0, 'nothing was spoken');
   ok(spoken[0].lang === (VOICE === 'nl-BE' ? 'nl-BE' : 'nl-NL'), 'wrong utterance language: ' + spoken[0].lang);
-  const noRecogniser = BROWSER === 'OPR' || BROWSER === 'IOS';
+  /* L'app installée sur un iPhone essaie : l'API est là, et rien ne dit d'avance si iOS y répond. Le premier essai dit
+     « pas de service » ; à partir de là, tout le parcours est celui d'un navigateur sans reconnaissance. */
+  if (BROWSER === 'APP') {
+    ok(NL.util.installed() === true, 'the home-screen app does not know it is installed');
+    ok(NL.speech.listenBlocked() === null && NL.speech.noService() === null, 'the installed app gave up on recognition before trying it');
+    const told = [];
+    NL.speech.listen({ onerror: k => told.push(k) });
+    ok(told.join() === 'browser', 'no recognition service was reported as « ' + told.join() + ' »');
+    ok(NL.speech.micRefused() === false, 'no recognition service was taken for a refused microphone');
+  } else ok(NL.util.installed() === false, 'a browser tab takes itself for the installed app');
+  const noRecogniser = BROWSER === 'OPR' || BROWSER === 'IOS' || BROWSER === 'APP';
   ok(NL.speech.listenBlocked() === (noRecogniser ? 'browser' : null), 'wrong recogniser verdict');
-  ok(NL.speech.noService() === (BROWSER === 'OPR' ? 'opera' : BROWSER === 'IOS' ? 'ios' : null), 'wrong reason for the missing recogniser');
+  ok(NL.speech.noService() === (BROWSER === 'OPR' ? 'opera' : noRecogniser ? 'ios' : null), 'wrong reason for the missing recogniser');
   /* « Noté, accent du nord » ne se dit que s'il y a une voix du nord. */
   const wantCapability = noRecogniser ? 'compare' : VOICE === 'nl-BE' ? 'full' : VOICE === 'nl-NL' ? 'scored' : 'novoice';
   ok(NL.speech.capability().id === wantCapability, 'wrong speech capability: ' + NL.speech.capability().id + ', expected ' + wantCapability);
@@ -298,7 +308,7 @@ function view(screen, arg) {
   tap('doctor', { act: 'rec' });
   await new Promise(r => setImmediate(r));
   const d1 = view('doctor');
-  ok(d1.indexOf(NL.t.capabilityRefusedNote) >= 0, 'doctor did not explain the blocked microphone');
+  ok(d1.indexOf(BROWSER === 'APP' ? NL.t.capabilityRefusedNoteApp : NL.t.capabilityRefusedNote) >= 0, 'doctor did not explain the blocked microphone');
   /* Après un refus, le niveau affiché ne peut plus prétendre que tout marche. */
   ok(NL.speech.capability().id === 'refused', 'speech capability still claims a working microphone after a refusal: ' + NL.speech.capability().id);
   ok(d1.indexOf(NL.t.capabilityRefused) >= 0, 'doctor headline ignores the refused microphone');

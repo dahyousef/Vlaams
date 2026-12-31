@@ -10,7 +10,8 @@
 
      const browser = require('./lib/browser');
      browser.SEED        la graine des suites ; SEED=… dans l'environnement en rejoue une autre
-     browser.UA          des userAgent nommés : OPR, EDG, IOS (Chrome sur iPhone), SAF (Safari sur iPhone)
+     browser.UA          des userAgent nommés : OPR, EDG, IOS (Chrome sur iPhone), SAF (Safari sur iPhone), APP (l'app de
+                         l'écran d'accueil d'un iPhone : ni Safari ni Version dans son nom)
      browser.APP         la source qui démarre l'app ; skip: [browser.APP] la laisse de côté
      browser.sources(root)  les sources de build.sh, dans son ordre
      browser.rng(seed)   un hasard qui se rejoue : la même graine, les mêmes nombres
@@ -55,7 +56,8 @@ const UA = {
   EDG: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120 Safari/537.36 Edg/120.0',
   /* iPhone : Chrome est Safari par-dessous et n'a pas de reconnaissance. */
   IOS: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/120 Mobile/15E148 Safari/604.1',
-  SAF: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1'
+  SAF: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1',
+  APP: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
 };
 
 /* Un IndexedDB minimal, sur demande seulement (opts.idb). Des magasins clé →
@@ -367,7 +369,10 @@ function failLoad(e) {
                 avec un autre mode, open() échoue ('held' laisse l'erreur sortir de B.tick())
      ua         navigator.userAgent
      voices     tableau de voix → speechSynthesis existe ; absent, il n'existe pas
-     recogniser true → webkitSpeechRecognition existe (ctx.__saidNext, ctx.__denyNext, ctx.__partialNext, ctx.__interimNext, ctx.__stopIgnored)
+     recogniser true → webkitSpeechRecognition existe (ctx.__saidNext, ctx.__denyNext, ctx.__partialNext, ctx.__interimNext, ctx.__stopIgnored) ;
+                'no-service' → elle existe et répond toujours « service-not-allowed »
+     installed  'display-mode' → la page est l'app installée, dite par matchMedia ; 'navigator' → dite par navigator.standalone,
+                comme sur iPhone ; absent, ni l'un ni l'autre n'existe
      media      true → micro (refusé), MediaRecorder, presse-papiers, FileReader
      blobs      true → Blob, URL, Audio
      framed     true → la page tourne dans un cadre (window.top n'est pas window)
@@ -493,6 +498,8 @@ function open(opts) {
     scrollTo: (x, y) => { scrolls.push('window ' + y); }
   };
   if (opts.ua) ctx.navigator.userAgent = opts.ua;
+  if (opts.installed === 'display-mode') ctx.matchMedia = q => ({ matches: q === '(display-mode: standalone)' });
+  if (opts.installed === 'navigator') ctx.navigator.standalone = true;
 
   if (opts.voices) {
     ctx.speechSynthesis = {
@@ -526,6 +533,12 @@ function open(opts) {
   if (opts.recogniser) {
     ctx.webkitSpeechRecognition = function () {
       this.start = () => {
+        /* Pas de service derrière l'API : l'erreur, puis la fin. */
+        if (opts.recogniser === 'no-service') {
+          if (this.onerror) this.onerror({ error: 'service-not-allowed' });
+          if (this.onend) this.onend();
+          return;
+        }
         /* Le navigateur refuse le micro : erreur puis fin, comme Chrome et Edge. */
         if (ctx.__denyNext) {
           ctx.__denyNext = false;

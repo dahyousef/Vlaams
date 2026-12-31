@@ -511,12 +511,12 @@ NL.ex = (function () {
 
   const recErr = k => k === 'framed'
     ? NL.t.recErrFramed
-    : k === 'denied' ? NL.t.micDenied
+    : k === 'denied' ? NL.t[U.installedKey('micDenied')]
       : k === 'nomic' ? NL.t.recErrNoMic
         : NL.t.recErrOther;
 
   function micError(kind) {
-    return kind === 'denied' ? NL.t.micDenied
+    return kind === 'denied' ? NL.t[U.installedKey('micDenied')]
       : kind === 'silence' ? NL.t.micSilence
         : kind === 'network' ? NL.t.micNetwork
           : NL.t.micFail;

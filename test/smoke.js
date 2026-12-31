@@ -4,7 +4,7 @@ const path = require('path'), fs = require('fs');
 const browser = require('./lib/browser');
 const ROOT = process.argv[2];
 /* A file of the repository, read as it is. */
-const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const read = (f, as) => fs.readFileSync(path.join(ROOT, f), as === undefined ? 'utf8' : as);   // as : null rend les octets
 
 /* Le contenu, le planificateur et les exercices : ni interface, ni synchro, ni
    phrases d'exemple. */
@@ -232,6 +232,32 @@ NL.state.open().then(() => {
     const p = path.join(ROOT, f);
     if (fs.existsSync(p)) ok(fs.readFileSync(p, 'utf8').indexOf('\r') < 0, f + ' contient un retour chariot : build.sh doit écrire du LF');
   });
+
+  /* L'icône de l'écran d'accueil : iOS la lit dans la page, les autres dans le manifeste. artifact.html, publié ailleurs,
+     n'a aucune icône. iOS arrondit les coins lui-même et peint le transparent en noir : les PNG sont pleins. */
+  {
+    const HEAD = ['<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">', '<meta name="apple-mobile-web-app-title" content="Vlaams">'];
+    HEAD.forEach(l => {
+      ok(read('index.html').split('\n').indexOf(l) >= 0, 'index.html lacks the head line ' + l);
+      ok(read('artifact.html').indexOf(l) < 0, 'artifact.html has a head line of the installed app: ' + l);
+    });
+    const PNG = { 'icons/apple-touch-icon.png': 180, 'icons/icon-192.png': 192, 'icons/icon-512.png': 512 };
+    Object.keys(PNG).forEach(f => {
+      if (!fs.existsSync(path.join(ROOT, f))) return ok(false, f + ' is missing: node tools/icons/make.js .');
+      const b = read(f, null), type = b[25];
+      ok(b.toString('latin1', 1, 4) === 'PNG' && b.toString('latin1', 12, 16) === 'IHDR', f + ' is not a PNG');
+      ok(b.readUInt32BE(16) === PNG[f] && b.readUInt32BE(20) === PNG[f], f + ' is ' + b.readUInt32BE(16) + '×' + b.readUInt32BE(20) + ', wanted ' + PNG[f]);
+      ok((type === 0 || type === 2 || type === 3) && b.indexOf('tRNS') < 0, f + ' has an alpha channel or a transparent colour (colour type ' + type + ')');
+    });
+    const listed = JSON.parse(read('manifest.webmanifest')).icons;
+    ['icons/icon-192.png', 'icons/icon-512.png', 'icons/icon.svg', 'icons/maskable.svg'].forEach(f =>
+      ok(listed.some(i => i.src === f), 'the manifest does not list ' + f));
+    listed.forEach(i => {
+      ok(fs.existsSync(path.join(ROOT, 'dist', i.src)), 'the manifest lists ' + i.src + ', which is not in dist/ (sh build.sh makes it)');
+      if (PNG[i.src]) ok(i.sizes === PNG[i.src] + 'x' + PNG[i.src] && i.type === 'image/png', 'the manifest gives ' + i.src + ' the size ' + i.sizes + ' and the type ' + i.type);
+    });
+    console.log('  home-screen     ' + Object.keys(PNG).length + ' opaque PNG icons at their size, ' + listed.length + ' icons of the manifest in dist/');
+  }
 
   /* Ni `var` ni chaînage optionnel (`?.`) dans les sources. Les listes sont celles de
      build.sh : un fichier ajouté plus tard est relu lui aussi. Les sources actuelles

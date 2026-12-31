@@ -271,6 +271,7 @@ build.sh      concatène le tout en index.html + artifact.html, et prépare dist
 vendor/       supabase-js (UMD, version dans SUPABASE_VERSION), seulement dans index.html
 supabase/     schéma de la base, RLS et déclencheurs
 vercel.json   build et en-têtes pour Vercel
+tools/icons/  les PNG de l'icône d'accueil, tirés de icons/maskable.svg : node tools/icons/make.js . (une fois, quand le dessin change)
 test/         tests sans navigateur
 ```
 

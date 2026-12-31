@@ -808,6 +808,105 @@ NL.state.open().then(async () => {
   }
 
   /* ------------------------------------------------------------------ */
+  console.log('\nL’APP INSTALLÉE — la connexion par le code, et le micro sans barre d’adresse');
+  {
+    const settle = () => new Promise(r => setImmediate(r));
+    const { fakeSupabase } = require('./lib/supabase');
+    const inLang = async (P, lang) => { P.NL.state.setMeta({ displayLang: lang }); P.NL.lang.apply(); };
+
+    /* Se connecter. Un lien demandé ici et ouvert dans le navigateur ne connecte pas l'app installée : elle le dit, et
+       un code déjà reçu se tape sans demander un second mail. Un onglet garde les textes et les boutons d'avant. */
+    for (const how of ['display-mode', 'navigator', null]) for (const lang of ['en', 'fr']) {
+      const where = 'compte, ' + (how ? 'installed (' + how + ')' : 'in a tab') + ', ' + lang + ': ';
+      const dev = { store: {} };
+      const P = browser.open({ root: ROOT, seed: browser.SEED, byId: 'stub', timers: 'held', installed: how, store: dev.store,
+        config: { supabaseUrl: 'https://example.supabase.co', supabaseAnonKey: 'anon' }, supabase: fakeSupabase().fakeLib(dev) });
+      await settle();
+      while (P.waiting()) P.tick();
+      const sent = [], signIn = P.NL.sync.signIn;
+      P.NL.sync.signIn = e => { sent.push(e); return signIn(e); };
+      await inLang(P, lang);
+      const t = P.NL.t, has = s => P.app.innerHTML.indexOf(s) >= 0, code = () => has('id="acc-code"');
+      ok(P.NL.util.installed() === !!how, where + 'NL.util.installed() is ' + P.NL.util.installed());
+      P.NL.ui.go('compte');
+      ok(has(t.accInstalled) === !!how, where + 'accInstalled is ' + (how ? 'missing' : 'shown'));
+      ok(has('data-act="havecode"') === !!how && has('>' + t.accHaveCode + '<') === !!how, where + 'the « ' + t.accHaveCode + ' » button is ' + (how ? 'missing' : 'shown'));
+      if (how) {
+        P.fields['acc-email'] = 'pas-une-adresse'; P.tap({ act: 'havecode' }); await settle();
+        ok(has(t.accBadEmail) && !code(), where + 'a bad address opens the code field, or is not told');
+        P.fields['acc-email'] = 'learner@example.com'; P.tap({ act: 'havecode' }); await settle();
+        ok(code() && !has(t.accBadEmail) && has(t.accSentCode('learner@example.com')), where + '« ' + t.accHaveCode + ' » does not open the code field for the address typed');
+        ok(sent.length === 0, where + '« ' + t.accHaveCode + ' » asked for a mail');
+        P.tap({ act: 'change' });
+        /* Entrée sur le bouton le presse ; elle n'envoie pas le mail à sa place. */
+        P.NL.screens.compte.key({ key: 'Enter', target: { tagName: 'BUTTON' }, preventDefault() {} }); await settle();
+        ok(sent.length === 0, where + 'Enter on a button of the screen asked for a mail');
+      }
+      P.fields['acc-email'] = 'learner@example.com'; P.tap({ act: 'send' }); await settle(); await settle();
+      ok(sent.join() === 'learner@example.com' && code(), where + 'asking for the mail does not open the code field');
+      ok(has(t.accSentCode('learner@example.com')) === !!how && has(t.accSentTo('learner@example.com')) === !how, where + 'the « sent » step shows the wrong text');
+      P.fields['acc-code'] = '123456'; P.tap({ act: 'verify' }); await settle(); await settle();
+      ok(!!P.NL.sync.user, where + 'the code does not sign in');
+    }
+
+    /* Le micro. Sur un iPhone, l'app installée essaie ; « service-not-allowed » y veut dire « pas de service », et
+       l'exercice passe aussitôt à s'enregistrer et comparer ; « not-allowed » reste un refus, qui parle des réglages. */
+    const FORMS = ['micDenied', 'micRefusedLine', 'docRecDenied', 'capabilityRefusedNote'];
+    const BAR = /address bar|padlock|barre d’adresse|cadenas/;
+    ['en', 'fr'].forEach(l => FORMS.forEach(k => {
+      const T = NL.tables[l];
+      ok(T[k + 'App'] && !BAR.test(T[k + 'App']) && /iPhone/.test(T[k + 'App']), l + '.' + k + 'App is missing, speaks of the address bar, or does not name the iPhone’s settings: ' + T[k + 'App']);
+      ok(BAR.test(T[k]), l + '.' + k + ' no longer speaks of the address bar, as a browser tab does');
+    }));
+    const speaking = async (ua, installed, recogniser, lang) => {
+      const P = browser.open({ root: ROOT, seed: browser.SEED, byId: 'stub', timers: 'held', media: true, ua: browser.UA[ua], installed, recogniser, voices: [{ name: 'Ellen', lang: 'nl-BE', localService: true }] });
+      await settle();
+      while (P.waiting()) P.tick();
+      await inLang(P, lang);
+      /* Un mot jamais dit, dû sur l'échelon 3, ouvre la séance par « dire » (comme test/journey.js, section 16). */
+      const items = P.NL.content.allItems(), words = items.filter(it => it.kind === 'word' && !it.cognate).slice(0, 4);
+      items.forEach(it => P.NL.srs.seed(it, it === words[0] ? 3 : 2));
+      words.forEach(it => { const r = P.NL.state.rec(it.id); r.due = 0; P.NL.state.setRec(r); });
+      const S = P.NL.screens.sessie;
+      S.begin('vandaag');
+      ok(S.peek() && S.peek().ex === 'speak', 'the fixture is wrong: no spoken exercise');
+      P.NL.ui.go('sessie');
+      ok(P.app.innerHTML.indexOf('data-mic="start"') >= 0 && P.app.innerHTML.indexOf('data-rec=') < 0, ua + ' : the app did not try the recogniser first');
+      return P;
+    };
+    for (const lang of ['en', 'fr']) {
+      const A = await speaking('APP', 'navigator', 'no-service', lang), sp = A.NL.speech;
+      A.tap({ mic: 'start' });
+      ok(A.app.innerHTML.indexOf('data-rec="start"') >= 0 && A.app.innerHTML.indexOf('data-mic=') < 0, 'installed on iOS, no service: record-and-compare is not offered at once');
+      ok(sp.micRefused() === false && sp.noService() === 'ios' && sp.listenBlocked() === 'browser' && !sp.canListen() && sp.capability().id === 'compare',
+        'installed on iOS, no service: micRefused ' + sp.micRefused() + ', noService ' + sp.noService() + ', listenBlocked ' + sp.listenBlocked() + ', capability ' + sp.capability().id);
+      /* L'enregistrement refusé, lui, est un refus. */
+      A.tap({ rec: 'start' }); await settle();
+      ok(sp.micRefused() === true && A.app.innerHTML.indexOf(A.NL.t.micDeniedApp) >= 0 && A.app.innerHTML.indexOf('data-self="1"') >= 0, 'installed, a refused recording does not say where to allow the microphone, or offers no way on');
+
+      const D = await speaking('APP', 'navigator', true, lang), t = D.NL.t, shows = s => D.app.innerHTML.indexOf(s) >= 0;
+      D.ctx.__denyNext = true; D.tap({ mic: 'start' });
+      ok(D.NL.speech.micRefused() === true && D.NL.speech.noService() === null && D.NL.speech.capability().id === 'refused', 'installed on iOS, not-allowed is no longer a refusal');
+      ok(shows(t.micDeniedApp) && !shows(t.micDenied), 'installed, a refused microphone still sends to the address bar');
+      D.NL.screens.sessie.abandon(); D.NL.ui.go('vandaag');
+      D.NL.ui.openSheet('instellingen');
+      ok(shows(t.micRefusedLineApp) && !shows(t.micRefusedLine), 'installed, the settings sheet still speaks of the padlock');
+      D.NL.ui.closeSheet(); D.NL.ui.go('doctor');
+      ok(shows(t.capabilityRefusedNoteApp) && !shows(t.capabilityRefusedNote), 'installed, the audio doctor’s headline still speaks of the padlock');
+      D.tap({ act: 'rec' }); await settle();
+      ok(shows(t.docRecDeniedApp) && !shows(t.docRecDenied), 'installed, the audio doctor’s verdict still speaks of the padlock');
+    }
+    /* Ailleurs, rien ne change : dans Safari, et dans l'app installée d'un ordinateur, le même code reste un refus. */
+    for (const [ua, installed] of [['SAF', null], ['EDG', 'display-mode']]) {
+      const P = await speaking(ua, installed, 'no-service', 'en');
+      P.tap({ mic: 'start' });
+      ok(P.NL.speech.micRefused() === true && P.NL.speech.noService() === null, ua + (installed ? ' installed' : '') + ': service-not-allowed is no longer a refusal');
+      ok(P.app.innerHTML.indexOf(P.NL.t[installed ? 'micDeniedApp' : 'micDenied']) >= 0, ua + (installed ? ' installed' : '') + ': the refusal is not explained');
+    }
+    console.log('  installée : le code sans second mail, le micro sans service enregistre et compare, un refus parle des réglages ; un onglet garde ses textes');
+  }
+
+  /* ------------------------------------------------------------------ */
   console.log('\nLE TOAST — à lire, pas à toucher');
   {
     /* Le toast reste 2,4 s au-dessus de tout, et la feuille des réglages a son « Fermer » juste
@@ -1125,6 +1224,14 @@ NL.state.open().then(async () => {
     rules.forEach(r => { if (/^#fff(fff)?$/i.test(r.decl.color || '')) ok(false, 'styles.css: ' + r.sel + ' writes color:' + r.decl.color + ', not var(--on-fill)'); });
     ok(/\.btn-ghost\.danger:hover\{[^}]*background:\s*var\(--card\)/.test(css), 'styles.css: .btn-ghost.danger:hover keeps no --card under --fout');
     ok(/\.reg-cell\.be:hover\{[^}]*background:\s*var\(--amber-soft\)/.test(css), 'styles.css: .reg-cell.be:hover keeps no --amber-soft');
+    /* L'app installée, viewport-fit=cover : ce qui touche un bord de l'écran laisse libres l'horloge et la barre du bas.
+       Aucun navigateur ici : la règle est lue, la passe dans Edge regarde les écrans. */
+    const T = 'env(safe-area-inset-top)', D = 'env(safe-area-inset-bottom)';
+    [['.topbar', [T]], ['.nav', [D]], ['.screen', [D]], ['.screen.full', [T]], ['.foot-in', [D]], ['.lesson-body:last-child', [D]],
+      ['.sheet', [T, D]], ['.sheet-card', [T, D]], ['.toast', [D]], ['.unit-card.now', [T]]].forEach(([sel, edges]) => {
+      const said = rules.filter(r => r.sel === sel).map(r => Object.keys(r.decl).map(k => r.decl[k]).join(' ')).join(' ');
+      edges.forEach(e => ok(said.indexOf(e) >= 0, 'styles.css: ' + sel + ' ignores ' + e));
+    });
   }
 
   console.log('\n' + checks + ' checks, ' + (fails ? fails + ' FAILED' : 'SCREENS OK'));

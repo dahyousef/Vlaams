@@ -115,9 +115,11 @@ NL.speech = (function () {
   const IOS = /iPad|iPhone|iPod/.test(UA) ||
     (/Macintosh/.test(UA) && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1);
   const IOS_SHELL = IOS && /CriOS|EdgiOS|FxiOS|OPiOS|OPT\//.test(UA);
-  const NO_SERVICE = OPERA || IOS_SHELL;
+  /* L'app installée sur l'écran d'accueil d'un iPhone : on ne sait pas si iOS y reconnaît la parole (WebKit 225298).
+     Elle essaie donc ; « service-not-allowed » y veut dire « pas de service », et le reste de la visite s'en passe. */
+  let serviceMissing = false;
   /* Pourquoi il n'y a pas de service : l'interface n'explique pas iOS comme Opera. */
-  const noService = () => OPERA ? 'opera' : IOS_SHELL ? 'ios' : null;
+  const noService = () => OPERA ? 'opera' : IOS_SHELL || serviceMissing ? 'ios' : null;
 
   function browserName() {
     if (OPERA) return 'Opera';
@@ -131,8 +133,8 @@ NL.speech = (function () {
     return NL.t.browserYours;
   }
 
-  const canListen = () => !!SR && !NO_SERVICE && navigator.onLine !== false;
-  const listenBlocked = () => (!SR || NO_SERVICE) ? 'browser' : navigator.onLine === false ? 'offline' : null;
+  const canListen = () => !!SR && !noService() && navigator.onLine !== false;
+  const listenBlocked = () => (!SR || noService()) ? 'browser' : navigator.onLine === false ? 'offline' : null;
 
   /* Un refus du micro se retient : sans ça, le docteur audio annonce « la
      reconnaissance fonctionne » juste après que le navigateur l'a refusée. Une
@@ -169,7 +171,8 @@ NL.speech = (function () {
       if (interim.trim()) { partial = interim.trim(); opts.onpartial && opts.onpartial(partial); }
     };
     r.onerror = e => {
-      const kind = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'denied'
+      if (e.error === 'service-not-allowed' && IOS && NL.util.installed()) serviceMissing = true;
+      const kind = serviceMissing ? 'browser' : e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'denied'
         : e.error === 'no-speech' ? 'silence'
           : e.error === 'network' ? 'network' : e.error || 'error';
       active = null;

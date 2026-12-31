@@ -23,6 +23,9 @@ NL.screens.compte = (function () {
 
   function render() {
     const st = NL.sync.status();
+    /* Un lien demandé ici s'ouvre dans le navigateur, qui n'a pas la moitié du secret gardée ici (PKCE) : il ne connecte
+       pas l'app installée. Elle demande donc le code. */
+    const app = NL.util.installed();
     let body;
 
     if (st.user) {
@@ -38,7 +41,7 @@ NL.screens.compte = (function () {
     } else if (step === 'sent') {
       body = '<span class="eyebrow">' + t.accEyebrow + '</span>' +
         '<h1>' + t.accCheckMail + '</h1>' +
-        '<p>' + t.accSentTo(esc(email)) + '</p>' +
+        '<p>' + (app ? t.accSentCode : t.accSentTo)(esc(email)) + '</p>' +
         '<label class="acc-field"><span>' + t.accCode + '</span>' +
         '<input class="textin acc-code" id="acc-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></label>' +
         NL.ui.ifText(msg, 'p', 'acc-err') +
@@ -51,11 +54,13 @@ NL.screens.compte = (function () {
       body = '<span class="eyebrow">' + t.accEyebrow + '</span>' +
         '<h1>' + t.accTitle + '</h1>' +
         '<p>' + t.accBody + '</p>' +
+        (app ? '<p>' + t.accInstalled + '</p>' : '') +
         '<label class="acc-field"><span>' + t.accEmail + '</span>' +
         '<input class="textin" id="acc-email" type="email" autocomplete="email" value="' + esc(email) + '" placeholder="' + NL.t.accEmailPh + '"></label>' +
         NL.ui.ifText(msg, 'p', 'acc-err') +
         '<div class="acc-actions">' +
         '<button class="btn btn-primary wide" data-act="send"' + (busy ? ' disabled' : '') + '>' + (busy ? t.accSending : t.accSend) + '</button>' +
+        (app ? '<button class="btn wide" data-act="havecode"' + (busy ? ' disabled' : '') + '>' + t.accHaveCode + '</button>' : '') +
         '<button class="btn btn-ghost wide" data-act="skip">' + t.accSkip + '</button>' +
         '</div><p class="acc-note">' + t.accSkipNote + '</p>';
     }
@@ -69,14 +74,27 @@ NL.screens.compte = (function () {
   const val = id => ((document.getElementById(id) || {}).value || '').trim();
   const looksLikeEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
-  async function send() {
+  /* L'adresse tapée, gardée ; fausse, l'écran le dit. */
+  function readEmail() {
     email = val('acc-email') || email;
-    if (!looksLikeEmail(email)) { msg = t.accBadEmail; NL.ui.render(); return; }
+    if (looksLikeEmail(email)) return true;
+    msg = t.accBadEmail; NL.ui.render();
+    return false;
+  }
+
+  async function send() {
+    if (!readEmail()) return;
     busy = true; msg = ''; NL.ui.render();
     const r = await NL.sync.signIn(email);
     busy = false;
     if (r.error) msg = t.accFailed(r.error); else step = 'sent';
     NL.ui.render();
+  }
+
+  /* Le mail est déjà parti : iOS peut recharger l'app pendant qu'on le lit. On va au code sans en demander un second. */
+  function haveCode() {
+    if (!readEmail()) return;
+    step = 'sent'; msg = ''; NL.ui.render();
   }
 
   async function verify() {
@@ -95,6 +113,7 @@ NL.screens.compte = (function () {
     skipped,
     click(el, d) {
       if (d.act === 'send' || d.act === 'resend') return send();
+      if (d.act === 'havecode') return haveCode();
       if (d.act === 'verify') return verify();
       if (d.act === 'change') { step = 'email'; msg = ''; NL.ui.render(); return; }
       if (d.act === 'skip') { setSkipped(true); NL.ui.go('vandaag'); return; }
@@ -110,6 +129,7 @@ NL.screens.compte = (function () {
     },
     key(e) {
       if (e.key !== 'Enter') return;
+      if (e.target && e.target.tagName === 'BUTTON') return;   // Entrée sur un bouton le presse : elle n'envoie pas le mail
       e.preventDefault();
       if (NL.sync.user) return;
       if (step === 'sent') verify(); else send();

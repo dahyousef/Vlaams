@@ -316,7 +316,7 @@ fs.writeFileSync(path.join(listDir, 'build.sh'), 'echo built\n');
 fs.writeFileSync(path.join(listDir, '.gitignore'), 'tmp/\n');
 inList('git init -q');
 const allRan = inList('JOBS=99 sh test/run-all.sh'), oneBroke = inList('BREAK=SAF JOBS=3 sh test/run-all.sh');
-const listed = runAll.split('\n').filter(l => /^\s*t node test\//.test(l)).length - 1 + 8;   // la boucle des huit appareils
+const listed = runAll.split('\n').filter(l => /^\s*t node test\//.test(l)).length - 1 + 9;   // la boucle des neuf appareils
 const ran = (allRan.stdout.match(/^ran .*$/gm) || []);
 ok(allRan.status === 0 && allRan.stdout.trim().split('\n').pop() === 'TOUTE LA SUITE EST PASSÉE', 'run-all.sh : toutes les suites passent, et la dernière ligne le dit');
 const beside = r => Math.max(...(r.stdout.match(/^beside \d+$/gm) || ['0']).map(l => Number(l.replace(/\D/g, ''))));
