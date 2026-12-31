@@ -20,7 +20,7 @@ const SKIP = '[data-reset-yes], [data-import], [data-quit-yes], html';
   await playSession(p, 'sweep-history', { wrongEvery: 4 });
   await p.evaluate(() => { NL.screens.sessie.abandon(); NL.ui.go('vandaag'); });
 
-  const contexts = ['vandaag', 'leerpad', 'meer', 'praten', 'luisteren', 'woorden', 'spiek', 'register', 'dehet', 'klanken', 'fouten', 'doctor', 'compte', 'lezen']
+  const contexts = ['vandaag', 'leerpad', 'meer', 'praten', 'luisteren', 'woorden', 'spiek', 'register', 'dehet', 'klanken', 'fouten', 'doctor', 'compte', 'lezen', 'bronnen']
     .map(r => ({ name: r, setup: 'NL.ui.go(' + JSON.stringify(r) + ')' }));
   contexts.push({ name: 'scenario', setup: "NL.ui.go('scenario', 's-bakker')" });
   contexts.push({ name: 'sheet-instellingen', setup: "NL.ui.go('vandaag'); NL.ui.openSheet('instellingen')" });

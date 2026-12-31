@@ -5,3 +5,11 @@ artifact.html text eol=lf
 *.sh text eol=lf
 # The plan-run kit's pages: test/hooks.js copies verifier.md's lines into a shell script, so a CRLF checkout must not reach them.
 docs/agents/plan-runs/*.md text eol=lf
+# The recordings tool: a pack is binary (its sha256 is in index.json), and index.json and the .tsv files it
+# writes stay LF on Windows, so that a checkout and its rewrite never differ; report.json has no rule.
+audio/*.pack binary
+audio/index.json text eol=lf
+tools/audio/*.tsv text eol=lf
+# The voice's card: test/recordings.js pins its sha256, so a CRLF checkout must not reach it. It is
+# ASCII, LF: "text eol=lf" keeps its bytes and lets its diff be read, which "binary" would hide.
+docs/attribution/*.MODEL_CARD text eol=lf

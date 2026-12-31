@@ -81,7 +81,7 @@ A sitting, a design sitting and a `sitting`-class task are each launched as a Re
 the run's worktree, with this command, through the PowerShell tool (never Bash: there the `\"` stay and
 `--settings` is not JSON):
 
-    claude --bg --remote-control "<name>" -n "<name>" --model opus --settings '{\"env\": {\"CLAUDE_CODE_AUTO_COMPACT_WINDOW\":\"200000\"}, \"permissions\": {\"allow\":[\"Bash(git push origin HEAD:<branch>)\",\"PowerShell(git push origin HEAD:<branch>)\"]}}' '--' '<prompt>'
+    claude --bg --remote-control "<name>" -n "<name>" --model opus --settings '{\"permissions\": {\"allow\":[\"Bash(git push origin HEAD:<branch>)\",\"PowerShell(git push origin HEAD:<branch>)\"]}}' '--' '<prompt>'
 
 - `claude` is the one npm installs, in `%APPDATA%\npm`. Windows PowerShell 5.1 runs it as `claude.ps1`, which
   hands its arguments to `claude.exe` unchanged, except a bare `--`: PowerShell keeps that one for itself. The
@@ -99,12 +99,14 @@ the run's worktree, with this command, through the PowerShell tool (never Bash: 
   `run.md` yet leaves `<branch>` as written, and the rules match nothing.
 - The rules sit in `--settings` because a background session keeps that flag when the supervisor restarts it;
   the documentation does not list `--allowedTools` among the flags it keeps.
+- `--settings` sets no compaction window, so a sitting takes the one in the user settings, as every session
+  does. Leave `CLAUDE_CODE_AUTO_COMPACT_WINDOW` out of it: set in its `env`, it beats every settings file.
 - The quotes inside `--settings` are escaped because Windows PowerShell 5.1 drops unescaped ones from an
-  argument it passes to a program: `'{"env":…}'` arrives as `{env:{CLAUDE_CODE_AUTO_COMPACT_WINDOW:200000}}`,
-  which is not JSON. The space after `\"env\":` matters too: PowerShell 5.1 counts escaped quotes as quotes, and
-  wraps the argument in quotes only if a space follows an even number of them. Without that space, the program
-  receives the JSON cut into seven pieces at the spaces inside the rules. `test/hooks.js` passes this line
-  through PowerShell 5.1's rules and parses what arrives.
+  argument it passes to a program: `'{"permissions": …}'` arrives without its quotes, cut at the spaces inside
+  the rules, which is not JSON. The space after `\"permissions\":` matters too: PowerShell 5.1 counts escaped
+  quotes as quotes, and wraps the argument in quotes only if a space follows an even number of them. Without
+  that space, the program receives the JSON cut into seven pieces at the spaces inside the rules.
+  `test/hooks.js` passes this line through PowerShell 5.1's rules and parses what arrives.
 - The launch prints `backgrounded · <id> · <name>`. Right after it, open a window attached to the new session,
   so the maintainer can follow it on the desktop:
 
@@ -179,8 +181,8 @@ asks the maintainer, then writes their answer on the line and in Rulings.
 The first sitting is launched with the command, from the run's worktree, by whichever Claude session the
 maintainer is talking to. The maintainer never starts a sitting by hand, and never pastes a prompt.
 
-After a cut-off, wait 160 minutes first: closing a session's window does not stop a suite its task controller started,
-and `sh test/run-all.sh` runs on for up to 141 minutes on the maintainer's desktop (#153, #177), rewriting `<WS>/tmp/suite.txt` and the build outputs.
+After a cut-off, wait 90 minutes first: closing a session's window does not stop a suite its task controller started,
+and `sh test/run-all.sh` runs on for up to 71 minutes on the maintainer's desktop beside other work, rewriting `<WS>/tmp/suite.txt` and the build outputs.
 Then that session launches the next sitting with the command. The start prompt is:
 
     Run the plan in <WS>/run.md. Read docs/agents/plan-runs/run-controller.md, then the Status table of

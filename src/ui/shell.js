@@ -22,7 +22,7 @@ NL.ui = (function () {
     luisteren: '<path d="M4 13.5a8 8 0 0 1 16 0M4 13.5v3a2.5 2.5 0 0 0 5 0v-3M20 13.5v3a2.5 2.5 0 0 1-5 0v-3"/>',
     meer: '<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>'
   };
-  const UNDER_MEER = ['woorden', 'spiek', 'register', 'klanken', 'doctor', 'dehet', 'fouten', 'lezen'];
+  const UNDER_MEER = ['woorden', 'spiek', 'register', 'klanken', 'doctor', 'dehet', 'fouten', 'lezen', 'bronnen'];
   const FULLSCREEN = { sessie: 1, scenario: 1, doctor: 1, compte: 1 };
   /* Les écrans où un changement de langue attend, et son avis avec lui. */
   const LANG_WAITS = { sessie: 1, scenario: 1 };
@@ -182,10 +182,12 @@ NL.ui = (function () {
         (NL.sync.enabled ? accountBlock() : '') +
 
         '<div class="set-block"><h4>' + t.setVoice + '</h4>' +
+        (NL.recordings.on() ? '<p class="set-note">' + t.setVoiceRec + '</p>' : '') +
         '<p class="set-note ' + (v.quality === 'be' ? 'good' : 'warn') + '">' + esc(t[v.noteKey]) +
         (v.name ? ' <span class="muted">(' + esc(v.name) + ')</span>' : '') + '</p>' +
         '<p class="set-note ' + (mic ? 'warn' : 'good') + '">' + esc(micLine(mic)) + '</p>' +
-        '<button class="btn btn-blue wide" data-go="doctor">' + t.setDoctor + '</button></div>' +
+        '<button class="btn btn-blue wide" data-go="doctor">' + t.setDoctor + '</button>' +
+        '<button class="btn btn-ghost wide" data-go="bronnen">' + t.setCredits + '</button></div>' +
 
         '<div class="set-block"><h4>' + t.setExport + '</h4>' +
         '<p class="set-note muted">' + t.setStorage + ' ' + NL.state.storage + '. ' + t.setBackupNote + '</p>' +

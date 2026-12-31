@@ -11,7 +11,7 @@
    Ce que ce contrôle ne voit pas : si un vrai genre découpe bien son travail, et si ses
    règles sont les bonnes. Chaque genre a ses contrôles, dans sa propre suite. */
 const fs = require('fs'), path = require('path'), os = require('os'), http = require('http'), crypto = require('crypto');
-const { spawnSync } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 /* La limite de temps. En plan 4b, un passage est resté plus de dix minutes dans le lot words, dans un check.js que
    spawnSync attendait ; relancé, il a passé en 34 s. La cause est connue depuis décembre 2026 : sous Node 24,
    process.exit peut ne jamais rendre la main (nodejs/node#64274, section 6). Les outils du kit et les scripts que ce
@@ -25,15 +25,38 @@ const { spawnSync } = require('child_process');
    du plan 4c (42,6 s et 42,1 s au commit d5f716d ; 24 s au premier commit du plan 4c, 6fc9227). La limite est 1500 s (469 s seul après la tâche 2 du plan 5b4 ; 994 s avant elle et 1 247 s après, sous la
    charge d'autres suites),
    et FANOUT_LIMIT=<secondes> la change, pour l'essayer. Un enfant tué laisse son dossier vlaams-fanout-* dans le
-   dossier temporaire. Sous Windows, l'outil qu'il attendait meurt avec lui (l'objet job de libuv, mesuré en décembre
-   2026) ; ailleurs, il peut rester. */
+   dossier temporaire. Un TERM ou un INT reçu par le parent arrête l'enfant et les outils qu'il attendait (le bloc ci-dessous). */
 const LIMIT = Number(process.env.FANOUT_LIMIT) || 1500;
 if (!process.env.FANOUT_CHILD) {
-  const child = spawnSync(process.execPath, [__filename].concat(process.argv.slice(2)),
-    { stdio: 'inherit', timeout: LIMIT * 1000, env: Object.assign({}, process.env, { FANOUT_CHILD: '1' }) });
-  if (child.error && child.error.code === 'ETIMEDOUT') console.log('DÉLAI DÉPASSÉ : test/tools/fanout.js n\'a pas fini en ' + LIMIT + ' s ; à relancer');
+  /* Le parent lance l'enfant avec spawn et non spawnSync, qui bloquerait ses signaux : un TERM ou un INT reçu par le parent
+     est transmis à l'enfant, et l'outil que l'enfant attendait (le processus de contrainte, jusqu'à 60 s) finit avec lui. Hors
+     Windows l'enfant est chef de son groupe, et le signal est envoyé au groupe entier ; sous Windows, tuer l'enfant suffit
+     (l'objet job de libuv emporte les siens). Le parent finit quand l'enfant a fini : sortie 128 + le signal s'il en a reçu un. */
+  const posix = process.platform !== 'win32';
+  const child = spawn(process.execPath, [__filename].concat(process.argv.slice(2)),
+    { stdio: 'inherit', detached: posix, env: Object.assign({}, process.env, { FANOUT_CHILD: '1' }) });
+  let timedOut = false, signal = null, ended = false;
+  const send = sig => {
+    try { if (posix) process.kill(-child.pid, sig); else child.kill(sig); } catch (e) { /* déjà fini */ }
+  };
+  const stop = sig => {
+    if (ended) return;
+    if (signal === null) signal = sig;
+    send(sig);
+    /* un enfant qui ignorerait le signal ne bloque pas l'arrêt au-delà de deux secondes */
+    setTimeout(() => { if (!ended) send('SIGKILL'); }, 2000).unref();
+  };
+  ['SIGTERM', 'SIGINT', 'SIGHUP'].forEach(sig => process.on(sig, () => stop(sig)));
+  const timer = setTimeout(() => { timedOut = true; stop('SIGTERM'); }, LIMIT * 1000);
+  child.on('error', () => { ended = true; clearTimeout(timer); process.exitCode = 1; });
+  child.on('close', (status, sig) => {
+    ended = true;
+    clearTimeout(timer);
+    if (timedOut) console.log('DÉLAI DÉPASSÉ : test/tools/fanout.js n\'a pas fini en ' + LIMIT + ' s ; à relancer');
+    const num = { SIGHUP: 1, SIGINT: 2, SIGTERM: 15 };
+    process.exitCode = timedOut ? 1 : signal !== null ? 128 + num[signal] : status === null ? 1 : status;
+  });
   /* Le parent s'arrête ici, et finit quand sa boucle se vide ; la suite du fichier est l'enfant. */
-  process.exitCode = child.status === null ? 1 : child.status;
   return;
 }
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..', '..'));
@@ -57,15 +80,15 @@ const throws = (f, re, m) => {
 
 /* La copie du dépôt. */
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'vlaams-fanout-'));
-['build.sh', 'src', 'test/lib', 'tools'].forEach(p => fs.cpSync(path.join(ROOT, p), path.join(TMP, p), { recursive: true }));
+/* Les pièces d'une copie du dépôt où les outils du kit se lancent, et l'outil lancé comme un agent le lance. Les copies sont sans node_modules : les paquets d'un outil (tools/audio) ne servent à aucun contrôle d'ici, et les recopier à chaque copie prenait plus de dix minutes. */
+const KIT = ['build.sh', 'src', 'test/lib', 'test/data', 'tools'];
+const copyKit = (from, dest, pieces) => { (pieces || KIT).forEach(p => fs.cpSync(path.join(from, p), path.join(dest, p), { recursive: true, filter: s => path.basename(s) !== 'node_modules' })); return dest; };
+copyKit(ROOT, TMP, ['build.sh', 'src', 'test/lib', 'tools']);
 const KINDS = path.join(TMP, 'tools', 'content', 'kinds');
 fs.mkdirSync(KINDS, { recursive: true });
 const kindFile = (name, text) => fs.writeFileSync(path.join(KINDS, name + '.js'), text);
 const text = f => fs.readFileSync(f, 'utf8');
 const put = (dir, file, v) => fs.writeFileSync(path.join(dir, file), typeof v === 'string' ? v : JSON.stringify(v, null, 2) + '\n');
-/* Les pièces d'une copie du dépôt où les outils du kit se lancent, et l'outil lancé comme un agent le lance. */
-const KIT = ['build.sh', 'src', 'test/lib', 'test/data', 'tools'];
-const copyKit = (from, dest, pieces) => { (pieces || KIT).forEach(p => fs.cpSync(path.join(from, p), path.join(dest, p), { recursive: true })); return dest; };
 const runIn = (dir, script, args) => {
   const r = spawnSync(process.execPath, [path.join(dir, 'tools', 'content', script)].concat(args), { encoding: 'utf8' });
   return { code: r.status, lines: (r.stdout || '').split(/\r?\n/).filter(Boolean) };
@@ -186,6 +209,17 @@ module.exports = {
 
 async function main() {
   console.log('KIT DE RÉPARTITION');
+  /* Les copies sont sans node_modules : un outil qui a ses paquets (tools/audio) ne les fait pas recopier à chaque copie. */
+  const PAQ = fs.mkdtempSync(path.join(os.tmpdir(), 'vlaams-paquets-'));
+  try {
+    fs.mkdirSync(path.join(PAQ, 'src', 'tools', 'audio', 'node_modules', 'x'), { recursive: true });
+    fs.writeFileSync(path.join(PAQ, 'src', 'tools', 'audio', 'node_modules', 'x', 'index.js'), 'module.exports = 1;\n');
+    fs.writeFileSync(path.join(PAQ, 'src', 'tools', 'audio', 'package.json'), '{}\n');
+    fs.mkdirSync(path.join(PAQ, 'copie'));
+    copyKit(path.join(PAQ, 'src'), path.join(PAQ, 'copie'), ['tools']);
+    ok(!fs.existsSync(path.join(PAQ, 'copie', 'tools', 'audio', 'node_modules')), 'copyKit copie node_modules : les paquets d\'un outil ne se copient pas');
+    ok(fs.existsSync(path.join(PAQ, 'copie', 'tools', 'audio', 'package.json')), 'copyKit ne garde pas le reste de l\'outil');
+  } finally { fs.rmSync(PAQ, { recursive: true, force: true }); }
 
   /* ==================================================== 1. le cours des outils */
   const C = course(TMP);

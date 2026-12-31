@@ -70,19 +70,21 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 
 /* ---------- buttons ---------- */
 .btn{border-radius:var(--r);padding:13px 20px;font-family:var(--display);font-weight:700;font-size:14.5px;
-  letter-spacing:.01em;background:var(--card);color:var(--ink);box-shadow:0 3px 0 var(--line-2);
+  letter-spacing:.01em;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line-2),0 3px 0 var(--line-2);
   transition:transform .07s,box-shadow .07s,background .14s,opacity .14s;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--line-2)}
+.btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 0 0 1px var(--line-2),0 1px 0 var(--line-2)}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 .btn-primary{background:var(--amber);color:#231202;box-shadow:0 3px 0 var(--amber-deep)}
 .btn-primary:active:not(:disabled){box-shadow:0 1px 0 var(--amber-deep)}
 .btn-blue{background:var(--groen);color:#fff;box-shadow:0 3px 0 var(--groen-deep)}
 .btn-blue:active:not(:disabled){box-shadow:0 1px 0 var(--groen-deep)}
 .btn-good{background:var(--goed);color:#fff;box-shadow:0 3px 0 #1C5334}
+.btn-good:active:not(:disabled){box-shadow:0 1px 0 #1C5334}
 .btn-bad{background:var(--fout);color:#fff;box-shadow:0 3px 0 #8E241E}
+.btn-bad:active:not(:disabled){box-shadow:0 1px 0 #8E241E}
 .btn-ghost{background:transparent;box-shadow:none;color:var(--ink-2);padding:12px 14px}
 .btn-ghost:hover{color:var(--ink);background:var(--sunk)}
-.btn-ghost:active{transform:none;box-shadow:none}
+.btn-ghost:active:not(:disabled){transform:none;box-shadow:none}
 .btn-ghost.danger{color:var(--fout)}
 .wide{width:100%}
 .big{padding:17px 22px;font-size:16px}
@@ -121,6 +123,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .lead h1{font-size:25px;margin:4px 0 8px}
 .lead p{margin:0;color:var(--ink-2);font-size:14.5px;max-width:58ch}
 .lead.slim{padding:18px 20px}
+.lead p+.btn{margin-top:16px}   /* comme .lead-actions : le bouton sous le texte ne le touche pas */
 .lead-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .sec{font-family:var(--display);font-size:13px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--ink-3);margin:26px 0 10px;display:flex;flex-direction:column;gap:2px}
 .sec-sub{font-family:var(--body);font-size:13px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink-3)}
@@ -424,6 +427,11 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .row{display:flex;gap:9px}
 
 /* ---------- lezen ---------- */
+.credit h2{margin:0 0 6px;font-size:16px}
+.credit p{margin:0;font-size:14.5px;color:var(--ink-2)}
+.credit .credit-line{margin-top:10px;padding:10px 12px;background:var(--sunk);border-radius:9px;font-size:13px;overflow-wrap:anywhere}
+.card .credit-links{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:8px}
+.credit-links a{color:var(--groen);font-size:14px;line-height:20px;padding:12px 0;text-decoration:underline}
 .lz-text{display:flex;flex-direction:column;gap:18px}
 .lz-nl{font-size:19px;line-height:1.7;margin:0}
 .lz-w{font:inherit;color:inherit;background:none;border:0;padding:2px 3px;margin:-2px;border-radius:4px;cursor:pointer}
@@ -533,6 +541,9 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .notice:active{transform:translateY(1px)}
 .notice b{font-family:var(--display);font-size:14px;display:block;margin-bottom:3px;color:var(--amber-deep)}
 .notice p{margin:0;font-size:13.5px;color:var(--ink-2)}
+/* l'avis de langue est posé sous .screen, hors de .wrap : il prend la largeur des cartes (.wrap moins ses 18 px de chaque côté) */
+.screen>.notice{width:calc(100% - 36px);max-width:604px;margin:14px auto 0}
+@media (min-width:900px){.screen>.notice{max-width:644px}}
 
 /* le nom néerlandais de l'unité, discret */
 .uc-title h2{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -557,6 +568,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .doc-block{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
 .doc-block h4{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:10px}
 .doc-line{margin:0;font-size:15px}
+.doc-block[data-doc="recordings"] .row{flex-wrap:wrap;margin-top:16px}   /* comme .lead-actions : de l'air sous les lignes */
 .doc-list{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:6px}
 .doc-list li{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:8px 11px;background:var(--sunk);border-radius:9px}
 .doc-list li.good{background:var(--goed-soft);color:var(--goed-deep)}
@@ -580,7 +592,9 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 
 /* --- personnalisation --- */
 .mine{display:flex;flex-direction:column;gap:5px;margin-bottom:9px;font-size:13px;color:var(--ink-3)}
-.mine .textin{font-size:15px;padding:10px 12px}
+.mine .textin{font-size:15px;padding:10px 12px;color:var(--ink)}
+.mine .textin::placeholder{color:var(--ink-3)}
+.set-note+.mine{margin-top:12px}
 
 /* --- phase 2 : échelons nommés, unité courante, nouveaux exercices --- */
 .pips{align-items:center;gap:4px}
@@ -634,7 +648,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 </head>
 <body>
 <div id="app"></div>
-<script>window.NL_CONFIG={supabaseUrl:"",supabaseAnonKey:""};</script>
+<script>window.NL_CONFIG={supabaseUrl:"",supabaseAnonKey:"",recordings:true};</script>
 <script>
 /* Vlaams — small shared helpers. No dependencies. */
 window.NL = window.NL || {};
@@ -1227,6 +1241,8 @@ NL.tables.fr = {
   unitGate: n => n === 1 ? 'Encore un élément à rencontrer avant l’unité suivante.' : 'Encore ' + n + ' éléments à rencontrer avant l’unité suivante.',
   currentUnit: 'À faire maintenant',
   setVoice: 'Voix et micro',
+  setVoiceRec: 'Le cours parle flamand avec une voix de synthèse, enregistrée d’avance : Piper nl_BE-nathalie-medium.',
+  setCredits: 'Sources et crédits',
   setDoctor: 'Tester le son et le micro',
   setStorage: 'Stockage :',
   setBackupNote: 'Une sauvegarde te suit d’un navigateur à l’autre, et reste utile même connecté : c’est la seule copie que tu tiens en main.',
@@ -1278,7 +1294,9 @@ NL.tables.fr = {
   docNoServiceIos: 'sur iPhone, seul Safari a ce service. Ouvre l’app dans Safari pour être noté.',
   docVoicesTotal: n => n + ' au total',
   docHeardYes: 'Bien — la synthèse vocale fonctionne.',
+  docHeardYesRec: 'Bien — le son fonctionne.',
   docHeardNo: 'Aucun son : vérifie le volume, puis installe la voix ci-dessous.',
+  docHeardNoRec: 'Aucun son : vérifie le volume et le mode silencieux, puis essaie les boutons de la partie « Les enregistrements du cours », plus bas.',
   docMic: 'Micro',
   docFixDone: 'Voix flamande installée',
   docFixDoneBody: name => 'Rien à faire : ' + name + ' est prête.',
@@ -1290,12 +1308,37 @@ NL.tables.fr = {
   docRecDenied: 'Autorisation refusée. Clique sur l’icône de cadenas dans la barre d’adresse pour l’accorder.',
   docRecNoMic: 'Aucun micro détecté sur cette machine.',
   docRecOther: 'Le micro n’est pas disponible ici.',
+  /* --- le docteur : les enregistrements du cours --- */
+  docRecTitle: 'Les enregistrements du cours',
+  docRecCount: (n, total) => 'Enregistrements sur cet appareil : ' + n + ' sur ' + total,
+  docRecUnknown: 'Enregistrements sur cet appareil : pas encore connus',
+  docRecNoStore: 'Ce navigateur ne garde pas les enregistrements : ils se jouent tant que tu es en ligne.',
+  docRecKept: 'Stockage gardé par le navigateur : oui',
+  docRecNotKept: 'Stockage gardé par le navigateur : non',
+  docRecKeptUnknown: 'Stockage gardé par le navigateur : pas connu',
+  docRecLastNone: 'Dernier son : aucun pour l’instant',
+  docRecLast: (src, ms) => 'Dernier son : ' + src + ', démarré après ' + ms + ' ms',
+  docRecLastWait: src => 'Dernier son : ' + src + ', pas encore démarré',
+  docRecSrcStored: 'gardé sur cet appareil',
+  docRecSrcRange: 'une plage du réseau',
+  docRecSrcWhole: 'tout le paquet du réseau',
+  docRecSrcDevice: 'la voix de l’appareil',
+  docRecNoSentence: 'Aucun enregistrement de la phrase test n’est connu sur cette page : les deux premiers boutons attendent.',
+  docRecNotStored: 'Pas encore gardé.',
+  docRecBtnStored: 'Enregistrement gardé',
+  docRecBtnRange: 'Enregistrement par plage',
+  docRecBtnDevice: 'Voix de l’appareil',
+  docRecBtnLate: 'Voix de l’appareil, 1,5 s après',
   capabilityFull: 'Complet',
   capabilityFullNote: 'Voix flamande et reconnaissance vocale : tout fonctionne, y compris la notation automatique de ce que tu dis.',
   capabilityScored: 'Noté, accent du nord',
   capabilityScoredNote: 'La reconnaissance fonctionne, mais la voix est néerlandaise du nord. Installe la voix flamande ci-dessous et tout fonctionnera.',
+  capabilityScoredRec: 'Noté, voix de l’appareil du nord',
+  capabilityScoredNoteRec: 'La reconnaissance fonctionne, et le cours parle avec ses enregistrements flamands. Seul ce qui n’en a pas est lu par la voix de cet appareil, néerlandaise du nord : installe la voix flamande ci-dessous pour cela.',
   capabilityNoVoice: 'Noté, sans voix néerlandaise',
   capabilityNoVoiceNote: 'La reconnaissance est disponible, mais aucune voix néerlandaise n’est installée : les modèles audio ne sonneront pas néerlandais. Installe la voix flamande ci-dessous.',
+  capabilityNoVoiceRec: 'Noté, appareil sans voix néerlandaise',
+  capabilityNoVoiceNoteRec: 'La reconnaissance est disponible, et le cours parle avec ses enregistrements flamands. Ce qui n’en a pas est lu par une voix qui n’est pas néerlandaise : installe la voix flamande ci-dessous pour cela.',
   capabilityRefused: 'Micro refusé',
   capabilityRefusedNote: 'Le navigateur a refusé l’accès au micro. Autorise-le avec l’icône de cadenas dans la barre d’adresse, puis teste le micro ci-dessous. En attendant, les exercices oraux te demandent de t’évaluer toi-même.',
   capabilityCompare: 'Enregistre et compare',
@@ -1306,8 +1349,13 @@ NL.tables.fr = {
   voiceNoteBe: 'Voix flamande trouvée.',
   voiceNoteNl: 'Seule une voix des Pays-Bas est installée : l’audio a donc l’accent du nord, avec un g raclé là où la Flandre utilise un g doux.',
   voiceNoteNone: 'Aucune voix néerlandaise trouvée. L’audio retombe sur la voix par défaut du navigateur et ne sonnera pas néerlandais.',
+  voiceNoteBeRec: 'Ton prénom, ta commune, ton employeur, tes mots à toi et quelques mots et phrases du cours n’ont pas d’enregistrement : la voix de cet appareil les lit, et elle est flamande.',
+  voiceNoteNlRec: 'Ton prénom, ta commune, ton employeur, tes mots à toi et quelques mots et phrases du cours n’ont pas d’enregistrement : la voix de cet appareil les lit, avec l’accent des Pays-Bas.',
+  voiceNoteNoneRec: 'Ton prénom, ta commune, ton employeur, tes mots à toi et quelques mots et phrases du cours n’ont pas d’enregistrement : la voix par défaut du navigateur les lit, et elle ne sonnera pas néerlandais.',
   voiceNorthTitle: 'Voix du nord des Pays-Bas',
   voiceNoneTitle: 'Aucune voix néerlandaise',
+  voiceNorthTitleRec: 'La voix de cet appareil vient des Pays-Bas',
+  voiceNoneTitleRec: 'Cet appareil n’a pas de voix néerlandaise à lui',
   voiceFix: 'Touche ici pour tester et corriger.',
   errTitle: 'Ce qui a cassé sur cet appareil',
   errNone: 'Aucune erreur enregistrée.',
@@ -1316,12 +1364,32 @@ NL.tables.fr = {
   errCopied: 'Copié.', errCopyByHand: 'Sélectionne le texte et copie-le à la main.',
   backupCopied: 'Copié.', backupCopyByHand: 'Sélectionne le texte et copie-le à la main.',
   docFixTitle: 'Installer la voix flamande sur Windows',
+  docFixRec: 'Le cours parle déjà flamand avec ses enregistrements. Cette voix ne lit que ce qui n’en a pas.',
   docFixSteps: [
     'Paramètres → Heure et langue → Langue et région',
     'Ajouter une langue → Nederlands (België)',
     'Coche « Voix » (Speech) dans les fonctionnalités facultatives',
     'Installe, puis reviens ici et clique sur Revérifier'
   ],
+  /* --- les sources du cours --- */
+  creditsTitle: 'D’où vient le cours',
+  creditsBody: 'Tout ce que le cours emprunte, avec sa licence. Le reste est écrit pour lui.',
+  creditsAll: 'Tous les détails',
+  creditsVoice: 'La voix',
+  creditsVoiceBody: 'Une voix de synthèse lit le cours en flamand : personne n’en a enregistré les phrases. Sa façon de dire les mots est contrôlée avec le Wiktionnaire néerlandais, quand il en donne la prononciation.',
+  creditsCard: 'La fiche de la voix', creditsHifi: 'Les enregistrements Hi-Fi TTS',
+  creditsTatoeba: 'Tatoeba : des phrases et leurs traductions',
+  creditsTatoebaBody: 'Les phrases d’exemple et des phrases des unités, sous CC BY 2.0 FR. Certaines traductions sont adaptées : les listes donnent l’auteur de chaque phrase et disent lesquelles.',
+  creditsListExamples: 'Les phrases d’exemple', creditsListA1: 'Les phrases des unités 13 à 34', creditsListA2: 'Les phrases des unités 35 à 56',
+  creditsWiktionary: 'Wiktionnaire néerlandais : des faits sur les mots',
+  creditsWiktionaryBody: 'Le genre des noms, et quels mots sont belges. Lus sur kaikki.org, sous CC BY-SA 3.0. Aucune définition n’est reprise.',
+  creditsListNouns: 'Les noms et leur genre',
+  creditsOpenTaal: 'OpenTaal : la liste de mots',
+  creditsOpenTaalBody: 'Elle contrôle l’orthographe du cours. Sous licence BSD révisée ou CC BY 3.0.',
+  creditsListWords: 'La liste de mots',
+  creditsTexts: 'Les textes à lire',
+  creditsTextsBody: 'Écrits pour le cours, traductions comprises.',
+  creditsSource: 'La source', creditsLicence: 'La licence',
   /* --- compte et synchro --- */
   accEyebrow: 'Compte',
   accTitle: 'Connecte-toi',
@@ -1643,7 +1711,9 @@ NL.tables.en = {
   unitGate: n => n === 1 ? 'One more item to meet before the next unit.' : n + ' more items to meet before the next unit.',
   currentUnit: 'To do now',
   setVoice: 'Voice and microphone',
+  setVoiceRec: 'The course speaks Flemish with a synthetic voice, recorded in advance: Piper nl_BE-nathalie-medium.',
   setDoctor: 'Test the sound and the microphone',
+  setCredits: 'Sources and credits',
   setStorage: 'Storage:',
   setBackupNote: 'A backup follows you from one browser to another, and stays useful even when signed in: it is the only copy you hold in your hands.',
   copyText: 'Copy the text', copy: 'Copy', pasteBackup: 'Paste a backup',
@@ -1694,7 +1764,9 @@ NL.tables.en = {
   docNoServiceIos: 'on iPhone, only Safari has this service. Open the app in Safari to be scored.',
   docVoicesTotal: n => n + ' in total',
   docHeardYes: 'Good — speech synthesis works.',
+  docHeardYesRec: 'Good — the sound works.',
   docHeardNo: 'No sound: check the volume, then install the voice below.',
+  docHeardNoRec: 'No sound: check the volume and the silent switch, then try the buttons under “The course’s recordings” below.',
   docMic: 'Microphone',
   docFixDone: 'Flemish voice installed',
   docFixDoneBody: name => 'Nothing to do: ' + name + ' is ready.',
@@ -1706,12 +1778,37 @@ NL.tables.en = {
   docRecDenied: 'Permission refused. Click the padlock icon in the address bar to grant it.',
   docRecNoMic: 'No microphone detected on this machine.',
   docRecOther: 'The microphone is not available here.',
+  /* --- the doctor: the course's recordings --- */
+  docRecTitle: 'The course’s recordings',
+  docRecCount: (n, total) => 'Recordings on this device: ' + n + ' of ' + total,
+  docRecUnknown: 'Recordings on this device: not known yet',
+  docRecNoStore: 'This browser keeps no recordings: they play while you are online.',
+  docRecKept: 'Storage kept by the browser: yes',
+  docRecNotKept: 'Storage kept by the browser: no',
+  docRecKeptUnknown: 'Storage kept by the browser: not known',
+  docRecLastNone: 'Last sound: none yet',
+  docRecLast: (src, ms) => 'Last sound: ' + src + ', started after ' + ms + ' ms',
+  docRecLastWait: src => 'Last sound: ' + src + ', has not started',
+  docRecSrcStored: 'kept on this device',
+  docRecSrcRange: 'a range from the network',
+  docRecSrcWhole: 'the whole pack from the network',
+  docRecSrcDevice: 'the device’s voice',
+  docRecNoSentence: 'No recording of the test sentence is known on this page: the first two buttons wait.',
+  docRecNotStored: 'Not stored yet.',
+  docRecBtnStored: 'Kept recording',
+  docRecBtnRange: 'Recording by range',
+  docRecBtnDevice: 'Device voice',
+  docRecBtnLate: 'Device voice, 1.5 s later',
   capabilityFull: 'Full',
   capabilityFullNote: 'Flemish voice and speech recognition: everything works, including automatic scoring of what you say.',
   capabilityScored: 'Scored, northern accent',
   capabilityScoredNote: 'Recognition works, but the voice is northern Dutch. Install the Flemish voice below and everything will work.',
+  capabilityScoredRec: 'Scored, northern device voice',
+  capabilityScoredNoteRec: 'Recognition works, and the course speaks with its Flemish recordings. Only what has none is read by this device’s voice, which is northern Dutch: install the Flemish voice below for that.',
   capabilityNoVoice: 'Scored, no Dutch voice',
   capabilityNoVoiceNote: 'Recognition is available, but no Dutch voice is installed: the audio models will not sound Dutch. Install the Flemish voice below.',
+  capabilityNoVoiceRec: 'Scored, no Dutch device voice',
+  capabilityNoVoiceNoteRec: 'Recognition is available, and the course speaks with its Flemish recordings. What has none is read by a voice that is not Dutch: install the Flemish voice below for that.',
   capabilityRefused: 'Microphone refused',
   capabilityRefusedNote: 'The browser refused access to the microphone. Allow it with the padlock icon in the address bar, then test the microphone below. Meanwhile, spoken exercises ask you to rate yourself.',
   capabilityCompare: 'Record and compare',
@@ -1722,8 +1819,13 @@ NL.tables.en = {
   voiceNoteBe: 'Flemish voice found.',
   voiceNoteNl: 'Only a voice from the Netherlands is installed: the audio therefore has the northern accent, with a scraped g where Flanders uses a soft g.',
   voiceNoteNone: 'No Dutch voice found. The audio falls back on the browser’s default voice and will not sound Dutch.',
+  voiceNoteBeRec: 'Your name, town, company and own words, and some of the course’s words and sentences, have no recording: this device’s voice reads them, and it is Flemish.',
+  voiceNoteNlRec: 'Your name, town, company and own words, and some of the course’s words and sentences, have no recording: this device’s voice reads them, with the accent of the Netherlands.',
+  voiceNoteNoneRec: 'Your name, town, company and own words, and some of the course’s words and sentences, have no recording: the browser’s default voice reads them, and it will not sound Dutch.',
   voiceNorthTitle: 'Voice from the north of the Netherlands',
   voiceNoneTitle: 'No Dutch voice',
+  voiceNorthTitleRec: 'This device’s own voice is from the Netherlands',
+  voiceNoneTitleRec: 'This device has no Dutch voice of its own',
   voiceFix: 'Tap here to test and fix.',
   errTitle: 'What broke on this device',
   errNone: 'No error recorded.',
@@ -1732,12 +1834,32 @@ NL.tables.en = {
   errCopied: 'Copied.', errCopyByHand: 'Select the text and copy it by hand.',
   backupCopied: 'Copied.', backupCopyByHand: 'Select the text and copy it by hand.',
   docFixTitle: 'Install the Flemish voice on Windows',
+  docFixRec: 'The course already speaks Flemish with its recordings. This voice reads only what has none.',
   docFixSteps: [
     'Settings → Time & language → Language & region',
     'Add a language → Nederlands (België)',
     'Tick “Speech” in the optional features',
     'Install, then come back here and click Check again'
   ],
+  /* --- the sources of the course --- */
+  creditsTitle: 'Where the course comes from',
+  creditsBody: 'Everything the course borrows, with its licence. The rest is written for it.',
+  creditsAll: 'All the details',
+  creditsVoice: 'The voice',
+  creditsVoiceBody: 'A synthetic voice reads the course in Flemish: nobody recorded its sentences. How it says the words is checked against the Dutch Wiktionary, wherever that gives a pronunciation.',
+  creditsCard: 'The voice’s card', creditsHifi: 'The Hi-Fi TTS recordings',
+  creditsTatoeba: 'Tatoeba: sentences and their translations',
+  creditsTatoebaBody: 'Example sentences and phrases, under CC BY 2.0 FR. Some translations are adapted: the lists give the author of each sentence and say which.',
+  creditsListExamples: 'The example sentences', creditsListA1: 'The phrases of units 13 to 34', creditsListA2: 'The phrases of units 35 to 56',
+  creditsWiktionary: 'Dutch Wiktionary: facts about words',
+  creditsWiktionaryBody: 'The gender of nouns, and which words are Belgian. Read through kaikki.org, under CC BY-SA 3.0. No definition is copied.',
+  creditsListNouns: 'The nouns and their gender',
+  creditsOpenTaal: 'OpenTaal: the word list',
+  creditsOpenTaalBody: 'It checks the spelling of the course. Under the revised BSD licence or CC BY 3.0.',
+  creditsListWords: 'The word list',
+  creditsTexts: 'The texts to read',
+  creditsTextsBody: 'Written for the course, translations included.',
+  creditsSource: 'The source', creditsLicence: 'The licence',
   /* --- compte et synchro --- */
   accEyebrow: 'Account',
   accTitle: 'Sign in',
@@ -2715,18 +2837,25 @@ NL.speech = (function () {
   }
 
   const canSpeak = () => 'speechSynthesis' in window;
-  const voiceInfo = () => ({
-    quality,                                  // 'be' | 'nl' | 'none' | 'unknown'
-    name: voiceNow() ? voiceNow().name : null,
-    lang: voiceNow() ? voiceNow().lang : null,
-    noteKey: quality === 'be' ? 'voiceNoteBe'
-      : quality === 'nl' ? 'voiceNoteNl'
-        : 'voiceNoteNone'
-  });
+  /* noteKey et titleKey : l'avis sur la voix de l'appareil, deux clés de NL.t. Sur une page qui joue ses enregistrements
+     (NL.recordings.on()), cette voix ne lit plus que ce qui n'en a pas : les clés finissent alors par Rec. */
+  const voiceInfo = () => {
+    const rec = NL.recordings && NL.recordings.on() ? 'Rec' : '';
+    return {
+      quality,                                // 'be' | 'nl' | 'none' | 'unknown'
+      name: voiceNow() ? voiceNow().name : null,
+      lang: voiceNow() ? voiceNow().lang : null,
+      noteKey: (quality === 'be' ? 'voiceNoteBe'
+        : quality === 'nl' ? 'voiceNoteNl'
+          : 'voiceNoteNone') + rec,
+      titleKey: (quality === 'nl' ? 'voiceNorthTitle' : 'voiceNoneTitle') + rec
+    };
+  };
 
   let lastSpoken = 0;
-  function say(text, opts) {
-    opts = opts || {};
+  /* The device's voice: the body say had before the recordings, plus one line: `started` is the listener for the
+     utterance's start that NL.recordings hands out when its flag is on (null otherwise: no listener is set). */
+  function sayOnDevice(text, opts, started) {
     if (!canSpeak() || !text) return;
     try {
       speechSynthesis.cancel();
@@ -2737,11 +2866,31 @@ NL.speech = (function () {
       u.rate = opts.rate || 1;
       u.pitch = 1;
       if (opts.onend) u.onend = opts.onend;
+      if (started) u.onstart = started;
       lastSpoken = Date.now();
       speechSynthesis.speak(u);
     } catch (e) {}
   }
-  const stop = () => { try { speechSynthesis.cancel(); } catch (e) {} };
+  /* A recording (NL.recordings, loaded after this file) wins when there is one for this exact text and
+     the caller did not ask for the device (opts.device); the device's voice is its fallback. A page
+     loaded without that file, or without the flag, speaks as it always did. */
+  function say(text, opts) {
+    opts = opts || {};
+    if (!text) return;
+    const rec = NL.recordings;
+    if (rec && !opts.device && rec.has(text)) {
+      stop();
+      rec.play(text, opts, (o, started) => sayOnDevice(text, o, started));
+      return;
+    }
+    let started = null;
+    if (rec) { rec.stop(); started = rec.note(text, 'device', null); }
+    sayOnDevice(text, opts, started);
+  }
+  const stop = () => {
+    try { speechSynthesis.cancel(); } catch (e) {}
+    if (NL.recordings) NL.recordings.stop();
+  };
 
   /* ---------------- in: speech recognition ---------------- */
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
@@ -2979,6 +3128,404 @@ NL.speech = (function () {
     canListen, listenBlocked, noService, listen, abort, finish, score, ratio, micRefused,
     canRecord, hasRecording, record, stopRecord, playRecording, playBoth, clearRecording, capability, browserName
   };
+})();
+</script>
+<script>
+/* Les enregistrements du cours, joués à la place de la voix de l'appareil là où il y en a un.
+   NL.audio est celui des bips de l'interface, et « enregistrement » est, dans speech.js, la voix
+   de l'apprenant : ceci est NL.recordings, et il n'a rien à voir avec eux.
+
+   Sans NL_CONFIG.recordings === true (index.html le pose, artifact.html jamais), has() est
+   toujours faux et rien n'est jamais demandé au réseau : say parle sur l'appareil, comme avant.
+   La clé d'un enregistrement est le texte exact que la page remet à say, noms par défaut remplis
+   (« Ik heet Tom. ») : un autre nom, un mot de l'apprenant, un texte absent de la table, c'est la
+   voix de l'appareil. Aucune normalisation, aucune ligne de plus : la table est celle de
+   audio/index.json. */
+NL.recordings = (function () {
+  'use strict';
+  const WAIT_MS = 1200;      // sans « playing » plus tôt, la voix de l'appareil prend le relais
+  const MEMORY = 50;         // les derniers enregistrements joués, gardés en mémoire
+
+  const on = () => !!(window.NL_CONFIG && window.NL_CONFIG.recordings === true);
+
+  let table = null, loading = null, el = null, cur = null, last = null, pending = null;
+  const mem = [];            // { text, bytes, source }, le plus récent à la fin
+  const fns = [];            // les écouteurs de last() : listen(fn)
+  const tell = () => { fns.slice().forEach(f => { try { f(); } catch (e) {} }); };
+
+  /* ---------------- la table ---------------- */
+  function adopt(ix) {
+    if (!ix || ix.version !== 1 || !Array.isArray(ix.packs)) throw new Error('index');
+    const t = new Map();
+    ix.packs.forEach(p => p.recordings.forEach(r => {
+      if (!t.has(r[0])) t.set(r[0], { file: p.file, offset: r[1], length: r[2], size: p.bytes });
+    }));
+    table = t;
+    return true;
+  }
+  /* L'index n'est lu qu'ici ; tant qu'il n'est pas arrivé, ou s'il échoue, la voix de l'appareil parle. */
+  function load() {
+    if (!on() || typeof fetch !== 'function') return Promise.resolve(false);
+    if (!loading) {
+      loading = Promise.resolve()
+        .then(() => fetch('audio/index.json', { cache: 'no-store' }))
+        .then(r => { if (!r.ok) throw new Error('status'); return r.json(); })
+        .then(adopt)
+        .catch(fromKept);
+    }
+    return loading;
+  }
+  /* Le réseau a échoué : la table gardée par NL.packs, si elle existe ; la prochaine load() demandera de nouveau le réseau. */
+  function fromKept() {
+    loading = null;
+    if (!NL.packs) return false;
+    return Promise.resolve(NL.packs.index()).then(ix => (ix ? adopt(ix) : false)).catch(() => false);
+  }
+  const canPlay = () => typeof Audio === 'function' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function';
+  const has = text => on() && !!table && canPlay() && typeof text === 'string' && table.has(text);
+
+  /* ---------------- les octets : mémoire, puis (tâche 6) le paquet gardé, puis une plage du paquet ---------------- */
+  /* Un texte n'occupe qu'une place : deux say du même texte avant l'arrivée des octets le remettent à la fin. */
+  function remember(text, bytes, source) {
+    const i = mem.findIndex(m => m.text === text);
+    if (i >= 0) mem.splice(i, 1);
+    mem.push({ text, bytes, source });
+    if (mem.length > MEMORY) mem.shift();
+    return { bytes, source };
+  }
+  /* Le paquet gardé (NL.packs, Cache Storage). Rend Promise<Uint8Array | null>, et ne rejette jamais : null passe à la plage. */
+  function fromStore(text) {
+    try {
+      if (!NL.packs) return Promise.resolve(null);
+      return Promise.resolve(NL.packs.stored(text)).then(b => b || null, () => null);
+    } catch (e) { return Promise.resolve(null); }
+  }
+
+  function fromRange(text) {
+    const e = table.get(text);
+    return fetch('audio/' + e.file, { headers: { Range: 'bytes=' + e.offset + '-' + (e.offset + e.length - 1) }, cache: 'no-store' })
+      .then(r => {
+        if (r.status !== 200 && r.status !== 206) throw new Error('status');
+        return r.arrayBuffer().then(buf => {
+          const all = new Uint8Array(buf);
+          if (r.status === 206) {
+            if (all.length !== e.length) throw new Error('length');
+            return { bytes: all, source: 'range' };
+          }
+          if (all.length !== e.size) throw new Error('size');
+          return { bytes: all.slice(e.offset, e.offset + e.length), source: 'whole' };
+        });
+      });
+  }
+  function bytesFor(text, opts) {
+    // la plage du docteur passe la mémoire et le paquet gardé, et ce qu'elle rend remplace l'entrée en mémoire
+    if (opts && opts.range) return fromRange(text).then(r => remember(text, r.bytes, r.source));
+    const m = mem.find(x => x.text === text);
+    if (m) return Promise.resolve(remember(text, m.bytes, m.source));
+    return fromStore(text).then(b => (b ? remember(text, b, 'stored') : fromRange(text).then(r => remember(text, r.bytes, r.source))));
+  }
+
+  /* ---------------- l'élément, un seul pour la page ---------------- */
+  const setRate = (a, r) => {
+    a.defaultPlaybackRate = r; a.playbackRate = r;
+    a.preservesPitch = true; a.webkitPreservesPitch = true;
+  };
+  /* Un jeu d'événements pour tous les sons : celui de l'enregistrement en cours seulement compte. */
+  function element() {
+    if (el) return el;
+    el = new Audio();
+    el.addEventListener('playing', () => {
+      const p = cur;
+      if (!p || p.dead) { el.pause(); return; }       // arrivé après coup : plus rien ne doit sonner
+      if (el.src !== p.url) return;                   // l'amorce silencieuse, ou une source plus ancienne
+      clearTimeout(p.timer);
+      setRate(el, p.rate);
+      if (!p.started) { p.started = true; pending = null; last = { text: p.text, source: p.source, ms: Date.now() - p.t0 }; tell(); }
+    });
+    el.addEventListener('ended', () => {
+      const p = cur;
+      if (!p || p.dead || el.src !== p.url) return;
+      release(p);
+      p.end();
+    });
+    el.addEventListener('error', () => {
+      const p = cur;
+      if (p && !p.dead && el.src === p.url) p.giveUp();
+    });
+    return el;
+  }
+  function release(p) {
+    p.dead = true;
+    clearTimeout(p.timer);
+    if (p.url) { try { URL.revokeObjectURL(p.url); } catch (e) {} p.url = null; }
+  }
+  function kill(p) {
+    release(p);
+    try { if (el) el.pause(); } catch (e) {}
+  }
+
+  /* ---------------- jouer, s'arrêter ---------------- */
+  /* say a déjà fait stop() : aucun son plus ancien ne vit. fallback(opts) est la voix de l'appareil, appelée
+     au plus une fois, avec le onend de l'appelant, qui ne part donc qu'une fois, de l'un ou l'autre son. */
+  function play(text, opts, fallback) {
+    opts = opts || {};
+    const a = element();
+    const p = cur = { text, t0: Date.now(), rate: opts.rate || 1, dead: false, started: false, url: null, source: null, timer: null };
+    p.end = () => { if (opts.onend) opts.onend(); };
+    p.giveUp = () => {
+      if (p.dead) return;
+      kill(p);
+      const started = note(text, 'device', null, p.t0);
+      fallback(Object.assign({}, opts, { onend: p.end }), started);
+    };
+    p.timer = setTimeout(p.giveUp, WAIT_MS);
+    bytesFor(text, opts).then(r => {
+      if (p.dead) return;                              // un say plus récent est passé devant
+      p.source = r.source;
+      try {
+        p.url = URL.createObjectURL(new Blob([r.bytes], { type: 'audio/mpeg' }));
+        a.src = p.url;
+        setRate(a, p.rate);                            // après src : le navigateur remet le débit à zéro
+        const pr = a.play();
+        if (pr && pr.catch) pr.catch(() => p.giveUp());
+      } catch (e) { p.giveUp(); }
+    }, () => p.giveUp());
+    return true;
+  }
+  function stop() {
+    pending = null;                                     // le « start » d'un énoncé annulé ne compte plus
+    if (cur) { kill(cur); cur = null; }
+  }
+  /* Ce que le docteur lit : le dernier son, d'où il est venu, après combien de ms depuis le say (since, le now de
+     l'appel par défaut). ms null : le son n'a pas encore démarré ; la voix de l'appareil rend alors la fonction à
+     poser sur le « start » de son énoncé, qui compte le temps une fois, et seulement si ce son est encore le dernier. */
+  function note(text, source, ms, since) {
+    if (!on()) return null;
+    const e = last = { text, source, ms };
+    pending = null;
+    if (ms !== null) { tell(); return null; }
+    pending = e;
+    tell();
+    const t0 = since === undefined ? Date.now() : since;
+    return () => { if (pending === e) { pending = null; e.ms = Date.now() - t0; tell(); } };
+  }
+
+  /* ---------------- l'amorce : le premier toucher libère l'élément et la voix ---------------- */
+  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  function silentWav() {
+    const b = new Uint8Array(60), v = new DataView(b.buffer);
+    const tag = (at, s) => { for (let i = 0; i < 4; i++) b[at + i] = s.charCodeAt(i); };
+    tag(0, 'RIFF'); v.setUint32(4, 52, true); tag(8, 'WAVE'); tag(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    tag(36, 'data'); v.setUint32(40, 16, true);                // puis 8 échantillons à zéro
+    let s = '';
+    for (let i = 0; i < b.length; i += 3) {
+      const n = (b[i] << 16) | (b[i + 1] << 8) | b[i + 2];
+      s += B64[n >> 18] + B64[(n >> 12) & 63] + B64[(n >> 6) & 63] + B64[n & 63];
+    }
+    return 'data:audio/wav;base64,' + s;
+  }
+  function prime() {
+    if (!on() || (cur && !cur.dead)) return;
+    try {
+      if (typeof Audio === 'function') {
+        const a = element();
+        a.src = silentWav();
+        const pr = a.play();
+        if (pr && pr.catch) pr.catch(() => {});
+      }
+    } catch (e) {}
+    try {
+      if (typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance === 'function') {
+        const u = new SpeechSynthesisUtterance(' ');
+        u.volume = 0;
+        speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  }
+  function primeOnce() {
+    document.removeEventListener('click', primeOnce, true);
+    document.removeEventListener('keydown', primeOnce, true);
+    prime();
+  }
+  if (on() && typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('click', primeOnce, true);
+    document.addEventListener('keydown', primeOnce, true);
+  }
+
+  /* fn() est appelée, sans argument, à chaque changement de last() ; rend la fonction qui l'arrête. Aucune scrutation. */
+  function listen(fn) { fns.push(fn); return () => { const i = fns.indexOf(fn); if (i >= 0) fns.splice(i, 1); }; }
+
+  return { on, load, has, play, stop, prime, note, listen, last: () => last && { text: last.text, source: last.source, ms: last.ms }, WAIT_MS };
+})();
+</script>
+<script>
+/* Les paquets d'enregistrements, gardés sur l'appareil pour jouer hors ligne (D82).
+   Ils vivent dans Cache Storage, sous le seul nom « vlaams-audio » : aucune clé de stockage, aucun champ d'un
+   enregistrement, pas d'IndexedDB. sw.js ne répond à rien sous audio/, et ne touche pas à ce cache.
+
+   Sans NL_CONFIG.recordings === true, ou sans Cache Storage, start() ne fait rien : rien n'est demandé ni gardé, et les
+   enregistrements se jouent par plage tant qu'on est en ligne (recordings.js). Un paquet n'est gardé qu'entier, de la
+   longueur et du SHA-256 que audio/index.json donne ; un paquet qui échoue n'est pas gardé et arrête la file jusqu'au
+   prochain chargement ou au prochain événement « online ». */
+NL.packs = (function () {
+  'use strict';
+  const NAME = 'vlaams-audio';
+  const INDEX = 'audio/index.json';
+
+  let idx = null;                    // l'index connu : celui du réseau, sinon celui qui est gardé
+  let have = new Set();              // les fichiers que l'index nomme et que le cache tient
+  let running = null, bound = false, asked = false, persistedNow = null;
+  const fns = [];
+
+  const on = () => !!(NL.recordings && NL.recordings.on());
+  const store = () => (window.caches && typeof window.caches.open === 'function' ? window.caches : null);
+  /* La condition que pose start(), et celle que lit le docteur : le drapeau et Cache Storage. */
+  const canKeep = () => !!(on() && store());
+  const online = () => !(typeof navigator !== 'undefined' && navigator.onLine === false);
+  const tell = () => { fns.slice().forEach(f => { try { f(); } catch (e) {} }); };
+  const open = () => store().open(NAME);
+  const valid = ix => !!ix && ix.version === 1 && Array.isArray(ix.packs) &&
+    ix.packs.every(p => p && typeof p.file === 'string' && typeof p.bytes === 'number' && Array.isArray(p.recordings));
+
+  /* L'index gardé, ou null. */
+  const readKept = c => c.match(INDEX).then(r => (r ? r.json() : null)).then(ix => (valid(ix) ? ix : null), () => null);
+  function index() {
+    if (idx) return Promise.resolve(idx);
+    if (!store()) return Promise.resolve(null);
+    return open().then(readKept).catch(() => null);
+  }
+
+  /* Adopter un index, jeter les paquets qu'il ne nomme plus, compter ceux que le cache tient. */
+  function adopt(c, ix) {
+    idx = ix;
+    const named = new Set(ix.packs.map(p => p.file));
+    return c.keys().then(ks => {
+      have = new Set();
+      return Promise.all(ks.map(k => {
+        const m = /(?:^|\/)audio\/([^\/?#]+\.pack)(?:[?#]|$)/.exec(k.url);
+        if (!m) return null;
+        if (named.has(m[1])) { have.add(m[1]); return null; }
+        return c.delete('audio/' + m[1]);
+      }));
+    }).then(tell);
+  }
+
+  /* Les paquets à chercher : d'abord ceux des unités d'une séance commencée maintenant, demandées à compose() comme
+     l'écran d'accueil le fait ; puis ceux sans unité ; puis les autres unités, dans l'ordre du cours. */
+  function order(ix) {
+    const wanted = {};
+    try {
+      const c = NL.srs.compose('vandaag');
+      c.due.concat(c.fresh).forEach(it => { wanted[it.unit] = true; });
+    } catch (e) {}
+    const n = id => { const u = NL.content.unit(id); return u ? u.n : 1e9; };
+    const byUnit = (a, b) => n(a.unit) - n(b.unit);
+    const first = [], none = [], rest = [];
+    ix.packs.forEach(p => (p.unit === null ? none : wanted[p.unit] ? first : rest).push(p));
+    return first.sort(byUnit).concat(none, rest.sort(byUnit));
+  }
+
+  /* Le SHA-256 en hexadécimal, ou null là où crypto.subtle n'existe pas (la longueur seule est alors vérifiée). */
+  function sha(buf) {
+    const s = window.crypto && window.crypto.subtle;
+    if (!s || typeof s.digest !== 'function') return Promise.resolve(null);
+    return s.digest('SHA-256', buf).then(h => Array.prototype.map.call(new Uint8Array(h), b => (b < 16 ? '0' : '') + b.toString(16)).join(''));
+  }
+  function fetchPack(c, p) {
+    return fetch('audio/' + p.file, { cache: 'no-store' })
+      .then(r => { if (r.status !== 200) throw new Error('status'); return r.arrayBuffer(); })
+      .then(buf => {
+        if (buf.byteLength !== p.bytes) throw new Error('length');
+        return sha(buf).then(h => {
+          if (h !== null && h !== String(p.sha256).toLowerCase()) throw new Error('sha256');
+          return c.put('audio/' + p.file, new Response(buf, { headers: { 'content-type': 'application/octet-stream' } }));
+        });
+      });
+  }
+  /* Les entrées audio/ de tout autre cache sortent : un ancien worker les y a mises. */
+  function clean() {
+    return window.caches.keys().then(names => Promise.all(names.filter(k => k !== NAME).map(k =>
+      window.caches.open(k).then(c => c.keys().then(ks => Promise.all(ks.filter(x => /(?:^|\/)audio\//.test(x.url)).map(x => c.delete(x.url)))))
+    ))).catch(() => {});
+  }
+
+  /* L'index du réseau, gardé ; puis les paquets manquants, un à un. Un échec arrête la file (la promesse échoue). */
+  function refresh(c) {
+    return fetch(INDEX, { cache: 'no-store' })
+      .then(r => { if (!r.ok) throw new Error('status'); return r.json(); })
+      .then(ix => {
+        if (!valid(ix)) throw new Error('index');
+        return c.put(INDEX, new Response(JSON.stringify(ix), { headers: { 'content-type': 'application/json' } })).then(() => adopt(c, ix));
+      })
+      .then(() => { NL.recordings.load(); })
+      .then(() => {
+        const todo = order(idx).filter(p => !have.has(p.file));
+        const next = () => {
+          const p = todo.shift();
+          if (!p) return null;
+          return fetchPack(c, p).then(() => { have.add(p.file); return clean(); }).then(tell).then(next);
+        };
+        return next();
+      });
+  }
+  function run() {
+    if (running) return running;
+    running = Promise.resolve().then(() => {
+      if (!on() || !store()) return null;
+      return open().then(c => readKept(c).then(ix => (ix ? adopt(c, ix) : null)).then(() => (online() ? refresh(c) : null)));
+    }).then(() => { running = null; }, () => { running = null; });
+    return running;
+  }
+
+  /* Une seule demande par chargement, et seulement si le navigateur ne garde pas déjà le stockage. */
+  function persist() {
+    const s = typeof navigator !== 'undefined' && navigator.storage;
+    if (!s || typeof s.persisted !== 'function') return Promise.resolve();
+    return Promise.resolve().then(() => s.persisted()).then(v => {
+      persistedNow = !!v;
+      if (!v && !asked && typeof s.persist === 'function') { asked = true; return s.persist().then(g => { persistedNow = !!g; }); }
+      return null;
+    }).catch(() => {}).then(tell);
+  }
+
+  function start() {
+    try {
+      if (!canKeep()) return Promise.resolve();
+      if (!bound) { bound = true; window.addEventListener('online', run); }
+      return Promise.all([persist(), run()]).then(() => {});
+    } catch (e) { return Promise.resolve(); }
+  }
+
+  /* Les octets d'un enregistrement gardé, ou null : jamais un rejet, le lecteur passe alors à la plage. */
+  function stored(text) {
+    try {
+      if (!on() || !store()) return Promise.resolve(null);
+      return index().then(ix => {
+        if (!ix) return null;
+        let hit = null;
+        ix.packs.some(p => p.recordings.some(r => { if (r[0] === text) { hit = { p, r }; return true; } return false; }));
+        if (!hit) return null;
+        return open().then(c => c.match('audio/' + hit.p.file)).then(res => (res ? res.arrayBuffer() : null)).then(buf => {
+          if (!buf || buf.byteLength !== hit.p.bytes) return null;
+          return new Uint8Array(buf.slice(hit.r[1], hit.r[1] + hit.r[2]));
+        });
+      }).catch(() => null);
+    } catch (e) { return Promise.resolve(null); }
+  }
+
+  function count() {
+    let kept = 0, total = 0;
+    if (idx) idx.packs.forEach(p => { total += p.recordings.length; if (have.has(p.file)) kept += p.recordings.length; });
+    return { stored: kept, total };
+  }
+  function listen(fn) {
+    fns.push(fn);
+    return () => { const i = fns.indexOf(fn); if (i >= 0) fns.splice(i, 1); };
+  }
+
+  return { start, stored, index, count, persisted: () => persistedNow, listen, canKeep, NAME };
 })();
 </script>
 <script>
@@ -13354,7 +13901,7 @@ NL.ui = (function () {
     luisteren: '<path d="M4 13.5a8 8 0 0 1 16 0M4 13.5v3a2.5 2.5 0 0 0 5 0v-3M20 13.5v3a2.5 2.5 0 0 1-5 0v-3"/>',
     meer: '<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>'
   };
-  const UNDER_MEER = ['woorden', 'spiek', 'register', 'klanken', 'doctor', 'dehet', 'fouten', 'lezen'];
+  const UNDER_MEER = ['woorden', 'spiek', 'register', 'klanken', 'doctor', 'dehet', 'fouten', 'lezen', 'bronnen'];
   const FULLSCREEN = { sessie: 1, scenario: 1, doctor: 1, compte: 1 };
   /* Les écrans où un changement de langue attend, et son avis avec lui. */
   const LANG_WAITS = { sessie: 1, scenario: 1 };
@@ -13514,10 +14061,12 @@ NL.ui = (function () {
         (NL.sync.enabled ? accountBlock() : '') +
 
         '<div class="set-block"><h4>' + t.setVoice + '</h4>' +
+        (NL.recordings.on() ? '<p class="set-note">' + t.setVoiceRec + '</p>' : '') +
         '<p class="set-note ' + (v.quality === 'be' ? 'good' : 'warn') + '">' + esc(t[v.noteKey]) +
         (v.name ? ' <span class="muted">(' + esc(v.name) + ')</span>' : '') + '</p>' +
         '<p class="set-note ' + (mic ? 'warn' : 'good') + '">' + esc(micLine(mic)) + '</p>' +
-        '<button class="btn btn-blue wide" data-go="doctor">' + t.setDoctor + '</button></div>' +
+        '<button class="btn btn-blue wide" data-go="doctor">' + t.setDoctor + '</button>' +
+        '<button class="btn btn-ghost wide" data-go="bronnen">' + t.setCredits + '</button></div>' +
 
         '<div class="set-block"><h4>' + t.setExport + '</h4>' +
         '<p class="set-note muted">' + t.setStorage + ' ' + NL.state.storage + '. ' + t.setBackupNote + '</p>' +
@@ -14500,7 +15049,7 @@ NL.screens.sessie = (function () {
 
       if (v.quality !== 'be') {
         html += '<button class="notice" data-go="doctor">' +
-          '<b>' + (v.quality === 'nl' ? t.voiceNorthTitle : t.voiceNoneTitle) + '</b>' +
+          '<b>' + t[v.titleKey] + '</b>' +
           '<p>' + esc(t[v.noteKey]) + ' ' + t.voiceFix + '</p></button>';
       }
 
@@ -14786,8 +15335,8 @@ NL.screens.sessie = (function () {
           '<p>' + NL.gloss.quoted(s.outro) + '</p>' +
           '<div class="tally"><div class="tally-box gold"><div class="t-n">+12</div><div class="t-l">' + NL.t.tallyXp + '</div></div>' +
           '<div class="tally-box blue"><div class="t-n">' + P.spoken + '/' + P.tried + '</div><div class="t-l">' + NL.t.micSaidIt + '</div></div></div>' +
-          '<button class="btn btn-primary wide" data-step="again">' + NL.t.replay + '</button>' +
-          '<button class="btn btn-ghost wide" data-step="back">' + NL.t.scnBack + '</button></div>';
+          '<div class="done-actions"><button class="btn btn-primary wide" data-step="again">' + NL.t.replay + '</button>' +
+          '<button class="btn btn-ghost wide" data-step="back">' + NL.t.scnBack + '</button></div></div>';
       }
 
       return '<div class="lesson">' +
@@ -15325,14 +15874,14 @@ NL.screens.luisteren = (function () {
 <script>
 /* Lezen : le texte de chaque unité (D34–D38). La liste dit lequel est ouvert et lequel attend ; un
    texte se lit phrase à phrase, chaque mot se touche pour son sens, chaque phrase pour sa traduction,
-   et se fait lire quand l'appareil a une voix néerlandaise. Rien n'est noté, rien n'est écrit (D37) :
+   et se fait lire quand la page a ses enregistrements ou l'appareil une voix néerlandaise. Rien n'est noté, rien n'est écrit (D37) :
    ce qui est déplié (le mot touché, les traductions) tient au texte ouvert, en mémoire seulement. Il
    reste quand on revient au même texte sans passer par la liste, et tombe quand un autre s'ouvre. */
 (function () {
   const U = NL.util, esc = U.esc, ICON = NL.ex.ICON;
   /* Le mot touché ({ s: phrase, w: mot }) et les phrases dont la traduction est montrée, pour le texte ouvert. */
   let open = null, word = null, shown = {};
-  const voice = () => { const q = NL.speech.canSpeak() ? NL.speech.voiceInfo().quality : 'none'; return q === 'be' || q === 'nl'; };
+  const voice = () => { if (NL.recordings.on()) return true; const q = NL.speech.canSpeak() ? NL.speech.voiceInfo().quality : 'none'; return q === 'be' || q === 'nl'; };
 
   /* Le sens d'un mot : celui de l'élément du cours qu'il nomme, ou la glose du texte. Un mot qui nomme une
      phrase la montre d'abord, le mot touché en gras (« comme dans « Ik ben … » »), puis le sens de la phrase :
@@ -15406,6 +15955,62 @@ NL.screens.luisteren = (function () {
 })();
 </script>
 <script>
+/* Les sources du cours (D80, D87), depuis les réglages : la voix des enregistrements, puis chaque source
+   qu'ATTRIBUTION.md nomme, avec sa licence et un lien vers sa liste entière dans le dépôt, qui est public. Une source
+   ajoutée là s'ajoute ici : test/screens.js relit les titres d'ATTRIBUTION.md. La voix n'est nommée que sur une page qui
+   joue ses enregistrements (NL.recordings.on()) : artifact.html parle avec la voix de l'appareil. */
+NL.screens.bronnen = (function () {
+  'use strict';
+  const esc = NL.util.esc, t = NL.t;
+  const REPO = 'https://github.com/dahyousef/Vlaams/blob/main/';
+  /* Le crédit de la voix, mot pour mot celui d'ATTRIBUTION.md : il ne se traduit pas (test/player.js compare les deux). */
+  const CREDIT = 'Voice: Piper nl_BE-nathalie-medium; base model trained on Hi-Fi TTS (NVIDIA, CC BY 4.0, https://www.openslr.org/109/), reader Cori Samuel (LibriVox)';
+  /* Une source : son titre et son texte, deux clés de NL.t lues au dessin, et ses liens, [clé du libellé, adresse]. */
+  const VOICE = {
+    id: 'voice', titleKey: 'creditsVoice', bodyKey: 'creditsVoiceBody', credit: CREDIT,
+    links: [['creditsCard', REPO + 'docs/attribution/piper-nl_BE-nathalie-medium.MODEL_CARD'], ['creditsHifi', 'https://www.openslr.org/109/']]
+  };
+  const SOURCES = [
+    {
+      id: 'tatoeba', titleKey: 'creditsTatoeba', bodyKey: 'creditsTatoebaBody',
+      links: [['creditsListExamples', REPO + 'docs/attribution/tatoeba.tsv'], ['creditsListA1', REPO + 'docs/attribution/tatoeba-phrases.tsv'],
+        ['creditsListA2', REPO + 'docs/attribution/tatoeba-phrases.a2.tsv'], ['creditsLicence', 'https://creativecommons.org/licenses/by/2.0/fr/']]
+    },
+    {
+      id: 'wiktionary', titleKey: 'creditsWiktionary', bodyKey: 'creditsWiktionaryBody',
+      links: [['creditsListNouns', REPO + 'test/data/dehet.tsv'], ['creditsSource', 'https://kaikki.org/dictionary/Dutch/'],
+        ['creditsLicence', 'https://creativecommons.org/licenses/by-sa/3.0/']]
+    },
+    {
+      id: 'opentaal', titleKey: 'creditsOpenTaal', bodyKey: 'creditsOpenTaalBody',
+      links: [['creditsListWords', 'https://github.com/OpenTaal/opentaal-wordlist'],
+        ['creditsLicence', 'https://github.com/OpenTaal/opentaal-wordlist/blob/master/LICENSE.txt']]
+    },
+    { id: 'texts', titleKey: 'creditsTexts', bodyKey: 'creditsTextsBody', links: [] }
+  ];
+
+  /* `of` : la source, dite à qui n'entend que le lien. */
+  const link = (label, url, of) => '<a href="' + esc(url) + '" target="_blank" rel="noopener"' + (of ? ' aria-label="' + label + ' (' + of + ')"' : '') + '>' + label + '</a>';
+  const card = s => '<section class="card credit" data-source="' + s.id + '">' +
+    '<h2>' + t[s.titleKey] + '</h2><p>' + t[s.bodyKey] + '</p>' +
+    NL.ui.ifText(s.credit, 'p', 'credit-line', 'en') +
+    (s.links.length ? '<p class="credit-links">' + s.links.map(l => link(t[l[0]], l[1], t[s.titleKey])).join('') + '</p>' : '') +
+    '</section>';
+
+  return {
+    render() {
+      return '<div class="wrap">' +
+        '<button class="backlink" data-go="meer">' + NL.ui.I.back + ' ' + t.back + '</button>' +
+        '<section class="card lead slim"><span class="eyebrow">' + t.setCredits + '</span>' +
+        '<h1>' + t.creditsTitle + '</h1><p>' + t.creditsBody + '</p>' +
+        '<p class="credit-links">' + link(t.creditsAll, REPO + 'ATTRIBUTION.md') + '</p></section>' +
+        (NL.recordings.on() ? [VOICE] : []).concat(SOURCES).map(card).join('') +
+        '</div>';
+    }
+  };
+})();
+</script>
+<script>
 /* Ce qui résiste : les éléments le plus souvent ratés, et une séance pour les
    attaquer. Tout vient du journal des réponses, enregistré depuis le premier
    jour et qu'aucun écran n'avait jamais relu. */
@@ -15453,7 +16058,8 @@ NL.screens.doctor = (function () {
   'use strict';
   const esc = NL.util.esc, t = NL.t;
   const TEST = 'Goeiemorgen, alles goed met u?';
-  let S = { heard: null, mic: null, micKey: '', rec: 'idle' };
+  const LATE_MS = 1500;      // le quatrième bouton : la voix de l'appareil, après ce délai
+  let S = { played: false, heard: null, mic: null, micKey: '', rec: 'idle', notStored: false, late: null, taps: 0 };
 
   /* Le titre et la note de ce que l'appareil sait faire de la parole : deux clés de NL.t,
      lues au dessin comme home.js et shell.js lisent t[v.noteKey], car la langue a pu changer. */
@@ -15486,6 +16092,88 @@ NL.screens.doctor = (function () {
       '<button class="btn btn-ghost" data-act="errclear">' + t.errClear + '</button></div>';
   }
 
+  /* ---------------- les enregistrements du cours (tâche 7) ----------------
+     Le bloc et ses quatre boutons n'existent qu'avec le drapeau (NL.recordings.on()) : sans lui, l'écran est celui
+     d'avant. La phrase test est la dernière de audio/index.json ; une table qui ne la porte pas (ou pas encore) laisse
+     les deux boutons d'enregistrement sans effet, et le bloc le dit. */
+  /* La source du dernier son, dite par une clé de NL.t lue au dessin (la langue a pu changer). */
+  const SOURCES = { stored: 'docRecSrcStored', range: 'docRecSrcRange', whole: 'docRecSrcWhole', device: 'docRecSrcDevice' };
+  const recOn = () => !!(NL.recordings && NL.recordings.on() && NL.packs);   // le bloc lit NL.packs : sans lui, pas de bloc
+  const hasSentence = () => recOn() && NL.recordings.has(TEST);
+  const canStored = () => hasSentence() && NL.packs.canKeep();
+  const dis = ok => (ok ? '' : ' disabled');
+  /* Un texte qui décrit la voix de l'appareil comme celle du cours a une seconde forme, sa clé suivie de Rec, pour une page
+     qui joue ses enregistrements : cette voix n'y est plus que le filet. Un texte sans seconde forme se lit tel quel. */
+  const said = k => t[recOn() && t[k + 'Rec'] !== undefined ? k + 'Rec' : k];
+  let tableAsked = false;
+  /* Le docteur se redessine s'il est à l'écran. */
+  const again = () => { if (NL.ui.route === 'doctor') NL.ui.render(); };
+
+  function recordingsBlock() {
+    if (!recOn()) return '';
+    /* La table des enregistrements, une fois pour la page : load() est mémorisée, elle ne redemande rien ; sans Cache Storage
+       personne d'autre ne dit au docteur qu'elle est arrivée. */
+    if (!tableAsked) { tableAsked = true; NL.recordings.load().then(again); }
+    const canKeep = NL.packs.canKeep(), c = NL.packs.count(), kept = NL.packs.persisted(), last = NL.recordings.last();
+    const form = !canKeep ? 'nostore' : c.total > 0 ? 'count' : 'unknown';
+    const line = (doc, text, attrs) => '<p class="doc-line" data-doc="' + doc + '"' + (attrs || '') + '>' + esc(text) + '</p>';
+    let lastLine;
+    if (!last) lastLine = line('last', t.docRecLastNone, ' data-source="none" data-ms="none"');
+    else {
+      const src = t[SOURCES[last.source]] || last.source;
+      lastLine = line('last', last.ms === null ? t.docRecLastWait(src) : t.docRecLast(src, last.ms),
+        ' data-source="' + esc(last.source) + '" data-ms="' + (last.ms === null ? 'wait' : last.ms) + '" data-text="' + esc(last.text) + '"');
+    }
+    return '<section class="doc-block" data-doc="recordings">' +
+      '<h4>' + t.docRecTitle + '</h4>' +
+      line('count', form === 'nostore' ? t.docRecNoStore : form === 'count' ? t.docRecCount(c.stored, c.total) : t.docRecUnknown,
+        ' data-form="' + form + '"') +
+      (canKeep ? line('storage', kept === true ? t.docRecKept : kept === false ? t.docRecNotKept : t.docRecKeptUnknown,
+        ' data-kept="' + (kept === null ? 'unknown' : kept ? 'yes' : 'no') + '"') : '') +
+      lastLine +
+      (hasSentence() ? '' : line('nosentence', t.docRecNoSentence)) +
+      (S.notStored ? line('notstored', t.docRecNotStored) : '') +
+      '<div class="row">' +
+      '<button class="btn" data-act="rec-stored"' + dis(canStored()) + '>' + t.docRecBtnStored + '</button>' +
+      '<button class="btn" data-act="rec-range"' + dis(hasSentence()) + '>' + t.docRecBtnRange + '</button>' +
+      '<button class="btn" data-act="rec-device">' + t.docRecBtnDevice + '</button>' +
+      '<button class="btn" data-act="rec-late">' + t.docRecBtnLate + '</button>' +
+      '</div></section>';
+  }
+
+  /* Un son d'essai : opts dit lequel (rien : le chemin ordinaire ; range : le réseau ; device : la voix de l'appareil). */
+  function hear(opts) {
+    /* Le conseil du « non » parle de tout son de l'appareil (volume, interrupteur, boutons des enregistrements) : tout son joué d'ici
+       fait demander « avez-vous entendu ? », et un nouveau son efface l'avis d'avant. C'est ici, à l'unique endroit où ils partent. */
+    S.played = true; S.heard = null;
+    clearTimeout(S.late); S.late = null; S.notStored = false;
+    NL.speech.say(TEST, opts);
+    NL.ui.render();
+  }
+  function hearStored() {
+    clearTimeout(S.late); S.late = null;
+    const tap = ++S.taps;
+    if (!canStored()) return;
+    NL.packs.stored(TEST).then(b => {
+      /* La lecture d'un paquet prend du temps : un des quatre boutons touché depuis, ou l'écran quitté, elle ne fait rien. */
+      if (tap !== S.taps || NL.ui.route !== 'doctor') return;
+      if (b) hear({}); else { S.notStored = true; NL.ui.render(); }
+    });
+  }
+  function hearLate() {
+    clearTimeout(S.late);
+    S.taps++;
+    S.late = setTimeout(() => { S.late = null; if (NL.ui.route === 'doctor') hear({ device: true }); }, LATE_MS);
+  }
+  /* Le docteur apprend ici que le dernier son ou le nombre de paquets a changé, et se redessine s'il est à l'écran. */
+  if (recOn()) {
+    NL.recordings.listen(again);
+    NL.packs.listen(() => {
+      if (!S.notStored) { again(); return; }
+      NL.packs.stored(TEST).then(b => { if (b) S.notStored = false; again(); });
+    });
+  }
+
   function render() {
     const v = NL.speech.voiceInfo();
     const capability = NL.speech.capability();
@@ -15500,7 +16188,7 @@ NL.screens.doctor = (function () {
 
       '<section class="doc-capability ' + capability.id + '">' +
       '<span class="eyebrow">' + t.docCapabilityTitle + '</span>' +
-      '<h2>' + t[info.labelKey] + '</h2><p>' + t[info.noteKey] + '</p>' +
+      '<h2>' + said(info.labelKey) + '</h2><p>' + said(info.noteKey) + '</p>' +
       (capability.framed ? '<p class="doc-framed">' + t.docFramed + '</p>' : '') +
       '</section>' +
 
@@ -15517,10 +16205,12 @@ NL.screens.doctor = (function () {
       '<div class="row"><button class="btn btn-blue" data-act="play">' + t.docPlayTest + '</button>' +
       '<button class="btn" data-act="recheck">' + t.docRecheck + '</button></div>' +
       (S.heard === null
-        ? '<p class="doc-ask">' + t.docHeard + ' <button class="chip" data-act="heard-yes">' + t.yes + '</button> <button class="chip" data-act="heard-no">' + t.no + '</button></p>'
+        ? (!S.played ? '' : '<p class="doc-ask">' + t.docHeard + ' <button class="chip" data-act="heard-yes">' + t.yes + '</button> <button class="chip" data-act="heard-no">' + t.no + '</button></p>')
         : '<p class="doc-verdict ' + (S.heard ? 'good' : 'bad') + '">' +
-        (S.heard ? t.docHeardYes : t.docHeardNo) + '</p>') +
+        said(S.heard ? 'docHeardYes' : 'docHeardNo') + '</p>') +
       '</section>' +
+
+      recordingsBlock() +
 
       '<section class="doc-block">' +
       '<h4>' + t.docMic + '</h4>' +
@@ -15537,6 +16227,7 @@ NL.screens.doctor = (function () {
       (v.quality !== 'be'
         ? '<section class="doc-fix">' +
         '<h4>' + t.docFixTitle + '</h4>' +
+        (recOn() ? '<p class="small">' + t.docFixRec + '</p>' : '') +
         '<ol>' + t.docFixSteps.map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>' +
         '<p class="muted small">' + t.docFixNote + '</p>' +
         '<button class="btn btn-primary wide" data-act="recheck">' + t.docRecheck + '</button>' +
@@ -15551,10 +16242,14 @@ NL.screens.doctor = (function () {
     render,
     click(el, d) {
       if (d.act === 'back') { NL.ui.go('meer'); return; }
-      if (d.act === 'play') { S.heard = null; NL.speech.say(TEST); NL.ui.render(); return; }
+      if (d.act === 'play') { S.taps++; hear({}); return; }   // comme les quatre : un son d'essai en attente tombe
+      if (d.act === 'rec-stored') { hearStored(); return; }
+      if (d.act === 'rec-range') { if (hasSentence()) { S.taps++; hear({ range: true }); } return; }
+      if (d.act === 'rec-device') { if (recOn()) { S.taps++; hear({ device: true }); } return; }
+      if (d.act === 'rec-late') { if (recOn()) hearLate(); return; }
       if (d.act === 'heard-yes') { S.heard = true; NL.ui.render(); return; }
       if (d.act === 'heard-no') { S.heard = false; NL.ui.render(); return; }
-      if (d.act === 'recheck') { NL.speech.rescanVoices(); S.heard = null; NL.ui.render(); NL.ui.toast(t.docRechecked); return; }
+      if (d.act === 'recheck') { NL.speech.rescanVoices(); S.played = false; S.heard = null; NL.ui.render(); NL.ui.toast(t.docRechecked); return; }
       if (d.act === 'playrec') { NL.speech.playRecording(); return; }
       if (d.act === 'errclear') { NL.errlog.clear(); NL.ui.render(); return; }
       if (d.act === 'errcopy') {
@@ -15728,6 +16423,8 @@ NL.screens.compte = (function () {
       NL.state.touchDay();
       NL.ui.bind(root);
       NL.ui.boot();
+      /* The recordings' table, once the first screen is up; without the flag nothing is asked. */
+      if (NL.recordings.on()) { NL.recordings.load(); NL.packs.start(); }
       if (wiped) NL.ui.toast(NL.t.migrated);
       /* Compte : l'app s'affiche d'abord avec les données locales, la synchro
          suit en arrière-plan. Sans compte ni refus explicite, on propose la

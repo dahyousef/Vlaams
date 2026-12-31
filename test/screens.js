@@ -433,6 +433,7 @@ NL.state.open().then(async () => {
       NL.screens.scenario.click({ dataset: {} }, h.indexOf('data-step="next"') >= 0 ? { step: 'next' } : h.indexOf('data-choice=') >= 0 ? { choice: '0' } : { self: '1' });
     }
     ok(NL.screens.scenario.render('s-garage').indexOf('scn-done') >= 0, '« s-garage » does not play to its end for a learner at unit 34');
+    ok(/<div class="done-actions"><button[^>]*data-step="again"[^>]*>[^]*?<\/button><button[^>]*data-step="back"[^>]*>[^]*?<\/button><\/div>/.test(NL.screens.scenario.render('s-garage')), 'the two buttons at the end of « s-garage » do not sit in a .done-actions, so they touch');
     ok(JSON.stringify(NL.state.meta().scenariosDone) === JSON.stringify(ten.concat('s-garage')) && records() === before, 'playing « s-garage » did more than add its id to scenariosDone');
     console.log('  dix jouées, frontière 34 : ' + Object.keys(FOUR).length + ' conversations d’A2 listées sous leur voie, « ' + suggested + ' » proposée à l’accueil, « s-garage » jouée jusqu’au bout');
     fresh();
@@ -935,6 +936,27 @@ NL.state.open().then(async () => {
     /* Une tuile fermée ne répond pas comme une tuile qui s'ouvre : ni bord vert au survol, ni enfoncement au toucher. */
     ok(/border-color:\s*var\(--line\)/.test(rule('.tile-card.lz-locked:hover')), 'styles.css: a locked tile turns green on hover, as an open one does: .tile-card.lz-locked:hover {' + rule('.tile-card.lz-locked:hover') + '}');
     ok(/transform:\s*none/.test(rule('.tile-card.lz-locked:active')), 'styles.css: a locked tile sinks when pressed, as an open one does: .tile-card.lz-locked:active {' + rule('.tile-card.lz-locked:active') + '}');
+    /* Le bouton ordinaire est de la couleur de la carte qui le porte : sans cadre, il perd son haut et ses côtés. */
+    ok(/0 0 0 1px var\(--line-2\)/.test(rule('.btn')) && /\.btn:active:not\(:disabled\)\{[^}]*0 0 0 1px var\(--line-2\)/.test(css),
+      'styles.css: the default button has no ring, so on a card-coloured surface it looks cut off: .btn {' + rule('.btn') + '}');
+    /* L'avis de langue est un enfant direct de .screen, hors de .wrap : il a la largeur des cartes dessous (.wrap, moins ses 18 px de marge de chaque côté). */
+    ok(/\.screen>\.notice\{[^}]*width:\s*calc\(100% - 36px\)/.test(css) && /\.screen>\.notice\{[^}]*max-width:\s*604px/.test(css) && /min-width:900px\)\{\.screen>\.notice\{[^}]*max-width:\s*644px/.test(css),
+      'styles.css: the language notice has no .screen>.notice rule, so it is wider than the cards under it');
+    /* « Make it yours » : la valeur frappée a la couleur du texte, pas celle des indications, et l'étiquette a de l'air au-dessus. */
+    ok(/\.mine \.textin\{[^}]*color:\s*var\(--ink\)/.test(css) && /\.mine \.textin::placeholder\{[^}]*color:\s*var\(--ink-3\)/.test(css),
+      'styles.css: a value typed in « Make it yours » is as dim as a placeholder: .mine .textin has no color of its own');
+    ok(/\.set-note\+\.mine\{[^}]*margin-top:\s*1\d+px/.test(css), 'styles.css: the first label of « Make it yours » touches the note above it: no .set-note+.mine margin');
+    /* Un bouton fantôme, vert, rouge ou ambre enfoncé garde son aspect : le cadre gris de .btn:active (0,3,0) ne le couvre pas, sans !important. */
+    const pressed = sel => (new RegExp('(^|[}\\s])' + sel.replace(/[.:()]/g, '\\$&') + '\\s*\\{([^}]*)\\}').exec(css) || [])[2] || '';
+    ['.btn-ghost', '.btn-good', '.btn-bad', '.btn-primary', '.btn-blue'].forEach(k => {
+      const r = pressed(k + ':active:not(:disabled)');
+      ok(r !== '' && !/line-2/.test(r) && /box-shadow:\s*(none|0 1px 0 [^,;}]+)\s*(;|$)/.test(r),
+        'styles.css: a pressed ' + k + ' button shows the grey ring of .btn:active, its own rule is outranked: ' + k + ':active:not(:disabled) {' + r + '}');
+    });
+    ok(!/!important/.test(css.slice(css.indexOf('/* ---------- buttons'), css.indexOf('/* ---------- chrome'))), 'styles.css: the button rules use !important instead of specificity');
+    /* « Kept recording » (docteur) et « Add a word of my own » (Mes mots) ont de l'air au-dessus, comme les boutons sous un texte (.lead-actions : 16 px). */
+    ok(/\.doc-block\[data-doc="recordings"\] \.row\{[^}]*margin-top:\s*1\d+px/.test(css), 'styles.css: the row of « Kept recording » touches the line above it');
+    ok(/\.lead p\+\.btn\{[^}]*margin-top:\s*1\d+px/.test(css), 'styles.css: « Add a word of my own » touches the paragraph above it');
     /* La traduction et le mot touché suivent la langue d'affichage : en français, puis de retour en anglais. */
     const s0 = NL.content.texts()[0].sentences[0];
     tap({ act: 'word', s: '0', w: '0' });
@@ -977,6 +999,54 @@ NL.state.open().then(async () => {
     ok(list().indexOf(t.readOpen(3)) >= 0, 'with the course done, the list does not say « ' + t.readOpen(3) + ' »');
     Object.keys(tb).forEach(k => delete tb[k]); Object.assign(tb, keep); NL.content.refresh();
     console.log('  3 textes posés : fermés, un ouvert, tous ouverts ; un mot touché, une traduction dépliée');
+  }
+
+  console.log('\nBRONNEN — les sources du cours, depuis les réglages (D80, D87)');
+  {
+    const fs = require('fs'), path = require('path'), at = f => path.join(ROOT, f);
+    const doc = fs.readFileSync(at('ATTRIBUTION.md'), 'utf8').replace(/\r\n/g, '\n');
+    NL.ui.go('vandaag'); NL.ui.openSheet('instellingen');
+    ok(new RegExp('<button[^>]* data-go="bronnen">' + t.setCredits + '</button>').test(B.app.innerHTML), 'the settings do not lead to the sources');
+    B.tap({ go: 'bronnen' });
+    const page = B.app.innerHTML;
+    ok(page.indexOf('<h1>' + t.creditsTitle + '</h1>') >= 0 && page.indexOf('sheet-card') < 0, 'the settings\' button does not open the sources, the sheet closed');
+    ok(/nav-btn on" data-go="meer"/.test(page), 'on the sources, the Meer tab is not the one lit');
+    ok(/<button class="backlink" data-go="meer">/.test(page), 'the sources have no way back');
+    /* Chaque source d'ATTRIBUTION.md, par son titre de niveau deux, a sa carte : une source ajoutée là et oubliée ici
+       échoue, comme un titre que cette table ne connaît pas. La voix n'est nommée que sur une page qui la joue
+       (test/player.js, qui pose le drapeau). */
+    const CARDS = [[/^Wiktionnaire/, 'wiktionary'], [/^Tatoeba/, 'tatoeba'], [/^OpenTaal/, 'opentaal'], [/^Les textes de \*Lezen\*/, 'texts'], [/^Piper/, 'voice']];
+    const heads = (doc.match(/^## .*$/gm) || []).map(h => h.slice(3));
+    ok(heads.length >= 6, 'ATTRIBUTION.md: this check reads ' + heads.length + ' sources');
+    heads.forEach(h => {
+      const c = CARDS.find(x => x[0].test(h));
+      ok(!!c, 'ATTRIBUTION.md names a source the credits screen does not know: « ' + h + ' »');
+      if (c && c[1] !== 'voice') ok(page.indexOf('data-source="' + c[1] + '"') >= 0, 'the credits screen does not name « ' + h + ' »');
+    });
+    ok(page.indexOf('data-source="voice"') < 0 && !/nathalie/i.test(page), 'without recordings, the page credits a voice it does not play');
+    /* Chaque lien s'ouvre à côté de l'app, et la liste entière de chaque source est un fichier du dépôt qui existe. */
+    const links = (page.match(/<a [^>]*>/g) || []);
+    ok(links.length > 0 && links.every(a => /href="https:\/\/[^"]+"/.test(a) && a.indexOf('target="_blank"') >= 0 && a.indexOf('rel="noopener"') >= 0), 'a source\'s link is not https, or replaces the app: ' + links.join(' '));
+    const files = links.map(a => (/blob\/main\/([^"]+)"/.exec(a) || [])[1]).filter(Boolean);
+    files.forEach(f => ok(fs.existsSync(at(f)), 'the credits screen links to « ' + f + ' », which the repository does not hold'));
+    fs.readdirSync(at('docs/attribution')).filter(f => /\.tsv$/.test(f)).forEach(f =>
+      ok(files.indexOf('docs/attribution/' + f) >= 0, 'the credits screen does not link to docs/attribution/' + f));
+    /* Une licence nommée dans une carte y est liée, à la même version. */
+    const cards = page.split('<section class="card credit"').slice(1);
+    const CC = [['CC BY 2.0 FR', 'https://creativecommons.org/licenses/by/2.0/fr/'], ['CC BY-SA 3.0', 'https://creativecommons.org/licenses/by-sa/3.0/'], ['CC BY 3.0', 'https://github.com/OpenTaal/opentaal-wordlist/blob/master/LICENSE.txt']];
+    CC.forEach(c => ok(cards.some(k => k.indexOf(c[0]) >= 0 && k.indexOf('href="' + c[1] + '"') >= 0), 'the card that names « ' + c[0] + ' » does not link to ' + c[1]));
+    ok(cards.every(k => /data-source="texts"/.test(k) || (k.match(/<a /g) || []).length >= 2), 'a source has no list and no licence to open');
+    const said = links.map(a => (/aria-label="([^"]+)"/.exec(a) || [])[1]).filter(Boolean);
+    ok(said.length === links.length - 1 && new Set(said).size === said.length, 'two links are read out with the same words, or one without its source: ' + said.join(' / '));
+    ok(files.indexOf('ATTRIBUTION.md') >= 0, 'the credits screen does not link to ATTRIBUTION.md');
+    /* Les licences dites à l'écran sont celles d'ATTRIBUTION.md, dans les deux langues. */
+    ['fr', 'en'].forEach(l => {
+      NL.state.setMeta({ displayLang: l }); NL.lang.apply();
+      const txt = read('bronnen', NL.screens.bronnen ? NL.screens.bronnen.render() : '', l);
+      ['CC BY 2.0 FR', 'CC BY-SA 3.0', 'CC BY 3.0'].forEach(x => ok(txt.indexOf(x) >= 0 && doc.indexOf(x) >= 0, 'in ' + l + ', the licence « ' + x + ' » is not on the screen, or no longer in ATTRIBUTION.md'));
+      ok(txt.indexOf(NL.tables[l].creditsTitle) >= 0, 'in ' + l + ', the title is not in ' + l);
+    });
+    console.log('  ' + heads.length + ' titres d\'ATTRIBUTION.md, ' + links.length + ' liens, ' + files.length + ' fichiers du dépôt');
   }
 
   console.log('\n' + checks + ' checks, ' + (fails ? fails + ' FAILED' : 'SCREENS OK'));

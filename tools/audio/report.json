@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "strings": 3842,
+  "recorded": 3701,
+  "held": 141,
+  "bytes": 28115925,
+  "states": {
+    "confirmed": 3452,
+    "unconfirmed": 249,
+    "held": 141
+  },
+  "reasons": {
+    "no dictionary": 109,
+    "not given back": 140,
+    "uncorrected": 1,
+    "second voice": 61,
+    "reading": 47,
+    "both voices": 18,
+    "misread": 15
+  },
+  "owed": 0,
+  "partial": [],
+  "versions": {
+    "node": "v26.15.1",
+    "onnxruntime-web": "1.22.0",
+    "espeak-ng": "1.0.2",
+    "ear": "fdadc70836e6b028",
+    "ffmpeg": "ffmpeg version 9.0.2-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+    "voice": "548f604cdb246d5c"
+  }
+}
