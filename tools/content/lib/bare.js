@@ -12,7 +12,8 @@
      proseBare(B, w)         le refus de 6d.4 seul, pour un mot que B.bare tient
      hoeLangRefusal(at)      le refus de « hoe lang », at nommant le champ
      registerRefusal(where, item)  le refus d'un libellé de registre faux sur un « u » (item : { nl, fr, en }) ; null sinon
-     straightRefusal(at, side, text)  le refus d'une apostrophe droite dans une traduction écrite (side : en ou fr) ; null sinon
+     straightRefusal(at, side, text)  le refus d'une apostrophe droite dans une traduction que le cours écrit ou change
+                             (side : en ou fr) ; null sinon
 
    La règle de « hoe lang » reste dans test/lib/text.js : test/content.js la lit aussi, et rien sous test/, hors
    de test/tools/, ne requiert tools/. Ce module n'écrit que le refus (hoeLangRefusal) ; qui teste la règle la requiert de là. */
@@ -63,8 +64,8 @@ const hoeLangRefusal = at => at + ' writes « hoe lang »: the course writes the
 const registerRefusal = (where, item) => (hasU(item.nl) && /\((formal|informal)/.test(item.en) && item.en.indexOf(uTag(item.fr)) < 0
   ? where + '.en: « ' + item.nl + ' » says u and its English carries a register label: the label must be « ' + uTag(item.fr) + ' »' : null);
 
-/* Le refus d'une apostrophe droite dans une traduction écrite pour le cours (D17) : at nomme la phrase, side la langue (en ou fr),
-   text la traduction ; null quand elle n'en a pas. */
-const straightRefusal = (at, side, text) => (/'/.test(text) ? at + ': a written ' + side + ' writes a straight apostrophe « \' »: write « ’ »' : null);
+/* Le refus d'une apostrophe droite dans une traduction que le cours écrit (D17) ou change (D109) : at nomme la phrase, side la
+   langue (en ou fr), text la traduction ; null quand elle n'en a pas. Un côté laissé tel que Tatoeba l'écrit ne passe pas ici. */
+const straightRefusal = (at, side, text) => (/'/.test(text) ? at + ': ' + side + ', written or edited for the course, writes a straight apostrophe « \' »: write « ’ »' : null);
 
 module.exports = { bareOf, bareRefusals, wordRefusal, proseBare, hoeLangRefusal, registerRefusal, straightRefusal };
