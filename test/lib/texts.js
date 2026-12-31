@@ -16,8 +16,8 @@
      texts.count(sentences, ui, K)
                                   { words, outside } : ses mots, et ceux qui comptent dans les cinq
      texts.refs(sentences, ui, K) les raisons du meilleur élément (#161), une par mot ; [] si chaque mot nomme le
-                                  meilleur élément. À part de problems, qui tient les phrases ; refs tient
-                                  ce que chaque mot nomme
+                                  meilleur élément, et un mot dont il est une forme. À part de problems, qui
+                                  tient les phrases ; refs tient ce que chaque mot nomme
      texts.reasons(sentences, ui, K)
                                   problems puis refs : toutes les raisons d'un texte, celles que test/content.js
                                   et le Check du genre texts donnent l'un comme l'autre
@@ -27,15 +27,19 @@
    Un mot de nl est ce que NL.content.textWords y lit. words lui donne, dans le même ordre :
      - l'id d'un élément du cours, celui de sa première inscription (un mot fléchi nomme son mot :
        « werkt » nomme « werken ») ; une phrase ne couvre que les mots qu'elle écrit ;
-     - sa propre glose { fr, en }, pour un mot qu'aucune unité n'enseigne ;
+     - sa propre glose { fr, en }, pour un mot qu'aucune unité n'enseigne, ou pour un mot de SENSES pris dans un
+       autre sens que celui de son élément (« dat » : cela) ;
      - null, pour un jeton ({naam}, {stad}, {bedrijf}), un nombre, ou un nom propre qui n'ouvre pas la phrase.
    Un nom par défaut (Tom, Gent, Novatech) est refusé quoi que words lui donne : le texte écrit son jeton.
-   Un mot qu'un élément d'un seul mot enseigne, article compris (« de buurvrouw »), ne prend pas de glose propre.
+   Un mot qu'un élément d'un seul mot enseigne, article compris (« de buurvrouw »), ne prend pas de glose propre,
+   hors les mots de SENSES.
    Un élément d'une unité après n, et une glose propre, comptent dans les cinq (une fois par élément, une
-   fois par forme). Les noms, les nombres et les jetons ne comptent pas. */
+   fois par forme) ; la glose d'un mot de SENSES enseigné à l'unité n ou avant ne compte pas. Les noms, les
+   nombres et les jetons ne comptent pas. */
 const spelling = require('./spelling');
 const { oneLine, sig } = require('./text');
 const { tokenFreeWords } = require('./dutch');
+const sequence = require('./sequence');
 
 const LIMITS = { max: 150, shortUnits: 6, minShort: 40, min: 80, minByLevel: { A2: 100 }, glossed: 5 };
 
@@ -45,6 +49,20 @@ const floor = (ui, units) => ui < LIMITS.shortUnits ? LIMITS.minShort : LIMITS.m
 const TOKENS = ['{naam}', '{stad}', '{bedrijf}'];
 const pair = v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).sort().join() === 'en,fr' &&
   oneLine(v.fr) && oneLine(v.en);
+
+/* Les mots qui ont plusieurs sens (« dat » : que, cela) ou n'ont pas le leur dans une tournure (« goesting in »,
+   « met vakantie », « wat een weer », « al vijf jaar ») : leur phrase dit lequel (refs), ou leur propre glose (weigh). */
+const SENSES = new Set(['dat', 'weer', 'op', 'werk', 'half', 'een', 'in', 'met', 'wat', 'al']);
+
+/* Les formes d'un mot du cours que isForm() ne devine pas, par le néerlandais de son élément. */
+const OTHER_FORMS = new Map([
+  ['zijn', ['is', 'ben', 'bent', 'was', 'waren', 'geweest']],
+  ['jij', ['ge', 'gij']],
+  ['aankomen', ['kwam']],
+  ['dank u wel', ['merci']],
+  ['goedkeuren', ['keurt']],
+  ['een', ['één']]
+]);
 
 /* Ce que les règles lisent du cours : chaque élément (son unité, son genre, les mots qu'il écrit),
    les mots d'un seul mot par forme, la première unité de chaque forme, l'orthographe, les noms par défaut. */
@@ -65,6 +83,8 @@ function facts(NL, root) {
        dans ses mots comme dans la première unité de chaque forme. */
     const all = [...new Set(ws.concat(NL.content.textWords(x.nl).map(w => w.toLowerCase())))];
     items.set(id, { ui, kind, words: all, nl: x.nl });
+    /* Un mot porte aussi son néerlandais sans article et ses formes : ce que lit isForm(). */
+    if (kind === 'word') Object.assign(items.get(id), { bare: NL.util.bare(x.nl).toLowerCase(), forms: sequence.forms(Object.assign({}, x, { kind }), NL) });
     /* Un mot d'un seul mot, ou un nom avec son article (« de buurvrouw ») : le mot qu'il enseigne. */
     const one = ws.length === 1 ? ws[0] : ws.length === 2 && (ws[0] === 'de' || ws[0] === 'het') ? ws[1] : null;
     if (kind === 'word' && one && !wordItem.has(one)) wordItem.set(one, id);
@@ -99,6 +119,7 @@ function weigh(w, ref, first, ui, K) {
     return { count: it.ui > ui ? 'item:' + ref : '' };
   }
   if (!pair(ref)) return { why: '« ' + w + ' »: a word is an item id, a gloss { "fr": …, "en": … } (each one line), or null' };
+  if (K.wordItem.has(low) && SENSES.has(low)) return { count: K.items.get(K.wordItem.get(low)).ui <= ui ? '' : 'gloss:' + low };
   if (K.wordItem.has(low)) return { why: '« ' + w + ' » is taught by ' + K.wordItem.get(low) + ' (unit ' + (K.items.get(K.wordItem.get(low)).ui + 1) + '): name that item, not a gloss of its own' };
   return { count: 'gloss:' + low };
 }
@@ -147,10 +168,18 @@ function problems(sentences, ui, K) {
 /* Le meilleur élément (#161). Un mot qu'enseigne un élément d'un seul mot de l'unité ui ou d'avant nomme cet
    élément, pas une phrase qui l'écrit : le sens d'une phrase entière n'est pas celui du mot. « de » ou « het »
    nommé par une phrase devant un nom déjà vu qui prend cet article nomme ce nom ; nommant un mot, il nomme un
-   nom, et pas devant ce nom s'il prend l'autre article. Les mots de SENSES ont plusieurs sens (« dat » : que, cela)
-   ou n'ont pas le leur dans une tournure (« goesting in », « met vakantie », « wat een weer », « al vijf jaar ») :
-   leur phrase dit lequel. */
-const SENSES = new Set(['dat', 'weer', 'op', 'werk', 'half', 'een', 'in', 'met', 'wat', 'al']);
+   nom, et pas devant ce nom s'il prend l'autre article. Les mots de SENSES gardent leur phrase. Tout autre mot qui
+   nomme un élément d'un mot en est une forme (isForm), « een » excepté. */
+
+/* low est une forme du mot it : une de celles que sequence.forms devine, la même première lettre (le « ge » d'un
+   participe mis de côté : « gewerkt »), un morceau du mot (« nodigen » de « uitnodigen »), ou une d'OTHER_FORMS. Large
+   exprès : un autre mot de même première lettre passe (TESTING.md). */
+function isForm(low, it) {
+  const participle = /^ge(.+[dtn])$/.exec(low);
+  return it.forms.has(low) || low[0] === it.bare[0] || (!!participle && participle[1][0] === it.bare[0]) ||
+    it.bare.indexOf(low) >= 0 || (OTHER_FORMS.get(it.nl.toLowerCase()) || []).indexOf(low) >= 0;
+}
+
 function refs(sentences, ui, K) {
   const out = [];
   const taught = x => K.wordItem.has(x) && K.items.get(K.wordItem.get(x)).ui <= ui ? K.wordItem.get(x) : null;
@@ -176,7 +205,11 @@ function refs(sentences, ui, K) {
           out.push(at + 'is the article of « ' + ws[i + 1] + ' », taught by ' + said(noun) + ': name that item, not the phrase ' + r);
         return;
       }
-      if (it.kind !== 'phrase' || SENSES.has(low)) return;
+      if (it.kind === 'word') {
+        if (low !== 'een' && !isForm(low, it)) out.push(at + 'names ' + said(r) + ', which it is no form of: name its item, or gloss it');
+        return;
+      }
+      if (SENSES.has(low)) return;
       const own = taught(low);
       if (own) out.push(at + 'is taught by ' + said(own) + ': name that item, not the phrase ' + r);
     });

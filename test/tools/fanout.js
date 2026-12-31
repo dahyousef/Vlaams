@@ -1956,6 +1956,15 @@ module.exports = {
     const REFS = runTx('check.js', [path.join(R2, 'units-1-2')]);
     ok(!('current' in r2) && REFS.code === 1 && REFS.lines.some(l => l.indexOf('fail draft.json ' + u1.id + ': sentence 1: « ik » is taught by ') === 0),
       'Check refuse une phrase nommée là où un élément d\'un seul mot enseigne le mot, et une unité sans texte n\'a pas de current : ' + JSON.stringify([r2.current, REFS]));
+    /* Un second sens et une autre forme (#161), par check.js : « dat », enseigné à l'unité 13, porte sa propre glose ;
+       un mot qui n'est pas une forme de celui qu'il nomme est refusé. */
+    const S4 = Object.assign({}, S1, { words: [S1.words[0], u1.id + ':w0'].concat(S1.words.slice(2)) });
+    const checked2 = last => { put(path.join(R2, 'units-1-2'), 'draft.json', [{ id: u1.id, stamp: r2.stamp, sentences: Array(9).fill(S4).concat([last]) }]); return runTx('check.js', [path.join(R2, 'units-1-2')]); };
+    same(checked2({ nl: 'Hallo, ik ben {naam}, dat.', fr: 'Bonjour, je suis {naam}, cela.', en: 'Hello, I am {naam}, that.', words: S4.words.concat([{ fr: 'cela', en: 'that' }]) }),
+      { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows'] }, 'Check admet « dat » avec sa propre glose');
+    same(checked2(Object.assign({}, S4, { words: [u1.id + ':w0'].concat(S4.words.slice(1)) })),
+      { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u1.id + ': sentence 10: « Hallo » names ' + u1.id + ':w0 « ik » (unit 2), which it is no form of: name its item, or gloss it'] },
+      'Check refuse un mot qui n\'est pas une forme de celui qu\'il nomme');
     /* La page des textes, sous un texte repris, nomme chaque mot dont l'élément a changé depuis le texte du cours,
        ou dit qu'aucun n'a changé : la porte lit les changements, pas les phrases qu'elle a déjà lues (#161). */
     const RW = lotOf('ws-redraft'), IK = u1.id + ':w0', P0 = S1.words[1];

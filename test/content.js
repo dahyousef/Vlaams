@@ -658,7 +658,42 @@ NL.state.open().then(() => {
       brokenRefs('un article qui nomme un nom de l’autre article', { nl: 'Hallo, het buurvrouw.', fr: 'Bonjour, la voisine.', en: 'Hello, the neighbour.', words: [units[0].id + ':w0', BUUR, BUUR] }, uiOf(BUUR), 'which is no noun with « het »');
       brokenRefs('un article qui nomme son nom', { nl: 'Hallo, de buurvrouw.', fr: 'Bonjour, la voisine.', en: 'Hello, the neighbour.', words: [units[0].id + ':w0', BUUR, BUUR] }, uiOf(BUUR), '');
       brokenRefs('un article qui nomme un mot qui n’est pas un nom', { nl: 'Hallo, de buurvrouw.', fr: 'Bonjour, la voisine.', en: 'Hello, the neighbour.', words: [units[0].id + ':w0', IK, BUUR] }, uiOf(BUUR), 'names ' + IK + ' « ik » (unit ' + (uiOf(IK) + 1) + '), which is no noun with « de »');
-      brokenRefs('« de » devant le pluriel d’un nom en « het » (« de ramen »)', { nl: 'Hallo, de ramen.', fr: 'Bonjour, les fenêtres.', en: 'Hello, the windows.', words: [units[0].id + ':w0', RAAM, RAAM] }, uiOf(RAAM), ''); }
+      brokenRefs('« de » devant le pluriel d’un nom en « het » (« de ramen »)', { nl: 'Hallo, de ramen.', fr: 'Bonjour, les fenêtres.', en: 'Hello, the windows.', words: [units[0].id + ':w0', RAAM, RAAM] }, uiOf(RAAM), '');
+      /* Ce qui nomme un mot est une de ses formes (#161). Un mot du texte et l'élément qu'il nomme, à l'unité de cet
+         élément ; les formes d'OTHER_FORMS sont écrites ici, et non lues de test/lib/texts.js, pour qu'une forme ôtée
+         fasse échouer sa ligne. */
+      const HALLO = units[0].id + ':w0', named = nl => [...K.items].filter(([, y]) => y.kind === 'word' && y.nl === nl).map(([id]) => id)[0];
+      const naming = (w, id) => ({ nl: 'Hallo, ' + w + '.', fr: 'Bonjour.', en: 'Hello.', words: [HALLO, id] });
+      const noForm = (w, id) => '« ' + w + ' » names ' + id + ' « ' + K.items.get(id).nl + ' » (unit ' + (uiOf(id) + 1) + '), which it is no form of';
+      ['kabouter', 'moe'].forEach(w => brokenRefs('« ' + w + ' » qui nomme « hallo »', naming(w, HALLO), 0, noForm(w, HALLO)));
+      [['werkt', 'werken'], ['Oude', 'oud'], ['ramen', 'het raam'], ['gewerkt', 'werken'], ['genomen', 'nemen'], ['nodigen', 'uitnodigen'], ['u', 'dank u wel'],
+        ['is', 'zijn'], ['ben', 'zijn'], ['bent', 'zijn'], ['was', 'zijn'], ['waren', 'zijn'], ['geweest', 'zijn'], ['ge', 'jij'], ['gij', 'jij'],
+        ['kwam', 'aankomen'], ['merci', 'dank u wel'], ['keurt', 'goedkeuren'], ['één', 'een']].forEach(([w, nl]) => {
+        const id = named(nl);
+        brokenRefs('« ' + w + ' » est une forme de « ' + nl + ' »', naming(w, id), uiOf(id), '');
+        brokenRefs('« ' + w + ' » n’est pas une forme de « hallo »', naming(w, HALLO), uiOf(id), noForm(w, HALLO));
+      });
+      /* « ge » n'est mis de côté qu'au participe, et l'article d'un nom n'est pas sa première lettre. */
+      brokenRefs('« gezond » n’est pas un participe de « werken »', naming('gezond', named('werken')), uiOf(named('werken')), noForm('gezond', named('werken')));
+      brokenRefs('« hond » ne partage que l’article de « het raam »', naming('hond', RAAM), uiOf(RAAM), noForm('hond', RAAM));
+      brokenRefs('« een » est laissé hors de la règle', naming('een', HALLO), 0, ''); }
+    /* Un second sens (#161) : un mot de SENSES peut porter sa propre glose. Déjà enseigné, il ne compte pas dans les
+       cinq ; enseigné plus tard, il y compte. Un autre mot enseigné la refuse encore. */
+    { const glossed = (w, n) => {
+        const t = Array.from({ length: n / 4 }, () => JSON.parse(JSON.stringify(S1)));
+        t[0].nl = 'Hallo, ik ben {naam}, ' + w + '.'; t[0].words.push({ fr: 'x', en: 'y' });
+        return t;
+      };
+      ['dat', 'weer', 'op', 'werk', 'half', 'een', 'in', 'met', 'wat', 'al'].forEach(w => {
+        const at = K.items.get(K.wordItem.get(w)).ui, seen = [at, at - 1].filter(ui => ui >= 0).map(ui => [TX.problems(glossed(w, 80), ui, K), TX.count(glossed(w, 80), ui, K).outside.filter(x => x === 'gloss:' + w)]);
+        ok(JSON.stringify(seen) === JSON.stringify([[[], []], [[], ['gloss:' + w]]]), 'garde des textes : « ' + w + ' » avec sa glose, à l’unité ' + (at + 1) + ' qui l’enseigne (sans compter) puis à celle d’avant (compté) : ' + JSON.stringify(seen));
+      });
+      ok(K.items.get(K.wordItem.get('dat')).ui === 12, '« dat » n’est pas enseigné à l’unité 13');
+      broken('« dat » glosé à l’unité 3 est un des cinq', t => {
+        t.push(...base());
+        ['dat', 'kabouter', 'vuurtoren', 'kameel', 'walvis', 'tulp'].forEach((w, i) => { t[i].nl = 'Hallo, ik ben {naam}, ' + w + '.'; t[i].words.push({ fr: 'x' + i, en: 'y' + i }); });
+      }, '6 words are outside units 1 to 3 (dat, ', 2);
+      ok(TX.problems(glossed('dokter', 80), 12, K).some(r => r.indexOf('« dokter » is taught by ' + K.wordItem.get('dokter')) >= 0), 'garde des textes : « dokter » avec une glose doit rester refusé : ' + JSON.stringify(TX.problems(glossed('dokter', 80), 12, K))); }
     broken('trop court', t => { t.length = 9; }, 'at least 40 in unit 1');
     broken('trop court après l’unité 6', t => { t.length = 10; }, 'at least 80 in unit 7', 6);
     /* Le plancher d'A2 (D50) : 100 mots dès l'unité 35, 80 pour les unités 7 à 34, 40 pour les six premières. Un texte
