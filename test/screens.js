@@ -1049,6 +1049,84 @@ NL.state.open().then(async () => {
     console.log('  ' + heads.length + ' titres d\'ATTRIBUTION.md, ' + links.length + ' liens, ' + files.length + ' fichiers du dépôt');
   }
 
+  /* Les couleurs (#171) : 4,5:1 au moins dans chaque thème, sans navigateur. On lit les jetons de :root, du
+     bloc prefers-color-scheme et de [data-theme="dark"], puis chaque règle de styles.css qui pose une couleur de
+     texte et un fond. Le message dit la règle, le thème et le rapport. */
+  {
+    const css = require('fs').readFileSync(require('path').join(ROOT, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const rules = [];
+    css.replace(/([^{}]+)\{([^{}]*)\}/g, (m, sel, body) => {
+      const decl = {};
+      body.split(';').forEach(d => { const i = d.indexOf(':'); if (i > 0) decl[d.slice(0, i).trim()] = d.slice(i + 1).replace(/\s*!important\s*$/, '').trim(); });
+      rules.push({ sel: sel.trim().replace(/\s+/g, ' '), decl });
+      return m;
+    });
+    const tokensOf = sel => { const r = rules.filter(x => x.sel === sel)[0]; const o = {}; if (r) Object.keys(r.decl).forEach(k => { if (k.indexOf('--') === 0) o[k] = r.decl[k]; }); return o; };
+    const light = tokensOf(':root');
+    const darkMedia = tokensOf(':root:not([data-theme="light"])'), darkAttr = tokensOf(':root[data-theme="dark"]');
+    ok(Object.keys(darkAttr).length > 0 && JSON.stringify(Object.keys(darkMedia).sort().map(k => [k, darkMedia[k]])) === JSON.stringify(Object.keys(darkAttr).sort().map(k => [k, darkAttr[k]])),
+      'styles.css: the two dark blocks (prefers-color-scheme and [data-theme="dark"]) are not equal');
+    const themes = { light: light, dark: Object.assign({}, light, darkAttr) };
+    const lum = hex => {
+      let h = hex.replace('#', ''); if (h.length === 3) h = h.replace(/./g, c => c + c);
+      const v = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+      return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+    };
+    const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    /* Un jeton ou une couleur hexadécimale, avec son repli ; sinon null (transparent, dégradé, rgba). */
+    const resolve = (v, th) => {
+      if (!v) return null;
+      let m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v); if (m) return v;
+      m = /^var\((--[\w-]+)\s*(?:,\s*(.+))?\)$/.exec(v);
+      if (!m) return null;
+      return th[m[1]] ? resolve(th[m[1]], th) : (m[2] ? resolve(m[2].trim(), th) : null);
+    };
+    const MIN = 4.5;
+    const low = (name, th, fg, bg) => {
+      const a = resolve(fg, themes[th]), b = resolve(bg, themes[th]);
+      if (!a || !b) return ok(false, 'styles.css: ' + name + ' (' + th + '): cannot read ' + fg + ' on ' + bg);
+      const r = ratio(a, b);
+      ok(r >= MIN, 'styles.css: ' + name + ' (' + th + '): ' + fg + ' ' + a + ' on ' + bg + ' ' + b + ' is ' + r.toFixed(2) + ':1, under ' + MIN + ':1');
+    };
+    Object.keys(themes).forEach(th => {
+      /* Chaque règle qui pose la couleur du texte et le fond. */
+      rules.forEach(r => {
+        const bg = r.decl.background || r.decl['background-color'];
+        if (r.decl.color && bg && resolve(r.decl.color, themes[th]) && resolve(bg, themes[th])) low(r.sel, th, r.decl.color, bg);
+      });
+      /* Chaque jeton posé en `color` : sur --card et sur --stone ; --ink-3 aussi sur --sunk. --on-fill et le --stone du toast se lisent ailleurs. */
+      const used = {};
+      rules.forEach(r => { const m = /^var\((--[\w-]+)/.exec(r.decl.color || ''); if (m) used[m[1]] = true; });
+      Object.keys(used).filter(k => k !== '--on-fill' && k !== '--stone').forEach(k => {
+        if (!themes[th][k]) return;
+        low('token ' + k + ' as text', th, 'var(' + k + ')', 'var(--card)');
+        low('token ' + k + ' as text', th, 'var(' + k + ')', 'var(--stone)');
+      });
+      low('--ink-3 on --sunk', th, 'var(--ink-3)', 'var(--sunk)');
+      ['--groen', '--goed', '--fout'].forEach(k => low('--on-fill on ' + k, th, 'var(--on-fill)', 'var(' + k + ')'));
+      const toast = rules.filter(r => r.sel === '.toast')[0];
+      ok(!!toast && /var\(--stone\)/.test(toast.decl.color || ''), 'styles.css: .toast has no --stone text');
+      if (toast) low('.toast', th, toast.decl.color, toast.decl.background);
+      /* Les paires qu'une règle seule ne montre pas. */
+      const decl = sel => (rules.filter(r => r.sel === sel)[0] || { decl: {} }).decl;
+      low('.btn-ghost.danger:hover', th, 'var(--fout)', decl('.btn-ghost.danger:hover').background || 'var(--sunk)');
+      low('.reg-cell.be:hover', th, 'var(--amber-deep)', decl('.reg-cell.be:hover').background || 'var(--groen-soft)');
+      low('.nav-nl on --card', th, decl('.nav-nl').color || 'var(--ink)', 'var(--card)');
+      low('.nav-btn.on .nav-nl on --card', th, decl('.nav-btn.on .nav-nl').color || decl('.nav-nl').color || 'var(--ink)', 'var(--card)');
+      low('hint of a locked card', th, 'var(--ink-3)', 'var(--card)');
+      low('.uc-lock on --card', th, decl('.uc-lock').color || 'var(--ink)', 'var(--card)');
+    });
+    /* Aucune règle qui porte du texte n'a d'opacité sous 1, sauf :disabled, .tile.spent et .pair.gone. */
+    rules.forEach(r => {
+      if (r.decl.opacity === undefined || parseFloat(r.decl.opacity) >= 1) return;
+      if (/:disabled|^\.tile\.spent$|^\.pair\.gone$/.test(r.sel) || /^(\d+%|from|to)(,|$)/.test(r.sel)) return;
+      ok(false, 'styles.css: ' + r.sel + ' has opacity:' + r.decl.opacity + ', which dims text');
+    });
+    rules.forEach(r => { if (/^#fff(fff)?$/i.test(r.decl.color || '')) ok(false, 'styles.css: ' + r.sel + ' writes color:' + r.decl.color + ', not var(--on-fill)'); });
+    ok(/\.btn-ghost\.danger:hover\{[^}]*background:\s*var\(--card\)/.test(css), 'styles.css: .btn-ghost.danger:hover keeps no --card under --fout');
+    ok(/\.reg-cell\.be:hover\{[^}]*background:\s*var\(--amber-soft\)/.test(css), 'styles.css: .reg-cell.be:hover keeps no --amber-soft');
+  }
+
   console.log('\n' + checks + ' checks, ' + (fails ? fails + ' FAILED' : 'SCREENS OK'));
   process.exit(fails ? 1 : 0);
 }).catch(e => { console.log('CRASH ' + (e && e.stack || e)); process.exit(1); });
