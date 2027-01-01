@@ -2,7 +2,7 @@
 
 > **For agentic workers:** this plan runs with `docs/agents/plan-runs/run-controller.md`, Mode: one session
 > (`one-session.md`), code lane only. Where « How this run differs from the kit » and the kit disagree, this file wins.
-> Decisions D9–D112 of the earlier plans hold; this plan's are D113–D119. Steps use checkbox (`- [ ]`) syntax.
+> Decisions D9–D112 of the earlier plans hold; this plan's are D113–D120. Steps use checkbox (`- [ ]`) syntax.
 
 **Goal:** a learner never loses answers, settings or progress without being told; someone without an account learns how to
 bring their progress to the home-screen app; « het » on its own shows what it means; French keeps its marks on the line.
@@ -26,6 +26,7 @@ it is read, so no content file changes for it. « het » takes one of two fixed 
 | D117 | The installed app's sign-in screen says how to bring progress from the browser. (« Yes ») | 5 |
 | D118 | French spacing is put in by the app as it shows French, not in the files. (« Yes ») | 6 |
 | D119 | « uw » with « tu » is right in Flanders: #221 is closed, no text changes. (« Yes ») | — |
+| D120 | The run controller settles what a reader and a drafter still dispute, for this run only, and logs why. (« Yes ») | 7 |
 
 Approaches set aside: merging settings field by field (D113: a theme tried once would spread to every device); keeping another
 account's answers hidden on the device (D114: they would stay on someone else's device); a closer phrase for each « het » (D115:
@@ -70,8 +71,7 @@ At `b0d1bf4`, with throwaway scripts outside the repository:
 - **The whole suite** runs after Task 7 and after Task 8's fixes if there are any; otherwise a task runs the suites it names.
   Never beside a pass in Edge.
 - **Models:** `engine` tasks, reviewers and the content reader Opus; `mechanical` tasks Sonnet; verifiers Haiku.
-- The run controller settles what a reader and a drafter still dispute, for this run only, and logs why, if the maintainer
-  says so when the run starts.
+- The run controller settles what a reader and a drafter still dispute, for this run only, and logs why (D120).
 
 ## Set-up
 
