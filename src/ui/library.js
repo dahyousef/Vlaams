@@ -22,8 +22,7 @@
   NL.screens.woorden = {
     render() {
       const all = NL.content.allItems();
-      /* Your own words show from the moment you add them; the rest appear once met. The title counts the course's words
-         met, as Plus and Aujourd'hui do: an own word is listed, and not counted. */
+      /* Your own words show from the moment you add them; the rest appear once met. */
       const seen = all.filter(it => NL.srs.stageOf(it) >= 0 || it.unit === 'eigen');
       const q = U.norm(query);
       /* « Fragile » veut dire raté, pas récent : un mot rencontré hier est sur un
@@ -45,7 +44,7 @@
 
       let html = '<div class="wrap">' +
         '<section class="card lead slim"><span class="eyebrow">' + NL.t.wordsEyebrow + '</span>' +
-        '<h1>' + NL.t.wordsTitle(NL.content.courseProgress().met) + '</h1>' +
+        '<h1>' + NL.t.wordsTitle(seen.length) + '</h1>' +
         '<p>' + NL.t.wordsBody + '</p>' +
         '<button class="btn btn-blue" data-act="addform">' + NL.t.wordsAdd + '</button></section>';
 

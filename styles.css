@@ -3,6 +3,7 @@
    right/wrong. Stone neutrals biased slightly green so nothing reads as default grey. */
 
 :root{
+  color-scheme:light;
   --stone:#F1F2EE; --card:#FFFFFF; --sunk:#E7EAE3;
   --ink:#15211C; --ink-2:#4A5B53; --ink-3:#5C6B64;
   --line:#DDE1D9; --line-2:#C4CBBE;
@@ -20,6 +21,7 @@
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
+    color-scheme:dark;
     --stone:#0E1512; --card:#17211D; --sunk:#202C26;
     --ink:#E9EFEA; --ink-2:#A3B4AB; --ink-3:#84958D;
     --line:#25332C; --line-2:#35473E;
@@ -33,6 +35,7 @@
   }
 }
 :root[data-theme="dark"]{
+  color-scheme:dark;
   --stone:#0E1512; --card:#17211D; --sunk:#202C26;
   --ink:#E9EFEA; --ink-2:#A3B4AB; --ink-3:#84958D;
   --line:#25332C; --line-2:#35473E;
@@ -49,7 +52,7 @@
 html,body{height:100%}
 body{margin:0;background:var(--stone);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
-input,select{font:inherit;color:inherit}
+input,select,textarea{font:inherit;color:inherit}
 h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;margin:0;text-wrap:balance}
 :focus-visible{outline:3px solid var(--amber);outline-offset:2px;border-radius:8px}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms !important;transition-duration:.01ms !important}}
@@ -204,7 +207,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .pips.sm i{width:7px;height:5px;border-radius:1.5px}
 
 .sentence{font-size:21px;font-weight:500;line-height:1.4}
-.sentence.prompt{margin:0 0 22px}
+.sentence.prompt,.cloze-line{margin:0 0 22px}   /* .gloss-line, dessous, en reprend 14 */
 .gloss,.gloss-line{display:block;color:var(--ink-3);font-size:14px;margin-top:5px;font-weight:400}
 .gloss-line{margin:-14px 0 20px}
 .be-line{display:block;font-size:15px;color:var(--amber-deep);margin-top:6px;font-weight:500}
@@ -260,11 +263,11 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .textin,.search{width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);
   padding:14px 15px;font-size:17px;box-shadow:0 2px 0 var(--line)}
 .textin:focus,.search:focus{border-color:var(--groen);outline:none;box-shadow:0 2px 0 var(--groen)}
+.textin:disabled{color:var(--ink-2);-webkit-text-fill-color:var(--ink-2);opacity:1}   /* corrigé : le navigateur le grise, Safari le pâlit */
 .hintline{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:13px;color:var(--ink-3)}
 .chip{font-family:var(--mono);font-size:13px;font-weight:600;background:var(--sunk);border-radius:6px;padding:4px 9px;color:var(--ink-2)}
 .chip:hover{background:var(--groen-soft);color:var(--groen)}
 
-.cloze-line{margin-bottom:6px}
 .gap{display:inline-block;min-width:96px;border-bottom:2.5px solid var(--amber);margin:0 3px;
   text-align:center;color:var(--amber-deep);font-weight:600}
 .rule-chip{font-family:var(--mono);font-size:11.5px;color:var(--groen);background:var(--groen-soft);
@@ -457,6 +460,13 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .sr-body i{font-style:normal;font-size:13.5px;color:var(--ink-2)}
 .sr-body em{font-style:normal;font-size:12.5px;color:var(--amber-deep);margin-top:3px}
 
+/* ---------- de / het ---------- */
+.rule-row{padding:12px 2px 4px;border-bottom:1px solid var(--line)}
+.rule-row b{display:block;font-size:15.5px;font-weight:600}
+.sure-tag{display:inline-block;padding:2px 7px;border-radius:5px;font-family:var(--mono);font-size:11px;font-weight:600;
+  color:var(--groen);background:var(--groen-soft);vertical-align:1px}
+.rule-ex{display:block;width:100%;min-height:44px;padding:8px 0;text-align:left;font-size:15px;color:var(--groen)}
+
 /* ---------- register / klanken ---------- */
 .reg-table{margin-top:14px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--card)}
 .reg-head{display:grid;grid-template-columns:1fr 1fr;background:var(--sunk);font-family:var(--mono);font-size:10.5px;
@@ -525,7 +535,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .stage{max-width:620px}
 .kicker{margin:10px 0 26px}
 .sentence{font-size:22px;line-height:1.45}
-.sentence.prompt{margin-bottom:26px}
+.sentence.prompt,.cloze-line{margin-bottom:26px}
 .lesson-body{padding:6px 18px 22px}
 /* Sans pied (le compte, le docteur, un bilan), c'est le corps qui laisse libre la barre du bas. */
 .lesson-body:last-child{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
@@ -559,7 +569,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .doc-capability{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-lg);padding:18px}
 .doc-capability.full{border-color:var(--goed);background:var(--goed-soft)}
 .doc-capability.scored{border-color:var(--goud);background:var(--goud-soft)}
-.doc-capability.compare{border-color:var(--groen);background:var(--groen-soft)}
+.doc-capability.compare,.doc-capability.offline{border-color:var(--groen);background:var(--groen-soft)}
 .doc-capability.self,.doc-capability.novoice,.doc-capability.refused{border-color:var(--amber);background:var(--amber-soft)}
 .doc-capability h2{font-size:20px;margin:4px 0 6px}
 .doc-capability p{margin:0;font-size:14px;color:var(--ink-2);max-width:52ch}
@@ -612,7 +622,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .ctok.bad{background:var(--fout-soft);border-color:var(--fout);color:var(--fout-deep)}
 .corrige-fix{margin:10px 0 0;font-size:17px;font-weight:600;color:var(--goed-deep)}
 .open-label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-3)}
-.open-box{min-height:88px;resize:vertical;font-size:17px;line-height:1.5}
+.open-box{color:var(--ink);min-height:88px;resize:vertical;font-size:17px;line-height:1.5}
 .need-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
 .need{font-family:var(--mono);font-size:11.5px;background:var(--sunk);color:var(--ink-3);
   border-radius:99px;padding:4px 11px}

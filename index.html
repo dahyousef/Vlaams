@@ -18,6 +18,7 @@
    right/wrong. Stone neutrals biased slightly green so nothing reads as default grey. */
 
 :root{
+  color-scheme:light;
   --stone:#F1F2EE; --card:#FFFFFF; --sunk:#E7EAE3;
   --ink:#15211C; --ink-2:#4A5B53; --ink-3:#5C6B64;
   --line:#DDE1D9; --line-2:#C4CBBE;
@@ -35,6 +36,7 @@
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
+    color-scheme:dark;
     --stone:#0E1512; --card:#17211D; --sunk:#202C26;
     --ink:#E9EFEA; --ink-2:#A3B4AB; --ink-3:#84958D;
     --line:#25332C; --line-2:#35473E;
@@ -48,6 +50,7 @@
   }
 }
 :root[data-theme="dark"]{
+  color-scheme:dark;
   --stone:#0E1512; --card:#17211D; --sunk:#202C26;
   --ink:#E9EFEA; --ink-2:#A3B4AB; --ink-3:#84958D;
   --line:#25332C; --line-2:#35473E;
@@ -64,7 +67,7 @@
 html,body{height:100%}
 body{margin:0;background:var(--stone);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
-input,select{font:inherit;color:inherit}
+input,select,textarea{font:inherit;color:inherit}
 h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;margin:0;text-wrap:balance}
 :focus-visible{outline:3px solid var(--amber);outline-offset:2px;border-radius:8px}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms !important;transition-duration:.01ms !important}}
@@ -219,7 +222,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .pips.sm i{width:7px;height:5px;border-radius:1.5px}
 
 .sentence{font-size:21px;font-weight:500;line-height:1.4}
-.sentence.prompt{margin:0 0 22px}
+.sentence.prompt,.cloze-line{margin:0 0 22px}   /* .gloss-line, dessous, en reprend 14 */
 .gloss,.gloss-line{display:block;color:var(--ink-3);font-size:14px;margin-top:5px;font-weight:400}
 .gloss-line{margin:-14px 0 20px}
 .be-line{display:block;font-size:15px;color:var(--amber-deep);margin-top:6px;font-weight:500}
@@ -275,11 +278,11 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .textin,.search{width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);
   padding:14px 15px;font-size:17px;box-shadow:0 2px 0 var(--line)}
 .textin:focus,.search:focus{border-color:var(--groen);outline:none;box-shadow:0 2px 0 var(--groen)}
+.textin:disabled{color:var(--ink-2);-webkit-text-fill-color:var(--ink-2);opacity:1}   /* corrigé : le navigateur le grise, Safari le pâlit */
 .hintline{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:13px;color:var(--ink-3)}
 .chip{font-family:var(--mono);font-size:13px;font-weight:600;background:var(--sunk);border-radius:6px;padding:4px 9px;color:var(--ink-2)}
 .chip:hover{background:var(--groen-soft);color:var(--groen)}
 
-.cloze-line{margin-bottom:6px}
 .gap{display:inline-block;min-width:96px;border-bottom:2.5px solid var(--amber);margin:0 3px;
   text-align:center;color:var(--amber-deep);font-weight:600}
 .rule-chip{font-family:var(--mono);font-size:11.5px;color:var(--groen);background:var(--groen-soft);
@@ -472,6 +475,13 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .sr-body i{font-style:normal;font-size:13.5px;color:var(--ink-2)}
 .sr-body em{font-style:normal;font-size:12.5px;color:var(--amber-deep);margin-top:3px}
 
+/* ---------- de / het ---------- */
+.rule-row{padding:12px 2px 4px;border-bottom:1px solid var(--line)}
+.rule-row b{display:block;font-size:15.5px;font-weight:600}
+.sure-tag{display:inline-block;padding:2px 7px;border-radius:5px;font-family:var(--mono);font-size:11px;font-weight:600;
+  color:var(--groen);background:var(--groen-soft);vertical-align:1px}
+.rule-ex{display:block;width:100%;min-height:44px;padding:8px 0;text-align:left;font-size:15px;color:var(--groen)}
+
 /* ---------- register / klanken ---------- */
 .reg-table{margin-top:14px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--card)}
 .reg-head{display:grid;grid-template-columns:1fr 1fr;background:var(--sunk);font-family:var(--mono);font-size:10.5px;
@@ -540,7 +550,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .stage{max-width:620px}
 .kicker{margin:10px 0 26px}
 .sentence{font-size:22px;line-height:1.45}
-.sentence.prompt{margin-bottom:26px}
+.sentence.prompt,.cloze-line{margin-bottom:26px}
 .lesson-body{padding:6px 18px 22px}
 /* Sans pied (le compte, le docteur, un bilan), c'est le corps qui laisse libre la barre du bas. */
 .lesson-body:last-child{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
@@ -574,7 +584,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .doc-capability{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-lg);padding:18px}
 .doc-capability.full{border-color:var(--goed);background:var(--goed-soft)}
 .doc-capability.scored{border-color:var(--goud);background:var(--goud-soft)}
-.doc-capability.compare{border-color:var(--groen);background:var(--groen-soft)}
+.doc-capability.compare,.doc-capability.offline{border-color:var(--groen);background:var(--groen-soft)}
 .doc-capability.self,.doc-capability.novoice,.doc-capability.refused{border-color:var(--amber);background:var(--amber-soft)}
 .doc-capability h2{font-size:20px;margin:4px 0 6px}
 .doc-capability p{margin:0;font-size:14px;color:var(--ink-2);max-width:52ch}
@@ -627,7 +637,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .ctok.bad{background:var(--fout-soft);border-color:var(--fout);color:var(--fout-deep)}
 .corrige-fix{margin:10px 0 0;font-size:17px;font-weight:600;color:var(--goed-deep)}
 .open-label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-3)}
-.open-box{min-height:88px;resize:vertical;font-size:17px;line-height:1.5}
+.open-box{color:var(--ink);min-height:88px;resize:vertical;font-size:17px;line-height:1.5}
 .need-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
 .need{font-family:var(--mono);font-size:11.5px;background:var(--sunk);color:var(--ink-3);
   border-radius:99px;padding:4px 11px}
@@ -1370,8 +1380,6 @@ NL.tables.fr = {
   capabilityRefusedNoteApp: 'L’accès au micro a été refusé. Autorise-le dans les réglages de l’appareil (sur un iPhone, dans les Réglages de l’iPhone), puis teste le micro ci-dessous. En attendant, les exercices oraux te demandent de t’évaluer toi-même.',
   capabilityCompare: 'Enregistre et compare',
   capabilityCompareNote: 'Pas de reconnaissance vocale ici. Tu peux quand même t’enregistrer et te comparer au modèle, ce qui est une vraie méthode de travail.',
-  capabilityOffline: 'Hors ligne',
-  capabilityOfflineNote: 'La reconnaissance vocale a besoin d’une connexion. Tu peux quand même t’enregistrer et te comparer au modèle ; la notation revient en ligne.',
   capabilitySelf: 'Auto-évaluation',
   capabilitySelfNote: 'Ni reconnaissance ni enregistrement disponibles. Les exercices oraux te demandent de dire la phrase puis de te juger honnêtement. Ça marche, mais une page hébergée hors d’un cadre te donnerait mieux.',
   /* le rapport de voix : speech.voiceInfo().noteKey rend la clé, l'écran la lit au dessin */
@@ -1442,10 +1450,7 @@ NL.tables.fr = {
   accChange: 'Changer d’adresse',
   accBadEmail: 'Cette adresse ne semble pas valide.',
   accBadCode: 'Le code fait six chiffres.',
-  accNetwork: 'Pas de connexion. Réessaie quand tu es en ligne.',
-  accCodeWrong: 'Ce code est faux ou a expiré. Demande-en un nouveau.',
-  accWait: 'Trop d’essais. Attends une minute, puis redemande.',
-  accFailedOther: 'Ça n’a pas marché. Réessaie dans un moment.',
+  accFailed: m => 'Ça n’a pas marché : ' + m,
   accSignedIn: 'Tu es connecté',
   accBack: 'Retour à l’app',
   accSignOut: 'Se déconnecter',
@@ -1856,8 +1861,6 @@ NL.tables.en = {
   capabilityRefusedNoteApp: 'Access to the microphone was refused. Allow it in this device’s settings (on an iPhone, in the iPhone’s Settings), then test the microphone below. Meanwhile, spoken exercises ask you to rate yourself.',
   capabilityCompare: 'Record and compare',
   capabilityCompareNote: 'No speech recognition here. You can still record yourself and compare with the model, which is a real way to work.',
-  capabilityOffline: 'Offline',
-  capabilityOfflineNote: 'Speech recognition needs a connection. You can still record yourself and compare with the model; scoring is back when you are online.',
   capabilitySelf: 'Self-assessment',
   capabilitySelfNote: 'Neither recognition nor recording is available. Spoken exercises ask you to say the sentence, then judge yourself honestly. It works, but a page hosted outside a frame would give you more.',
   /* le rapport de voix : speech.voiceInfo().noteKey rend la clé, l'écran la lit au dessin */
@@ -1928,10 +1931,7 @@ NL.tables.en = {
   accChange: 'Change address',
   accBadEmail: 'This address does not look valid.',
   accBadCode: 'The code is six digits.',
-  accNetwork: 'No connection. Try again when you are online.',
-  accCodeWrong: 'That code is wrong or has expired. Ask for a new one.',
-  accWait: 'Too many tries. Wait a minute, then ask again.',
-  accFailedOther: 'That didn’t work. Try again in a moment.',
+  accFailed: m => 'That didn’t work: ' + m,
   accSignedIn: 'You are signed in',
   accBack: 'Back to the app',
   accSignOut: 'Sign out',
@@ -3182,8 +3182,6 @@ NL.speech = (function () {
     if (canListen() && quality === 'be') return { id: 'full', framed };
     if (canListen() && quality === 'nl') return { id: 'scored', framed };
     if (canListen()) return { id: 'novoice', framed };
-    /* La reconnaissance existe, et seul le réseau manque : elle revient avec lui. */
-    if (canRecord() && listenBlocked() === 'offline') return { id: 'offline', framed };
     if (canRecord()) return { id: 'compare', framed };
     return { id: 'self', framed };
   }
@@ -13476,12 +13474,9 @@ NL.ex = (function () {
       const forced = d.gap ||
         (item.kind === 'word' && U.tiles(U.bare(item.nl)).length === 1 ? U.bare(item.nl) : null);
       const gap = gapWord(d.nl, forced);
-      /* Un trou qui tient une majuscule la donne à ses leurres, et un trou qui n'en a pas la leur ôte : sinon la
-         seule option qui en porte une, ou qui n'en porte pas, est la réponse, sans lire la phrase. « GSM » devient
-         « gsm », et un nom propre perd la sienne. */
-      const small = w => w.length > 1 && w === w.toUpperCase() ? w.toLowerCase() :
-        w.slice(0, 2) === 'IJ' ? 'ij' + w.slice(2) : w[0].toLowerCase() + w.slice(1);
-      const likeGap = w => gap[0] === gap[0].toLowerCase() ? small(w) :
+      /* Un trou qui tient une majuscule la donne à ses leurres : sinon la seule option qui en
+         porte une est la réponse, sans lire la phrase. */
+      const likeGap = w => gap[0] === gap[0].toLowerCase() ? w :
         w.slice(0, 2).toLowerCase() === 'ij' ? 'IJ' + w.slice(2) : w[0].toUpperCase() + w.slice(1);
       /* Les leurres du texte à trous sortaient des mots de l'unité, articles et
          pronoms compris : « Het » face à « gemeentehuis » ne trompe personne et
@@ -13491,12 +13486,10 @@ NL.ex = (function () {
         'is', 'ben', 'zijn', 'heb', 'hebt', 'heeft', 'en', 'in', 'op', 'aan', 'te', 'van', 'met',
         'voor', 'bij', 'naar', 'dat', 'dit', 'die', 'deze', 'niet', 'geen', 'om', 'zo', 'ook',
         'wel', 'uw', 'mijn', 'er', 'u', 'al'];
-      const seen = new Set();   // « laten » et « Laten » sont le même mot
-      const pool = NL.content.itemsOf(item.unit)
+      const pool = U.uniq(NL.content.itemsOf(item.unit)
         .flatMap(x => U.tiles(x.nl || '').concat((x.drills || []).flatMap(d => U.tiles(d.nl))))
         .filter(w => w.length > 2 && U.norm(w) !== U.norm(gap) && FILLERS.indexOf(U.norm(w)) < 0)
-        .map(likeGap)
-        .filter(w => { const n = U.norm(w); return !seen.has(n) && seen.add(n); });
+        .map(likeGap));
       const near = pool.slice().sort((a, b) =>
         Math.abs(a.length - gap.length) - Math.abs(b.length - gap.length));
       const opts = U.shuffle([{ label: gap, ok: true }].concat(
@@ -15798,8 +15791,7 @@ NL.screens.luisteren = (function () {
   NL.screens.woorden = {
     render() {
       const all = NL.content.allItems();
-      /* Your own words show from the moment you add them; the rest appear once met. The title counts the course's words
-         met, as Plus and Aujourd'hui do: an own word is listed, and not counted. */
+      /* Your own words show from the moment you add them; the rest appear once met. */
       const seen = all.filter(it => NL.srs.stageOf(it) >= 0 || it.unit === 'eigen');
       const q = U.norm(query);
       /* « Fragile » veut dire raté, pas récent : un mot rencontré hier est sur un
@@ -15821,7 +15813,7 @@ NL.screens.luisteren = (function () {
 
       let html = '<div class="wrap">' +
         '<section class="card lead slim"><span class="eyebrow">' + NL.t.wordsEyebrow + '</span>' +
-        '<h1>' + NL.t.wordsTitle(NL.content.courseProgress().met) + '</h1>' +
+        '<h1>' + NL.t.wordsTitle(seen.length) + '</h1>' +
         '<p>' + NL.t.wordsBody + '</p>' +
         '<button class="btn btn-blue" data-act="addform">' + NL.t.wordsAdd + '</button></section>';
 
@@ -16198,7 +16190,6 @@ NL.screens.doctor = (function () {
     novoice: { labelKey: 'capabilityNoVoice', noteKey: 'capabilityNoVoiceNote' },
     refused: { labelKey: 'capabilityRefused', noteKey: 'capabilityRefusedNote' },
     compare: { labelKey: 'capabilityCompare', noteKey: 'capabilityCompareNote' },
-    offline: { labelKey: 'capabilityOffline', noteKey: 'capabilityOfflineNote' },
     self: { labelKey: 'capabilitySelf', noteKey: 'capabilitySelfNote' }
   };
 
@@ -16434,29 +16425,10 @@ NL.screens.compte = (function () {
     return s < 60 ? t.syncJustNow : t.syncAgo(Date.now() - ts);
   }
 
-  /* Supabase et le navigateur répondent en anglais : l'écran le dit dans la langue de la personne, par une clé de NL.t, et le
-     message brut va au journal d'erreurs. « coded » : on vient de taper un code. Un refus d'envoyer un mail peut nommer le code
-     (« otp ») sans qu'aucun ait été tapé, et l'attente se lit d'abord. */
-  function explain(raw, coded) {
-    NL.errlog.note(raw, 'sign-in');
-    if (navigator.onLine === false || /failed to fetch|load failed|network/i.test(raw)) return 'accNetwork';
-    if (/rate limit|security purposes|too many|seconds/i.test(raw)) return 'accWait';
-    if (coded && /token|otp|expired|invalid/i.test(raw)) return 'accCodeWrong';
-    return 'accFailedOther';
-  }
-
-  /* L'erreur de synchro que la ligne d'état explique : chaque dessin la relit, le journal ne la reçoit qu'une fois. */
-  let told = { raw: null, key: null };
-  function syncFailure(raw) {
-    if (told.raw !== raw) told = { raw, key: explain(raw, false) };
-    return t[told.key];
-  }
-
   function statusLine(st) {
-    if (st.state !== 'error') told = { raw: null, key: null };
     if (st.state === 'syncing') return t.syncBusy;
     if (st.state === 'offline') return t.syncOffline(st.pending);
-    if (st.state === 'error') return t.syncError(syncFailure(st.lastError || ''));
+    if (st.state === 'error') return t.syncError(st.lastError || '');
     return st.pending ? t.syncPending(st.pending) : t.syncOk(when(st.lastSync));
   }
 
@@ -16526,7 +16498,7 @@ NL.screens.compte = (function () {
     busy = true; msg = ''; NL.ui.render();
     const r = await NL.sync.signIn(email);
     busy = false;
-    if (r.error) msg = t[explain(r.error, false)]; else step = 'sent';
+    if (r.error) msg = t.accFailed(r.error); else step = 'sent';
     NL.ui.render();
   }
 
@@ -16542,7 +16514,7 @@ NL.screens.compte = (function () {
     busy = true; msg = ''; NL.ui.render();
     const r = await NL.sync.verifyCode(email, code);
     busy = false;
-    if (r.error) { msg = t[explain(r.error, true)]; NL.ui.render(); return; }
+    if (r.error) { msg = t.accFailed(r.error); NL.ui.render(); return; }
     step = 'email'; setSkipped(false);
     NL.ui.go('vandaag');
   }
