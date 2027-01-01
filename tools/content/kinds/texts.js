@@ -21,6 +21,7 @@ const path = require('path');
 const { courseWords } = require('../../../test/lib/dutch');
 const { ownKey } = require('../../../test/lib/text');
 const { bareOf, bareRefusals } = require('../lib/bare');
+const { canon } = require('../lib/table');
 
 /* Deux unités par lot, dans l'ordre du cours : units-1-2 … units-33-34. */
 const PER = 2;
@@ -74,8 +75,6 @@ function check(row, input, ctx) {
 
 /* Une correction (input.current) dont le texte a bougé depuis Split : le cours ne tient plus ni current ni le texte corrigé
    (Merge relancée), il a été corrigé autrement depuis, et la fusion est refusée avant que rien s'écrive. */
-const canon = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x)
-  ? Object.keys(x).sort().reduce((o, key) => { o[key] = x[key]; return o; }, {}) : x));
 function refuseMoved(row, input, ctx) {
   const have = ctx.course().NL.content.byDutch.texts || {}, held = ownKey(have, row.id) ? have[row.id] : null;
   const text = list => canon(list.map(s => ({ nl: s.nl, fr: s.fr, en: s.en, words: s.words })));

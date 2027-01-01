@@ -2,6 +2,7 @@
    personne : le texte, sans les balises. C'est ici que se voient un compte qui
    se lit mal, une chaîne manquante, un chiffre qui ne veut rien dire — et tout
    ce qui est resté d'un écran supprimé. */
+const fs = require('fs'), path = require('path');
 const browser = require('./lib/browser');
 const ROOT = process.argv[2];
 const T0 = Date.parse('2026-10-05T08:00:00Z');
@@ -1219,9 +1220,9 @@ NL.state.open().then(async () => {
     }
     /* Le trait et le fond d'une icône de src/ui/ suivent les jetons : un #fff écrit reste blanc sur --groen en thème sombre. */
     {
-      const dir = require('path').join(ROOT, 'src/ui'), bad = [];
-      require('fs').readdirSync(dir).filter(f => /\.js$/.test(f)).forEach(f => {
-        if (/(stroke|fill)="#fff/i.test(require('fs').readFileSync(require('path').join(dir, f), 'utf8'))) bad.push(f);
+      const dir = path.join(ROOT, 'src/ui'), bad = [];
+      fs.readdirSync(dir).filter(f => /\.js$/.test(f)).forEach(f => {
+        if (/(stroke|fill)="#fff/i.test(fs.readFileSync(path.join(dir, f), 'utf8'))) bad.push(f);
       });
       ok(bad.length === 0, 'src/ui: a stroke or fill written #fff: ' + bad.join(', '));
     }

@@ -32,7 +32,7 @@ const { tokenFreeWords, courseWords } = require('../../../test/lib/dutch');
 const { oneLine, quotes, strayQuotes, hoeLang } = require('../../../test/lib/text');
 const { SHARED_OK } = require('../../../test/lib/quoted');
 const { bareOf, bareRefusals, hoeLangRefusal } = require('../lib/bare');
-const { isObj, keysOf } = require('../lib/table');
+const { isObj, keysOf, canon } = require('../lib/table');
 const fs = require('fs'), path = require('path');
 
 /* Les phrases, trois par unité, dont le cadre se généralise (« Mag ik… », « Hoeveel… »,
@@ -322,10 +322,6 @@ function checkVerdict(v, row, input, ctx) {
   });
   return out;
 }
-
-/* Une tâche en JSON aux clés rangées : deux tâches égales s'écrivent pareil, quel que soit l'ordre de leurs champs. */
-const canon = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x)
-  ? Object.keys(x).sort().reduce((o, key) => { o[key] = x[key]; return o; }, {}) : x));
 
 /* Une correction de règle (input.current) dont la tâche a bougé depuis Split : le cours ne tient plus ni current ni la tâche
    corrigée (Merge relancée), elle a été corrigée autrement depuis, et la fusion est refusée avant que rien s'écrive. */

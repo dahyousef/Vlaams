@@ -25,6 +25,7 @@
      table.icon(s)                 le littéral d'une icône, chaque caractère en séquence \u{…}
      table.isObj(v)                vrai pour un objet qui n'est ni null ni une liste
      table.eolOf(text)             la fin de ligne d'un texte : CRLF s'il en a une, LF sinon
+     table.canon(v)                le JSON d'une valeur, les clés de ses objets rangées : deux valeurs égales s'écrivent pareil
      table.keysOf(v, keys)         vrai pour un tel objet qui a les clés keys, dans un ordre quelconque, et nulle autre
 
    pair et icon servent les genres qui récrivent un fichier entier : pair, les usines lib/grammar.js,
@@ -113,4 +114,7 @@ function update(file, changes) {
   return { set: p.set, removed: p.removed };
 }
 
-module.exports = { MARKER, literal, pair, icon, isObj, eolOf, keysOf, load, serialize, prepare, update };
+const canon = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x)
+  ? Object.keys(x).sort().reduce((o, key) => { o[key] = x[key]; return o; }, {}) : x));
+
+module.exports = { MARKER, literal, pair, icon, isObj, eolOf, keysOf, canon, load, serialize, prepare, update };
