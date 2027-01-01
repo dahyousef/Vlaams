@@ -182,8 +182,8 @@ function problems(sentences, ui, K) {
    élément, pas une phrase qui l'écrit : le sens d'une phrase entière n'est pas celui du mot. « de » ou « het »
    nommé par une phrase devant un nom déjà vu qui prend cet article nomme ce nom ; nommant un mot, il nomme un
    nom, et pas devant ce nom s'il prend l'autre article. Les mots de SENSES gardent leur phrase, sauf quand la phrase du
-   texte est elle-même une phrase du cours (phraseOf).  Tout autre mot qui
-   nomme un élément d'un mot en est une forme (isForm), « een » excepté. */
+   texte est elle-même une phrase du cours (phraseOf). Tout autre mot qui nomme un élément d'un mot en est une forme
+   (isForm), « een » excepté. */
 
 /* low est une forme du mot it : une de celles que sequence.forms devine, la même première lettre (le « ge » d'un
    participe mis de côté : « gewerkt »), un morceau du mot (« nodigen » de « uitnodigen »), ou une d'OTHER_FORMS. Large
@@ -196,15 +196,18 @@ function isForm(low, it) {
 
 /* Les phrases du cours par leurs mots, ponctuation ôtée : la phrase que le texte écrit mot pour mot, sa première
    inscription (#213). */
+const PHRASES = new WeakMap();
 function phraseOf(nl, K) {
-  if (!K.phraseByWords) {
-    K.phraseByWords = new Map();
+  let map = PHRASES.get(K);
+  if (!map) {
+    map = new Map();
     K.items.forEach((it, id) => {
       const key = K.textWords(it.nl).map(w => w.toLowerCase()).join(' ');
-      if (it.kind === 'phrase' && !K.phraseByWords.has(key)) K.phraseByWords.set(key, id);
+      if (it.kind === 'phrase' && !map.has(key)) map.set(key, id);
     });
+    PHRASES.set(K, map);
   }
-  return K.phraseByWords.get(K.textWords(nl).map(w => w.toLowerCase()).join(' '));
+  return map.get(K.textWords(nl).map(w => w.toLowerCase()).join(' '));
 }
 
 function refs(sentences, ui, K) {
