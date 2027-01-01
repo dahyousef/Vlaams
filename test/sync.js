@@ -1087,6 +1087,33 @@ const shown = dev => text(dev.root.innerHTML);
     console.log('  ouvert vide puis connecté : ' + keys.length + ' réglages comparés, ici et au serveur');
   }
 
+  console.log('\nCOMPTE CRÉÉ PAR UN APPAREIL SEULEMENT OUVERT — ce que l’autre avait fait y arrive');
+  {
+    /* #213. Le téléphone n'a fait qu'ouvrir l'app : ses réglages n'ont pas de date. Sa ligne,
+       envoyée datée de « maintenant », faisait refuser sans erreur par le serveur (keep_newer)
+       celle de l'ordinateur, écrite avant. */
+    const email = 'ouvert@example.com';
+    const L = page('L');
+    await wait(5);
+    L.NL.state.setMeta({ learnerName: 'Alex', xp: 120, reached: 3 });
+    L.NL.state.creditDay(5);
+    await wait(5);
+    const T = page('T');
+    await wait(5);
+    await T.signIn(email); await T.NL.sync.flush();
+    const onServer = () => rowsFor('user_meta', T.NL.sync.user.id)[0].data;
+    ok(!onServer().updatedAt && !onServer().learnerName && !onServer().xp, '213: the fixture is wrong, the phone that only opened the app sent dated settings or progress');
+    await wait(5);
+    await L.signIn(email); await L.NL.sync.flush();
+    ok(L.NL.sync.status().pending === 0, '213: the laptop still has something to send');
+    const kept = m => JSON.stringify([m.learnerName, m.xp, m.progress.reached, m.streak]);
+    const want = JSON.stringify(['Alex', 120, 3, 1]);
+    ok(kept(onServer()) === want, '213: the account created by a phone just opened refused the laptop’s name, XP, frontier and streak: the server has ' + kept(onServer()) + ', not ' + want);
+    await T.NL.sync.pull();
+    ok(kept(T.NL.state.meta()) === want, '213: the phone did not receive the laptop’s name, XP, frontier and streak: ' + kept(T.NL.state.meta()) + ', not ' + want);
+    console.log('  prénom, XP, frontière et série de l’ordinateur : au serveur ' + kept(onServer()));
+  }
+
   console.log('\nÉCRAN COMPTE');
   {
     const t = A.NL.t;
