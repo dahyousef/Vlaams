@@ -411,9 +411,14 @@ function open(opts) {
   /* #app pose du HTML à sa fin, et retire par sa classe un élément qui ne contient que du
      texte : c'est ce que fait le toast (shell.js), qui ne redessine pas la page.
      La carte d'une feuille défile, comme la vraie : écrire innerHTML en pose une neuve, revenue
-     en haut ; ajouter ou retirer le toast ne la touche pas (#103). */
-  let html = '', cardTop = 0;
-  Object.defineProperty(app, 'innerHTML', { get: () => html, set: h => { html = h; cardTop = 0; } });
+     en haut ; ajouter ou retirer le toast ne la touche pas (#103).
+     Le corps d'une leçon (.lesson-body) défile aussi : document.querySelector en rend un, toujours le même
+     jusqu'au dessin suivant, qui en pose un neuf, revenu en haut. Ses hauteurs sont fixes et fausses ; un vrai
+     navigateur borne scrollTop à scrollHeight - clientHeight, celui-ci garde ce qu'on lui écrit (#213). */
+  let html = '', cardTop = 0, lessonBody = null;
+  Object.defineProperty(app, 'innerHTML', { get: () => html, set: h => { html = h; cardTop = 0; lessonBody = null; } });
+  const body = () => (html.indexOf('class="lesson-body"') < 0 ? null
+    : (lessonBody = lessonBody || { scrollTop: 0, scrollHeight: 1000, clientHeight: 400 }));
   app.insertAdjacentHTML = (where, h) => { if (where === 'beforeend') html += h; };
   app.querySelector = sel => {
     if (sel === '.sheet-card') return html.indexOf('class="sheet-card"') < 0 ? null : { get scrollTop() { return cardTop; }, set scrollTop(v) { cardTop = v; } };
@@ -487,7 +492,7 @@ function open(opts) {
       readyState: 'complete', visibilityState: 'visible',
       documentElement: { attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; } },
       getElementById: id => (id === 'app' ? app : opts.byId === 'stub' ? Object.assign(mkEl('input'), { value: fields[id] || '', select() { events.push('select ' + id); } }) : null),
-      querySelector: sel => (sel === '.unit-card.now' && /class="unit-card[^"]* now"/.test(html)
+      querySelector: sel => (sel === '.lesson-body' ? body() : sel === '.unit-card.now' && /class="unit-card[^"]* now"/.test(html)
         ? { scrollIntoView(o) { scrolls.push(sel + ' ' + o.block); } } : null),
       querySelectorAll: () => [],
       addEventListener: listen,

@@ -1370,6 +1370,8 @@ NL.tables.fr = {
   capabilityRefusedNoteApp: 'L’accès au micro a été refusé. Autorise-le dans les réglages de l’appareil (sur un iPhone, dans les Réglages de l’iPhone), puis teste le micro ci-dessous. En attendant, les exercices oraux te demandent de t’évaluer toi-même.',
   capabilityCompare: 'Enregistre et compare',
   capabilityCompareNote: 'Pas de reconnaissance vocale ici. Tu peux quand même t’enregistrer et te comparer au modèle, ce qui est une vraie méthode de travail.',
+  capabilityOffline: 'Hors ligne',
+  capabilityOfflineNote: 'La reconnaissance vocale a besoin d’une connexion. Tu peux quand même t’enregistrer et te comparer au modèle ; la notation revient en ligne.',
   capabilitySelf: 'Auto-évaluation',
   capabilitySelfNote: 'Ni reconnaissance ni enregistrement disponibles. Les exercices oraux te demandent de dire la phrase puis de te juger honnêtement. Ça marche, mais une page hébergée hors d’un cadre te donnerait mieux.',
   /* le rapport de voix : speech.voiceInfo().noteKey rend la clé, l'écran la lit au dessin */
@@ -1440,7 +1442,10 @@ NL.tables.fr = {
   accChange: 'Changer d’adresse',
   accBadEmail: 'Cette adresse ne semble pas valide.',
   accBadCode: 'Le code fait six chiffres.',
-  accFailed: m => 'Ça n’a pas marché : ' + m,
+  accNetwork: 'Pas de connexion. Réessaie quand tu es en ligne.',
+  accCodeWrong: 'Ce code est faux ou a expiré. Demande-en un nouveau.',
+  accWait: 'Trop d’essais. Attends une minute, puis redemande.',
+  accFailedOther: 'Ça n’a pas marché. Réessaie dans un moment.',
   accSignedIn: 'Tu es connecté',
   accBack: 'Retour à l’app',
   accSignOut: 'Se déconnecter',
@@ -1851,6 +1856,8 @@ NL.tables.en = {
   capabilityRefusedNoteApp: 'Access to the microphone was refused. Allow it in this device’s settings (on an iPhone, in the iPhone’s Settings), then test the microphone below. Meanwhile, spoken exercises ask you to rate yourself.',
   capabilityCompare: 'Record and compare',
   capabilityCompareNote: 'No speech recognition here. You can still record yourself and compare with the model, which is a real way to work.',
+  capabilityOffline: 'Offline',
+  capabilityOfflineNote: 'Speech recognition needs a connection. You can still record yourself and compare with the model; scoring is back when you are online.',
   capabilitySelf: 'Self-assessment',
   capabilitySelfNote: 'Neither recognition nor recording is available. Spoken exercises ask you to say the sentence, then judge yourself honestly. It works, but a page hosted outside a frame would give you more.',
   /* le rapport de voix : speech.voiceInfo().noteKey rend la clé, l'écran la lit au dessin */
@@ -1921,7 +1928,10 @@ NL.tables.en = {
   accChange: 'Change address',
   accBadEmail: 'This address does not look valid.',
   accBadCode: 'The code is six digits.',
-  accFailed: m => 'That didn’t work: ' + m,
+  accNetwork: 'No connection. Try again when you are online.',
+  accCodeWrong: 'That code is wrong or has expired. Ask for a new one.',
+  accWait: 'Too many tries. Wait a minute, then ask again.',
+  accFailedOther: 'That didn’t work. Try again in a moment.',
   accSignedIn: 'You are signed in',
   accBack: 'Back to the app',
   accSignOut: 'Sign out',
@@ -3172,6 +3182,8 @@ NL.speech = (function () {
     if (canListen() && quality === 'be') return { id: 'full', framed };
     if (canListen() && quality === 'nl') return { id: 'scored', framed };
     if (canListen()) return { id: 'novoice', framed };
+    /* La reconnaissance existe, et seul le réseau manque : elle revient avec lui. */
+    if (canRecord() && listenBlocked() === 'offline') return { id: 'offline', framed };
     if (canRecord()) return { id: 'compare', framed };
     return { id: 'self', framed };
   }
@@ -13464,9 +13476,12 @@ NL.ex = (function () {
       const forced = d.gap ||
         (item.kind === 'word' && U.tiles(U.bare(item.nl)).length === 1 ? U.bare(item.nl) : null);
       const gap = gapWord(d.nl, forced);
-      /* Un trou qui tient une majuscule la donne à ses leurres : sinon la seule option qui en
-         porte une est la réponse, sans lire la phrase. */
-      const likeGap = w => gap[0] === gap[0].toLowerCase() ? w :
+      /* Un trou qui tient une majuscule la donne à ses leurres, et un trou qui n'en a pas la leur ôte : sinon la
+         seule option qui en porte une, ou qui n'en porte pas, est la réponse, sans lire la phrase. « GSM » devient
+         « gsm », et un nom propre perd la sienne. */
+      const small = w => w.length > 1 && w === w.toUpperCase() ? w.toLowerCase() :
+        w.slice(0, 2) === 'IJ' ? 'ij' + w.slice(2) : w[0].toLowerCase() + w.slice(1);
+      const likeGap = w => gap[0] === gap[0].toLowerCase() ? small(w) :
         w.slice(0, 2).toLowerCase() === 'ij' ? 'IJ' + w.slice(2) : w[0].toUpperCase() + w.slice(1);
       /* Les leurres du texte à trous sortaient des mots de l'unité, articles et
          pronoms compris : « Het » face à « gemeentehuis » ne trompe personne et
@@ -13476,10 +13491,12 @@ NL.ex = (function () {
         'is', 'ben', 'zijn', 'heb', 'hebt', 'heeft', 'en', 'in', 'op', 'aan', 'te', 'van', 'met',
         'voor', 'bij', 'naar', 'dat', 'dit', 'die', 'deze', 'niet', 'geen', 'om', 'zo', 'ook',
         'wel', 'uw', 'mijn', 'er', 'u', 'al'];
-      const pool = U.uniq(NL.content.itemsOf(item.unit)
+      const seen = new Set();   // « laten » et « Laten » sont le même mot
+      const pool = NL.content.itemsOf(item.unit)
         .flatMap(x => U.tiles(x.nl || '').concat((x.drills || []).flatMap(d => U.tiles(d.nl))))
         .filter(w => w.length > 2 && U.norm(w) !== U.norm(gap) && FILLERS.indexOf(U.norm(w)) < 0)
-        .map(likeGap));
+        .map(likeGap)
+        .filter(w => { const n = U.norm(w); return !seen.has(n) && seen.add(n); });
       const near = pool.slice().sort((a, b) =>
         Math.abs(a.length - gap.length) - Math.abs(b.length - gap.length));
       const opts = U.shuffle([{ label: gap, ok: true }].concat(
@@ -15357,7 +15374,7 @@ NL.screens.sessie = (function () {
   function open(id) {
     const scn = NL.content.scenario(id);
     if (!scn) return false;
-    P = { scn, at: 0, phase: 'them', log: [], choice: null, speech: fresh(), spoken: 0, tried: 0 };
+    P = { scn, at: 0, phase: 'them', log: [], choice: null, speech: fresh(), spoken: 0, tried: 0, shown: 0, top: null, body: null };
     advanceThem();
     return true;
   }
@@ -15393,7 +15410,13 @@ NL.screens.sessie = (function () {
 
   NL.screens.scenario = {
     render(id) {
+      /* Chaque dessin pose un corps neuf, revenu en haut (shell.js) : on lit l'ancien, encore là, pour savoir où l'on lisait.
+         Une conversation qu'on ouvre ou qu'on rouvre n'en a pas ; `after` la mène à sa fin. */
+      const old = document.querySelector('.lesson-body');
+      const mine = P && old && old === P.body;
+      const at = mine && old.scrollTop + old.clientHeight < old.scrollHeight - 2 ? old.scrollTop : null;
       if (!P || (id && P.scn.id !== id)) { if (!open(id)) return '<div class="wrap"><p class="empty">' + NL.t.scnMissing + '</p></div>'; }
+      P.top = at;
       const s = P.scn;
       const step = P.scn.steps[P.at];
 
@@ -15444,6 +15467,15 @@ NL.screens.sessie = (function () {
         '<div class="lesson-body"><div class="stage chat">' + transcript + '</div></div>' +
         '<div class="foot chat-foot"><div class="foot-in col">' + panel + '</div></div>' +
         '</div>';
+    },
+
+    /* La dernière réplique reste au-dessus du panneau, quelle que soit sa hauteur : une réplique de plus mène à la fin, comme
+       quand on y était déjà. Qui a fait défiler vers le haut pour relire y reste, tant que rien ne s'ajoute. */
+    after() {
+      const body = document.querySelector('.lesson-body');
+      if (!P || !body) return;
+      body.scrollTop = P.top === null || P.log.length > P.shown ? body.scrollHeight : P.top;
+      P.shown = P.log.length; P.body = body;
     },
 
     click(el, d) {
@@ -15766,7 +15798,8 @@ NL.screens.luisteren = (function () {
   NL.screens.woorden = {
     render() {
       const all = NL.content.allItems();
-      /* Your own words show from the moment you add them; the rest appear once met. */
+      /* Your own words show from the moment you add them; the rest appear once met. The title counts the course's words
+         met, as Plus and Aujourd'hui do: an own word is listed, and not counted. */
       const seen = all.filter(it => NL.srs.stageOf(it) >= 0 || it.unit === 'eigen');
       const q = U.norm(query);
       /* « Fragile » veut dire raté, pas récent : un mot rencontré hier est sur un
@@ -15788,7 +15821,7 @@ NL.screens.luisteren = (function () {
 
       let html = '<div class="wrap">' +
         '<section class="card lead slim"><span class="eyebrow">' + NL.t.wordsEyebrow + '</span>' +
-        '<h1>' + NL.t.wordsTitle(seen.length) + '</h1>' +
+        '<h1>' + NL.t.wordsTitle(NL.content.courseProgress().met) + '</h1>' +
         '<p>' + NL.t.wordsBody + '</p>' +
         '<button class="btn btn-blue" data-act="addform">' + NL.t.wordsAdd + '</button></section>';
 
@@ -15937,16 +15970,16 @@ NL.screens.luisteren = (function () {
   /* ---------------------------------------------------- de / het */
   NL.screens.dehet = {
     render() {
-      const col = (title, rules, cls, a) =>
+      const col = (title, rules, a) =>
         '<h3 class="sec">' + NL.gloss.prose(title) + ' ' + anchor(a) + '</h3>' +
-        rules.map(r => '<div class="rule-row ' + cls + '">' +
-          '<b>' + NL.gloss.quoted(r.rule) + (r.sure ? '<span class="sure-tag">' + NL.t.dehetSure + '</span>' : '') + '</b>' +
+        rules.map(r => '<div class="rule-row">' +
+          '<b>' + NL.gloss.quoted(r.rule) + (r.sure ? ' <span class="sure-tag">' + NL.t.dehetSure + '</span>' : '') + '</b>' +
           '<button class="rule-ex"' + NL.gloss.attr('nl') + ' data-say="' + esc(r.ex) + '">' + esc(r.ex) + '</button></div>').join('');
       return '<div class="wrap">' +
         '<section class="card lead slim"><span class="eyebrow"' + NL.gloss.attr('nl') + '>' + 'de / het' + '</span>' +
         '<h1>' + NL.gloss.prose(NL.t.dehetTitle) + '</h1><p>' + NL.gloss.prose(NL.t.dehetBody) + '</p></section>' +
-        col(NL.t.dehetHet, NL.content.hetRules, 'het', 'hetRules') +
-        col(NL.t.dehetDe, NL.content.deRules, 'de', 'deRules') +
+        col(NL.t.dehetHet, NL.content.hetRules, 'hetRules') +
+        col(NL.t.dehetDe, NL.content.deRules, 'deRules') +
         '</div>';
     }
   };
@@ -16165,6 +16198,7 @@ NL.screens.doctor = (function () {
     novoice: { labelKey: 'capabilityNoVoice', noteKey: 'capabilityNoVoiceNote' },
     refused: { labelKey: 'capabilityRefused', noteKey: 'capabilityRefusedNote' },
     compare: { labelKey: 'capabilityCompare', noteKey: 'capabilityCompareNote' },
+    offline: { labelKey: 'capabilityOffline', noteKey: 'capabilityOfflineNote' },
     self: { labelKey: 'capabilitySelf', noteKey: 'capabilitySelfNote' }
   };
 
@@ -16400,10 +16434,29 @@ NL.screens.compte = (function () {
     return s < 60 ? t.syncJustNow : t.syncAgo(Date.now() - ts);
   }
 
+  /* Supabase et le navigateur répondent en anglais : l'écran le dit dans la langue de la personne, par une clé de NL.t, et le
+     message brut va au journal d'erreurs. « coded » : on vient de taper un code. Un refus d'envoyer un mail peut nommer le code
+     (« otp ») sans qu'aucun ait été tapé, et l'attente se lit d'abord. */
+  function explain(raw, coded) {
+    NL.errlog.note(raw, 'sign-in');
+    if (navigator.onLine === false || /failed to fetch|load failed|network/i.test(raw)) return 'accNetwork';
+    if (/rate limit|security purposes|too many|seconds/i.test(raw)) return 'accWait';
+    if (coded && /token|otp|expired|invalid/i.test(raw)) return 'accCodeWrong';
+    return 'accFailedOther';
+  }
+
+  /* L'erreur de synchro que la ligne d'état explique : chaque dessin la relit, le journal ne la reçoit qu'une fois. */
+  let told = { raw: null, key: null };
+  function syncFailure(raw) {
+    if (told.raw !== raw) told = { raw, key: explain(raw, false) };
+    return t[told.key];
+  }
+
   function statusLine(st) {
+    if (st.state !== 'error') told = { raw: null, key: null };
     if (st.state === 'syncing') return t.syncBusy;
     if (st.state === 'offline') return t.syncOffline(st.pending);
-    if (st.state === 'error') return t.syncError(st.lastError || '');
+    if (st.state === 'error') return t.syncError(syncFailure(st.lastError || ''));
     return st.pending ? t.syncPending(st.pending) : t.syncOk(when(st.lastSync));
   }
 
@@ -16473,7 +16526,7 @@ NL.screens.compte = (function () {
     busy = true; msg = ''; NL.ui.render();
     const r = await NL.sync.signIn(email);
     busy = false;
-    if (r.error) msg = t.accFailed(r.error); else step = 'sent';
+    if (r.error) msg = t[explain(r.error, false)]; else step = 'sent';
     NL.ui.render();
   }
 
@@ -16489,7 +16542,7 @@ NL.screens.compte = (function () {
     busy = true; msg = ''; NL.ui.render();
     const r = await NL.sync.verifyCode(email, code);
     busy = false;
-    if (r.error) { msg = t.accFailed(r.error); NL.ui.render(); return; }
+    if (r.error) { msg = t[explain(r.error, true)]; NL.ui.render(); return; }
     step = 'email'; setSkipped(false);
     NL.ui.go('vandaag');
   }
