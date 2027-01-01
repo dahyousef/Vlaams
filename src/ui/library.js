@@ -22,7 +22,8 @@
   NL.screens.woorden = {
     render() {
       const all = NL.content.allItems();
-      /* Your own words show from the moment you add them; the rest appear once met. */
+      /* Your own words show from the moment you add them; the rest appear once met. The title counts the course's words
+         met, as Plus and Aujourd'hui do: an own word is listed, and not counted. */
       const seen = all.filter(it => NL.srs.stageOf(it) >= 0 || it.unit === 'eigen');
       const q = U.norm(query);
       /* « Fragile » veut dire raté, pas récent : un mot rencontré hier est sur un
@@ -44,7 +45,7 @@
 
       let html = '<div class="wrap">' +
         '<section class="card lead slim"><span class="eyebrow">' + NL.t.wordsEyebrow + '</span>' +
-        '<h1>' + NL.t.wordsTitle(seen.length) + '</h1>' +
+        '<h1>' + NL.t.wordsTitle(NL.content.courseProgress().met) + '</h1>' +
         '<p>' + NL.t.wordsBody + '</p>' +
         '<button class="btn btn-blue" data-act="addform">' + NL.t.wordsAdd + '</button></section>';
 
@@ -193,16 +194,16 @@
   /* ---------------------------------------------------- de / het */
   NL.screens.dehet = {
     render() {
-      const col = (title, rules, cls, a) =>
+      const col = (title, rules, a) =>
         '<h3 class="sec">' + NL.gloss.prose(title) + ' ' + anchor(a) + '</h3>' +
-        rules.map(r => '<div class="rule-row ' + cls + '">' +
-          '<b>' + NL.gloss.quoted(r.rule) + (r.sure ? '<span class="sure-tag">' + NL.t.dehetSure + '</span>' : '') + '</b>' +
+        rules.map(r => '<div class="rule-row">' +
+          '<b>' + NL.gloss.quoted(r.rule) + (r.sure ? ' <span class="sure-tag">' + NL.t.dehetSure + '</span>' : '') + '</b>' +
           '<button class="rule-ex"' + NL.gloss.attr('nl') + ' data-say="' + esc(r.ex) + '">' + esc(r.ex) + '</button></div>').join('');
       return '<div class="wrap">' +
         '<section class="card lead slim"><span class="eyebrow"' + NL.gloss.attr('nl') + '>' + 'de / het' + '</span>' +
         '<h1>' + NL.gloss.prose(NL.t.dehetTitle) + '</h1><p>' + NL.gloss.prose(NL.t.dehetBody) + '</p></section>' +
-        col(NL.t.dehetHet, NL.content.hetRules, 'het', 'hetRules') +
-        col(NL.t.dehetDe, NL.content.deRules, 'de', 'deRules') +
+        col(NL.t.dehetHet, NL.content.hetRules, 'hetRules') +
+        col(NL.t.dehetDe, NL.content.deRules, 'deRules') +
         '</div>';
     }
   };
