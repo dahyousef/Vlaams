@@ -1526,6 +1526,23 @@ module.exports = {
     faulty.ask.fr += ' C\'est tout.';
     put(NGB, 'draft.json', [faulty]);
     same(runOp('check.js', [NGB]).lines.filter(l => /^fail draft/.test(l)), ['fail draft.json g-v2: ask.fr writes a straight apostrophe « \' »: write « ’ »'], 'une faute de plus est refusée pour elle seule');
+    /* Une règle corrigée depuis son Split : Merge refuse la ligne dont le cours ne tient plus ni current ni la tâche corrigée, et
+       n'écrit rien ; une seconde Merge de la même ligne ne change rien. */
+    const NM = path.join(OP, 'moved-rule', 'open'), NMB = path.join(NM, 'rules');
+    same(runOp('split.js', [OP, NM, 'g-v2']), { code: 0, lines: ['rules 1'] }, 'un Split nommé de g-v2, pour une Merge qui viendra après une autre correction');
+    put(NMB, 'draft.json', [taskRow('g-v2', rowsOf(NM, 'rules')[0].stamp)]);
+    put(NMB, 'review.json', [{ id: 'g-v2', verdict: 'keep', right: ['Vandaag werk ik thuis aan mijn project.', 'Morgen vertrek ik vroeg naar Gent.'] }]);
+    table.update(OPENJS, { 'g-v2': Object.assign({}, NINE['g-v2'], { model: NINE['g-v2'].model + ' vandaag' }) });
+    const openMoved = text(OPENJS);
+    same(runOp('merge.js', [OP, NM]), { code: 1, lines: ['fail open -: g-v2 holds a task in the course that is neither its current nor its corrected one: the course moved since Split'] },
+      'open : Merge refuse une règle corrigée autrement depuis Split');
+    ok(text(OPENJS) === openMoved, "open : refusée, Merge n'a rien écrit");
+    table.update(OPENJS, { 'g-v2': NINE['g-v2'] });
+    const openKept = text(OPENJS);
+    same(runOp('merge.js', [OP, NM]).code, 0, 'open : la règle que le cours tient comme sa tâche corrigée se fond');
+    ok(text(OPENJS) === openKept, 'open : une Merge de la même ligne laisse open.js octet pour octet');
+    same(runOp('merge.js', [OP, NM]).code, 0, 'open : une seconde Merge de la même ligne se fond encore');
+    ok(text(OPENJS) === openKept, 'open : une seconde Merge de la même ligne ne change rien');
     const NGG = path.join(OP, 'named-nine-gegij', 'open'), NGGB = path.join(NGG, 'rules');
     same(runOp('split.js', [OP, NGG, 'g-gegij']), { code: 0, lines: ['rules 1'] }, 'un Split nommé de g-gegij');
     put(NGGB, 'draft.json', [taskRow('g-gegij', rowsOf(NGG, 'rules')[0].stamp, { model: 'Zqxw blub foo.' })]);
@@ -1979,6 +1996,23 @@ module.exports = {
         { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u0.id + ': sentence 3: fr has a plain space before « ! »: write a no-break space (U+00A0)'] },
         'Check refuse une espace simple devant « ! »');
       put(RL, 'input.json', [back]); }
+    /* Un texte corrigé depuis son Split : Merge refuse la ligne dont le cours ne tient plus ni current ni le texte corrigé, et
+       n'écrit rien ; une seconde Merge de la même ligne ne change rien. */
+    { const MV = path.join(TX, 'moved', 'texts'), MVL = path.join(MV, 'units-1-2');
+      same(runTx('split.js', [TX, MV, u0.id]), { code: 0, lines: ['units-1-2 1'] }, "texts : un Split nommé de l'unité, pour une Merge qui viendra après une autre correction");
+      put(MVL, 'draft.json', [{ id: u0.id, stamp: (rowsOf(MV, 'units-1-2')[0] || {}).stamp, sentences: TEXT.sentences }]);
+      put(MVL, 'review.json', [{ id: u0.id, verdict: 'keep' }]);
+      table.update(TEXTS, { [u0.id]: TEXT.sentences.map((s, k) => (k === 0 ? Object.assign({}, s, { en: s.en + ' (again)' }) : s)) });
+      const textsMoved = text(TEXTS);
+      same(runTx('merge.js', [TX, MV]), { code: 1, lines: ['fail texts -: ' + u0.id + ' holds a text in the course that is neither its current nor its corrected one: the course moved since Split'] },
+        'texts : Merge refuse un texte corrigé autrement depuis Split');
+      ok(text(TEXTS) === textsMoved, "texts : refusée, Merge n'a rien écrit");
+      table.update(TEXTS, { [u0.id]: TEXT.sentences });
+      const textsKept = text(TEXTS);
+      same(runTx('merge.js', [TX, MV]).code, 0, 'texts : le texte que le cours tient comme son texte corrigé se fond');
+      ok(text(TEXTS) === textsKept, 'texts : une Merge de la même ligne laisse texts.js octet pour octet');
+      same(runTx('merge.js', [TX, MV]).code, 0, 'texts : une seconde Merge de la même ligne se fond encore');
+      ok(text(TEXTS) === textsKept, 'texts : une seconde Merge de la même ligne ne change rien'); }
     /* refs arrive par check.js : dans l'unité 2, « ik » est enseigné par un élément d'un seul mot. */
     const u1 = units[1], R2 = path.join(TX, 'refs', 'texts');
     runTx('split.js', [TX, R2, u1.id]);
@@ -3813,8 +3847,12 @@ module.exports = {
     const inS = rowsOf(DS, 'tijdstip');
     same((inS[0] || {}).current, NOON.map(d => ({ nl: d.nl, fr: d.fr, en: d.en, gap: d.gap, src: d.src })), 'examples : son current est la liste corrigée, telle que le cours la tient');
     draftC(path.join(DS, 'tijdstip'), 'tijdstip:w5', (inS[0] || {}).stamp, { sentences: [], skip: 'the course keeps its two noon sentences' });
-    same(runWp('merge.js', [WP, DS]), { code: 0, lines: ['ok examples 1 taken, 0 dropped', 'ok sourced.js 0 set, 0 removed', 'ok tatoeba.tsv ' + nCred + ' rows'] }, 'examples : une correction sans phrase (skip) se fond');
-    same([text(SRCW) === srcFixed, text(CREDW) === credFixed], [true, true], 'examples : skip laisse l\'entrée, sourced.js et le crédit octet pour octet');
+    /* Le crédit n'est récrit que si une phrase est prise : une ligne que sourced.js ne tient pas (celle d'un autre) reste. */
+    fs.writeFileSync(CREDW, credFixed + 'orphan\t1\tsomeone\t-\t-\t-\t-\t-' + (/\r\n/.test(credFixed) ? '\r\n' : '\n'));
+    const credOrphan = text(CREDW);
+    same(runWp('merge.js', [WP, DS]), { code: 0, lines: ['ok examples 1 taken, 0 dropped', 'ok sourced.js 0 set, 0 removed', 'ok tatoeba.tsv unchanged: no sentence taken'] }, 'examples : une correction sans phrase (skip) se fond');
+    same([text(SRCW) === srcFixed, text(CREDW) === credOrphan], [true, true], "examples : skip laisse l'entrée, sourced.js et le crédit octet pour octet, même avec une ligne que sourced.js ne tient pas");
+    fs.writeFileSync(CREDW, credFixed);
 
     /* Une autre correction du même mot, fondue depuis : le cours ne tient plus ni current ni la liste corrigée du premier lot. */
     const D2X = path.join(WP, 'seconde', 'examples');

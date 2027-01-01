@@ -22,6 +22,7 @@ const put = (it, rung, due) => { NL.srs.seed(it, rung); const r = NL.state.rec(i
 const fresh = () => { NL.state.clearAll(); NL.content.refresh(); B.clock.set(T0); };
 const { SCREENS } = require('./lib/screens');
 const { inZone, offsets } = require('./lib/zone');
+const { ownKey } = require('./lib/text');
 
 /* Une page à elle, aux minuteurs retenus, ouverte et sans minuteur en attente : ce qui suit n'y
    avance que par P.tick(). */
@@ -864,8 +865,9 @@ NL.state.open().then(async () => {
       ok(T[k + 'App'] && !BAR.test(T[k + 'App']) && /iPhone/.test(T[k + 'App']), l + '.' + k + 'App is missing, speaks of the address bar, or does not name the iPhone’s settings: ' + T[k + 'App']);
       ok(BAR.test(T[k]), l + '.' + k + ' no longer speaks of the address bar, as a browser tab does');
     }));
-    const speaking = async (ua, installed, recogniser, lang) => {
-      const P = browser.open({ root: ROOT, seed: browser.SEED, byId: 'stub', timers: 'held', media: true, ua: browser.UA[ua], installed, recogniser, voices: [{ name: 'Ellen', lang: 'nl-BE', localService: true }] });
+    const speaking = async (ua, installed, recogniser, lang, more) => {
+      more = more || {};
+      const P = browser.open({ root: ROOT, seed: browser.SEED, byId: 'stub', timers: 'held', media: more.media !== false, ua: browser.UA[ua], installed, recogniser, voices: [{ name: 'Ellen', lang: 'nl-BE', localService: true }] });
       await settle();
       while (P.waiting()) P.tick();
       await inLang(P, lang);
@@ -877,7 +879,7 @@ NL.state.open().then(async () => {
       S.begin('vandaag');
       ok(S.peek() && S.peek().ex === 'speak', 'the fixture is wrong: no spoken exercise');
       P.NL.ui.go('sessie');
-      ok(P.app.innerHTML.indexOf('data-mic="start"') >= 0 && P.app.innerHTML.indexOf('data-rec=') < 0, ua + ' : the app did not try the recogniser first');
+      if (more.firstTry !== false) ok(P.app.innerHTML.indexOf('data-mic="start"') >= 0 && P.app.innerHTML.indexOf('data-rec=') < 0, ua + ' : the app did not try the recogniser first');
       return P;
     };
     for (const lang of ['en', 'fr']) {
@@ -901,6 +903,31 @@ NL.state.open().then(async () => {
       ok(shows(t.capabilityRefusedNoteApp) && !shows(t.capabilityRefusedNote), 'installed, the audio doctor’s headline still speaks of the padlock');
       D.tap({ act: 'rec' }); await settle();
       ok(shows(t.docRecDeniedApp) && !shows(t.docRecDenied), 'installed, the audio doctor’s verdict still speaks of the padlock');
+
+      /* Le texte du « pas de reconnaissance » suit où l'on est : l'app installée d'un iPhone n'est pas « Chrome ou Edge,
+         Safari déguisé » et n'a pas d'Opera ; un onglet Chrome d'iPhone garde son texte ; Opera aussi. */
+      const WRONGAPP = /Opera|Chrome|Edge|Open the app in Safari|Ouvre l’app dans Safari/;
+      const onlyApp = (P, where) => {
+        const h = P.app.innerHTML, T = P.NL.t;
+        ok(h.indexOf(T.micNoBrowserIOSApp) >= 0 && h.indexOf(T.micNoBrowserIOS) < 0 && h.indexOf(T.micNoBrowser) < 0, where + ': the installed text is not the one shown');
+      };
+      ok(A.NL.t.micNoBrowserIOSApp && A.NL.t.docNoServiceIosApp && !WRONGAPP.test(A.NL.t.micNoBrowserIOSApp + A.NL.t.docNoServiceIosApp), lang + ': the installed forms are missing or name a browser');
+      const B2 = await speaking('APP', 'navigator', 'no-service', lang);
+      B2.tap({ mic: 'start' });
+      B2.NL.screens.sessie.abandon(); B2.NL.ui.go('vandaag');
+      B2.NL.ui.openSheet('instellingen');
+      onlyApp(B2, 'installed on iOS, no service: the settings line');
+      B2.NL.ui.closeSheet(); B2.NL.ui.go('doctor');
+      ok(B2.app.innerHTML.indexOf(B2.NL.t.docNoServiceIosApp) >= 0 && B2.app.innerHTML.indexOf(B2.NL.t.docNoServiceIos) < 0, 'installed on iOS, no service: the audio doctor does not say the installed text');
+      B2.NL.ui.go('luisteren'); B2.NL.screens.luisteren.click({ dataset: {} }, { act: 'nazeggen' });
+      onlyApp(B2, 'installed on iOS, no service: the shadowing exercise');
+      const H = await speaking('APP', 'navigator', 'no-service', lang, { media: false });
+      H.tap({ mic: 'start' });
+      onlyApp(H, 'installed on iOS, no service, no recorder: the hard stop');
+      const C = await speaking('IOS', null, true, lang, { media: false, firstTry: false });
+      ok(C.app.innerHTML.indexOf(C.NL.t.micNoBrowserIOS) >= 0 && C.app.innerHTML.indexOf(C.NL.t.micNoBrowserIOSApp) < 0, 'an iPhone’s Chrome in a tab does not show the text about Safari');
+      const O = await speaking('OPR', null, true, lang, { media: false, firstTry: false });
+      ok(O.app.innerHTML.indexOf(O.NL.t.micNoBrowser) >= 0 && O.app.innerHTML.indexOf(O.NL.t.micNoBrowserIOS) < 0, 'Opera does not keep its own text');
     }
     /* Ailleurs, rien ne change : dans Safari, et dans l'app installée d'un ordinateur, le même code reste un refus. */
     for (const [ua, installed] of [['SAF', null], ['EDG', 'display-mode']]) {
@@ -994,7 +1021,7 @@ NL.state.open().then(async () => {
     ok(list().indexOf(t.readOpen(1)) >= 0, 'with unit 1 done, the list does not say « ' + t.readOpen(1) + ' »');
     /* Le seul compte est « N textes ouverts » (D38) : une tuile ouverte ne compte pas ses mots. */
     ok(!/\d+ (mots|words)\b/.test(list()), 'an open tile counts its words (D38: the only count is « N texts open »): ' + list());
-    ok(['fr', 'en'].every(l => !Object.prototype.hasOwnProperty.call(NL.tables[l], 'readWords')), 'readWords is still in the tables, and no screen reads it');
+    ok(['fr', 'en'].every(l => !ownKey(NL.tables[l], 'readWords')), 'readWords is still in the tables, and no screen reads it');
     read('lezen', NL.screens.lezen.render(), 'un texte ouvert');
     NL.ui.go('lezen', units[0].id);
     const view = () => B.app.innerHTML;
@@ -1172,6 +1199,32 @@ NL.state.open().then(async () => {
     const darkMedia = tokensOf(':root:not([data-theme="light"])'), darkAttr = tokensOf(':root[data-theme="dark"]');
     ok(Object.keys(darkAttr).length > 0 && JSON.stringify(Object.keys(darkMedia).sort().map(k => [k, darkMedia[k]])) === JSON.stringify(Object.keys(darkAttr).sort().map(k => [k, darkAttr[k]])),
       'styles.css: the two dark blocks (prefers-color-scheme and [data-theme="dark"]) are not equal');
+    /* Le second bloc sombre n'agit que dans la requête prefers-color-scheme:dark : hors d'elle, il rendrait sombre un téléphone clair. */
+    {
+      const at = css.indexOf('@media (prefers-color-scheme:dark){'), sel = css.indexOf(':root:not([data-theme="light"])');
+      let depth = 0, end = -1;
+      for (let i = at + '@media (prefers-color-scheme:dark)'.length; at >= 0 && i < css.length; i++) {
+        if (css[i] === '{') depth++;
+        if (css[i] === '}' && --depth === 0) { end = i; break; }
+      }
+      ok(at >= 0 && sel > at && sel < end, 'styles.css: the :root:not([data-theme="light"]) block is not inside @media (prefers-color-scheme:dark){');
+    }
+    /* Chaque var(--x) de styles.css nomme un jeton que :root ou une règle définit. */
+    {
+      const defined = {}, used = {};
+      css.replace(/(--[\w-]+)\s*:/g, (m, k) => { defined[k] = true; return m; });
+      css.replace(/var\(\s*(--[\w-]+)/g, (m, k) => { used[k] = true; return m; });
+      const undef = Object.keys(used).filter(k => !defined[k]);
+      ok(undef.length === 0, 'styles.css: var() names a token nobody defines: ' + undef.join(', '));
+    }
+    /* Le trait et le fond d'une icône de src/ui/ suivent les jetons : un #fff écrit reste blanc sur --groen en thème sombre. */
+    {
+      const dir = require('path').join(ROOT, 'src/ui'), bad = [];
+      require('fs').readdirSync(dir).filter(f => /\.js$/.test(f)).forEach(f => {
+        if (/(stroke|fill)="#fff/i.test(require('fs').readFileSync(require('path').join(dir, f), 'utf8'))) bad.push(f);
+      });
+      ok(bad.length === 0, 'src/ui: a stroke or fill written #fff: ' + bad.join(', '));
+    }
     const themes = { light: light, dark: Object.assign({}, light, darkAttr) };
     const lum = hex => {
       let h = hex.replace('#', ''); if (h.length === 3) h = h.replace(/./g, c => c + c);
