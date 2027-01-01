@@ -116,24 +116,24 @@ the maintainer answers, runs in sittings.
   word is corrected from the course itself, with no old workspace: a Split that names its course id (`lichaam:w12`)
   cuts it with `current`, the word as the course holds it, in the batch of its unit. Check refuses a changed `nl` or
   `art`, and Merge rebuilds the file from the course with the corrected word in its place, leaving `ids.tsv` and
-  `flemish.tsv` alone. A Merge refuses a word the course no longer writes as `current`, so a second correction
+  `flemish.tsv` alone. A Merge refuses a word the course holds neither as `current` nor as the corrected row, so a second correction
   starts from a new Split (`docs/agents/plan-runs/design-sitting.md`).
   A merged sentence and a merged phrase are corrected the same way. Split of `examples` cuts a named word whose
   sentences are in `sourced.js`, with `current`, and always offers the Tatoeba sentences it holds among the candidates;
   a word whose sentences are written by hand in `examples.js` is not cut. Split of `examples-gen` cuts a named word
-  only when all its sentences are `gen`. Split of `phrases` and `phrases-a2` cuts a named unit that has its phrases,
+  only when all its sentences are `gen`, and also needs the word in the kind folder's `named.txt`. Split of `phrases` and `phrases-a2` cuts a named unit that has its phrases,
   with `current`, and Check keeps each phrase's `nl`, `src` and place; Merge rewrites only that unit's lines of the credit
-  file. Each of these Merges refuses an entry the course no longer writes as `current`. A side the course writes or
+  file. Each of these Merges, and those of `open`'s rules and of `texts`, refuses an entry the course holds neither as `current` nor as the corrected one. A side the course writes or
   edits takes the curved apostrophe « ’ » and Check refuses « ' »; a side equal to Tatoeba's text keeps its own.
   The Merges of the `grammar` and `grammar-a2` kinds (`tools/content/kinds/grammar.js`, `grammar-a2.js`, both built
   by `tools/content/lib/grammar.js`) also each write a file whole: `src/content/grammar.a1c.js`, the 13 rules
   that `src/content/grammar.js` lacks, and `src/content/grammar.a2.js`, the 29 rules of units 35 to 55, from the
   kind's `RULES` and the accepted rows; the page lists each on its unit at load. A rule changes through its row,
-  and its id never changes.
+  and its id never changes; a merged one has no path yet, its Split does not cut it.
   The Merges of the `scenarios` and `scenarios-a2` kinds (`tools/content/kinds/scenarios.js`, `scenarios-a2.js`,
   both built by `tools/content/lib/scenarios.js`) likewise write `src/content/scenarios.a1c.js` and
   `src/content/scenarios.a2.js` whole, from the kind's `CONVERSATIONS` and the accepted rows: A2's four
-  conversations, open from the start like the rest. A conversation changes through its rows, never by hand.
+  conversations, open from the start like the rest. A conversation changes through its rows, never by hand; a merged one has no path yet, its Split does not cut it.
   The Merges of the `phrases` and `phrases-a2` kinds (`tools/content/kinds/phrases.js`, `phrases-a2.js`, both built by
   `tools/content/lib/phrases.js`) each write a file whole: `src/content/phrases.a1c.js`, the five Tatoeba phrases of each
   unit 13 to 34, and `src/content/phrases.a2.js`, those of units 35 to 56, which the page pushes onto its unit at load; each

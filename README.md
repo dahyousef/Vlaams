@@ -237,8 +237,10 @@ réseau. Hors ligne, rien ne change ; au retour, tout rattrape.
   gagne ». Le script peut être relancé sans danger.
 - **Authentication → URL Configuration** : *Site URL* = l'adresse Vercel,
   et ajoute-la aussi dans *Redirect URLs*.
-- **Authentication → Email Templates → Magic Link** : ajoute le code au mail,
-  par exemple `<p>Ou tape ce code : <b>{{ .Token }}</b></p>`.
+- **Authentication → Email Templates → Magic Link** et **Confirm signup** : ajoute le code aux
+  **deux** mails, par exemple `<p>Ou tape ce code : <b>{{ .Token }}</b></p>`. Une adresse
+  nouvelle ou non confirmée reçoit le second (Supabase, « Passwordless email logins »), et
+  l'app installée ne peut se connecter que par le code.
 - **Project Settings → API** : copie *Project URL* et la clé *anon / publishable*.
   Cette clé est publique par conception ; c'est la RLS qui protège les données.
 
