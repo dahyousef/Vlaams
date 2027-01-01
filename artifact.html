@@ -3799,6 +3799,17 @@ NL.sync = (function () {
          compte : le rebasage ne la défait pas. */
       const at = Math.max((remote && remote.resetAt) || 0, box.reset || 0, NL.state.ENGINE_EPOCH);
       NL.state.rebase(at);
+      /* Les réglages du compte gagnent : ceux d'ici comptent comme jamais datés, même choisis
+         avant la connexion. La fusion garde ce que le compte n'a pas (les sons, la langue
+         d'affichage), et le score et la frontière suivent ses règles de toujours. Faite avant
+         le rattachement : si le premier tirage échoue, une séance faite entre-temps date des
+         réglages qui sont déjà ceux du compte, et les textes portent déjà son prénom et sa
+         ville. Un compte sans réglages, ou dont les réglages n'ont pas de date (un appareil
+         seulement ouvert l'a créé), prend ceux d'ici. */
+      if (remote && remote.updatedAt) {
+        takeMeta(mergeMeta(Object.assign({}, NL.state.meta(), { updatedAt: 0 }), remote));
+        NL.content.refresh();
+      }
       box.logs.forEach(l => { if (l && typeof l === 'object') l.base = at; });
       if (NL.state.seenCount() + NL.state.customs().length > 0) queueAll();
     }

@@ -1087,6 +1087,74 @@ const shown = dev => text(dev.root.innerHTML);
     console.log('  ouvert vide puis connecté : ' + keys.length + ' réglages comparés, ici et au serveur');
   }
 
+  console.log('\nUN APPAREIL QUI A DÉJÀ SERVI REJOINT LE COMPTE — les réglages du compte gagnent');
+  {
+    /* #215. Avant de se connecter, l'appareil neuf a répondu, changé son thème et son objectif du
+       jour : ses réglages, datés d'après ceux du compte, passaient devant eux à la fusion, prénom,
+       ville et entreprise vides compris. Le compte gagne ; la réponse, le score et la frontière les
+       plus hauts restent, ici, au serveur et sur l'autre appareil. Le réseau peut tomber entre la
+       lecture des réglages du compte et le premier tirage, et la séance faite pendant la panne
+       dater ceux de l'appareil : le compte gagne encore. */
+    const chosen = { learnerName: 'Sam', town: 'Brugge', company: 'Acme', dailyGoal: 40, pace: 'calme', theme: 'dark' };
+    const keys = Object.keys(chosen);
+    const lost = m => keys.filter(k => m[k] !== chosen[k]).map(k => k + ' = ' + JSON.stringify(m[k])).join(', ');
+    const joins = async (email, outage) => {
+      const how = '215' + (outage ? ' (outage)' : '') + ': ';
+      /* Le compte naît sur un appareil qui a choisi ses réglages : il les garde, avec leur date. */
+      const P = page('P');
+      await wait(5);
+      P.NL.state.setMeta(Object.assign({ xp: 20, reached: 3 }, chosen));
+      const stamp = P.NL.state.meta().updatedAt;
+      await P.signIn(email); await P.NL.sync.flush();
+      const onServer = () => rowsFor('user_meta', P.NL.sync.user.id)[0].data;
+      ok(!lost(P.NL.state.meta()) && !lost(onServer()) && onServer().updatedAt === stamp,
+        how + 'the account created by a device that chose its settings did not keep them: ' + (lost(onServer()) || 'dated ' + onServer().updatedAt + ', not ' + stamp));
+      await wait(5);
+      const N = page('N');
+      await wait(5);
+      const it = items(N.NL)[0];
+      N.NL.srs.grade(it, true, { ex: 'type' });
+      N.NL.state.setMeta({ xp: 30 });     // le score de la séance, comme à sa fin
+      N.NL.state.setMeta({ theme: 'light', dailyGoal: 10, sfx: false });
+      const nm = N.NL.state.meta();
+      ok(keys.every(k => nm[k] !== chosen[k]) && nm.updatedAt > stamp && nm.xp > 20 && nm.reached < 3,
+        how + 'the fixture is wrong, the new device should hold other, newer settings, a higher score and a lower frontier');
+      if (outage) {
+        /* Le réseau tombe juste après la lecture des réglages du compte : le premier tirage et son
+           envoi échouent. */
+        const from = N.client.from;
+        let reads = 0;
+        N.client.from = table => { if (table === 'user_meta' && ++reads === 2) server.down = true; return from(table); };
+      }
+      await N.signIn(email);
+      const uid = N.NL.sync.user.id;
+      if (outage) {
+        ok(server.down && N.store['vlaams/owner'] === uid && !rowsFor('srs_records', uid).some(r => r.item_id === it.id),
+          how + 'the fixture is wrong, the network should drop after the account’s settings were read, with the device attached and nothing sent');
+        const texts = items(N.NL).map(x => x.nl);
+        ok(texts.indexOf('Ik heet Sam.') >= 0 && texts.indexOf('Ik woon in Brugge.') >= 0,
+          how + 'while the first pull fails, the texts do not carry the account’s name and town');
+        N.NL.state.creditDay(1);     // une séance pendant la panne : les réglages d'ici sont datés de maintenant
+        server.down = false;
+        await N.NL.sync.pull();
+      }
+      await N.NL.sync.flush();
+      ok(N.NL.sync.status().pending === 0, how + 'the new device still has something to send');
+      await P.NL.sync.pull();
+      [['the new device', N.NL.state.meta()], ['the server', onServer()], ['the first device', P.NL.state.meta()]].forEach(([where, m]) => {
+        ok(!lost(m), how + where + ' lost the account’s settings: ' + lost(m));
+        ok(m.xp === 30 && m.reached === 3 && m.progress.reached === 3,
+          how + where + ' did not keep the highest score and frontier: xp ' + m.xp + ', frontier ' + m.reached + '/' + m.progress.reached + ', not 30 and 3');
+      });
+      ok(N.NL.state.meta().sfx === false, how + 'the new device lost a setting the account lacks: sfx = ' + N.NL.state.meta().sfx);
+      ok(!!N.NL.state.rec(it.id) && rowsFor('srs_records', uid).some(r => r.item_id === it.id) && !!P.NL.state.rec(it.id),
+        how + 'the new device’s answer did not stay here, reach the server and reach the first device');
+    };
+    await joins('gagne@example.com', false);
+    await joins('gagne-panne@example.com', true);
+    console.log('  répondu, thème et objectif changés, puis connecté, avec ou sans panne : ' + keys.length + ' réglages du compte, ici, au serveur et sur l’autre appareil');
+  }
+
   console.log('\nCOMPTE CRÉÉ PAR UN APPAREIL SEULEMENT OUVERT — ce que l’autre avait fait y arrive');
   {
     /* #213. Le téléphone n'a fait qu'ouvrir l'app : ses réglages n'ont pas de date. Sa ligne,
