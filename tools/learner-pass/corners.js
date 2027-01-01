@@ -73,11 +73,13 @@ const { playSession, playConversation, shot, passesOf, STUCK } = require('./sess
      de .lesson-body, au-dessus du panneau, que celui-ci montre les choix, le micro ou la fin. */
   await p.evaluate(() => {
     window.__draws = [];
+    /* Le panneau montré sous la conversation : lu ici à chaque dessin, et plus bas quand on relit. */
+    window.__panel = () => document.querySelector('.scn-done') ? 'end' : document.querySelector('.choices') ? 'choices' : document.querySelector('.say-now') ? 'microphone' : 'next';
     const measure = () => {
       const body = document.querySelector('.lesson-body'), foot = document.querySelector('.chat-foot'), bubs = document.querySelectorAll('.stage.chat .bub');
       if (!body || !foot || !bubs.length) return;
       const box = body.getBoundingClientRect(), b = bubs[bubs.length - 1].getBoundingClientRect(), end = Math.min(box.bottom, foot.getBoundingClientRect().top);
-      const panel = document.querySelector('.scn-done') ? 'end' : document.querySelector('.choices') ? 'choices' : document.querySelector('.say-now') ? 'microphone' : 'next';
+      const panel = window.__panel();
       window.__draws.push({ panel, line: bubs.length, under: Math.round(b.bottom - end), above: Math.round(box.top - b.bottom), scrolls: body.scrollHeight > body.clientHeight + 1,
         text: bubs[bubs.length - 1].querySelector('.bub-nl').textContent });
     };
@@ -114,7 +116,7 @@ const { playSession, playConversation, shot, passesOf, STUCK } = require('./sess
     await sleep(60);
     const r = await p.evaluate(() => {
       const body = () => document.querySelector('.lesson-body');
-      const panel = document.querySelector('.scn-done') ? 'end' : document.querySelector('.choices') ? 'choices' : document.querySelector('.say-now') ? 'microphone' : 'next';
+      const panel = window.__panel();
       const room = body().scrollHeight - body().clientHeight;
       if (room < 40) return { panel, room };
       const end = body().scrollTop, want = Math.round(room / 3);

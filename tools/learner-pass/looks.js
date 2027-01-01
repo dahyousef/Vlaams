@@ -128,10 +128,25 @@ function gapCards(names) {
         const b = row.querySelector('b').getBoundingClientRect(), x = row.querySelector('.rule-ex').getBoundingClientRect();
         return { rule: row.querySelector('b').textContent, under: x.top >= b.bottom, high: Math.round(x.height) };
       }),
+      /* Le titre d'une section sur une ligne, dans les deux langues, et son étiquette dessous. */
+      heads: ['fr', 'en'].reduce((a, l) => {
+        NL.state.setMeta({ displayLang: l }); NL.lang.apply(); NL.ui.go('dehet');
+        return a.concat(Array.from(document.querySelectorAll('h3.sec')).map(h => {
+          const tag = h.querySelector('.anchor'), r = document.createRange();
+          r.setStart(h, 0); r.setEndBefore(tag);
+          const b = Array.from(r.getClientRects()).filter(x => x.width > 0), low = Math.min.apply(null, b.map(x => x.bottom)), end = Math.max.apply(null, b.map(x => x.bottom));
+          return { title: r.toString().trim(), one: b.length > 0 && b.every(x => x.top < low), under: tag.getBoundingClientRect().top >= end - 1 };
+        }));
+      }, []),
       wide: Array.from(document.querySelectorAll('.screen *')).filter(e => e.getBoundingClientRect().right > innerWidth + 0.5).length, page: document.documentElement.scrollWidth
     }));
     const beside = r.rows.filter(x => !x.under), low = r.rows.filter(x => x.high < 44);
     console.log('  ' + th + ': ' + r.rows.length + ' rules, ' + beside.length + ' beside their example, ' + low.length + ' examples under 44 px high');
+    const split = r.heads.filter(h => !h.one), high = r.heads.filter(h => !h.under);
+    console.log('  ' + th + ': ' + r.heads.length + ' headings in two languages, ' + split.length + ' over two lines, ' + high.length + ' beside their tag');
+    if (r.heads.length !== 4) problems.push('de/het, ' + th + ': ' + r.heads.length + ' headings in two languages, not 4');
+    if (split.length) problems.push('de/het, ' + th + ': the heading breaks over two lines: « ' + split.map(h => h.title).join(' », « ') + ' »');
+    if (high.length) problems.push('de/het, ' + th + ': the tag is not under its heading, « ' + high[0].title + ' »');
     if (!r.rows.length) problems.push('de/het, ' + th + ': no rule on the screen');
     if (beside.length) problems.push('de/het, ' + th + ': ' + beside.length + ' examples do not start under their rule, « ' + beside[0].rule + ' »');
     if (low.length) problems.push('de/het, ' + th + ': ' + low.length + ' examples are under 44 px high (' + low[0].high + ')');

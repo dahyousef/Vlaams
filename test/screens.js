@@ -1315,6 +1315,24 @@ NL.state.open().then(async () => {
         ok(shown().indexOf(NL.t.syncError('').trim()) >= 0, lang + ', status: the line no longer says the sync failed: ' + shown());
         ok(NL.errlog.all().length === 1, lang + ', status: two draws of one error wrote ' + NL.errlog.all().length + ' lines in the log');
       }
+      /* L'envoi raté est retenté toutes les 30 s : entre deux erreurs l'état repasse par « syncing », lastError gardé. La même panne
+         ne s'écrit qu'une fois, sans quoi elle chasse toutes les autres du journal ; revenue après une synchro réussie, elle s'y écrit. */
+      const draw = (state, lastError, lastSync) => {
+        NL.sync.status = () => ({ enabled: true, state, user: { id: 'u', email: 'a@example.be' }, pending: 1, lastSync, lastError });
+        NL.ui.render();
+      };
+      const noted = (n, when) => ok(NL.errlog.all().length === n, lang + ', status: ' + when + ', the log holds ' + NL.errlog.all().length + ' lines, not ' + n);
+      NL.errlog.clear();
+      draw('error', 'Failed to fetch', null);
+      for (let i = 0; i < 25; i++) { draw('syncing', 'Failed to fetch', null); draw('error', 'Failed to fetch', null); }
+      noted(1, '25 retries of one failure');
+      draw('offline', 'Failed to fetch', null); draw('error', 'Failed to fetch', null);
+      noted(1, 'a failure that went through offline');
+      draw('syncing', 'Failed to fetch', null); draw('idle', null, T0); draw('syncing', null, T0); draw('error', 'Failed to fetch', T0);
+      noted(2, 'the same failure after a success');
+      draw('error', 'Failed to fetch', T0 + 60000);
+      noted(3, 'the same failure after a success this screen did not draw');
+      draw('idle', null, T0 + 120000);
       NL.sync.status = keep.status;
     }
     Object.assign(NL.sync, keep); B.tap({ act: 'change' }); B.fields['acc-email'] = ''; NL.errlog.clear();
@@ -1332,6 +1350,10 @@ NL.state.open().then(async () => {
       ok(text(words).indexOf('de paraplu') >= 0 || /paraplu/.test(text(words)), state + ': the own word is no longer listed: ' + text(words).slice(0, 200));
       const tile = (/data-go="woorden"[\s\S]*?<\/button>/.exec(NL.screens.meer.render()) || [''])[0];
       ok(new RegExp('(^|\\D)' + met + '(\\D|$)').test(text(tile)), state + ': the tile of Plus does not say ' + met + ': ' + text(tile));
+      /* Le nombre de la case, et lui seul : « 7 » se lit aussi dans « about 7 minutes ». */
+      const box = NL.screens.vandaag.render().split('<div class="stat-box">').slice(1).filter(s => s.indexOf('<div class="s-l">' + NL.util.esc(t.statMet) + '</div>') >= 0);
+      const n = box.length === 1 ? (/<div class="s-n">(.*?)<\/div>/.exec(box[0]) || [])[1] : box.length + ' boxes';
+      ok(n === String(met), state + ': today says ' + n + ' beside « ' + t.statMet + ' », not ' + met);
       return met;
     };
     fresh();
@@ -1339,7 +1361,6 @@ NL.state.open().then(async () => {
     ok(agree('a blank account and one own word') === 0, 'the fixture is wrong: a blank account has met words');
     NL.content.itemsOf(units[0].id).slice(0, 7).forEach(it => put(it, 2, T0 + 5 * DAY));
     ok(agree('seven words met and one own word') === 7, 'the fixture is wrong: seven words are not met');
-    ok(text(NL.screens.vandaag.render()).indexOf('7') >= 0, 'today does not say 7');
     fresh();
     console.log('  un mot à soi est listé, et ne compte pas parmi les mots du cours rencontrés');
   }
@@ -1508,6 +1529,19 @@ NL.state.open().then(async () => {
       const bare = [...classes].filter(c => c !== 'nl' && !rules.some(r => new RegExp('\\.' + c + '(?![\\w-])').test(r.sel)));
       ok(!bare.length, 'the de/het screen writes classes styles.css does not know: ' + bare.join(', '));
       ok(said('.rule-row b', 'display') === 'block', 'styles.css: the rule and its example share a line');
+      /* .sec empile ses enfants : le titre en est un seul, sinon le mot néerlandais passe à la ligne. L'étiquette en est un autre. */
+      ok(said('.sec', 'flex-direction') === 'column', 'styles.css: .sec no longer stacks its children, the check below is hollow');
+      const heads = NL.screens.dehet.render().match(/<h3 class="sec">[\s\S]*?<\/h3>/g) || [];
+      ok(heads.length === 2, 'the de/het screen has ' + heads.length + ' headings, not 2');
+      heads.forEach(h => {
+        let depth = 0, bits = 0, loose = false;
+        h.replace(/^<h3[^>]*>|<\/h3>$/g, '').split(/(<[^>]+>)/).filter(s => s.trim()).forEach(s => {
+          if (s[0] !== '<') { if (!depth && !loose) { bits++; loose = true; } }
+          else if (s[1] === '/') depth--;
+          else { if (!depth) { bits++; loose = false; } depth++; }
+        });
+        ok(bits === 2, 'the de/het heading « ' + text(h) + ' » stacks ' + bits + ' lines, not its title and its tag');
+      });
       ok(parseFloat(said('.rule-ex', 'min-height')) >= 44, 'styles.css: .rule-ex is under 44 px high: ' + said('.rule-ex', 'min-height'));
     }
     /* Chaque chose que l'appareil sait faire a son cadre dans le docteur ; hors ligne, celui d'« enregistre et compare ». */

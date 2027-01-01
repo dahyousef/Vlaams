@@ -25,18 +25,19 @@ NL.screens.compte = (function () {
     return 'accFailedOther';
   }
 
-  /* L'erreur de synchro que la ligne d'état explique : chaque dessin la relit, le journal ne la reçoit qu'une fois. */
-  let told = { raw: null, key: null };
-  function syncFailure(raw) {
-    if (told.raw !== raw) told = { raw, key: explain(raw, false) };
+  /* L'erreur de synchro que la ligne d'état explique. Chaque dessin la relit, et chaque nouvel essai repasse par « syncing » :
+     le journal ne la reçoit qu'une fois, jusqu'à ce qu'une synchro réussisse, ce que dit lastSync même si cet écran ne l'a pas vue. */
+  let told = { raw: null, since: null, key: null };
+  function syncFailure(st) {
+    const raw = st.lastError || '';
+    if (told.raw !== raw || told.since !== st.lastSync) told = { raw, since: st.lastSync, key: explain(raw, false) };
     return t[told.key];
   }
 
   function statusLine(st) {
-    if (st.state !== 'error') told = { raw: null, key: null };
     if (st.state === 'syncing') return t.syncBusy;
     if (st.state === 'offline') return t.syncOffline(st.pending);
-    if (st.state === 'error') return t.syncError(syncFailure(st.lastError || ''));
+    if (st.state === 'error') return t.syncError(syncFailure(st));
     return st.pending ? t.syncPending(st.pending) : t.syncOk(when(st.lastSync));
   }
 

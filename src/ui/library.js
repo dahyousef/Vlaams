@@ -194,8 +194,9 @@
   /* ---------------------------------------------------- de / het */
   NL.screens.dehet = {
     render() {
+      /* .sec empile ses enfants : le titre tient dans un seul, sinon le mot néerlandais passe à la ligne. */
       const col = (title, rules, a) =>
-        '<h3 class="sec">' + NL.gloss.prose(title) + ' ' + anchor(a) + '</h3>' +
+        '<h3 class="sec"><span>' + NL.gloss.prose(title) + '</span> ' + anchor(a) + '</h3>' +
         rules.map(r => '<div class="rule-row">' +
           '<b>' + NL.gloss.quoted(r.rule) + (r.sure ? ' <span class="sure-tag">' + NL.t.dehetSure + '</span>' : '') + '</b>' +
           '<button class="rule-ex"' + NL.gloss.attr('nl') + ' data-say="' + esc(r.ex) + '">' + esc(r.ex) + '</button></div>').join('');
