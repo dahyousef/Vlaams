@@ -12,9 +12,10 @@
    Chaque appel à fakeSupabase() est un serveur neuf. dev.store est le localStorage de
    l'appareil : sa session y vit sous 'sb-session', la clé que nomme client.auth.storageKey, et
    la poser avant open() ouvre l'appareil déjà connecté. dev.signOutFails = true : la
-   déconnexion échoue et garde la session, comme la vraie hors ligne (voir signOut). dev.client est le client que l'app a créé : un autre onglet du même
-   navigateur qui se connecte, c'est dev.client.auth.verifyOtp(…), qui écrit la session et
-   lance SIGNED_IN, comme supabase-js le relaie d'un onglet à l'autre. */
+   déconnexion échoue et garde la session, comme la vraie hors ligne (voir signOut).
+   dev.client est le client que l'app a créé : un autre onglet du même navigateur qui se
+   connecte, c'est dev.client.auth.verifyOtp(…), qui écrit la session et lance SIGNED_IN,
+   comme supabase-js le relaie d'un onglet à l'autre. */
 const KEYS = {
   srs_records: ['user_id', 'item_id'], user_meta: ['user_id'],
   custom_words: ['user_id', 'id'], review_log: ['user_id', 't', 'item_id']

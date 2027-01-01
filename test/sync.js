@@ -59,8 +59,9 @@ const left = dev => (dev.NL.sync.unsent ? dev.NL.sync.unsent() : { n: null, any:
 
 /* La prochaine requête de l'appareil sur une table reste en route jusqu'à ce que le test la laisse
    arriver. kind 'upsert' : un envoi, qui part à release() tel quel, ou échoue à fail() ; sans l'un ni
-   l'autre, il ne répond jamais, comme pour une page fermée avant la réponse. kind 'read' : une lecture,
-   faite tout de suite, avec la session du moment, et rendue à release(). */
+   l'autre, il ne répond jamais, comme pour une page fermée avant la réponse. kind 'answer' : un envoi,
+   fait tout de suite, avec la session du moment, dont la réponse n'arrive qu'à release(). kind 'read' :
+   une lecture, ou un effacement, faite tout de suite, avec la session du moment, et rendue à release(). */
 function hold(dev, table, kind) {
   const from = dev.client.from, h = { started: false, release: null, fail: null };
   dev.client.from = t => {
@@ -71,6 +72,13 @@ function hold(dev, table, kind) {
       q.upsert = (rows, o) => {
         h.started = true;
         return new Promise(res => { h.release = () => res(up(rows, o)); h.fail = () => res({ error: { message: 'network down' } }); });
+      };
+    } else if (kind === 'answer') {
+      const up = q.upsert;
+      q.upsert = (rows, o) => {
+        h.started = true;
+        const answer = up(rows, o);
+        return new Promise(res => { h.release = () => res(answer); });
       };
     } else {
       const then = q.then;
@@ -83,6 +91,18 @@ function hold(dev, table, kind) {
     return q;
   };
   return h;
+}
+
+/* Ce que l'appareil demande au serveur à partir de maintenant : n, ses requêtes ; up, ses envois par table. */
+function watch(dev) {
+  const from = dev.client.from, w = { n: 0, up: {} };
+  dev.client.from = t => {
+    const q = from(t), up = q.upsert;
+    w.n++;
+    q.upsert = (rows, o) => { w.up[t] = (w.up[t] || 0) + 1; return up(rows, o); };
+    return q;
+  };
+  return w;
 }
 
 /* La page entière : un appareil configuré où app.js tourne et le démarre seul, sans boot().
@@ -1383,6 +1403,9 @@ const shown = dev => text(dev.root.innerHTML);
   /* #218. Ce qui attend d'être envoyé ne se perd pas et ne change jamais de compte. */
   const onFor = (uid, its) => t => rowsFor(t, uid).filter(r => its.some(it => it.id === r.item_id)).length;
   const stored = dev => JSON.parse(dev.store['vlaams/outbox'] || '{"recs":{},"customs":{},"logs":[]}');
+  /* Une étape arrêtée parce que le compte a changé ne s'annonce pas comme une erreur. */
+  const quiet = dev => dev.NL.sync.status().lastError === null && dev.NL.sync.status().state !== 'error';
+  const said = dev => ' (« ' + dev.NL.sync.status().lastError + ' », ' + dev.NL.sync.status().state + ')';
 
   console.log('\nUNE PAGE FERMÉE PENDANT UN ENVOI');
   {
@@ -1394,6 +1417,10 @@ const shown = dev => text(dev.root.innerHTML);
     const h = hold(D, 'srs_records', 'upsert');
     mine.forEach(it => D.NL.srs.grade(it, true, { ex: 'type' }));
     D.NL.state.addCustom({ id: 'x-midsend', nl: 'de frieten', fr: 'les frites' });
+    /* Une conversation finie, comme scenario.js la finit : des réglages partent aussi. */
+    const m0 = D.NL.state.meta();
+    D.NL.state.setMeta({ scenariosDone: (m0.scenariosDone || []).concat('bakker'), xp: (m0.xp || 0) + 12 });
+    D.NL.state.creditDay();
     D.NL.sync.flush();
     await wait(450);                            // la copie locale s'écrit en différé
     ok(h.started, 'the fixture is wrong: the send did not start');
@@ -1406,6 +1433,7 @@ const shown = dev => text(dev.root.innerHTML);
     await wait(450);
     ok(kept(stored(D)) === kept({ recs: { a: 1, b: 1, c: 1, d: 1 }, logs: [1, 2, 3, 4], customs: { 'x-midsend': 1 } }),
       '218: an answer given while the send runs left the stored outbox with ' + kept(stored(D)) + ' (records, answers, word), not the 3 being sent, the word and the new one');
+    ok(stored(D).meta === true, '218: an answer given while the send runs left the stored outbox without the settings being sent');
     ok(left(D).n === 5, '218: an answer given while the send runs counts ' + JSON.stringify(left(D)) + ', not 5');
     /* La page se ferme avant la réponse ; rouverte, tout attend encore, puis arrive une fois. */
     const D2 = device('Dm2', { store: clone(D.store) });
@@ -1416,11 +1444,15 @@ const shown = dev => text(dev.root.innerHTML);
     ok(on('srs_records') === 4 && on('review_log') === 4 && rowsFor('custom_words', did).filter(r => r.id === 'x-midsend').length === 1,
       '218: reopened, the page did not send what the closed one was sending, once: ' + on('srs_records') + ' record(s), ' + on('review_log') + ' answer(s) on the server');
     ok(left(D2).n === 0 && left(D2).any === false && D2.NL.sync.status().pending === 0, '218: once sent, ' + JSON.stringify(left(D2)) + ' still waits');
+    const dm = rowsFor('user_meta', did)[0];
+    ok(dm && (dm.data.progress.scenariosDone || []).indexOf('bakker') >= 0,
+      '218: reopened, the page did not send the conversation the closed one was sending');
     /* La même page, restée ouverte : une remise à zéro pressée pendant l'envoi retire de ce qui est
-       stocké les réponses effacées ; le mot, qu'elle garde, attend encore. */
+       stocké les réponses effacées ; le mot, qu'elle garde, attend encore, et la remise à zéro aussi. */
     D.NL.state.resetProgress();
     ok(stored(D).logs.length === 0 && Object.keys(stored(D).recs).length === 0 && left(D).n === 1,
       '218: a reset pressed during the send left ' + stored(D).logs.length + ' erased answer(s) stored, and counts ' + left(D).n + ', not the word alone');
+    ok(stored(D).reset > 0, '218: a reset pressed during the send is not in the stored outbox');
     console.log('  fermée en plein envoi : tout attend au chargement suivant, puis arrive une fois');
   }
 
@@ -1468,6 +1500,52 @@ const shown = dev => text(dev.root.innerHTML);
     await pulling; await wait(10);
     const came = theirsOnServer.filter(it => !!G.NL.state.rec(it.id)).length;
     ok(G.NL.sync.user.id !== gA && came === 0, '218: a pull made for the first account, answered after the second arrived, put ' + came + ' of its records on the second account’s device');
+
+    /* 3. Chaque autre lecture et chaque effacement du même tirage, tenus à leur tour : ce qui arrive
+       après le second n'entre pas sur son appareil, n'y défait rien, et ne s'annonce pas. prep prépare le
+       premier compte ; meanwhile agit pour le second, arrivé, avant la réponse. */
+    const midPull = async (tag, table, prep, meanwhile) => {
+      const dev = device('Gm-' + tag);
+      await dev.boot(); await dev.signIn('mid-pull-' + tag + '@example.com');
+      const a = dev.NL.sync.user.id;
+      prep(dev, a);
+      const r = hold(dev, table, 'read');
+      const pulling = dev.NL.sync.pull();
+      await wait(5);
+      ok(r.started, 'the fixture is wrong: the pull did not reach ' + table + ' (' + tag + ')');
+      dev.client.auth.verifyOtp({ email: 'mid-pull-' + tag + '-second@example.com', token: '123456', type: 'email' });
+      await wait(30);
+      ok(dev.NL.sync.user.id !== a && dev.store['vlaams/owner'] === dev.NL.sync.user.id, 'the fixture is wrong: the second account did not take the device (' + tag + ')');
+      if (meanwhile) meanwhile(dev);
+      r.release();
+      await pulling; await wait(10);
+      ok(quiet(dev), '218: a pull stopped because the account changed (' + tag + ') reported an error' + said(dev));
+      return dev;
+    };
+    /* Le premier compte porte au serveur une remise à zéro plus récente que l'appareil ; effacer ce qui
+       précède l'époque, pour des réglages de l'ancien moteur, se fait avant de la comparer. */
+    const laterReset = extra => (dev, a) => {
+      const row = rowsFor('user_meta', a)[0], at = Date.now() + 60000;
+      dev.cut = at;
+      putRow('user_meta', Object.assign({}, row, { updated_at: at, data: Object.assign({}, row.data, { resetAt: at, updatedAt: at }, extra) }));
+    };
+    const Gs = await midPull('settings', 'user_meta', laterReset({}));
+    ok(Gs.NL.state.meta().resetAt < Gs.cut, '218: the first account’s reset, read before the second arrived, reset the second account’s device');
+    const Ge = await midPull('epoch', 'srs_records', laterReset({ dataVersion: 2 }));
+    ok(Ge.NL.state.meta().resetAt < Ge.cut, '218: the first account’s reset, after the erase of its old-engine rows answered once the second arrived, reset the second account’s device');
+    const Gw = await midPull('words', 'custom_words', (dev, a) => putRow('custom_words', { user_id: a, id: 'x-first-word', updated_at: Date.now(), deleted: false,
+      data: { id: 'x-first-word', nl: 'de pint', fr: 'la bière', kind: 'word', unit: 'eigen', level: 'eigen' } }));
+    ok(!Gw.NL.state.customs().some(c => c.id === 'x-first-word'), '218: a pull for the first account, answered after the second arrived, put its own word on the second account’s device');
+    const firstLogs = oi.slice(95, 97), logAt = Date.now() - 60000;
+    const Gl = await midPull('logs', 'review_log', (dev, a) => firstLogs.forEach((it, i) => putRow('review_log',
+      { user_id: a, t: logAt + i, item_id: it.id, data: Object.assign(oldLog(it, logAt + i), { base: EPOCH }) })));
+    const cameLogs = Gl.NL.state.logs().filter(l => firstLogs.some(it => it.id === l.id)).length;
+    ok(cameLogs === 0, '218: a pull for the first account, answered after the second arrived, put ' + cameLogs + ' of its answers on the second account’s device');
+    /* Une remise à zéro du premier, pressée avant le tirage : son effacement répond après le second, qui a
+       pressé la sienne, hors ligne, entre-temps. */
+    const Gr = await midPull('reset', 'srs_records', dev => dev.NL.state.resetProgress(),
+      dev => { dev.offline(true); dev.NL.state.resetProgress(); });
+    ok(stored(Gr).reset > 0 && left(Gr).any === true, '218: the erase of the first account’s reset, answered after the second arrived, dropped the reset the second pressed: ' + stored(Gr).reset + ', ' + JSON.stringify(left(Gr)));
     console.log('  arrivé en plein envoi ou en plein tirage, le second compte ne reçoit rien du premier');
   }
 
@@ -1496,14 +1574,90 @@ const shown = dev => text(dev.root.innerHTML);
        elle envoie encore, la connexion lui est relayée, et elle répond encore une fois. */
     h.release(); await wait(20);
     ok(left(P1).n === 0, '218: the first tab’s failed send put its ' + left(P1).n + ' answer(s) back, on a device another account owns');
-    await P1.NL.sync.flush();
+    /* Elle répond encore, puis tire et envoie : rien ne part au serveur, pas même une lecture. */
+    P1.NL.srs.grade(oi[83], true, { ex: 'type' });
+    const asked = watch(P1);
+    await P1.NL.sync.pull(); await P1.NL.sync.flush();
+    ok(asked.n === 0, '218: the first tab, the device given to another account, made ' + asked.n + ' request(s) to pull and send');
     P1.client.auth.verifyOtp({ email: 'tabs-second@example.com', token: '123456', type: 'email' });   // supabase-js relaie la connexion
     await wait(30);
     P1.NL.srs.grade(oi[75], true, { ex: 'type' });
     await wait(20);
-    const got = uid => onFor(uid, mine.concat([oi[75]]))('srs_records') + onFor(uid, mine.concat([oi[75]]))('review_log');
+    const all = mine.concat([oi[75], oi[83]]);
+    const got = uid => onFor(uid, all)('srs_records') + onFor(uid, all)('review_log');
     ok(got(second) === 0 && got(first) === 0, '218: the first tab sent ' + got(second) + ' row(s) of its answers to the second account and ' + got(first) + ' to the first');
-    ok(!stored(P1).logs.some(l => mine.concat([oi[75]]).some(it => it.id === l.id)), '218: the first tab stored its answers in the outbox of the device the second account owns');
+    ok(!stored(P1).logs.some(l => all.some(it => it.id === l.id)), '218: the first tab stored its answers in the outbox of the device the second account owns');
+
+    /* Deux onglets neufs d'un compte ; away : le second passe à un autre compte, et le navigateur le dit au
+       premier. */
+    const tabs = async tag => {
+      const T1 = device('T1-' + tag);
+      await T1.boot(); await T1.signIn('tabs-' + tag + '@example.com');
+      const T2 = device('T2-' + tag, { store: T1.store });
+      await T2.boot(); await wait(20);
+      return { T1, T2, first: T1.NL.sync.user.id };
+    };
+    const away = async (t, tag) => { await t.T2.signIn('tabs-' + tag + '-second@example.com'); t.T1.fire('storage'); };
+
+    /* 2. L'envoi du premier onglet part avec la session du premier compte ; sa réponse arrive après que
+       l'autre a donné l'appareil au second. Les réglages du premier compte, que l'envoi fusionnait alors,
+       s'écrivaient dans le stockage de l'appareil, et ses fiches avec eux. */
+    {
+      const t = await tabs('late'), theirs = oi.slice(84, 87);
+      /* Au serveur, les réglages du premier compte portent un prénom que l'appareil n'a pas encore. */
+      const row = rowsFor('user_meta', t.first)[0], later = Date.now() + 60000;
+      putRow('user_meta', Object.assign({}, row, { updated_at: later, data: Object.assign({}, row.data, { learnerName: 'Premier', updatedAt: later }) }));
+      const w = watch(t.T1), h = hold(t.T1, 'srs_records', 'answer');
+      theirs.forEach(it => t.T1.NL.srs.grade(it, true, { ex: 'type' }));
+      t.T1.NL.state.setMeta({ theme: 'dark' });
+      t.T1.NL.sync.flush();
+      await wait(450);
+      ok(h.started && onFor(t.first, theirs)('srs_records') === 3, 'the fixture is wrong: the first tab’s records did not go out with its session');
+      await away(t, 'late');
+      await wait(450);
+      const onDevice = () => {   // le stockage de l'appareil : les fiches du premier compte, et le prénom
+        const f = JSON.parse(t.T1.store['vlaams/fallback'] || '{}');
+        return JSON.stringify([(f.srs || []).filter(r => theirs.some(it => it.id === r.id)).length, (f.meta && f.meta.learnerName) || '']);
+      };
+      ok(t.T1.reloads === 1 && onDevice() === '[0,""]', 'the fixture is wrong: before the answer, the device holds ' + onDevice() + ', and the first tab reloaded ' + t.T1.reloads + ' time(s)');
+      h.release(); await wait(450);
+      ok(onDevice() === '[0,""]', '218: a send answered after the other tab gave the device to another account wrote the first account’s records and name into the device’s storage: ' + onDevice());
+      ok(!w.up.user_meta && !w.up.review_log && quiet(t.T1), '218: a send answered after the other tab gave the device to another account went on: ' + JSON.stringify(w.up) + said(t.T1));
+    }
+
+    /* 3. Chaque étape de l'envoi, tenue à son tour — la lecture des réglages, puis les fiches, les mots à soi
+       et les réglages : après sa réponse, aucun envoi ne suit, et rien ne s'annonce. */
+    for (const [table, kind] of [['user_meta', 'read'], ['srs_records', 'answer'], ['custom_words', 'answer'], ['user_meta', 'answer']]) {
+      const tag = table + '-' + kind, t = await tabs(tag);
+      const w = watch(t.T1), h = hold(t.T1, table, kind);
+      oi.slice(87, 89).forEach(it => t.T1.NL.srs.grade(it, true, { ex: 'type' }));
+      t.T1.NL.state.addCustom({ id: 'x-walk', nl: 'de wafel', fr: 'la gaufre' });
+      t.T1.NL.state.creditDay();
+      t.T1.NL.sync.flush();
+      await wait(20);
+      ok(h.started, 'the fixture is wrong: the send did not reach ' + tag);
+      await away(t, tag);
+      const was = JSON.stringify(w.up);
+      h.release(); await wait(30);
+      ok(JSON.stringify(w.up) === was && quiet(t.T1),
+        '218: after ' + tag + ' answered, the other tab having given the device to another account, the sends went from ' + was + ' to ' + JSON.stringify(w.up) + said(t.T1));
+    }
+
+    /* 4. Plus de 500 fiches partent en plusieurs fois : la réponse de la première fois arrive après le
+       second compte, et la seconde fois ne part pas. */
+    {
+      const t = await tabs('chunks'), many = oi.slice(100, 601);
+      ok(many.length === 501, 'the fixture is wrong: the course has fewer than 601 items');
+      many.forEach(it => t.T1.NL.state.setRec(oldRec(it, Date.now())));
+      const w = watch(t.T1), h = hold(t.T1, 'srs_records', 'answer');
+      t.T1.NL.sync.flush();
+      await wait(20);
+      ok(h.started, 'the fixture is wrong: the first 500 records did not go out');
+      await away(t, 'chunks');
+      h.release(); await wait(30);
+      ok(w.up.srs_records === 1 && quiet(t.T1), '218: after the first 500 records answered, the other tab having given the device to another account, ' +
+        (w.up.srs_records - 1) + ' more send(s) of records went out' + said(t.T1));
+    }
     console.log('  l’autre onglet se recharge ; son envoi échoué ne revient pas, et il n’envoie ni ne stocke plus rien');
   }
 
@@ -1547,6 +1701,83 @@ const shown = dev => text(dev.root.innerHTML);
     U.offline(false); await U.NL.sync.flush();
     ok(left(U).any === false && rowsFor('user_meta', uidU)[0].data.progress.scenariosDone.indexOf('bakker') >= 0,
       '218: once sent, the conversation still waits: ' + JSON.stringify(left(U)));
+    /* Rien n'attend. Rechargée hors ligne, le compte illisible : ce que l'appareil a, le compte l'a ; un
+       thème changé seul ne compte pas. */
+    await wait(450);
+    const U3 = device('Un3', { store: clone(U.store) });
+    U3.offline(true); server.failNext = 'user_meta';
+    await U3.boot(); await wait(20);
+    ok(server.failNext === null && U3.NL.sync.user && U3.NL.sync.user.id === uidU, 'the fixture is wrong: the reloaded page read the account’s settings, or is not signed in');
+    U3.NL.state.setMeta({ theme: 'light' });
+    ok(left(U3).n === 0 && left(U3).any === false, '218: reloaded with nothing waiting, the account unread, a theme changed alone counts as ' + JSON.stringify(left(U3)));
+    /* Envoyée, la conversation est au compte : un thème changé seul, ensuite, ne compte pas. */
+    U.offline(true);
+    U.NL.state.setMeta({ theme: 'light' });
+    ok(left(U).n === 0 && left(U).any === false, '218: once the conversation is sent, a theme changed alone counts as ' + JSON.stringify(left(U)));
+    /* Rechargée avec ce thème en attente : le tirage lit les réglages du compte, et pendant l'envoi qui suit,
+       le thème seul ne compte pas. */
+    await wait(450);
+    const U4 = device('Un4', { store: clone(U.store) });
+    await U4.NL.state.open(); U4.NL.content.refresh(); U4.NL.ui.bind(U4.root);
+    const booting = U4.NL.sync.init(), u4 = hold(U4, 'user_meta', 'upsert');   // le client existe dès l'appel
+    await booting; await wait(30);
+    ok(u4.started && U4.NL.sync.status().pending === 0, 'the fixture is wrong: the reloaded page did not start sending its settings');
+    ok(left(U4).n === 0 && left(U4).any === false, '218: reloaded with a theme waiting, the account read, a theme alone counts as ' + JSON.stringify(left(U4)) + ' during the send');
+    /* Une fiche changée sans réponse, hors ligne : elle attend. */
+    U.NL.state.setRec(Object.assign({}, U.NL.state.rec(mine[0].id), { stage: 2 }));
+    ok(left(U).n === 0 && left(U).any === true, '218: a record changed without an answer counts as ' + JSON.stringify(left(U)) + ', not any true');
+
+    /* Une remise à zéro pressée pendant un envoi qui échoue attend encore ; l'envoi suivant efface au
+       serveur ce qui la précède. */
+    const R = device('Ur');
+    await R.boot(); await R.signIn('unsent-reset@example.com');
+    const uidR = R.NL.sync.user.id, before = oi.slice(91, 94), onR = onFor(uidR, before);
+    before.forEach(it => R.NL.srs.grade(it, true, { ex: 'type' }));
+    await R.NL.sync.flush();
+    ok(onR('srs_records') === 3 && onR('review_log') === 3, 'the fixture is wrong: the answers before the reset did not reach the server');
+    const rf = hold(R, 'srs_records', 'upsert');
+    R.NL.srs.grade(oi[94], true, { ex: 'type' });
+    R.NL.sync.flush(); await wait(5);
+    ok(rf.started, 'the fixture is wrong: the send did not start');
+    R.NL.state.resetProgress();
+    rf.fail(); await R.NL.sync.flush();
+    ok(stored(R).reset > 0 && left(R).any === true, '218: a reset pressed during a send that failed no longer waits: stored ' + stored(R).reset + ', ' + JSON.stringify(left(R)));
+    await R.NL.sync.flush();
+    ok(onR('srs_records') + onR('review_log') === 0, '218: the send after the failed one left ' + onR('srs_records') + ' record(s) and ' + onR('review_log') + ' answer(s) from before the reset on the server');
+
+    /* Un appareil sans compte qui n'apporte qu'un thème, rechargé, se connecte hors ligne : le compte est
+       lu, puis le tirage échoue. Le thème seul ne compte pas ; une remise à zéro seule, ensuite, compte. */
+    const A1 = device('Ua');
+    await A1.boot();
+    A1.NL.state.setMeta({ theme: 'dark' });
+    await wait(450);
+    const A2 = device('Ua2', { store: clone(A1.store) });
+    await A2.boot();
+    A2.offline(true);
+    const ah = hold(A2, 'user_meta', 'read');
+    await A2.NL.sync.signIn('unsent-theme@example.com');
+    const signing = A2.NL.sync.verifyCode('unsent-theme@example.com', '123456');
+    await wait(5);
+    ok(ah.started, 'the fixture is wrong: the adoption did not read the account’s settings');
+    server.failNext = 'user_meta';              // la lecture du tirage qui suit échoue
+    ah.release(); await signing; await wait(10);
+    ok(server.failNext === null && A2.store['vlaams/owner'] === A2.NL.sync.user.id, 'the fixture is wrong: the pull read the account’s settings, or the device was not adopted');
+    ok(left(A2).n === 0 && left(A2).any === false, '218: a device that brought only a theme counts as ' + JSON.stringify(left(A2)) + ' once the account is read');
+    A2.NL.state.resetProgress();
+    ok(left(A2).n === 0 && left(A2).any === true, '218: a reset pressed offline, alone, counts as ' + JSON.stringify(left(A2)) + ', not any true');
+
+    /* Le compte a plus d'XP que l'appareil, qui ne l'a pas encore reçue : le tirage échoue après avoir lu
+       ses réglages. Un thème changé seul ne compte pas : l'appareil n'a rien que le compte n'ait. */
+    const X = device('Ux');
+    await X.boot(); await X.signIn('unsent-ahead@example.com');
+    const xid = X.NL.sync.user.id, xrow = rowsFor('user_meta', xid)[0], ahead = Date.now() + 60000;
+    putRow('user_meta', Object.assign({}, xrow, { updated_at: ahead, data: Object.assign({}, xrow.data, { xp: (xrow.data.xp || 0) + 500, updatedAt: ahead }) }));
+    server.failNext = 'srs_records';
+    await X.NL.sync.pull();
+    ok(server.failNext === null && X.NL.state.meta().xp < 500, 'the fixture is wrong: the pull did not fail before the account’s XP reached the device');
+    X.offline(true);
+    X.NL.state.setMeta({ theme: 'dark' });
+    ok(left(X).n === 0 && left(X).any === false, '218: a theme changed alone, the account ahead of the device, counts as ' + JSON.stringify(left(X)));
     console.log('  3 réponses hors ligne : n 3, pendant l’envoi, après son échec, et queueAll ; un thème seul : rien ; une conversation : any');
   }
 

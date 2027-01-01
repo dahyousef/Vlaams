@@ -3702,9 +3702,11 @@ NL.sync = (function () {
   const pending = () => Object.keys(box.recs).length + Object.keys(box.customs).length +
     (box.meta ? 1 : 0) + box.logs.length + (box.reset ? 1 : 0);
 
-  /* Ce que le compte a de progression, d'XP et de série, tel que cette page l'a lu ou envoyé en dernier.
-     null : rien lu depuis le chargement, alors que des réglages attendaient déjà ; ils peuvent en porter. */
+  /* Les réglages du compte, tels que cette page les a lus ou envoyés en dernier (une copie : ceux de
+     l'appareil changent en place). null : rien lu depuis le chargement, alors que des réglages
+     attendaient déjà ; ils peuvent porter de la progression. */
   let known = null;
+  const copy = m => JSON.parse(JSON.stringify(m || {}));
   const earned = m => {
     const p = (m && m.progress) || {};
     return JSON.stringify([p.reached || 0, (p.scenariosDone || []).slice().sort(), (p.listenDone || []).slice().sort(),
@@ -3712,14 +3714,15 @@ NL.sync = (function () {
   };
   /* Ce qui n'est pas encore au compte, envoi en cours compris. n : les réponses, une par t|id, et les
      mots à soi. any : n, ou une fiche, une remise à zéro, ou des réglages qui portent de la progression,
-     de l'XP ou une série que le compte n'a pas ; un thème ou un rythme changé seul ne compte pas. */
+     de l'XP ou une série que le compte n'a pas : ce que la fusion prendrait à l'appareil. Un thème ou un
+     rythme changé seul ne compte pas, ni un compte en avance sur l'appareil. */
   function unsent() {
     const w = whole();
     const answers = new Set(w.logs.filter(l => l && l.id && l.t).map(logKey));
     const own = new Set(NL.state.customs().map(c => c.id));
     const n = answers.size + Object.keys(w.customs).filter(id => w.customs[id] !== 'deleted' && own.has(id)).length;
     const any = n > 0 || !!w.reset || Object.keys(w.recs).some(id => !!NL.state.rec(id)) ||
-      (!!w.meta && (known === null || earned(NL.state.meta()) !== known));
+      (!!w.meta && (known === null || earned(mergeMeta(known, NL.state.meta())) !== earned(known)));
     return { n, any };
   }
 
@@ -3786,7 +3789,7 @@ NL.sync = (function () {
   async function init() {
     if (!enabled) return null;
     /* Rien n'attend : le compte a ce que l'appareil a, pour autant qu'on le sache. */
-    if (!whole().meta) known = earned(NL.state.meta());
+    if (!whole().meta) known = copy(NL.state.meta());
     client = lib.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' }
     });
@@ -3864,7 +3867,7 @@ NL.sync = (function () {
       let remote;
       try { remote = await readMeta(user.id); }
       catch (e) { adoptedFor = null; fail(e); return; }   // rien n'est rattaché : reattach() réessaiera
-      known = earned(remote || {});
+      known = copy(remote);
       /* Une remise à zéro pressée connecté, avant ce rattachement, est celle du
          compte : le rebasage ne la défait pas. */
       const at = Math.max((remote && remote.resetAt) || 0, box.reset || 0, NL.state.ENGINE_EPOCH);
@@ -3962,7 +3965,7 @@ NL.sync = (function () {
   }
 
   /* La session que la bibliothèque range dans localStorage, sous la clé que porte client.auth.storageKey,
-     et l'utilisateur qu'elle garde à côté : ce que retire sa propre déconnexion quand elle aboutit. */
+     et l'utilisateur qu'elle garde à côté ; les codes de connexion en attente restent. */
   function dropSession() {
     const key = client.auth && client.auth.storageKey;
     if (!key) return;
@@ -3999,7 +4002,7 @@ NL.sync = (function () {
     }
     const remote = await readMeta(uid);
     still(uid);
-    known = earned(remote || {});
+    known = copy(remote);
     /* Des réglages de l'ancien moteur : personne n'a encore migré ce compte. Le
        premier appareil qui les voit efface ce que la migration aurait effacé. */
     if (remote && attached() && (!remote.progress || (remote.dataVersion || 1) < 3)) {
@@ -4139,16 +4142,17 @@ NL.sync = (function () {
 
       if (snap.meta) {
         /* Les réglages se fusionnent avec la copie du serveur AVANT l'envoi :
-           l'XP gagnée ailleurs pendant que cet appareil était hors ligne reste. */
+           l'XP gagnée ailleurs pendant que cet appareil était hors ligne reste. Pour le compte de
+           la page seulement : la fusion s'écrit aussitôt dans le stockage de l'appareil. */
+        still(uid);
         if (remoteMeta) takeMeta(mergeMeta(NL.state.meta(), remoteMeta));
         const m = NL.state.meta();
         /* Sans date, des réglages que personne n'a choisis : la ligne part à 0, pas à « maintenant »,
            sinon le serveur refuserait ceux qu'un autre appareil a écrits avant. */
-        still(uid);
         const { error } = await client.from('user_meta').upsert(
           { user_id: uid, data: m, updated_at: m.updatedAt || 0 }, { onConflict: 'user_id' });
         if (error) throw error;
-        known = earned(m);
+        known = copy(m);
       }
 
       const logRows = snap.logs.filter(l => l && l.id && l.t).map(l => ({ user_id: uid, t: l.t, item_id: l.id, data: l }));
