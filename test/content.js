@@ -658,6 +658,20 @@ NL.state.open().then(() => {
       t[0] = { nl: K.items.get(P).nl, fr: 'Mes collègues parlent tous néerlandais.', en: 'My colleagues all speak Dutch.', words: [P, P, P, P, P] };
       ok(TX.problems(t, K.items.get(P).ui, K).length === 0, 'garde des textes : une phrase couvre « collega’s » : ' + TX.problems(t, K.items.get(P).ui, K).join(' ; ')); }
     broken('une apostrophe droite', t => { t[0].fr = 'Bonjour, c\'est {naam}.'; }, 'straight apostrophe');
+    /* Le français suit la typographie de l'app (#213) : l'espace insécable (U+00A0) devant « ? », « ! », « : », « ; » et « » »,
+       et après « « » ; une espace simple est refusée, une par phrase, en disant la marque. « : » entre deux chiffres fait exception. */
+    { const NB = '\u00a0', one = fr => { const t = base(); t[0].fr = fr; return TX.problems(t, 0, K); };
+      [['?', 'Bonjour, qui est {naam} ?', 'before « ? »'], ['!', 'Bonjour, {naam} !', 'before « ! »'], [':', 'Bonjour : {naam}.', 'before « : »'],
+        ['»', 'Bonjour, «' + NB + '{naam} ».', 'before « » »'], ['«', 'Bonjour, « {naam}' + NB + '».', 'after « « »'], [';', 'Bonjour ; {naam}.', 'before « ; »']].forEach(([m, fr, want]) => {
+        const got = one(fr);
+        ok(got.length === 1 && got[0].indexOf('sentence 1: fr has a plain space ' + want + ': write a no-break space') === 0, 'garde des textes, espace simple à côté de « ' + m + ' » : attendu « ' + want + ' », obtenu ' + JSON.stringify(got));
+      });
+      ['Bonjour, qui est {naam}' + NB + '?', 'Bonjour, {naam}' + NB + '!', 'Bonjour' + NB + ': {naam}.', 'Bonjour' + NB + '; {naam}.', 'Bonjour, «' + NB + '{naam}' + NB + '».']
+        .forEach(fr => ok(one(fr).length === 0, 'garde des textes, le français avec ses espaces insécables passe : ' + JSON.stringify(fr) + ' : ' + one(fr).join(' ; ')));
+      { const t = base(), nl = 'Hallo, 10:30.', ws = K.textWords(nl);
+        t.push({ nl, fr: 'Bonjour, 10 : 30.', en: 'Hello, 10:30.', words: [S1.words[0]].concat(ws.slice(1).map(() => null)) });
+        ok(TX.problems(t, 0, K).length === 0, 'garde des textes : « : » entre deux chiffres garde son espace simple : ' + TX.problems(t, 0, K).join(' ; ')); }
+    }
     broken('un mot inconnu de l’orthographe', t => { t[1].nl = 'Hallo, ik ben {naam} zqxw.'; t[1].words.push({ fr: 'zqxw', en: 'zqxw' }); }, 'is not a known Dutch form');
     /* Le meilleur élément (#161) : un mot qu'enseigne un élément d'un seul mot, déjà vu, nomme cet élément et non
        une phrase ; « de » et « het » devant un nom déjà vu de cet article nomment ce nom, et nommant un mot, un nom,
@@ -669,7 +683,7 @@ NL.state.open().then(() => {
     };
     /* Les mots à plusieurs sens, pour les deux blocs qui suivent : la liste écrite, et non lue de test/lib/texts.js,
        pour qu'un mot ôté de SENSES fasse échouer ses lignes. */
-    const MANY = ['dat', 'weer', 'op', 'werk', 'half', 'een', 'in', 'met', 'wat', 'al'];
+    const MANY = ['dat', 'weer', 'op', 'werk', 'half', 'een', 'in', 'met', 'wat', 'al', 'over', 'aan'];
     { const IK = K.wordItem.get('ik'), BUUR = K.wordItem.get('buurvrouw'), RAAM = K.wordItem.get('raam');
       const uiOf = id => K.items.get(id).ui;
       ok(TX.refs(base(), 0, K).length === 0, 'texte témoin, références : ' + TX.refs(base(), 0, K).join(' ; '));
@@ -714,6 +728,15 @@ NL.state.open().then(() => {
       brokenRefs('« gezond », sans son « ge », ne commence pas comme « werken »', naming('gezond', named('werken')), uiOf(named('werken')), noForm('gezond', named('werken')));
       brokenRefs('« hond » ne partage que l’article de « het raam »', naming('hond', RAAM), uiOf(RAAM), noForm('hond', RAAM));
       brokenRefs('« een » est laissé hors de la règle', naming('een', HALLO), 0, ''); }
+    /* Une phrase qui est, mot pour mot et hors ponctuation, une phrase du cours (sa première inscription) : chacun de ses
+       mots qui nomme une phrase nomme celle-là (#213). « Tot straks! » est tijd:p5, « Tot maandag. » est tijd:p6. */
+    { const phraseNl = nl => [...K.items].filter(([, y]) => y.kind === 'phrase' && y.nl === nl).map(([id]) => id)[0];
+      const P5 = phraseNl('Tot straks!'), P6 = phraseNl('Tot maandag.'), at = K.items.get(P5).ui;
+      ok(!!P5 && !!P6, 'les phrases « Tot straks! » et « Tot maandag. » sont du cours');
+      const SOON = K.wordItem.get('straks'), soon = (tot, straks) => ({ nl: 'Tot straks!', fr: 'À tout à l’heure\u00a0!', en: 'See you later!', words: [tot, straks] });
+      brokenRefs('« Tot straks! » dont « Tot » nomme « Tot maandag. »', soon(P6, SOON), at, '« Tot » names ' + P6 + ' « Tot maandag. » (unit ' + (K.items.get(P6).ui + 1) + '), and the sentence is the phrase ' + P5 + ' « Tot straks! » (unit ' + (at + 1) + '): name that phrase');
+      brokenRefs('« Tot straks! » dont « Tot » nomme « Tot straks! »', soon(P5, SOON), at, '');
+      brokenRefs('une phrase qui n’est pas une phrase du cours nomme une autre phrase', { nl: 'Tot straks, {naam}.', fr: 'À tout à l’heure, {naam}.', en: 'See you later, {naam}.', words: [P6, SOON, null] }, at, ''); }
     /* Un second sens (#161) : un mot de SENSES peut porter sa propre glose. Déjà enseigné, il ne compte pas dans les
        cinq ; enseigné plus tard, il y compte. Un autre mot enseigné la refuse encore. */
     { const glossed = (w, n) => {
@@ -721,8 +744,9 @@ NL.state.open().then(() => {
         t[0].nl = 'Hallo, ik ben {naam}, ' + w + '.'; t[0].words.push({ fr: 'x', en: 'y' });
         return t;
       };
+      /* 100 mots : « aan » est enseigné à l'unité 35 ou après, dont le plancher est de 100. */
       MANY.forEach(w => {
-        const at = K.items.get(K.wordItem.get(w)).ui, seen = [at, at - 1].filter(ui => ui >= 0).map(ui => [TX.problems(glossed(w, 80), ui, K), TX.count(glossed(w, 80), ui, K).outside.filter(x => x === 'gloss:' + w)]);
+        const at = K.items.get(K.wordItem.get(w)).ui, seen = [at, at - 1].filter(ui => ui >= 0).map(ui => [TX.problems(glossed(w, 100), ui, K), TX.count(glossed(w, 100), ui, K).outside.filter(x => x === 'gloss:' + w)]);
         ok(JSON.stringify(seen) === JSON.stringify([[[], []], [[], ['gloss:' + w]]]), 'garde des textes : « ' + w + ' » avec sa glose, à l’unité ' + (at + 1) + ' qui l’enseigne (sans compter) puis à celle d’avant (compté) : ' + JSON.stringify(seen));
       });
       ok(K.items.get(K.wordItem.get('dat')).ui === 12, '« dat » n’est pas enseigné à l’unité 13');

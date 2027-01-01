@@ -1960,6 +1960,25 @@ module.exports = {
     same(redraft(TEXT.sentences.concat([S1])),
       { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u0.id + ': the text has 10 sentences, and the redraft 11: a redraft changes only words'] },
       'une phrase ajoutée ne passe pas');
+    /* Les blancs (#213) : un texte dont le français a une espace simple devant « ! » se reprend avec l'espace
+       insécable, et cela seul ; une lettre changée en plus, ou un nl changé, reste refusé ; et une espace simple
+       devant « ! » dans la reprise est refusée par Check, comme par test/content.js. */
+    { const NB = '\u00a0', plainFr = 'Bonjour, je suis {naam} !', nbFr = 'Bonjour, je suis {naam}' + NB + '!';
+      const was = TEXT.sentences.map((s, k) => k === 2 ? Object.assign({}, S1, { fr: plainFr }) : s);
+      put(RL, 'input.json', [Object.assign({}, back, { current: was })]);
+      const swap = (k, patch) => TEXT.sentences.map((s, j) => j === k ? Object.assign({}, S1, patch) : s);
+      same(redraft(swap(2, { fr: nbFr })), { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows'] },
+        'une reprise dont le français ne change que par ses blancs passe Check');
+      same(redraft(swap(2, { fr: 'Salut, je suis {naam}' + NB + '!' })),
+        { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u0.id + ': sentence 3: fr is « Salut, je suis {naam}' + NB + '! », and the text has « ' + plainFr + ' »: a redraft changes only words'] },
+        'une lettre changée en plus des blancs ne passe pas');
+      same(redraft(swap(2, { fr: nbFr, nl: 'Hallo, ik ben {naam}!' })),
+        { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u0.id + ': sentence 3: nl is « Hallo, ik ben {naam}! », and the text has « ' + S1.nl + ' »: a redraft changes only words'] },
+        'un nl changé ne passe pas, même avec les blancs du français');
+      same(redraft(swap(2, { fr: plainFr })),
+        { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u0.id + ': sentence 3: fr has a plain space before « ! »: write a no-break space (U+00A0)'] },
+        'Check refuse une espace simple devant « ! »');
+      put(RL, 'input.json', [back]); }
     /* refs arrive par check.js : dans l'unité 2, « ik » est enseigné par un élément d'un seul mot. */
     const u1 = units[1], R2 = path.join(TX, 'refs', 'texts');
     runTx('split.js', [TX, R2, u1.id]);

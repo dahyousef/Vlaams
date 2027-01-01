@@ -6,11 +6,11 @@
    { nl, fr, en, words }, dont words nomme chaque mot de nl (test/lib/texts.js dit comment).
 
    Une unité nommée qui a déjà son texte se recoupe avec lui : sa ligne porte aussi current, le texte
-   tel que la table le tient, et le brouillon le reprend mot pour mot, n'en changeant que words (#161).
+   tel que la table le tient, et le brouillon le reprend mot pour mot, n'en changeant que words (#161) et les blancs du fr (#213).
 
    Check tient la ligne aux règles de test/lib/texts.js, les mêmes que test/content.js tient sur la
    table : il n'y en a qu'une copie ; avec current, il refuse une phrase de plus ou de moins, et tout
-   nl, fr ou en changé. Il refuse aussi un mot nouveau que test/lang.js refuserait une fois
+   nl, fr ou en changé, hors les blancs du fr (l'espace insécable U+00A0 pour l'espace simple, #213). Il refuse aussi un mot nouveau que test/lang.js refuserait une fois
    le texte fondu (tools/content/lib/bare.js) : un mot de QUOTE_OK (6d.3), un mot que la prose du
    cours écrit nu (6d.4).
 
@@ -64,8 +64,10 @@ function check(row, input, ctx) {
   if (!Array.isArray(input.current) || !Array.isArray(row.sentences)) return out;
   const was = input.current, now = row.sentences;
   if (was.length !== now.length) return out.concat('the text has ' + was.length + ' sentences, and the redraft ' + now.length + ': a redraft changes only words');
+  /* Seuls les blancs du français peuvent changer : l'espace insécable pour l'espace simple (#213). */
+  const same = (f, a, b) => f === 'fr' ? typeof a === 'string' && typeof b === 'string' && a.split('\u00a0').join(' ') === b.split('\u00a0').join(' ') : a === b;
   now.forEach((s, k) => ['nl', 'fr', 'en'].forEach(f => {
-    if (s && s[f] !== was[k][f]) out.push('sentence ' + (k + 1) + ': ' + f + ' is « ' + s[f] + ' », and the text has « ' + was[k][f] + ' »: a redraft changes only words');
+    if (s && !same(f, s[f], was[k][f])) out.push('sentence ' + (k + 1) + ': ' + f + ' is « ' + s[f] + ' », and the text has « ' + was[k][f] + ' »: a redraft changes only words');
   }));
   return out;
 }
