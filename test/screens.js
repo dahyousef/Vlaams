@@ -1223,6 +1223,151 @@ NL.state.open().then(async () => {
     console.log('  s-buur, ' + turns + ' tours : chaque réplique ajoutée amène à la fin ; le micro et un dessin sans réplique gardent la place');
   }
 
+  /* ------------------------------------------------------------------ */
+  console.log('\nHORS LIGNE — le docteur ne dit pas qu’il n’y a pas de reconnaissance');
+  {
+    const BE = [{ name: 'Microsoft Bart - Dutch (Belgium)', lang: 'nl-BE', localService: true }];
+    const page = async o => { const P = browser.open(Object.assign({ root: ROOT, seed: browser.SEED, byId: 'stub', ua: browser.UA.EDG, voices: BE, recogniser: true }, o)); await P.NL.state.open(); return P; };
+    const D = await page({ media: true });
+    const id = P => P.NL.speech.capability().id;
+    const online = id(D);
+    ok(online === 'full', 'the fixture is wrong: online, the capability is ' + online);
+    D.ctx.navigator.onLine = false;
+    ok(id(D) === 'offline', 'offline with a recogniser and a recorder, the capability is « ' + id(D) + ' », not « offline »');
+    const SAYS = {
+      en: ['Offline', 'Speech recognition needs a connection. You can still record yourself and compare with the model; scoring is back when you are online.'],
+      fr: ['Hors ligne', 'La reconnaissance vocale a besoin d’une connexion. Tu peux quand même t’enregistrer et te comparer au modèle ; la notation revient en ligne.']
+    };
+    ['en', 'fr'].forEach(l => {
+      D.NL.state.setMeta({ displayLang: l }); D.NL.lang.apply(); D.NL.ui.go('doctor');
+      const head = (/<section class="doc-capability[\s\S]*?<\/section>/.exec(D.app.innerHTML) || [''])[0];
+      SAYS[l].forEach(s => ok(text(head).indexOf(s) >= 0, 'offline, the doctor does not say « ' + s + ' »: ' + text(head)));
+      ok(text(head).indexOf(D.NL.tables[l].capabilityCompareNote) < 0, 'offline, the doctor says there is no recogniser: ' + text(head));
+    });
+    D.ctx.navigator.onLine = true;
+    ok(id(D) === online, 'online again, the capability is « ' + id(D) + ' », not « ' + online + ' »');
+    /* Sans enregistreur : l'auto-évaluation. Sans reconnaissance du tout (Opera, Chrome sur iPhone) : rien ne revient en ligne. */
+    for (const [o, want] of [[{}, 'self'], [{ media: true, ua: browser.UA.OPR }, 'compare'], [{ ua: browser.UA.OPR }, 'self'], [{ media: true, ua: browser.UA.IOS }, 'compare'], [{ media: true, recogniser: false }, 'compare']]) {
+      const P = await page(o);
+      P.ctx.navigator.onLine = false;
+      ok(id(P) === want, 'offline with ' + JSON.stringify(o) + ', the capability is « ' + id(P) + ' », not « ' + want + ' »');
+    }
+    console.log('  hors ligne : « ' + SAYS.fr[0] + ' », puis « ' + online + ' » au retour du réseau');
+  }
+
+  /* ------------------------------------------------------------------ */
+  console.log('\nLE COMPTE — une erreur dans la langue de la personne');
+  {
+    /* Supabase et le navigateur répondent en anglais, et l'écran le recopiait dans une page en français. */
+    fresh();
+    const settle = () => new Promise(r => setImmediate(r));
+    const SAYS = {
+      network: { en: 'No connection. Try again when you are online.', fr: 'Pas de connexion. Réessaie quand tu es en ligne.' },
+      code: { en: 'That code is wrong or has expired. Ask for a new one.', fr: 'Ce code est faux ou a expiré. Demande-en un nouveau.' },
+      wait: { en: 'Too many tries. Wait a minute, then ask again.', fr: 'Trop d’essais. Attends une minute, puis redemande.' },
+      other: { en: 'That didn’t work. Try again in a moment.', fr: 'Ça n’a pas marché. Réessaie dans un moment.' }
+    };
+    const keep = { signIn: NL.sync.signIn, verifyCode: NL.sync.verifyCode, status: NL.sync.status };
+    const shown = () => text(B.app.innerHTML);
+    const says = (where, raw, want) => ['network', 'code', 'wait', 'other'].forEach(k => {
+      const there = shown().indexOf(SAYS[k][NL.lang.current()]) >= 0;
+      ok(there === (k === want), where + ', « ' + raw + ' »: the screen ' + (there ? 'says' : 'does not say') + ' « ' + SAYS[k][NL.lang.current()] + ' »: ' + shown());
+    });
+    const mute = (where, raw) => {
+      ok(B.app.innerHTML.indexOf(NL.util.esc(raw)) < 0 && shown().indexOf(raw) < 0, where + ': the screen shows the raw message « ' + raw + ' »');
+      ok(NL.errlog.all().some(e => e.msg === raw && e.where === 'sign-in'), where + ': the error log does not hold « ' + raw + ' »');
+    };
+    const ASK = [['Failed to fetch', 'network'], ['Load failed', 'network'], ['NetworkError when attempting to fetch resource.', 'network'],
+      ['email rate limit exceeded', 'wait'], ['For security purposes, you can only request this after 42 seconds.', 'wait'], ['Too many requests', 'wait'],
+      ['Signups not allowed for otp', 'other'], ['Unable to validate email address: invalid format', 'other'], ['Database error saving new user', 'other']];
+    const CODE = [['Token has expired or is invalid', 'code'], ['Invalid OTP', 'code'], ['Failed to fetch', 'network'], ['Request rate limit reached', 'wait'], ['Internal Server Error', 'other']];
+    for (const lang of ['fr', 'en']) {
+      NL.state.setMeta({ displayLang: lang }); NL.lang.apply();
+      NL.ui.go('compte');
+      for (const act of ['send', 'resend']) for (const [raw, want] of ASK) {
+        const where = lang + ', ' + act;
+        NL.errlog.clear();
+        NL.sync.signIn = () => Promise.resolve({ error: raw });
+        B.tap({ act: 'change' }); B.fields['acc-email'] = 'a@example.be';
+        if (act === 'resend') B.tap({ act: 'havecode' });
+        B.tap({ act }); await settle();
+        says(where, raw, want); mute(where, raw);
+      }
+      for (const [raw, want] of CODE) {
+        NL.errlog.clear();
+        NL.sync.verifyCode = () => Promise.resolve({ error: raw });
+        B.tap({ act: 'change' }); B.tap({ act: 'havecode' }); B.fields['acc-code'] = '123456';
+        B.tap({ act: 'verify' }); await settle();
+        says(lang + ', code', raw, want); mute(lang + ', code', raw);
+      }
+      /* Hors ligne, quoi que dise le message. */
+      B.ctx.navigator.onLine = false;
+      NL.sync.verifyCode = () => Promise.resolve({ error: 'x' });
+      B.tap({ act: 'verify' }); await settle();
+      says(lang + ', offline', 'x', 'network');
+      B.ctx.navigator.onLine = true;
+      /* La ligne d'état d'un compte connecté : lastError, noté une fois et non à chaque dessin. */
+      for (const [raw, want] of [['Failed to fetch', 'network'], ['JWT expired', 'other'], ['duplicate key value violates unique constraint', 'other']]) {
+        NL.errlog.clear();
+        NL.sync.status = () => ({ enabled: true, state: 'error', user: { id: 'u', email: 'a@example.be' }, pending: 1, lastSync: null, lastError: raw });
+        NL.ui.render(); NL.ui.render();
+        says(lang + ', status', raw, want); mute(lang + ', status', raw);
+        ok(shown().indexOf(NL.t.syncError('').trim()) >= 0, lang + ', status: the line no longer says the sync failed: ' + shown());
+        ok(NL.errlog.all().length === 1, lang + ', status: two draws of one error wrote ' + NL.errlog.all().length + ' lines in the log');
+      }
+      NL.sync.status = keep.status;
+    }
+    Object.assign(NL.sync, keep); B.tap({ act: 'change' }); B.fields['acc-email'] = ''; NL.errlog.clear();
+    ok(['fr', 'en'].every(l => !ownKey(NL.tables[l], 'accFailed')), 'accFailed is still in the tables, and no screen reads it');
+    console.log('  ' + (ASK.length * 2 + CODE.length) + ' erreurs dans deux langues : la connexion, le code, l’attente, le reste ; le message brut au journal');
+  }
+
+  /* ------------------------------------------------------------------ */
+  console.log('\nUN SEUL COMPTE DES MOTS RENCONTRÉS');
+  {
+    /* « Mes mots » comptait aussi un mot à soi jamais travaillé ; Plus et Aujourd'hui, non. */
+    const agree = state => {
+      const met = NL.content.courseProgress().met, words = NL.screens.woorden.render();
+      ok(words.indexOf('<h1>' + t.wordsTitle(met) + '</h1>') >= 0, state + ': the words screen says « ' + (/<h1>(.*?)<\/h1>/.exec(words) || [])[1] + ' », Plus and today count ' + met);
+      ok(text(words).indexOf('de paraplu') >= 0 || /paraplu/.test(text(words)), state + ': the own word is no longer listed: ' + text(words).slice(0, 200));
+      const tile = (/data-go="woorden"[\s\S]*?<\/button>/.exec(NL.screens.meer.render()) || [''])[0];
+      ok(new RegExp('(^|\\D)' + met + '(\\D|$)').test(text(tile)), state + ': the tile of Plus does not say ' + met + ': ' + text(tile));
+      return met;
+    };
+    fresh();
+    NL.state.addCustom({ nl: 'de paraplu', fr: 'le parapluie', en: 'the umbrella', be: null, kind: 'word' }); NL.content.refresh();
+    ok(agree('a blank account and one own word') === 0, 'the fixture is wrong: a blank account has met words');
+    NL.content.itemsOf(units[0].id).slice(0, 7).forEach(it => put(it, 2, T0 + 5 * DAY));
+    ok(agree('seven words met and one own word') === 7, 'the fixture is wrong: seven words are not met');
+    ok(text(NL.screens.vandaag.render()).indexOf('7') >= 0, 'today does not say 7');
+    fresh();
+    console.log('  un mot à soi est listé, et ne compte pas parmi les mots du cours rencontrés');
+  }
+
+  /* ------------------------------------------------------------------ */
+  console.log('\nLE TEXTE À TROU — ni double à une majuscule près, ni majuscule qui trahit');
+  {
+    fresh();
+    const cloze = NL.ex.get('cloze'), twins = [], told = [], low = c => c === c.toLowerCase(), letter = c => c.toLowerCase() !== c.toUpperCase();
+    let built = 0;
+    const words = all.filter(it => it.kind === 'word' && (it.drills || []).length);
+    words.forEach(it => {
+      for (let i = 0; i < (/^raken$/.test(it.nl) ? 300 : 12); i++) {
+        const k = cloze.build(it), labels = k.opts.map(o => o.label);
+        built++;
+        if (new Set(labels.map(NL.util.norm)).size !== labels.length) twins.push(it.nl + ': ' + labels.join(' / '));
+        if (letter(k.gap[0]) && labels.some(l => letter(l[0]) && low(l[0]) !== low(k.gap[0]))) told.push(it.nl + ': ' + labels.join(' / '));
+      }
+    });
+    const few = a => a.length + ' of ' + built + ', « ' + [...new Set(a)].slice(0, 3).join(' », « ') + ' »';
+    ok(words.some(it => it.nl === 'raken'), 'the fixture is wrong: « raken » is not in the course');
+    ok(!twins.length, 'the gap offers a word twice, apart from its capital: ' + few(twins));
+    ok(!told.length, 'the gap’s capital, or its lack, names the answer: ' + few(told));
+    const raken = twins.filter(s => /^raken:/.test(s));
+    ok(!raken.length, '« raken »: ' + raken.length + ' gaps with a twin, « ' + raken[0] + ' »');
+    console.log('  ' + words.length + ' mots, ' + built + ' textes à trou');
+  }
+
   /* Les couleurs (#171) : 4,5:1 au moins dans chaque thème, sans navigateur. On lit les jetons de :root, du
      bloc prefers-color-scheme et de [data-theme="dark"], puis chaque règle de styles.css qui pose une couleur de
      texte et un fond. Le message dit la règle, le thème et le rapport. */

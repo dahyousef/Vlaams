@@ -16,6 +16,7 @@ NL.screens.doctor = (function () {
     novoice: { labelKey: 'capabilityNoVoice', noteKey: 'capabilityNoVoiceNote' },
     refused: { labelKey: 'capabilityRefused', noteKey: 'capabilityRefusedNote' },
     compare: { labelKey: 'capabilityCompare', noteKey: 'capabilityCompareNote' },
+    offline: { labelKey: 'capabilityOffline', noteKey: 'capabilityOfflineNote' },
     self: { labelKey: 'capabilitySelf', noteKey: 'capabilitySelfNote' }
   };
 

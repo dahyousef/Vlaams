@@ -333,6 +333,8 @@ NL.speech = (function () {
     if (canListen() && quality === 'be') return { id: 'full', framed };
     if (canListen() && quality === 'nl') return { id: 'scored', framed };
     if (canListen()) return { id: 'novoice', framed };
+    /* La reconnaissance existe, et seul le réseau manque : elle revient avec lui. */
+    if (canRecord() && listenBlocked() === 'offline') return { id: 'offline', framed };
     if (canRecord()) return { id: 'compare', framed };
     return { id: 'self', framed };
   }

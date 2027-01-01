@@ -14,10 +14,29 @@ NL.screens.compte = (function () {
     return s < 60 ? t.syncJustNow : t.syncAgo(Date.now() - ts);
   }
 
+  /* Supabase et le navigateur répondent en anglais : l'écran le dit dans la langue de la personne, par une clé de NL.t, et le
+     message brut va au journal d'erreurs. « coded » : on vient de taper un code. Un refus d'envoyer un mail peut nommer le code
+     (« otp ») sans qu'aucun ait été tapé, et l'attente se lit d'abord. */
+  function explain(raw, coded) {
+    NL.errlog.note(raw, 'sign-in');
+    if (navigator.onLine === false || /failed to fetch|load failed|network/i.test(raw)) return 'accNetwork';
+    if (/rate limit|security purposes|too many|seconds/i.test(raw)) return 'accWait';
+    if (coded && /token|otp|expired|invalid/i.test(raw)) return 'accCodeWrong';
+    return 'accFailedOther';
+  }
+
+  /* L'erreur de synchro que la ligne d'état explique : chaque dessin la relit, le journal ne la reçoit qu'une fois. */
+  let told = { raw: null, key: null };
+  function syncFailure(raw) {
+    if (told.raw !== raw) told = { raw, key: explain(raw, false) };
+    return t[told.key];
+  }
+
   function statusLine(st) {
+    if (st.state !== 'error') told = { raw: null, key: null };
     if (st.state === 'syncing') return t.syncBusy;
     if (st.state === 'offline') return t.syncOffline(st.pending);
-    if (st.state === 'error') return t.syncError(st.lastError || '');
+    if (st.state === 'error') return t.syncError(syncFailure(st.lastError || ''));
     return st.pending ? t.syncPending(st.pending) : t.syncOk(when(st.lastSync));
   }
 
@@ -87,7 +106,7 @@ NL.screens.compte = (function () {
     busy = true; msg = ''; NL.ui.render();
     const r = await NL.sync.signIn(email);
     busy = false;
-    if (r.error) msg = t.accFailed(r.error); else step = 'sent';
+    if (r.error) msg = t[explain(r.error, false)]; else step = 'sent';
     NL.ui.render();
   }
 
@@ -103,7 +122,7 @@ NL.screens.compte = (function () {
     busy = true; msg = ''; NL.ui.render();
     const r = await NL.sync.verifyCode(email, code);
     busy = false;
-    if (r.error) { msg = t.accFailed(r.error); NL.ui.render(); return; }
+    if (r.error) { msg = t[explain(r.error, true)]; NL.ui.render(); return; }
     step = 'email'; setSkipped(false);
     NL.ui.go('vandaag');
   }
