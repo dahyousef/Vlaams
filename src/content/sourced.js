@@ -114,7 +114,7 @@ NL.content.byDutch['sourced'] = {
   'daar': [{ nl: 'Hij is daar niet.', fr: 'Il n\'est pas là.', en: 'He isn\'t there.', gap: 'daar', src: 9666344 }, { nl: 'Wat is er daar?', fr: 'Qu\'y a-t-il là-bas ?', en: 'What\'s over there?', gap: 'daar', src: 9167352 }],
   'daarom': [{ nl: 'Daarom zijn wij hier.', fr: 'C\'est pour ça que nous sommes là.', en: 'That\'s why we\'re here.', gap: 'Daarom', src: 4620475 }],
   'daarvoor': [{ nl: 'Het is een beetje te laat daarvoor, nee?', fr: 'Il est un peu trop tard pour ça, non ?', en: 'It’s a little too late for that, isn’t it?', gap: 'daarvoor', src: 4454705 }],
-  'dag': [{ nl: 'Dag, hoe gaat het met u?', fr: 'Salut, comment allez-vous ?', en: 'Hi, how are you?', gap: 'Dag', src: 'gen' }],
+  'dag': [{ nl: 'Dag, hoe gaat het met u?', fr: 'Bonjour, comment allez-vous ?', en: 'Hi, how are you?', gap: 'Dag', src: 'gen' }],
   'dan': [{ nl: 'Hier zijn we dan.', fr: 'Nous y voici.', en: 'Here we are, then.', gap: 'dan', src: 377493 }, { nl: 'Dat is dan samen drie euro.', fr: 'Ça fait trois euros.', en: 'That\'ll be three euros.', gap: 'dan', src: 3344996 }],
   'dank u wel': [{ nl: 'Dank u wel, tot ziens.', fr: 'Merci, au revoir.', en: 'Thank you, goodbye.', gap: 'u', src: 'gen' }],
   'dankzij': [{ nl: 'Dankzij mijn vriend heb ik werk.', fr: 'Grâce à mon ami, j’ai du travail.', en: 'Thanks to my friend I have a job.', gap: 'Dankzij', src: 'gen' }],

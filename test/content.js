@@ -826,7 +826,36 @@ NL.state.open().then(() => {
       TX.reasons(tb[u.id], ui, K).forEach(r => ok(false, 'texte de ' + u.id + ' (unité ' + (ui + 1) + ') : ' + r));
       words += TX.count(tb[u.id], ui, K).words;
     });
+    /* Les mots corrigés par un lecteur (#213, plan 7, closing-content) : quel sens a un mot qui nomme une phrase, aucune règle
+       ne le lit (Task 7b) ; un lecteur l'a lu, et cette table en est la trace. Chaque place (unité/phrase/mot, de 1 pour la phrase
+       et de 0 pour le mot) nomme l'item ci-contre, et non celui qu'elle nommait (un « het » d'une phrase du cours qui n'est pas le « het »
+       de la phrase lue, un « aan » pris pour « attached to »). kleren/11/8 (« nu heb je het niet meer koud », le « het » de « het koud hebben ») a été disputé
+       par le lecteur et garde sa valeur : aucune phrase du cours ne le nomme juste. */
+    const CORRECTED = [['weekend', 11, 7, 'weekend:w0'], ['reis', 10, 3, 'tijd:p1'], ['reis', 10, 7, 'thuis:p6'],
+      ['lichaam', 3, 3, 'dokter:p2'], ['lichaam', 3, 7, 'dokter:p2'],
+      ['doen', 1, 4, 'familie:p3'], ['gezond', 1, 4, 'familie:p3'], ['hoeveel', 1, 4, 'familie:p3'], ['hoeveel', 2, 3, 'dokter:p7'],
+      ['doen', 9, 7, 'weekend:p1'], ['project', 11, 2, 'thuis:p6'], ['lichaam', 12, 0, 'beschrijven:p1'],
+      ['kalender', 13, 1, 'doen:p0'], ['kalender', 13, 8, 'doen:p0'], ['waar', 4, 2, 'doen:p0'], ['waar', 5, 2, 'doen:p0']];
+    CORRECTED.forEach(([u, s, w, id]) => {
+      const sent = ownKey(tb, u) && tb[u][s - 1];
+      ok(sent && sent.words[w] === id, 'src/content/texts.js : ' + u + '/' + s + '/' + w + ' (« ' + (sent && K.textWords(sent.nl)[w]) + ' » dans « ' + (sent && sent.nl) + ' ») nomme ' + JSON.stringify(sent && sent.words[w]) + ', et un lecteur a lu ' + id);
+    });
+    { const c = NL.content.byId('auto:w27');
+      ok(c && c.nl === 'de controle' && c.en === 'check-up / inspection', 'auto:w27 « de controle » : son sens dit « check-up / inspection », comme sa phrase (« a check-up at the dentist ») : ' + JSON.stringify(c && c.en)); }
     console.log('  textes          ' + Object.keys(tb).length + ' / ' + units.length + ' unités, ' + words + ' mots, ' + TX.LIMITS.glossed + ' mots hors cours au plus chacun');
+  }
+
+  /* Un français qui salue par « salut » (le tutoiement) ne dit pas aussi « vous », « votre » ou « -vous » : « Salut, comment allez-vous ? »
+     traduisait « Dag, hoe gaat het met u? » (#213). Chaque `fr` des tables du cours (phrases, exemples, textes de Lezen), une raison par entrée. */
+  { const frs = [], dir = path.join(ROOT, 'src', 'content'), val = /\bfr:\s*('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")/g;
+    fs.readdirSync(dir).filter(f => /\.js$/.test(f)).forEach(f => {
+      const src = fs.readFileSync(path.join(dir, f), 'utf8'); let m;
+      while ((m = val.exec(src))) frs.push([f, m[1].slice(1, -1)]);
+    });
+    const bad = fr => /\bsalut\b/i.test(fr) && /\bvous\b|-vous\b|\bvotre\b|\bvos\b/i.test(fr);
+    ok(bad('Salut, comment allez-vous ?') && !bad('Salut, comment vas-tu ?') && !bad('Bonjour, comment allez-vous ?'), 'garde du registre : « salut » et « vous » dans un même français, sur des phrases écrites exprès');
+    ok(frs.length > 1000, 'garde du registre : ' + frs.length + ' français lus dans src/content, la garde est creuse');
+    frs.forEach(([f, fr]) => ok(!bad(fr), 'src/content/' + f + ' : un français dit « salut » et « vous » à la fois : « ' + fr + ' »'));
   }
 
   console.log('\n' + checks + ' contrôles, ' + (fails === 0 ? 'CONTENU CONFORME' : fails + ' ÉCHEC(S)'));
