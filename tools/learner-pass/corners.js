@@ -1,5 +1,5 @@
 /* Ce qu'une séance ne montre pas : l'écoute (Comprendre, Répéter), une conversation
-   (chacune du cours) et le défi, joués en touchant l'écran.
+   (chacune du cours, sa dernière réplique en vue à chaque dessin) et le défi, joués en touchant l'écran.
      node tools/learner-pass/corners.js [dossier] */
 const { open, verdict, sleep } = require('./common');
 const { playSession, playConversation, shot, passesOf, STUCK } = require('./session');
@@ -69,6 +69,20 @@ const { playSession, playConversation, shot, passesOf, STUCK } = require('./sess
   /* 3. Chaque conversation du cours : chaque réplique à dire est dite telle qu'elle s'affiche ;
      une passe par rang de choix : à la passe q, le choix q % n à chaque tour « vous » (playConversation),
      de 0 au plus grand nombre de choix d'un tour, moins un. */
+  /* Chaque dessin d'une conversation est mesuré dès qu'il est posé : le bas de la dernière réplique est dans la partie visible
+     de .lesson-body, au-dessus du panneau, que celui-ci montre les choix, le micro ou la fin. */
+  await p.evaluate(() => {
+    window.__draws = [];
+    const measure = () => {
+      const body = document.querySelector('.lesson-body'), foot = document.querySelector('.chat-foot'), bubs = document.querySelectorAll('.stage.chat .bub');
+      if (!body || !foot || !bubs.length) return;
+      const box = body.getBoundingClientRect(), b = bubs[bubs.length - 1].getBoundingClientRect(), end = Math.min(box.bottom, foot.getBoundingClientRect().top);
+      const panel = document.querySelector('.scn-done') ? 'end' : document.querySelector('.choices') ? 'choices' : document.querySelector('.say-now') ? 'microphone' : 'next';
+      window.__draws.push({ panel, line: bubs.length, under: Math.round(b.bottom - end), above: Math.round(box.top - b.bottom), scrolls: body.scrollHeight > body.clientHeight + 1,
+        text: bubs[bubs.length - 1].querySelector('.bub-nl').textContent });
+    };
+    new MutationObserver(measure).observe(document.getElementById('app'), { childList: true });
+  });
   const ids = await p.evaluate(() => NL.content.scenarios.map(s => s.id));
   const passes = (await p.evaluate(() => NL.content.scenarios.map(s => s.steps.filter(x => x.you).map(x => x.you.choices.length)))).map(passesOf);
   for (let c = 0; c < ids.length; c++) {
@@ -82,9 +96,45 @@ const { playSession, playConversation, shot, passesOf, STUCK } = require('./sess
       const r = await playConversation(p, ids[c], { pass: q, firstShots: c === 0 && q === 0 });
       r.lines.forEach(l => console.log(l));
       r.problems.forEach(x => problems.push(x));
+      const draws = await p.evaluate(() => window.__draws.splice(0)), hidden = draws.filter(d => d.under > 1 || d.above >= 0);
+      console.log('  ' + draws.length + ' draws, ' + draws.filter(d => d.scrolls).length + ' longer than their box, last line out of view on ' + hidden.length);
+      if (!draws.length) problems.push('conversation ' + ids[c] + ': no draw was measured');
+      if (hidden.length) problems.push('conversation ' + ids[c] + ', pass ' + (q + 1) + ': the last line is out of view on ' + hidden.length + ' of ' + draws.length + ' draws, first line ' +
+        hidden[0].line + ' « ' + hidden[0].text + ' » over the ' + hidden[0].panel + ', ' + hidden[0].under + ' px under the edge');
       await p.click('[data-step="back"]').catch(() => {});
     }
   }
+
+  /* Relire : on a fait défiler vers le haut ; un dessin qui n'ajoute pas de réplique laisse la page où elle est, sous chaque panneau. */
+  console.log('\nCONVERSATION, READ BACK');
+  await p.evaluate(() => NL.ui.go('praten'));
+  await p.click('[data-scn="' + ids[0] + '"]');
+  const back = {};
+  for (let k = 0; k < 60; k++) {
+    await sleep(60);
+    const r = await p.evaluate(() => {
+      const body = () => document.querySelector('.lesson-body');
+      const panel = document.querySelector('.scn-done') ? 'end' : document.querySelector('.choices') ? 'choices' : document.querySelector('.say-now') ? 'microphone' : 'next';
+      const room = body().scrollHeight - body().clientHeight;
+      if (room < 40) return { panel, room };
+      const end = body().scrollTop, want = Math.round(room / 3);
+      body().scrollTop = want; NL.ui.render();
+      const at = Math.round(body().scrollTop);
+      body().scrollTop = end;
+      return { panel, room, want, at };
+    });
+    if (r.want !== undefined) {
+      back[r.panel] = (back[r.panel] || 0) + 1;
+      if (Math.abs(r.at - r.want) > 1) problems.push('conversation ' + ids[0] + ': a redraw over the ' + r.panel + ' moved the reader from ' + r.want + ' to ' + r.at);
+    }
+    if (r.panel === 'end') break;
+    if (r.panel === 'next') await p.click('[data-step="next"]');
+    else if (r.panel === 'choices') await p.click('[data-choice="0"]');
+    else await p.evaluate(() => NL.screens.scenario.click({ dataset: {} }, { self: '1' }));
+  }
+  console.log('  redraws after scrolling up: ' + JSON.stringify(back));
+  ['choices', 'microphone', 'end'].forEach(k => { if (!back[k]) problems.push('conversation ' + ids[0] + ': the page never scrolled under the ' + k + ', the check read nothing'); });
+  await p.click('[data-step="back"]').catch(() => {});
 
   /* 4. Le défi : d'abord une séance, pour rencontrer des éléments, puis le défi, une faute toutes les trois cartes. */
   console.log('\nDÉFI');
