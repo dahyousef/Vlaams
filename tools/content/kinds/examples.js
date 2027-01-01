@@ -186,6 +186,9 @@ function check(row, input, ctx) {
    cette Merge, prises dans leur ligne d'entrée, et celles d'avant, gardées telles qu'elles
    étaient. Triées par mot, puis par numéro. */
 function credit(taken, ctx) {
+  /* Rien n'est pris avec une phrase (des skip, des lignes écartées) : le crédit reste tel qu'il est, sans être lu ; le récrire
+     pourrait ôter la ligne d'un autre, que sourced.js ne tient pas. */
+  if (!taken.some(t => (t.row.sentences || []).length)) return ['ok tatoeba.tsv unchanged: no sentence taken'];
   const file = path.join(ctx.repo, 'docs', 'attribution', 'tatoeba.tsv');
   const was = fs.readFileSync(file, 'utf8'), eol = eolOf(was);
   const all = was.split(/\r?\n/), head = all.filter(l => l[0] === '#');

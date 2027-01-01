@@ -323,8 +323,22 @@ function checkVerdict(v, row, input, ctx) {
   return out;
 }
 
+/* Une tâche en JSON aux clés rangées : deux tâches égales s'écrivent pareil, quel que soit l'ordre de leurs champs. */
+const canon = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x)
+  ? Object.keys(x).sort().reduce((o, key) => { o[key] = x[key]; return o; }, {}) : x));
+
+/* Une correction de règle (input.current) dont la tâche a bougé depuis Split : le cours ne tient plus ni current ni la tâche
+   corrigée (Merge relancée), elle a été corrigée autrement depuis, et la fusion est refusée avant que rien s'écrive. */
+function refuseMoved(row, input, ctx) {
+  const held = (ctx.course().NL.content.byDutch.open || {})[row.id];
+  const task = { ask: row.ask, need: row.need, model: row.model };
+  if (held && (canon(sourceTask(held)) === canon(input.current) || canon(sourceTask(held)) === canon(task))) return;
+  throw new Error(row.id + ' holds a task in the course that is neither its current nor its corrected one: the course moved since Split');
+}
+
 /* Ce que Merge écrit : la tâche, son rx en expression régulière. */
-function merge(row, input) {
+function merge(row, input, src, ctx) {
+  if (input.current && RULES.indexOf(row.id) >= 0) refuseMoved(row, input, ctx);
   const task = {
     ask: { fr: row.ask.fr, en: row.ask.en },
     need: row.need.map(n => {

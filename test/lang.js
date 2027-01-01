@@ -12,6 +12,7 @@ const { text, joined, runs, count, argsOf } = require('./lib/langs');
 const { fakeSupabase } = require('./lib/supabase');
 const { dueReviews, budgetAnew } = require('./lib/seed');
 const { meter } = require('./lib/silence');
+const { ownKey } = require('./lib/text');
 const ROOT = process.argv[2] || path.join(__dirname, '..');
 let fails = 0, checks = 0;
 /* #177. `docs/agents/plan-runs/wait-suite.sh` prend un long silence du fichier de la suite pour une suite pendue.
@@ -245,7 +246,7 @@ function interfaceCheck() {
          elle-même (leur ligne du dictionnaire, repérée par data-del). */
       textAndLabels(String(h).replace(/<textarea[\s\S]*?<\/textarea>/g, ' ').replace(/<span class="reg-cell std" lang="en-GB">[\s\S]*?<\/em><\/span>/g, ' ').replace(/<div class="vrow">[\s\S]*?<\/div>/g, row => (row.indexOf('data-del=') >= 0 ? ' ' : row)).replace(/&[a-z]+;/g, ' ')).replace(/⟦[^⟧]*⟧|⟪[^⟫]*⟫/g, ' ').split(/[^\p{L}\p{N}]+/u).forEach(w => {
         w = w.toLowerCase();
-        if (w.length > 1 && !/\p{N}/u.test(w) && !dutch.has(w) && !Object.prototype.hasOwnProperty.call(ALLOW, w) && !seen.has(w)) seen.set(w, n);
+        if (w.length > 1 && !/\p{N}/u.test(w) && !dutch.has(w) && !ownKey(ALLOW, w) && !seen.has(w)) seen.set(w, n);
       });
     });
     seen.forEach((n, w) => ok(false, 'mot hors table à l’écran : « ' + w + ' » (vue ' + n + ')'));
@@ -259,7 +260,7 @@ function interfaceCheck() {
       while ((x = lit.exec(code))) {
         const s = x[1] !== undefined ? x[1] : x[2] !== undefined ? x[2] : x[3];
         if ((s.match(/\p{L}/gu) || []).length < 3) continue;
-        if (FR.test(s) && !Object.prototype.hasOwnProperty.call(ALLOW_LITERALS, s)) {
+        if (FR.test(s) && !ownKey(ALLOW_LITERALS, s)) {
           ok(false, 'littéral français hors de fr.js : ' + path.relative(ROOT, f) + ' « ' + s.slice(0, 60) + ' »');
         }
       }
@@ -288,8 +289,8 @@ function tableCheck(NL) {
   const holes = s => (String(s).match(/[0-9]+|\{[^}]*\}/g) || []).sort().join('|');
   const flat = v => Array.isArray(v) ? v.join(' ') : String(v);
   Object.keys(fr).forEach(k => {
-    ok(Object.prototype.hasOwnProperty.call(en, k), 'en : la clé « ' + k + ' » manque');
-    if (!Object.prototype.hasOwnProperty.call(en, k)) return;
+    ok(ownKey(en, k), 'en : la clé « ' + k + ' » manque');
+    if (!ownKey(en, k)) return;
     const f = fr[k], e = en[k];
     ok(kind(f) === kind(e), 'en.' + k + ' : type ' + kind(e) + ' au lieu de ' + kind(f));
     if (kind(f) !== kind(e)) return;
@@ -317,8 +318,8 @@ function tableCheck(NL) {
       ok(f !== e || SAME[k], 'en.' + k + ' : identique au français');
     }
   });
-  Object.keys(en).forEach(k => ok(Object.prototype.hasOwnProperty.call(fr, k), 'en : la clé « ' + k + ' » n\'est pas dans fr'));
-  Object.keys(SAME).forEach(k => ok(Object.prototype.hasOwnProperty.call(fr, k), 'SAME : « ' + k + ' » n\'est pas une clé'));
+  Object.keys(en).forEach(k => ok(ownKey(fr, k), 'en : la clé « ' + k + ' » n\'est pas dans fr'));
+  Object.keys(SAME).forEach(k => ok(ownKey(fr, k), 'SAME : « ' + k + ' » n\'est pas une clé'));
 }
 
 /* 5. La langue d'affichage : le réglage, le changement qui attend la fin de la
@@ -360,7 +361,7 @@ function langChecks() {
   return A.NL.state.open().then(() => {
     const NL = A.NL;
     ok(NL.sync.mergeMeta({ displayLang: 'fr', updatedAt: 1 }, { updatedAt: 2 }).displayLang === 'fr', '5a : la fusion perd displayLang: fr');
-    ok(!Object.prototype.hasOwnProperty.call(NL.state.meta(), 'displayLang'), '5a : un appareil neuf porte déjà displayLang');
+    ok(!ownKey(NL.state.meta(), 'displayLang'), '5a : un appareil neuf porte déjà displayLang');
     ok(NL.lang.current() === 'en', '5a : sans choix, la langue n\'est pas l\'anglais');
     ok(pageLang(A) === 'en-GB', '5a : <html lang> vaut « ' + pageLang(A) + ' » au lieu de en-GB');
     ok(NL.t.nav[1].label === NL.tables.en.nav[1].label, '5a : NL.t n\'est pas la table anglaise');
@@ -793,10 +794,10 @@ function displayChecks() {
     const SIDES = ['nl', 'gloss', null], sided = [];
     Object.keys(NL.ex.registry).forEach(id => {
       const E = NL.ex.registry[id];
-      ['asks', 'answers'].forEach(f => ok(Object.prototype.hasOwnProperty.call(E, f) && SIDES.indexOf(E[f]) >= 0,
+      ['asks', 'answers'].forEach(f => ok(ownKey(E, f) && SIDES.indexOf(E[f]) >= 0,
         '#75.3 : ' + id + '.' + f + ' manque, ou ne vaut ni nl, ni gloss, ni null'));
       /* Et ce que la personne a donné (`given`), que le pied ne redit pas quand c'est juste. */
-      ok(Object.prototype.hasOwnProperty.call(E, 'given') && typeof E.given === 'function',
+      ok(ownKey(E, 'given') && typeof E.given === 'function',
         id + '.given manque : le pied ne sait pas ce que la personne a donné');
       if (E.answers !== 'nl' && E.answers !== 'gloss') return;
       [brood, phrase, rule].some(x => {

@@ -3,7 +3,8 @@
    (tools/content/lib/phrases.js) les coupe, les vérifie et les fond, comme pour phrases-a2 : ce module ne
    lui donne que les réglages du genre A1, ses unités, ses fichiers et son en-tête. Sa source n'est pas
    un item du cours mais une unité (sourceOf, comme words) : une ligne est l'unité entière, et son id
-   est celui de l'unité.
+   est celui de l'unité. Un Split nommé coupe aussi une unité fondue avec current, ses phrases telles que le cours les tient, et sa
+   Merge ne récrit que cette unité et laisse ids.tsv tel qu'il est.
    Split range pour chaque unité sans phrase jusqu'à MAX candidates de l'extrait de Tatoeba
    (tools/content/tatoeba.js), chacune avec ses traductions liées ; le rédacteur en prend cinq, telles
    que Tatoeba les écrit, avec leur anglais et leur français liés, ou, quand Tatoeba n'en lie qu'un

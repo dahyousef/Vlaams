@@ -11,7 +11,7 @@ const spelling = require('./lib/spelling');
 const sequence = require('./lib/sequence');
 const { raw, owed, at, owedTables, has } = require('./lib/prose');
 const tree = require('./lib/tree');
-const { oneLine, sig, hoeLang, hasU, uTag, vouvoie, citesKunde, wrongKunde, has: hasKey } = require('./lib/text');
+const { oneLine, sig, hoeLang, hasU, uTag, vouvoie, citesKunde, wrongKunde, ownKey } = require('./lib/text');
 const ROOT = process.argv[2] || path.join(__dirname, '..');
 
 let fails = 0, checks = 0;
@@ -266,7 +266,7 @@ NL.state.open().then(() => {
   const credited = [], keys = new Set(), neverTaught = [];
   let fromSource = 0;
   RAW.units.forEach((u, ui) => (u.words || []).forEach((w, i) => {
-    if (!sourced || !Object.prototype.hasOwnProperty.call(sourced, w.nl) || keys.has(w.nl)) return;
+    if (!sourced || !ownKey(sourced, w.nl) || keys.has(w.nl)) return;
     keys.add(w.nl);
     const where = u.id + ':w' + i + ' « ' + w.nl + ' »';
     ok(Array.isArray(sourced[w.nl]) && sourced[w.nl].length >= 1 && sourced[w.nl].length <= 2, where + ' : une ou deux phrases dans src/content/sourced.js, pas ' + JSON.stringify(sourced[w.nl]));
@@ -814,7 +814,7 @@ NL.state.open().then(() => {
     const ids = new Set(units.map(u => u.id));
     Object.keys(tb).forEach(k => ok(ids.has(k), 'src/content/texts.js : « ' + k + ' » n’est l’id d’aucune unité'));
     /* Chaque unité a son texte (D34) : la garde voit d'abord une table où il en manque un. */
-    const lacking = t => units.filter(u => !hasKey(t, u.id)).map(u => u.id);
+    const lacking = t => units.filter(u => !ownKey(t, u.id)).map(u => u.id);
     /* Le Merge des textes de A2 (plan 5b4, D55) a rempli les 22 derniers : la table est entière, et la demande
        redevient celle de `main`, sans budget. Une unité sans texte échoue, une par une. */
     { const t = Object.assign({}, tb); delete t[units[0].id];
@@ -822,7 +822,7 @@ NL.state.open().then(() => {
     lacking(tb).forEach(id => ok(false, 'src/content/texts.js : l’unité ' + id + ' n’a pas de texte (D34 : un texte par unité)'));
     let words = 0;
     units.forEach((u, ui) => {
-      if (!hasKey(tb, u.id)) return;
+      if (!ownKey(tb, u.id)) return;
       TX.reasons(tb[u.id], ui, K).forEach(r => ok(false, 'texte de ' + u.id + ' (unité ' + (ui + 1) + ') : ' + r));
       words += TX.count(tb[u.id], ui, K).words;
     });

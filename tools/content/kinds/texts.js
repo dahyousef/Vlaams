@@ -19,7 +19,7 @@
    les imprime, et les agents du kit les lisent. */
 const path = require('path');
 const { courseWords } = require('../../../test/lib/dutch');
-const { has } = require('../../../test/lib/text');
+const { ownKey } = require('../../../test/lib/text');
 const { bareOf, bareRefusals } = require('../lib/bare');
 
 /* Deux unités par lot, dans l'ordre du cours : units-1-2 … units-33-34. */
@@ -43,14 +43,14 @@ function split(C, ctx) {
   const G = C.NL.gloss, line = s => [s.nl, s.id, G.of(s, 'en'), G.of(s, 'fr'), s.be || ''].join('\t');
   const index = new Map(units.map((x, i) => [x.id, i]));
   units.forEach((u, ui) => {
-    if (has(have, u.id) && !named.has(u.id)) return;
+    if (ownKey(have, u.id) && !named.has(u.id)) return;
     const b = batchOf(ui, units.length);
     (batches[b] = batches[b] || []).push(Object.assign({
       id: u.id, unit: ui + 1, name: { fr: u.name.fr, en: u.name.en }, nlName: u.nlName, blurb: u.blurb,
       words: { min: T.floor(ui, units), max: T.LIMITS.max, outside: T.LIMITS.glossed },
       taught: C.sources.filter(s => index.get(s.unit) <= ui).map(line),
       later: C.sources.filter(s => index.get(s.unit) > ui).map(line)
-    }, has(have, u.id) ? { current: have[u.id] } : {}));
+    }, ownKey(have, u.id) ? { current: have[u.id] } : {}));
   });
   return Object.keys(batches).map(b => ({ batch: b, rows: batches[b] }));
 }
@@ -72,7 +72,21 @@ function check(row, input, ctx) {
   return out;
 }
 
-const merge = row => ({ texts: row.sentences.map(s => ({ nl: s.nl, fr: s.fr, en: s.en, words: s.words.slice() })) });
+/* Une correction (input.current) dont le texte a bougé depuis Split : le cours ne tient plus ni current ni le texte corrigé
+   (Merge relancée), il a été corrigé autrement depuis, et la fusion est refusée avant que rien s'écrive. */
+const canon = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x)
+  ? Object.keys(x).sort().reduce((o, key) => { o[key] = x[key]; return o; }, {}) : x));
+function refuseMoved(row, input, ctx) {
+  const have = ctx.course().NL.content.byDutch.texts || {}, held = ownKey(have, row.id) ? have[row.id] : null;
+  const text = list => canon(list.map(s => ({ nl: s.nl, fr: s.fr, en: s.en, words: s.words })));
+  if (held && (text(held) === text(input.current) || text(held) === text(row.sentences))) return;
+  throw new Error(row.id + ' holds a text in the course that is neither its current nor its corrected one: the course moved since Split');
+}
+
+function merge(row, input, src, ctx) {
+  if (input.current) refuseMoved(row, input, ctx);
+  return { texts: row.sentences.map(s => ({ nl: s.nl, fr: s.fr, en: s.en, words: s.words.slice() })) };
+}
 
 module.exports = {
   stamp: ['meaning'],

@@ -1,7 +1,8 @@
 /* Le genre words : les mots des unités que le cours n'a pas encore (UNITS, les 22 unités de la
    phase 4). La tâche « FAN words » du plan en écrit les lignes ; ce module les coupe, les vérifie et
    les fond (tools/content/lib/kit.js). Sa source n'est pas un élément du cours mais une unité à
-   venir (sourceOf) : une ligne est un slot, « <unité>:s<k> », que le rédacteur remplit d'un mot.
+   venir (sourceOf) ; un Split nommé coupe aussi un mot fondu (unité) avec current, le mot tel que le cours le tient, et sa Merge ne
+   récrit que cette entrée et laisse ids.tsv tel qu'il est. Une ligne est un slot, « <unité>:s<k> », que le rédacteur remplit d'un mot.
    Une ligne écrite porte six champs :
      nl        le mot tel que le cours l'écrit : un nom avec son article (« de tafel »), un verbe à
                l'infinitif, le reste nu
