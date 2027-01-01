@@ -492,6 +492,24 @@ function view(screen, arg) {
     say('   ' + flemish.length + ' Flemish lines, each said as shown, each counted right');
   }
 
+  /* ---------------------------------------------------------- 18. a learner whose records are from before */
+  /* Un mot qui n'avait pas de phrase en reçoit une (Merge examples-gen, #191) : l'enregistrement de l'élève, écrit avant, ne
+     bouge pas, et le mot peut maintenant être servi en texte à trous. */
+  head('18. A learner whose records are from before: a new sentence changes no record');
+  {
+    const id = 'lichaam:w12', day9 = 9 * 24 * 3600 * 1000;
+    const word = NL.content.byId(id);
+    const old = NL.srs.seed(word, 3);
+    old.interval = day9; old.due = Date.now() + day9; NL.state.setRec(old);
+    const kept = JSON.stringify(NL.state.rec(id));
+    NL.content.refresh();
+    ok(JSON.stringify(NL.state.rec(id)) === kept, id + ': the record changed when the content was read again');
+    const rec = NL.state.rec(id);
+    ok(rec.stage === 3 && rec.due > Date.now() + 8 * 24 * 3600 * 1000, id + ': the rung or the due date moved (rung ' + rec.stage + ')');
+    ok(NL.srs.supports(NL.content.byId(id), 'cloze'), id + ' « ' + word.nl + ' » cannot be served as a cloze: it still has no sentence');
+    say('   ' + id + ' keeps its rung and its due date, and now has a sentence for the cloze');
+  }
+
   const { silent, bound, within } = silence.measure();
   say('\n   silence     ' + silent + ' s at most with nothing written; wait-suite.sh allows ' + bound);
   ok(within, 'the journey went ' + silent + ' s with nothing written: half or more of the ' + bound + ' s after which wait-suite.sh takes a suite for hung');

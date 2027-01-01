@@ -4390,8 +4390,14 @@ module.exports = {
     same(run('merge.js', [TMP, LDIR]), { code: 0, lines: ['ok lecture 25 taken, 0 dropped', 'ok lecture.js 25 set, 0 removed'] }, 'le genre « lecture » se fond');
     /* Les mots sans phrase à HEAD, et un mot qui a la sienne, lus dans le cours et pas écrits ici :
        le Merge des phrases (tâches 34 et 41) en donne à des mots qui n'en avaient pas. */
-    const bare = C.sources.filter(s => s.kind === 'word' && !(s.drills && s.drills.length)).map(s => s.id);
-    const sentenced = C.sources.find(s => s.kind === 'word' && s.drills && s.drills.length).id;
+    /* Le cours n'a plus de mot sans phrase : la copie en fait trois, en retirant à sourced.js les trois premiers mots qu'il tient. */
+    const SRCT = path.join(TMP, 'src', 'content', 'sourced.js');
+    let cut = 0;
+    fs.writeFileSync(SRCT, fs.readFileSync(SRCT, 'utf8').split(/\r?\n/).filter(l => !(cut < 3 && /^  '[^']+': \[\{ nl:/.test(l) && ++cut)).join('\n'));
+    same(cut, 3, 'la copie de sourced.js perd trois mots');
+    const CX = course(TMP);
+    const bare = CX.sources.filter(s => s.kind === 'word' && !(s.drills && s.drills.length)).map(s => s.id);
+    const sentenced = CX.sources.find(s => s.kind === 'word' && s.drills && s.drills.length).id;
     kindFile('exemples', `module.exports = {
   stamp: ['meaning'],
   fields: ['phrases'],

@@ -322,6 +322,28 @@ NL.state.open().then(() => {
   const plantedPairs = pairFaults(['x\t1', 'x\t3'], ['x\t3', 'x\t2', 'x\t3'], 'f.tsv', 'l’unité', 'g.js');
   ok(plantedPairs.length === 3, 'les crédits plantés donnent ' + plantedPairs.length + ' faute(s), pas 3 : ' + plantedPairs.join(' ; '));
   pairFaults(credited, cells.map(c => c[0] + '\t' + c[1]), 'docs/attribution/tatoeba.tsv', 'du mot', 'src/content/sourced.js').forEach(m => ok(false, m));
+  /* Tout mot a une phrase d'exemple, écrite à la main ou sourcée : aucun n'attend plus (D14), et la liste de ceux qui
+     attendaient n'existe plus. Un mot listé dans deux unités est un seul élément : seul son premier listage compte. */
+  const bareWords = [], seenWord = new Set();
+  RAW.units.forEach(u => (u.words || []).forEach((w, i) => {
+    if (seenWord.has(w.nl)) return;
+    seenWord.add(w.nl);
+    if (!(w.drills || []).length) bareWords.push(u.id + ':w' + i + ' « ' + w.nl + ' »');
+  }));
+  ok(bareWords.length === 0, bareWords.length + ' mot(s) sans phrase d’exemple : ' + bareWords.join(', '));
+  /* Une traduction que le cours écrit ou change prend « ’ », jamais « ' » : le côté d'une phrase que son crédit dit adapté
+     (en, fr, ou les deux), ou écrit pour le cours (« - » dans ses deux colonnes), et les deux côtés d'une phrase « gen » (D109).
+     Un côté de Tatoeba laissé tel quel garde le sien. */
+  const straight = [];
+  const sidesOf = c => [['en', 3], ['fr', 5]].filter(([l, n]) => c[n] === '-' || (c[7] || '').split(' ').indexOf(l) >= 0).map(x => x[0]);
+  const creditOf = (list, key, src) => list.find(c => c[0] === key && c[1] === String(src));
+  const checkSides = (at, d, c) => {
+    const sides = d.src === 'gen' ? ['en', 'fr'] : (c ? sidesOf(c) : []);
+    sides.forEach(l => { if (typeof d[l] === 'string' && d[l].indexOf("'") >= 0) straight.push(at + ' ' + l + ' « ' + d[l] + ' »'); });
+  };
+  RAW.units.forEach(u => (u.words || []).forEach((w, i) => (w.drills || []).forEach((d, j) => {
+    if ('src' in d) checkSides(u.id + ':w' + i + ' phrase ' + (j + 1), d, creditOf(cells, w.nl, d.src));
+  })));
   /* Une phrase sourcée n'emploie, hors des formes de son mot et de son trou, que ce que le cours
      a enseigné jusqu'à l'unité du mot (#12, récit 39) : pas une forme jamais enseignée, pas même
      fléchie d'un mot vu (test/lib/sequence.js dit pourquoi). Check le tient phrase par phrase ;
@@ -368,6 +390,11 @@ NL.state.open().then(() => {
   const pA2 = phraseCredits('tatoeba-phrases.a2.tsv', 35, 56, 'src/content/phrases.a2.js');
   console.log('  phrases         ' + (pA1.credited.length + pA2.credited.length) + ' phrase(s) de Tatoeba dans les unités, ' +
     (pA1.cells.length + pA2.cells.length) + ' créditée(s) (A1 ' + pA1.credited.length + ', A2 ' + pA2.credited.length + ')');
+
+  RAW.units.forEach(u => (u.phrases || []).forEach((p, i) => {
+    if (Number.isInteger(p.src)) checkSides(u.id + ':p' + i, p, creditOf((u.n <= 34 ? pA1 : pA2).cells, u.id, p.src));
+  }));
+  ok(straight.length === 0, straight.length + ' côté(s) écrit(s) ou changé(s) par le cours avec une apostrophe droite au lieu de « ’ » : ' + straight.join(' ; '));
 
   /* ========================================================== 4. alias */
   /* Un mot ou une phrase listé dans deux unités est un seul élément : build() garde le
