@@ -2246,9 +2246,12 @@ NL.state = (function () {
   }
 
   /* ---- day accounting ---- */
+  /* En silence, comme clearAll : ouvrir l'app n'est pas choisir des réglages. Datés de l'ouverture,
+     ceux d'un appareil neuf, vides, passeraient à la connexion devant ceux du compte. Le compteur
+     du jour n'y perd rien : la fusion le prend par sa propre date, doneDay. */
   function touchDay() {
     const d = NL.util.dayKey();
-    if (meta.doneDay !== d) setMeta({ doneDay: d, doneToday: 0 });
+    if (meta.doneDay !== d) setMeta({ doneDay: d, doneToday: 0 }, true);
   }
   function creditDay(newItems) {
     const d = NL.util.dayKey();

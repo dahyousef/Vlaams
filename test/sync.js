@@ -1062,6 +1062,31 @@ const shown = dev => text(dev.root.innerHTML);
     console.log('  connexion finie sur l’écran compte, par le code ou par un autre onglet : l’accueil dit d’où vient la langue');
   }
 
+  console.log('\nUN APPAREIL NEUF REJOINT LE COMPTE — les réglages du compte restent');
+  {
+    /* #213. app.js tourne ici : c'est l'ouverture de l'app qui datait de « maintenant » les
+       réglages vides de l'appareil neuf, et la fusion les prenait pour les plus récents. */
+    const email = 'reglages@example.com';
+    const chosen = { learnerName: 'Alex', town: 'Gent', company: 'Acme', dailyGoal: 40, pace: 'calme', theme: 'dark' };
+    const keys = Object.keys(chosen);
+    const lost = m => keys.filter(k => m[k] !== chosen[k]).map(k => k + ' = ' + JSON.stringify(m[k])).join(', ');
+    const X = page('X');
+    await wait(5);
+    X.NL.state.setMeta(chosen);
+    await X.signIn(email); await X.NL.sync.flush();
+    const onServer = () => rowsFor('user_meta', X.NL.sync.user.id)[0].data;
+    ok(!lost(onServer()), '213: the fixture is wrong, the first device did not send its settings: ' + lost(onServer()));
+    await wait(5);
+    const Y = page('Y');
+    await wait(5);
+    ok(keys.every(k => Y.NL.state.meta()[k] !== chosen[k]), '213: the fixture is wrong, the new device already has the settings');
+    await Y.signIn(email); await Y.NL.sync.flush();
+    ok(Y.NL.sync.status().pending === 0, '213: the new device still has something to send');
+    ok(!lost(Y.NL.state.meta()), '213: the new device lost the account’s settings: ' + lost(Y.NL.state.meta()));
+    ok(!lost(onServer()), '213: opening a new device overwrote the account’s settings on the server: ' + lost(onServer()));
+    console.log('  ouvert vide puis connecté : ' + keys.length + ' réglages comparés, ici et au serveur');
+  }
+
   console.log('\nÉCRAN COMPTE');
   {
     const t = A.NL.t;
