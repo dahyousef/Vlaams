@@ -125,7 +125,9 @@ NL.screens.compte = (function () {
     busy = false;
     if (r.error) { msg = t[explain(r.error, true)]; NL.ui.render(); return; }
     step = 'email'; setSkipped(false);
-    NL.ui.go('vandaag');
+    /* Le code rend la main après l'adoption, qui peut durer : la personne a pu quitter l'écran entre-temps,
+       ou onAuth l'a déjà menée à l'accueil. Comme onAuth, on ne la mène que si elle y est encore. */
+    if (NL.ui.route === 'compte') NL.ui.go('vandaag');
   }
 
   return {

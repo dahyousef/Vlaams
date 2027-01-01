@@ -48,7 +48,41 @@ function device(name, { config = true, store, idb, whole } = {}) {
   dev.offline = v => { ctx.navigator.onLine = !v; (B.listeners[v ? 'offline' : 'online'] || []).forEach(f => f()); };
   dev.tap = B.tap;
   dev.fire = type => (B.listeners[type] || []).forEach(f => f());
+  /* Un rechargement demandé par la page : compté, pas fait. */
+  dev.reloads = 0;
+  ctx.location.reload = () => { dev.reloads++; };
   return dev;
+}
+
+/* Ce qui attend d'être envoyé, tel que sync.js le compte (#218) ; sans unsent(), rien. */
+const left = dev => (dev.NL.sync.unsent ? dev.NL.sync.unsent() : { n: null, any: null });
+
+/* La prochaine requête de l'appareil sur une table reste en route jusqu'à ce que le test la laisse
+   arriver. kind 'upsert' : un envoi, qui part à release() tel quel, ou échoue à fail() ; sans l'un ni
+   l'autre, il ne répond jamais, comme pour une page fermée avant la réponse. kind 'read' : une lecture,
+   faite tout de suite, avec la session du moment, et rendue à release(). */
+function hold(dev, table, kind) {
+  const from = dev.client.from, h = { started: false, release: null, fail: null };
+  dev.client.from = t => {
+    const q = from(t);
+    if (t !== table || h.started) return q;
+    if (kind === 'upsert') {
+      const up = q.upsert;
+      q.upsert = (rows, o) => {
+        h.started = true;
+        return new Promise(res => { h.release = () => res(up(rows, o)); h.fail = () => res({ error: { message: 'network down' } }); });
+      };
+    } else {
+      const then = q.then;
+      q.then = (res, rej) => {
+        h.started = true;
+        const answer = then.call(q, x => x);
+        return new Promise(r => { h.release = () => r(answer); }).then(res, rej);
+      };
+    }
+    return q;
+  };
+  return h;
 }
 
 /* La page entière : un appareil configuré où app.js tourne et le démarre seul, sans boot().
@@ -1344,6 +1378,234 @@ const shown = dev => text(dev.root.innerHTML);
     ok(words === N, 'a pull over three pages kept ' + words + ' own words of ' + N);
     ok(logs === N, 'a pull over three pages kept ' + logs + ' review lines of ' + N);
     console.log('  ' + recs + ' fiches, ' + words + ' mots à soi, ' + logs + ' lignes de journal sur ' + N);
+  }
+
+  /* #218. Ce qui attend d'être envoyé ne se perd pas et ne change jamais de compte. */
+  const onFor = (uid, its) => t => rowsFor(t, uid).filter(r => its.some(it => it.id === r.item_id)).length;
+  const stored = dev => JSON.parse(dev.store['vlaams/outbox'] || '{"recs":{},"customs":{},"logs":[]}');
+
+  console.log('\nUNE PAGE FERMÉE PENDANT UN ENVOI');
+  {
+    /* doFlush vidait la boîte stockée avant d'envoyer : une page fermée avant la réponse du serveur
+       perdait ce qu'elle envoyait. */
+    const D = device('Dm');
+    await D.boot(); await D.signIn('closed-mid-send@example.com');
+    const did = D.NL.sync.user.id, mine = oi.slice(60, 63), on = onFor(did, oi.slice(60, 64));
+    const h = hold(D, 'srs_records', 'upsert');
+    mine.forEach(it => D.NL.srs.grade(it, true, { ex: 'type' }));
+    D.NL.state.addCustom({ id: 'x-midsend', nl: 'de frieten', fr: 'les frites' });
+    D.NL.sync.flush();
+    await wait(450);                            // la copie locale s'écrit en différé
+    ok(h.started, 'the fixture is wrong: the send did not start');
+    const kept = b => JSON.stringify([Object.keys(b.recs).length, b.logs.length, b.customs['x-midsend'] === 1]);
+    ok(kept(stored(D)) === kept({ recs: { a: 1, b: 1, c: 1 }, logs: [1, 2, 3], customs: { 'x-midsend': 1 } }),
+      '218: while the send runs, the stored outbox holds ' + kept(stored(D)) + ' (records, answers, word), not the 3 records, 3 answers and the word being sent');
+    ok(left(D).n === 4 && left(D).any === true, '218: while the send runs, ' + JSON.stringify(left(D)) + ' waits, not the 3 answers and the word being sent');
+    /* Une réponse donnée pendant que l'envoi attend réécrit la boîte stockée : elle garde ce qui part. */
+    D.NL.srs.grade(oi[63], true, { ex: 'type' });
+    await wait(450);
+    ok(kept(stored(D)) === kept({ recs: { a: 1, b: 1, c: 1, d: 1 }, logs: [1, 2, 3, 4], customs: { 'x-midsend': 1 } }),
+      '218: an answer given while the send runs left the stored outbox with ' + kept(stored(D)) + ' (records, answers, word), not the 3 being sent, the word and the new one');
+    ok(left(D).n === 5, '218: an answer given while the send runs counts ' + JSON.stringify(left(D)) + ', not 5');
+    /* La page se ferme avant la réponse ; rouverte, tout attend encore, puis arrive une fois. */
+    const D2 = device('Dm2', { store: clone(D.store) });
+    await D2.NL.state.open();
+    ok(left(D2).n === 5 && left(D2).any === true, '218: reopened after closing mid-send, ' + JSON.stringify(left(D2)) + ' waits, not the 4 answers and the word');
+    D2.NL.content.refresh(); D2.NL.ui.bind(D2.root);
+    await D2.NL.sync.init(); await wait(30);
+    ok(on('srs_records') === 4 && on('review_log') === 4 && rowsFor('custom_words', did).filter(r => r.id === 'x-midsend').length === 1,
+      '218: reopened, the page did not send what the closed one was sending, once: ' + on('srs_records') + ' record(s), ' + on('review_log') + ' answer(s) on the server');
+    ok(left(D2).n === 0 && left(D2).any === false && D2.NL.sync.status().pending === 0, '218: once sent, ' + JSON.stringify(left(D2)) + ' still waits');
+    /* La même page, restée ouverte : une remise à zéro pressée pendant l'envoi retire de ce qui est
+       stocké les réponses effacées ; le mot, qu'elle garde, attend encore. */
+    D.NL.state.resetProgress();
+    ok(stored(D).logs.length === 0 && Object.keys(stored(D).recs).length === 0 && left(D).n === 1,
+      '218: a reset pressed during the send left ' + stored(D).logs.length + ' erased answer(s) stored, and counts ' + left(D).n + ', not the word alone');
+    console.log('  fermée en plein envoi : tout attend au chargement suivant, puis arrive une fois');
+  }
+
+  console.log('\nUN AUTRE COMPTE ARRIVE PENDANT UN ENVOI');
+  {
+    /* 1. Un envoi en route pour le premier compte quand le second arrive, comme supabase-js relaie une
+       connexion faite dans un autre onglet : la requête part avec la session du second, le serveur la
+       refuse, et l'échec remettait les réponses du premier dans la boîte du second. */
+    const E = device('Em');
+    await E.boot(); await E.signIn('mid-send-first@example.com');
+    const first = E.NL.sync.user.id, mine = oi.slice(64, 67);
+    const h = hold(E, 'srs_records', 'upsert');
+    mine.forEach(it => E.NL.srs.grade(it, true, { ex: 'type' }));
+    E.NL.sync.flush();
+    await wait(5);
+    ok(h.started, 'the fixture is wrong: the send did not start');
+    E.client.auth.verifyOtp({ email: 'mid-send-second@example.com', token: '123456', type: 'email' });
+    await wait(5);
+    ok(E.store['vlaams/owner'] === first && E.NL.state.seenCount() === 3,
+      '218: the device was judged while a send was in flight: owner ' + E.store['vlaams/owner'] + ', ' + E.NL.state.seenCount() + ' record(s) left of the first account’s 3');
+    h.release();
+    await wait(30);
+    await E.NL.sync.flush();
+    const second = E.NL.sync.user.id, theirs = onFor(second, mine);
+    ok(second !== first && E.store['vlaams/owner'] === second, 'the fixture is wrong: the second account did not take the device');
+    ok(theirs('srs_records') + theirs('review_log') === 0,
+      '218: the second account, arrived mid-send, received ' + theirs('srs_records') + ' record(s) and ' + theirs('review_log') + ' answer(s) of the first');
+    ok(E.NL.state.seenCount() === 0 && left(E).n === 0 && stored(E).logs.length === 0,
+      '218: after the second account arrived mid-send, the device holds ' + E.NL.state.seenCount() + ' record(s) of the first, counts ' + left(E).n + ' and stores ' + stored(E).logs.length + ' answer(s) to send');
+
+    /* 2. Un tirage en route pour le premier compte : ses fiches arrivent après le second, et entraient sur
+       l'appareil, au compte du second. */
+    const G = device('Gm');
+    await G.boot(); await G.signIn('mid-pull-first@example.com');
+    const gA = G.NL.sync.user.id, theirsOnServer = oi.slice(68, 71), now = Date.now();
+    theirsOnServer.forEach(it => putRow('srs_records', { user_id: gA, item_id: it.id, updated_at: now,
+      data: Object.assign(oldRec(it, now), { stage: 1, reps: 1, base: EPOCH }) }));
+    const r = hold(G, 'srs_records', 'read');
+    const pulling = G.NL.sync.pull();
+    await wait(5);
+    ok(r.started, 'the fixture is wrong: the pull did not start reading the records');
+    G.client.auth.verifyOtp({ email: 'mid-pull-second@example.com', token: '123456', type: 'email' });
+    await wait(30);
+    r.release();
+    await pulling; await wait(10);
+    const came = theirsOnServer.filter(it => !!G.NL.state.rec(it.id)).length;
+    ok(G.NL.sync.user.id !== gA && came === 0, '218: a pull made for the first account, answered after the second arrived, put ' + came + ' of its records on the second account’s device');
+    console.log('  arrivé en plein envoi ou en plein tirage, le second compte ne reçoit rien du premier');
+  }
+
+  console.log('\nDEUX PAGES SUR UN STOCKAGE — le compte change dans l’une');
+  {
+    /* Deux onglets de la même app : le second passe à un autre compte. Le premier porte encore, en
+       mémoire, les réponses et les fiches du premier compte ; il les envoyait au second. */
+    const P1 = device('Tp1');
+    await P1.boot(); await P1.signIn('tabs-first@example.com');
+    const first = P1.NL.sync.user.id, mine = oi.slice(72, 75);
+    const P2 = device('Tp2', { store: P1.store });   // un second onglet : le même localStorage, la même session
+    await P2.boot(); await wait(20);
+    ok(P2.NL.sync.user && P2.NL.sync.user.id === first, 'the fixture is wrong: the second tab is not signed in to the first account');
+    /* Le premier onglet envoie ses réponses ; l'envoi est en route quand l'autre change de compte. */
+    const h = hold(P1, 'srs_records', 'upsert');
+    mine.forEach(it => P1.NL.srs.grade(it, true, { ex: 'type' }));
+    P1.NL.sync.flush();
+    await wait(450);
+    ok(h.started, 'the fixture is wrong: the first tab’s send did not start');
+    await P2.signIn('tabs-second@example.com');
+    const second = P2.NL.sync.user.id;
+    ok(second !== first && P1.store['vlaams/owner'] === second, 'the fixture is wrong: the second tab did not take the device');
+    P1.fire('storage');                         // le navigateur dit à la première page qu'une autre a écrit
+    ok(P1.reloads === 1, '218: the first tab did not reload when the other gave the device to another account: ' + P1.reloads + ' reload(s)');
+    /* La page ne s'est pas encore rechargée : l'envoi en route échoue (il part avec la session du second),
+       elle envoie encore, la connexion lui est relayée, et elle répond encore une fois. */
+    h.release(); await wait(20);
+    ok(left(P1).n === 0, '218: the first tab’s failed send put its ' + left(P1).n + ' answer(s) back, on a device another account owns');
+    await P1.NL.sync.flush();
+    P1.client.auth.verifyOtp({ email: 'tabs-second@example.com', token: '123456', type: 'email' });   // supabase-js relaie la connexion
+    await wait(30);
+    P1.NL.srs.grade(oi[75], true, { ex: 'type' });
+    await wait(20);
+    const got = uid => onFor(uid, mine.concat([oi[75]]))('srs_records') + onFor(uid, mine.concat([oi[75]]))('review_log');
+    ok(got(second) === 0 && got(first) === 0, '218: the first tab sent ' + got(second) + ' row(s) of its answers to the second account and ' + got(first) + ' to the first');
+    ok(!stored(P1).logs.some(l => mine.concat([oi[75]]).some(it => it.id === l.id)), '218: the first tab stored its answers in the outbox of the device the second account owns');
+    console.log('  l’autre onglet se recharge ; son envoi échoué ne revient pas, et il n’envoie ni ne stocke plus rien');
+  }
+
+  console.log('\nCE QUI ATTEND D’ÊTRE ENVOYÉ — unsent()');
+  {
+    const U = device('Un');
+    await U.boot(); await U.signIn('unsent@example.com');
+    const uidU = U.NL.sync.user.id, mine = oi.slice(76, 79);
+    ok(left(U).n === 0 && left(U).any === false, '218: right after signing in, ' + JSON.stringify(left(U)) + ' waits');
+    /* Trois réponses, connecté, le réseau perdu. */
+    U.offline(true);
+    mine.forEach(it => U.NL.srs.grade(it, true, { ex: 'type' }));
+    ok(left(U).n === 3 && left(U).any === true, '218: three answers given offline count as ' + JSON.stringify(left(U)) + ', not n 3');
+    U.NL.sync.queueAll();
+    ok(left(U).n === 3 && stored(U).logs.length === 3, '218: queueAll queued the answers twice: ' + stored(U).logs.length + ' line(s) stored, n ' + left(U).n);
+    /* Le réseau revient, l'envoi part, puis échoue : tout revient, une fois. */
+    const f = hold(U, 'srs_records', 'upsert');
+    U.offline(false);
+    await wait(5);
+    ok(f.started && left(U).n === 3 && stored(U).logs.length === 3,
+      '218: while the send runs, n is ' + left(U).n + ' and ' + stored(U).logs.length + ' line(s) are stored, not 3');
+    f.fail(); await U.NL.sync.flush();
+    ok(left(U).n === 3 && stored(U).logs.length === 3, '218: after a failed send, n is ' + left(U).n + ' and ' + stored(U).logs.length + ' line(s) are stored, not 3');
+    await U.NL.sync.flush();
+    ok(left(U).n === 0 && left(U).any === false && stored(U).logs.length === 0 && onFor(uidU, mine)('review_log') === 3,
+      '218: once sent, ' + JSON.stringify(left(U)) + ' waits, ' + onFor(uidU, mine)('review_log') + ' answer(s) on the server');
+    /* Un thème changé seul, hors ligne : rien de ce qui a été gagné n'attend. */
+    U.offline(true);
+    U.NL.state.setMeta({ theme: 'dark' });
+    ok(left(U).n === 0 && left(U).any === false, '218: a theme changed alone counts as ' + JSON.stringify(left(U)) + ', not any false');
+    /* Une conversation faite hors ligne, finie comme scenario.js la finit : aucune réponse, mais la
+       progression et l'XP attendent ; après un rechargement aussi. */
+    const m = U.NL.state.meta();
+    U.NL.state.setMeta({ scenariosDone: (m.scenariosDone || []).concat('bakker'), xp: (m.xp || 0) + 12 });
+    U.NL.state.creditDay();
+    ok(left(U).n === 0 && left(U).any === true, '218: a conversation done offline counts as ' + JSON.stringify(left(U)) + ', not n 0 and any true');
+    await wait(450);
+    const U2 = device('Un2', { store: clone(U.store) });
+    await U2.NL.state.open();
+    ok(left(U2).n === 0 && left(U2).any === true, '218: after a reload, the conversation done offline counts as ' + JSON.stringify(left(U2)));
+    U.offline(false); await U.NL.sync.flush();
+    ok(left(U).any === false && rowsFor('user_meta', uidU)[0].data.progress.scenariosDone.indexOf('bakker') >= 0,
+      '218: once sent, the conversation still waits: ' + JSON.stringify(left(U)));
+    console.log('  3 réponses hors ligne : n 3, pendant l’envoi, après son échec, et queueAll ; un thème seul : rien ; une conversation : any');
+  }
+
+  console.log('\nLE CODE REND LA MAIN APRÈS L’ADOPTION');
+  {
+    /* supabase-js lance SIGNED_IN avant de rendre verifyOtp : l'adoption partait de l'événement, et
+       verifyCode rendait la main avant elle. */
+    const Q = device('Qv');
+    await Q.boot();
+    oi.slice(80, 82).forEach(it => Q.NL.srs.grade(it, true, { ex: 'type' }));
+    const res = await Q.NL.sync.verifyCode('after-adoption@example.com', '123456');
+    const q = Q.NL.sync.user.id;
+    ok(!res.error && Q.store['vlaams/owner'] === q && rowsFor('srs_records', q).length === 2 && Q.NL.sync.status().pending === 0,
+      '218: the code resolved before the adoption: owner ' + Q.store['vlaams/owner'] + ', ' + rowsFor('srs_records', q).length + ' record(s) on the server, ' + Q.NL.sync.status().pending + ' pending');
+    /* Sur l'écran compte, l'adoption peut durer : qui quitte l'écran entre-temps n'est pas ramené à l'accueil. */
+    const V = page('Vv');
+    await wait(5);
+    V.fields['acc-email'] = 'slow-adoption@example.com'; V.tap({ act: 'send' }); await wait(5);
+    const h = hold(V, 'user_meta', 'read');
+    V.fields['acc-code'] = '123456'; V.tap({ act: 'verify' }); await wait(5);
+    ok(h.started, 'the fixture is wrong: the adoption did not read the account’s settings');
+    V.NL.ui.go('leerpad');
+    h.release(); await wait(30);
+    ok(V.NL.sync.user && V.store['vlaams/owner'] === V.NL.sync.user.id && V.NL.ui.route === 'leerpad',
+      '218: the code, answered after a slow adoption, took the learner from leerpad to ' + V.NL.ui.route);
+    console.log('  le code rend la main rattaché, envoi fait ; l’écran ne ramène pas à l’accueil qui l’a quitté');
+  }
+
+  console.log('\nDÉCONNEXION HORS LIGNE — la bibliothèque garde la session');
+  {
+    /* Hors ligne, le jeton expiré, supabase-js tente de le renouveler pendant 25 s, échoue, et garde la
+       session : l'écran attendait, et l'appareil vidé était encore connecté au chargement suivant. */
+    const S = page('So');
+    await wait(5);
+    await S.signIn('signout-offline@example.com');
+    S.NL.ui.go('compte');
+    S.offline(true);
+    S.signOutFails = true;
+    S.tap({ act: 'signout' });
+    await wait(50);
+    ok(S.NL.sync.user === null && S.NL.ui.route === 'compte' && shown(S).indexOf(S.NL.t.accTitle) >= 0,
+      '218: signed out offline, the screen waits for the library: ' + (S.NL.sync.user ? 'still signed in' : 'signed out') + ' on ' + S.NL.ui.route);
+    ok(!S.store['sb-session'], '218: signed out offline, the session the library keeps is still stored');
+    if (S.signOutAnswer) S.signOutAnswer();
+    await wait(20);
+    const S2 = device('So2', { whole: true, store: clone(S.store) });
+    await wait(30);
+    ok(S2.NL.sync.user === null, '218: after signing out offline, a reload is signed in as ' + (S2.NL.sync.user && S2.NL.sync.user.email));
+    /* En ligne, la bibliothèque a le temps de fermer la session au serveur, quelques secondes au plus : le
+       réseau qui ne répond pas ne fait pas attendre ses 25 secondes non plus. */
+    const O = device('So3');
+    await O.boot(); await O.signIn('signout-stalled@example.com');
+    O.signOutFails = true;
+    const t0 = Date.now();
+    await Promise.race([O.NL.sync.signOut(), wait(6000)]);
+    const took = Date.now() - t0;
+    ok(O.NL.sync.user === null && !O.store['sb-session'] && took < 5000,
+      '218: signed out online while the library hangs: ' + (O.NL.sync.user ? 'still signed in' : 'signed out') + ', session ' + (O.store['sb-session'] ? 'stored' : 'gone') + ', after ' + took + ' ms');
+    console.log('  déconnecté hors ligne sans attendre la bibliothèque, en ligne après ' + took + ' ms au plus ; rechargé, personne n’est connecté');
   }
 
   console.log('\n' + checks + ' checks, ' + (fails ? fails + ' FAILED' : 'SYNC OK'));

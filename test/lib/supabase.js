@@ -10,8 +10,9 @@
      clone(v)        une copie profonde
 
    Chaque appel à fakeSupabase() est un serveur neuf. dev.store est le localStorage de
-   l'appareil : sa session y vit sous 'sb-session', et la poser avant open() ouvre l'appareil
-   déjà connecté. dev.client est le client que l'app a créé : un autre onglet du même
+   l'appareil : sa session y vit sous 'sb-session', la clé que nomme client.auth.storageKey, et
+   la poser avant open() ouvre l'appareil déjà connecté. dev.signOutFails = true : la
+   déconnexion échoue et garde la session, comme la vraie hors ligne (voir signOut). dev.client est le client que l'app a créé : un autre onglet du même
    navigateur qui se connecte, c'est dev.client.auth.verifyOtp(…), qui écrit la session et
    lance SIGNED_IN, comme supabase-js le relaie d'un onglet à l'autre. */
 const KEYS = {
@@ -117,7 +118,14 @@ function fakeSupabase() {
               fire('SIGNED_IN', s);
               return Promise.resolve({ data: { user, session: s }, error: null });
             },
-            signOut() { delete device.store['sb-session']; fire('SIGNED_OUT', null); return Promise.resolve({ error: null }); }
+            /* Hors ligne, le jeton expiré, la vraie tente de le renouveler pendant 25 s, échoue et garde la
+               session. device.signOutFails le joue : la réponse, une erreur, n'arrive qu'à
+               device.signOutAnswer(), et la session reste. */
+            signOut() {
+              if (device.signOutFails) return new Promise(res => { device.signOutAnswer = () => res({ error: { message: 'Failed to fetch' } }); });
+              delete device.store['sb-session']; fire('SIGNED_OUT', null); return Promise.resolve({ error: null });
+            },
+            storageKey: 'sb-session'      // la clé de la session, comme GoTrueClient la porte
           }
         };
         device.client = client;

@@ -3674,13 +3674,54 @@ NL.sync = (function () {
   /* ---------------- boîte d'envoi ---------------- */
   const empty = () => ({ recs: {}, customs: {}, meta: false, logs: [], reset: 0 });
   let box = load();
+  /* Ce qui part en ce moment. Sorti de la boîte, il reste dans ce que garde vlaams/outbox tant que
+     l'envoi n'a pas réussi : une page fermée en route le retrouve au chargement suivant. */
+  let sending = null;
   function load() {
     try { return Object.assign(empty(), JSON.parse(localStorage.getItem(QKEY) || '{}')); }
     catch (e) { return empty(); }
   }
-  function persist() { try { localStorage.setItem(QKEY, JSON.stringify(box)); } catch (e) {} }
+  const logKey = l => (l ? l.t + '|' + l.id : '');
+  /* La boîte et ce qui part, en une, de la même forme : ce qui est stocké, ce que compte unsent(), et
+     ce qui revient dans la boîte quand l'envoi échoue. Une réponse n'y est qu'une fois. */
+  function whole() {
+    if (!sending) return box;
+    const have = new Set(box.logs.map(logKey));
+    return {
+      recs: Object.assign({}, sending.recs, box.recs),
+      customs: Object.assign({}, sending.customs, box.customs),
+      meta: sending.meta || box.meta,
+      logs: sending.logs.filter(l => !have.has(logKey(l))).concat(box.logs),
+      reset: Math.max(sending.reset || 0, box.reset || 0)
+    };
+  }
+  function persist() {
+    if (moved()) return;
+    try { localStorage.setItem(QKEY, JSON.stringify(whole())); } catch (e) {}
+  }
   const pending = () => Object.keys(box.recs).length + Object.keys(box.customs).length +
     (box.meta ? 1 : 0) + box.logs.length + (box.reset ? 1 : 0);
+
+  /* Ce que le compte a de progression, d'XP et de série, tel que cette page l'a lu ou envoyé en dernier.
+     null : rien lu depuis le chargement, alors que des réglages attendaient déjà ; ils peuvent en porter. */
+  let known = null;
+  const earned = m => {
+    const p = (m && m.progress) || {};
+    return JSON.stringify([p.reached || 0, (p.scenariosDone || []).slice().sort(), (p.listenDone || []).slice().sort(),
+      (m && m.xp) || 0, (m && m.streak) || 0]);
+  };
+  /* Ce qui n'est pas encore au compte, envoi en cours compris. n : les réponses, une par t|id, et les
+     mots à soi. any : n, ou une fiche, une remise à zéro, ou des réglages qui portent de la progression,
+     de l'XP ou une série que le compte n'a pas ; un thème ou un rythme changé seul ne compte pas. */
+  function unsent() {
+    const w = whole();
+    const answers = new Set(w.logs.filter(l => l && l.id && l.t).map(logKey));
+    const own = new Set(NL.state.customs().map(c => c.id));
+    const n = answers.size + Object.keys(w.customs).filter(id => w.customs[id] !== 'deleted' && own.has(id)).length;
+    const any = n > 0 || !!w.reset || Object.keys(w.recs).some(id => !!NL.state.rec(id)) ||
+      (!!w.meta && (known === null || earned(NL.state.meta()) !== known));
+    return { n, any };
+  }
 
   const owner = () => { try { return localStorage.getItem(OWNER); } catch (e) { return null; } };
   const setOwner = id => { try { id ? localStorage.setItem(OWNER, id) : localStorage.removeItem(OWNER); } catch (e) {} };
@@ -3714,18 +3755,23 @@ NL.sync = (function () {
     schedule();
   });
 
-  /* Ce qu'une remise à zéro retire de la boîte : les fiches effacées, et les
-     lignes de journal qui descendent d'avant la coupe. Ce qui a été écrit
-     depuis — une progression anonyme, par exemple — attend son envoi. */
+  /* Ce qu'une remise à zéro retire de la boîte, et de ce qui part : les fiches
+     effacées, et les lignes de journal qui descendent d'avant la coupe. Ce qui a
+     été écrit depuis — une progression anonyme, par exemple — attend son envoi. */
   function prune(cut) {
-    Object.keys(box.recs).forEach(id => { if (!NL.state.rec(id)) delete box.recs[id]; });
-    box.logs = box.logs.filter(l => ((l && l.base) || 0) >= cut);
+    [box, sending].forEach(b => {
+      if (!b) return;
+      Object.keys(b.recs).forEach(id => { if (!NL.state.rec(id)) delete b.recs[id]; });
+      b.logs = b.logs.filter(l => ((l && l.base) || 0) >= cut);
+    });
   }
 
+  /* Une réponse qui attend déjà, ou qui part, n'est pas mise deux fois. */
   function queueAll() {
     NL.state.allRecs().forEach(r => { box.recs[r.id] = 1; });
     NL.state.customs().forEach(c => { box.customs[c.id] = 1; });
-    NL.state.logs().forEach(l => box.logs.push(l));
+    const have = new Set(whole().logs.map(logKey));
+    NL.state.logs().forEach(l => { if (!have.has(logKey(l))) { have.add(logKey(l)); box.logs.push(l); } });
     box.meta = true;
     persist();
   }
@@ -3739,6 +3785,8 @@ NL.sync = (function () {
   /* ---------------- connexion ---------------- */
   async function init() {
     if (!enabled) return null;
+    /* Rien n'attend : le compte a ce que l'appareil a, pour autant qu'on le sache. */
+    if (!whole().meta) known = earned(NL.state.meta());
     client = lib.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' }
     });
@@ -3757,6 +3805,8 @@ NL.sync = (function () {
     if (user) adopt().then(notify, notify);   // l'interface s'affiche sans attendre le réseau
     window.addEventListener('online', () => { state = 'idle'; notify(); if (!reattach()) flush(); });
     window.addEventListener('offline', () => { state = 'offline'; notify(); });
+    /* Une autre page a écrit dans le stockage : si elle a donné l'appareil à un autre compte, celle-ci se recharge. */
+    window.addEventListener('storage', () => { moved(); });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') flush();
       else if (user && !reattach()) pull().then(() => flush());   // retour sur l'onglet : rattraper les autres appareils
@@ -3794,10 +3844,14 @@ NL.sync = (function () {
     return adopting;
   }
   async function doAdopt() {
+    /* Un envoi en route finit d'abord : ce qu'il n'a pas pu envoyer est revenu dans la boîte, et
+       l'appareil se juge tel qu'il est. */
+    if (flushing) await flushing;
+    if (moved()) return;
     const prev = owner();
     if (prev && prev !== user.id) {
       await NL.state.clearAll();
-      box = empty(); persist();
+      box = empty(); known = null; persist();
     } else if (!prev) {
       /* La progression anonyme rejoint le compte telle quelle : elle descend
          désormais de la dernière remise à zéro du compte, si bien qu'une remise
@@ -3808,8 +3862,9 @@ NL.sync = (function () {
          lignes déjà dans la boîte sont rebasées aussi : après un rechargement,
          ce sont d'autres objets que celles du journal. */
       let remote;
-      try { remote = await readMeta(); }
+      try { remote = await readMeta(user.id); }
       catch (e) { adoptedFor = null; fail(e); return; }   // rien n'est rattaché : reattach() réessaiera
+      known = earned(remote || {});
       /* Une remise à zéro pressée connecté, avant ce rattachement, est celle du
          compte : le rebasage ne la défait pas. */
       const at = Math.max((remote && remote.resetAt) || 0, box.reset || 0, NL.state.ENGINE_EPOCH);
@@ -3839,6 +3894,24 @@ NL.sync = (function () {
      et une remise à zéro faite sans compte partirait avec elle. */
   const attached = () => !!user && attachedTo === user.id;
 
+  /* Une autre page de ce navigateur a donné l'appareil à un autre compte : celle-ci porte encore, en
+     mémoire, les données et la boîte du premier. Elle se recharge avant d'écrire ou d'envoyer quoi que
+     ce soit. Un propriétaire qui n'a pas pu s'écrire (null) n'est pas un autre compte. */
+  let leaving = false;
+  function moved() {
+    const o = owner();
+    if (!attachedTo || !o || o === attachedTo) return false;
+    if (!leaving) { leaving = true; try { location.reload(); } catch (e) {} }
+    return true;
+  }
+
+  /* Une étape de la synchro faite pour un compte qui n'est plus celui de la page — une connexion est
+     arrivée entre-temps — s'arrête là : rien de plus n'est écrit ici ni envoyé, et rien ne s'annonce. */
+  function still(uid) {
+    if (!user || user.id !== uid || moved()) throw Object.assign(new Error('the account changed'), { stale: true });
+  }
+  const real = e => !(e && e.stale);
+
   async function signIn(email) {
     if (!enabled) return { error: 'off' };
     const { error } = await client.auth.signInWithOtp({
@@ -3853,7 +3926,13 @@ NL.sync = (function () {
     if (!enabled) return { error: 'off' };
     const { data, error } = await client.auth.verifyOtp({ email, token: String(token).trim(), type: 'email' });
     if (error) return { error: error.message };
-    if (data && data.user && (!user || user.id !== data.user.id)) { user = data.user; await adopt(); notify(); }
+    /* supabase-js lance SIGNED_IN avant de rendre la main : l'adoption est alors déjà partie de
+       l'événement. Dans un cas comme dans l'autre, le code ne rend la main qu'après elle. */
+    if (data && data.user) {
+      if (!user || user.id !== data.user.id) { user = data.user; adopt(); }
+      try { await adopting; } catch (e) {}
+      notify();
+    }
     return { error: null };
   }
 
@@ -3862,24 +3941,42 @@ NL.sync = (function () {
      (clearAll la garde, sans updatedAt). Le compte suivant en hérite s'il n'en a
      pas, et l'envoie ; s'il en a une, c'est la sienne qui l'emporte. Pas encore
      rattaché, ce qui a été fait ici n'est pas encore au compte : on le
-     rattache d'abord. */
+     rattache d'abord.
+     Hors ligne, le jeton expiré, la bibliothèque tente de le renouveler pendant 25 secondes, échoue,
+     et garde la session : l'écran attendait, et l'appareil vidé était encore connecté au chargement
+     suivant. En ligne, elle a le temps de fermer la session au serveur (SIGNOUT_WAIT) ; hors ligne,
+     elle ne le peut pas, et on ne l'attend pas. Puis la session part d'ici, quoi qu'elle réponde. */
+  const SIGNOUT_WAIT = 3000;
   async function signOut() {
     if (!enabled || !user) return;
     if (!attached()) { try { await adopt(); } catch (e) {} }
     try { await flush(); } catch (e) {}
-    await client.auth.signOut();
+    const out = Promise.resolve().then(() => client.auth.signOut()).catch(() => {});
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+      await Promise.race([out, new Promise(r => setTimeout(r, SIGNOUT_WAIT))]);
+    }
+    dropSession();
     await NL.state.clearAll();
-    box = empty(); persist(); setOwner(null);
+    box = empty(); sending = null; known = null; persist(); setOwner(null);
     user = null; adopting = null; adoptedFor = null; attachedTo = null; notify();
+  }
+
+  /* La session que la bibliothèque range dans localStorage, sous la clé que porte client.auth.storageKey,
+     et l'utilisateur qu'elle garde à côté : ce que retire sa propre déconnexion quand elle aboutit. */
+  function dropSession() {
+    const key = client.auth && client.auth.storageKey;
+    if (!key) return;
+    [key, key + '-user'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
   }
 
   /* ---------------- tirer ---------------- */
   /* Les lectures se bornent au compte comme les effacements : la politique de
-     sécurité des lignes le fait déjà, ce filtre le fait encore si elle tombe. */
-  async function selectAll(table, filter) {
+     sécurité des lignes le fait déjà, ce filtre le fait encore si elle tombe.
+     Chaque étape de la synchro nomme le compte pour lequel elle a commencé (uid). */
+  async function selectAll(table, filter, uid) {
     const rows = [];
     for (let from = 0; ; from += PAGE) {
-      let q = client.from(table).select('*').eq('user_id', user.id);
+      let q = client.from(table).select('*').eq('user_id', uid);
       if (filter) q = filter(q);
       PAGE_ORDER[table].forEach(col => { q = q.order(col); });
       const { data, error } = await q.range(from, from + PAGE - 1);
@@ -3894,16 +3991,20 @@ NL.sync = (function () {
      lecture qui suit le lui rendrait. Puis celle des autres : si le serveur
      porte une remise à zéro plus récente, la copie locale est périmée et rien
      d'elle ne doit repartir. Rend les réglages du serveur, déjà lus. */
-  async function settleResets() {
+  async function settleResets(uid) {
     if (box.reset) {
-      await eraseBefore(box.reset);
+      await eraseBefore(box.reset, uid);
+      still(uid);
       box.reset = 0; box.meta = true; persist();
     }
-    const remote = await readMeta();
+    const remote = await readMeta(uid);
+    still(uid);
+    known = earned(remote || {});
     /* Des réglages de l'ancien moteur : personne n'a encore migré ce compte. Le
        premier appareil qui les voit efface ce que la migration aurait effacé. */
     if (remote && attached() && (!remote.progress || (remote.dataVersion || 1) < 3)) {
-      await eraseBefore(NL.state.ENGINE_EPOCH);
+      await eraseBefore(NL.state.ENGINE_EPOCH, uid);
+      still(uid);
     }
     if (remote && (remote.resetAt || 0) > (NL.state.meta().resetAt || 0)) {
       NL.state.resetProgress(remote.resetAt, true);
@@ -3915,15 +4016,15 @@ NL.sync = (function () {
 
   /* Le filtre sur user_id double la politique de sécurité des lignes : si elle
      tombait un jour, la remise à zéro d'une personne n'effacerait pas les autres. */
-  async function eraseBefore(at) {
-    let r = await client.from('srs_records').delete().eq('user_id', user.id).lt('updated_at', at);
+  async function eraseBefore(at, uid) {
+    let r = await client.from('srs_records').delete().eq('user_id', uid).lt('updated_at', at);
     if (r.error) throw r.error;
-    r = await client.from('review_log').delete().eq('user_id', user.id).lt('t', at);
+    r = await client.from('review_log').delete().eq('user_id', uid).lt('t', at);
     if (r.error) throw r.error;
   }
 
-  async function readMeta() {
-    const { data, error } = await client.from('user_meta').select('*').eq('user_id', user.id).range(0, 0);
+  async function readMeta(uid) {
+    const { data, error } = await client.from('user_meta').select('*').eq('user_id', uid).range(0, 0);
     if (error) throw error;
     return data && data[0] ? data[0].data : null;
   }
@@ -3944,11 +4045,14 @@ NL.sync = (function () {
     /* « Synchroniser maintenant » après une adoption échouée : la retenter.
        L'adoption tire elle-même une fois rattachée. */
     if (!attached()) { try { await adopt(); } catch (e) { fail(e); } return; }
+    if (moved()) return;
+    const uid = user.id;
     state = 'syncing'; notify();
     try {
-      const remoteMeta = await settleResets();
+      const remoteMeta = await settleResets(uid);
       const cut = NL.state.meta().resetAt || 0;
-      const recs = await selectAll('srs_records');
+      const recs = await selectAll('srs_records', null, uid);
+      still(uid);
       recs.forEach(row => {
         if (stale(row, cut)) return;
         const local = NL.state.rec(row.item_id);
@@ -3958,7 +4062,8 @@ NL.sync = (function () {
         }
       });
 
-      const words = await selectAll('custom_words');
+      const words = await selectAll('custom_words', null, uid);
+      still(uid);
       words.forEach(row => {
         const local = NL.state.customs().find(c => c.id === row.id);
         if ((local && (local.updatedAt || 0) >= row.updated_at) || box.customs[row.id]) return;
@@ -3976,7 +4081,8 @@ NL.sync = (function () {
 
       const since = Date.now() - LOG_DAYS * 86400000;
       const have = new Set(NL.state.logs().map(l => l.t + '|' + l.id));
-      const logs = await selectAll('review_log', q => q.gte('t', since));
+      const logs = await selectAll('review_log', q => q.gte('t', since), uid);
+      still(uid);
       logs.sort((a, b) => a.t - b.t).forEach(row => {
         if (!stale(row, cut) && !have.has(row.t + '|' + row.item_id)) NL.state.logReview(row.data, true);
       });
@@ -3984,12 +4090,12 @@ NL.sync = (function () {
       NL.content.refresh();
       NL.srs.fold();
       done();
-    } catch (e) { fail(e); }
+    } catch (e) { if (real(e)) fail(e); }
   }
 
   /* ---------------- pousser ---------------- */
   function flush() {
-    if (!enabled || !attached()) return Promise.resolve();
+    if (!enabled || !attached() || moved()) return Promise.resolve();
     if (typeof navigator !== 'undefined' && navigator.onLine === false) { state = 'offline'; notify(); return Promise.resolve(); }
     if (flushing) return flushing;
     flushing = doFlush().finally(() => { flushing = null; });
@@ -3998,20 +4104,23 @@ NL.sync = (function () {
 
   async function doFlush() {
     if (!pending()) { done(); return; }
+    const uid = user.id;
     state = 'syncing'; notify();
     let remoteMeta = null;
-    try { remoteMeta = await settleResets(); }
-    catch (e) { fail(e); schedule(30000); return; }
+    try { remoteMeta = await settleResets(uid); }
+    catch (e) { if (real(e)) { fail(e); schedule(30000); } return; }
     if (!pending()) { done(); return; }
-    /* On prend un instantané et on vide la boîte : ce qui s'écrit PENDANT
-       l'envoi repart dans une boîte neuve au lieu d'être effacé par erreur. */
-    const snap = box; box = empty(); persist();
+    /* On prend ce qui attend et la boîte repart vide : ce qui s'écrit PENDANT
+       l'envoi y va, au lieu d'être effacé par erreur. Ce qui part reste stocké
+       avec elle (whole) jusqu'à ce qu'il ait réussi. */
+    const snap = box;
+    sending = snap; box = empty();
     try {
-      const uid = user.id;
       const recRows = Object.keys(snap.recs).map(id => NL.state.rec(id)).filter(Boolean).map(r => ({
         user_id: uid, item_id: r.id, data: r, updated_at: r.updatedAt || Date.now()
       }));
       for (let i = 0; i < recRows.length; i += 500) {
+        still(uid);
         const { error } = await client.from('srs_records').upsert(recRows.slice(i, i + 500), { onConflict: 'user_id,item_id' });
         if (error) throw error;
       }
@@ -4023,6 +4132,7 @@ NL.sync = (function () {
         return c ? { user_id: uid, id, data: c, deleted: false, updated_at: c.updatedAt || now } : null;
       }).filter(Boolean);
       if (wordRows.length) {
+        still(uid);
         const { error } = await client.from('custom_words').upsert(wordRows, { onConflict: 'user_id,id' });
         if (error) throw error;
       }
@@ -4034,28 +4144,30 @@ NL.sync = (function () {
         const m = NL.state.meta();
         /* Sans date, des réglages que personne n'a choisis : la ligne part à 0, pas à « maintenant »,
            sinon le serveur refuserait ceux qu'un autre appareil a écrits avant. */
+        still(uid);
         const { error } = await client.from('user_meta').upsert(
           { user_id: uid, data: m, updated_at: m.updatedAt || 0 }, { onConflict: 'user_id' });
         if (error) throw error;
+        known = earned(m);
       }
 
       const logRows = snap.logs.filter(l => l && l.id && l.t).map(l => ({ user_id: uid, t: l.t, item_id: l.id, data: l }));
       for (let i = 0; i < logRows.length; i += 500) {
+        still(uid);
         const { error } = await client.from('review_log').upsert(logRows.slice(i, i + 500),
           { onConflict: 'user_id,t,item_id', ignoreDuplicates: true });
         if (error) throw error;
       }
+      sending = null; persist();
       done();
     } catch (e) {
-      /* Échec : on remet l'instantané dans la boîte, fusionné avec ce qui est
-         arrivé entre-temps. Rien n'est perdu ; on réessaie plus tard. */
-      Object.assign(snap.recs, box.recs);
-      Object.assign(snap.customs, box.customs);
-      snap.meta = snap.meta || box.meta;
-      snap.logs = snap.logs.concat(box.logs);
-      box = snap; persist();
-      fail(e);
-      schedule(30000);
+      /* Échec : ce qui partait revient dans la boîte, fusionné avec ce qui est
+         arrivé entre-temps. Rien n'est perdu ; on réessaie plus tard. Sauf si
+         l'appareil est passé à un autre compte pendant l'envoi : rien du premier
+         ne revient, pour ne jamais partir au second. */
+      if (!moved() && (owner() || attachedTo) === uid) box = whole();
+      sending = null; persist();
+      if (real(e)) { fail(e); schedule(30000); }
     }
   }
 
@@ -4117,7 +4229,7 @@ NL.sync = (function () {
   }
 
   return {
-    enabled, init, owned, signIn, verifyCode, signOut, pull, flush, queueAll, status, onChange, mergeMeta,
+    enabled, init, owned, signIn, verifyCode, signOut, pull, flush, queueAll, unsent, status, onChange, mergeMeta,
     get user() { return user; }
   };
 })();
@@ -16568,7 +16680,9 @@ NL.screens.compte = (function () {
     busy = false;
     if (r.error) { msg = t[explain(r.error, true)]; NL.ui.render(); return; }
     step = 'email'; setSkipped(false);
-    NL.ui.go('vandaag');
+    /* Le code rend la main après l'adoption, qui peut durer : la personne a pu quitter l'écran entre-temps,
+       ou onAuth l'a déjà menée à l'accueil. Comme onAuth, on ne la mène que si elle y est encore. */
+    if (NL.ui.route === 'compte') NL.ui.go('vandaag');
   }
 
   return {
