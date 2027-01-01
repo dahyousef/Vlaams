@@ -830,12 +830,16 @@ NL.state.open().then(() => {
        ne le lit (Task 7b) ; un lecteur l'a lu, et cette table en est la trace. Chaque place (unité/phrase/mot, de 1 pour la phrase
        et de 0 pour le mot) nomme l'item ci-contre, et non celui qu'elle nommait (un « het » d'une phrase du cours qui n'est pas le « het »
        de la phrase lue, un « aan » pris pour « attached to »). kleren/11/8 (« nu heb je het niet meer koud », le « het » de « het koud hebben ») a été disputé
-       par le lecteur et garde sa valeur : aucune phrase du cours ne le nomme juste. */
+       par le lecteur et garde sa valeur : aucune phrase du cours ne le nomme juste. Les onze derniers (le « het » du temps et de la pluie, le « het » objet) sont la même faute, vue
+       par le lecteur hors des listes de la tâche. */
     const CORRECTED = [['weekend', 11, 7, 'weekend:w0'], ['reis', 10, 3, 'tijd:p1'], ['reis', 10, 7, 'thuis:p6'],
       ['lichaam', 3, 3, 'dokter:p2'], ['lichaam', 3, 7, 'dokter:p2'],
       ['doen', 1, 4, 'familie:p3'], ['gezond', 1, 4, 'familie:p3'], ['hoeveel', 1, 4, 'familie:p3'], ['hoeveel', 2, 3, 'dokter:p7'],
       ['doen', 9, 7, 'weekend:p1'], ['project', 11, 2, 'thuis:p6'], ['lichaam', 12, 0, 'beschrijven:p1'],
-      ['kalender', 13, 1, 'doen:p0'], ['kalender', 13, 8, 'doen:p0'], ['waar', 4, 2, 'doen:p0'], ['waar', 5, 2, 'doen:p0']];
+      ['kalender', 13, 1, 'doen:p0'], ['kalender', 13, 8, 'doen:p0'], ['waar', 4, 2, 'doen:p0'], ['waar', 5, 2, 'doen:p0'],
+      ['weekend', 7, 0, 'tijd:p1'], ['waar', 9, 1, 'weekend:p1'], ['kalender', 6, 5, 'weekend:p1'],
+      ['kunnen', 2, 11, 'kunnen:p1'], ['kunnen', 3, 8, 'kunnen:p1'], ['kunnen', 5, 8, 'overleven:p1'], ['kunnen', 8, 4, 'kunnen:p1'],
+      ['landen', 10, 9, 'overleven:p1'], ['onderweg', 7, 0, 'onderweg:p4'], ['onderweg', 9, 2, 'overleven:p1'], ['praten', 8, 3, 'praten:p1']];
     CORRECTED.forEach(([u, s, w, id]) => {
       const sent = ownKey(tb, u) && tb[u][s - 1];
       ok(sent && sent.words[w] === id, 'src/content/texts.js : ' + u + '/' + s + '/' + w + ' (« ' + (sent && K.textWords(sent.nl)[w]) + ' » dans « ' + (sent && sent.nl) + ' ») nomme ' + JSON.stringify(sent && sent.words[w]) + ', et un lecteur a lu ' + id);
