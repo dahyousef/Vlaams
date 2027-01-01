@@ -146,7 +146,7 @@ NL.screens.doctor = (function () {
       '<h4>' + t.docBrowser + '</h4>' +
       '<p class="doc-line"><b>' + esc(NL.speech.browserName()) + '</b>' +
       (NL.speech.noService() === 'opera' ? ' — ' + t.docNoServiceOpera
-        : NL.speech.noService() === 'ios' ? ' — ' + t.docNoServiceIos : '') + '</p>' +
+        : NL.speech.noService() === 'ios' ? ' — ' + t[NL.util.installedKey('docNoServiceIos')] : '') + '</p>' +
       '</section>' +
 
       '<section class="doc-block">' +

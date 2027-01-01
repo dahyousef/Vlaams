@@ -133,6 +133,10 @@ NL.speech = (function () {
     return NL.t.browserYours;
   }
 
+  /* La clé du texte « pas de reconnaissance » : Opera et un navigateur sans l'API disent la leur, un iPhone la sienne, et l'app
+     installée d'un iPhone n'est ni Chrome ni Edge (NL.util.installedKey). */
+  const noRecogniserKey = () => noService() === 'ios' ? NL.util.installedKey('micNoBrowserIOS') : 'micNoBrowser';
+
   const canListen = () => !!SR && !noService() && navigator.onLine !== false;
   const listenBlocked = () => (!SR || noService()) ? 'browser' : navigator.onLine === false ? 'offline' : null;
 
@@ -335,7 +339,7 @@ NL.speech = (function () {
 
   return {
     canSpeak, say, stop, voiceInfo, rescanVoices: scan, voices: () => voices,
-    canListen, listenBlocked, noService, listen, abort, finish, score, ratio, micRefused,
+    canListen, listenBlocked, noService, noRecogniserKey, listen, abort, finish, score, ratio, micRefused,
     canRecord, hasRecording, record, stopRecord, playRecording, playBoth, clearRecording, capability, browserName
   };
 })();

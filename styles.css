@@ -88,7 +88,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .topbar{position:sticky;top:0;padding-top:env(safe-area-inset-top);z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
 .bar-in{max-width:980px;margin:0 auto;padding:9px 16px;display:flex;align-items:center;gap:14px}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0}
-.mark{width:34px;height:34px;border-radius:10px;background:var(--groen);display:grid;place-items:center;flex:none}
+.mark{color:var(--on-fill);width:34px;height:34px;border-radius:10px;background:var(--groen);display:grid;place-items:center;flex:none}
 .brand-txt{display:flex;flex-direction:column;line-height:1.15;min-width:0}
 .brand-txt b{font-family:var(--display);font-size:15.5px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
 .brand-txt i{font-family:var(--mono);font-style:normal;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
@@ -179,7 +179,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .rail{flex:1;height:12px;border-radius:99px;background:var(--sunk);overflow:hidden}
 .rail-fill{height:100%;border-radius:99px;background:var(--goed);transition:width .3s cubic-bezier(.2,.8,.3,1)}
 .pill{font-family:var(--mono);font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
-.combo{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--goud-deep, var(--ink-2));background:var(--goud-soft);border:1px solid var(--goud);border-radius:99px;padding:2px 9px;font-variant-numeric:tabular-nums;white-space:nowrap;animation:combo-pop .25s ease-out}
+.combo{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--ink-2);background:var(--goud-soft);border:1px solid var(--goud);border-radius:99px;padding:2px 9px;font-variant-numeric:tabular-nums;white-space:nowrap;animation:combo-pop .25s ease-out}
 .combo.hot{background:var(--amber-soft);border-color:var(--amber)}
 @keyframes combo-pop{from{transform:scale(.8)}to{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.combo{animation:none}}
@@ -626,7 +626,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 
 /* --- compte --- */
 .stage.acc{max-width:440px;padding-top:40px;display:flex;flex-direction:column;gap:12px}
-.acc-mark{width:56px;height:56px;border-radius:16px;background:var(--groen);display:grid;place-items:center;margin-bottom:6px}
+.acc-mark{color:var(--on-fill);width:56px;height:56px;border-radius:16px;background:var(--groen);display:grid;place-items:center;margin-bottom:6px}
 .stage.acc h1{font-family:var(--display);font-size:26px;margin:0}
 .stage.acc p{margin:0;color:var(--ink-2);font-size:15px;line-height:1.5}
 .acc-field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-3);margin-top:6px}

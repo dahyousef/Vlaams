@@ -440,7 +440,7 @@ NL.ex = (function () {
     afterError: sp => sp.error ? selfRate(sp) : ''
   };
   const UNGRADED = {
-    blocked: () => '<div class="mic-panel offline"><p class="mic-why">' + NL.t.micNoBrowser + '</p></div>',
+    blocked: () => '<div class="mic-panel offline"><p class="mic-why">' + NL.t[NL.speech.noRecogniserKey()] + '</p></div>',
     heard: () => '',
     afterError: () => ''
   };
@@ -470,7 +470,7 @@ NL.ex = (function () {
 
     if (hardStop) {
       return '<div class="mic-panel offline">' +
-        '<p class="mic-why">' + (sp.recErr ? recErr(sp.recErr) : blocked === 'offline' ? T.micOffline : T.micNoBrowser) + '</p>' +
+        '<p class="mic-why">' + (sp.recErr ? recErr(sp.recErr) : blocked === 'offline' ? T.micOffline : T[NL.speech.noRecogniserKey()]) + '</p>' +
         (sp.selfRated == null
           ? '<div class="mic-actions"><button class="btn btn-good" data-self="1">' + T.micSaidIt + '</button>' +
           '<button class="btn btn-ghost" data-self="0">' + T.micNotYet + '</button></div>'

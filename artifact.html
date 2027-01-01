@@ -91,7 +91,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .topbar{position:sticky;top:0;padding-top:env(safe-area-inset-top);z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
 .bar-in{max-width:980px;margin:0 auto;padding:9px 16px;display:flex;align-items:center;gap:14px}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0}
-.mark{width:34px;height:34px;border-radius:10px;background:var(--groen);display:grid;place-items:center;flex:none}
+.mark{color:var(--on-fill);width:34px;height:34px;border-radius:10px;background:var(--groen);display:grid;place-items:center;flex:none}
 .brand-txt{display:flex;flex-direction:column;line-height:1.15;min-width:0}
 .brand-txt b{font-family:var(--display);font-size:15.5px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
 .brand-txt i{font-family:var(--mono);font-style:normal;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
@@ -182,7 +182,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 .rail{flex:1;height:12px;border-radius:99px;background:var(--sunk);overflow:hidden}
 .rail-fill{height:100%;border-radius:99px;background:var(--goed);transition:width .3s cubic-bezier(.2,.8,.3,1)}
 .pill{font-family:var(--mono);font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
-.combo{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--goud-deep, var(--ink-2));background:var(--goud-soft);border:1px solid var(--goud);border-radius:99px;padding:2px 9px;font-variant-numeric:tabular-nums;white-space:nowrap;animation:combo-pop .25s ease-out}
+.combo{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--ink-2);background:var(--goud-soft);border:1px solid var(--goud);border-radius:99px;padding:2px 9px;font-variant-numeric:tabular-nums;white-space:nowrap;animation:combo-pop .25s ease-out}
 .combo.hot{background:var(--amber-soft);border-color:var(--amber)}
 @keyframes combo-pop{from{transform:scale(.8)}to{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.combo{animation:none}}
@@ -629,7 +629,7 @@ h1,h2,h3,h4,h5{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
 
 /* --- compte --- */
 .stage.acc{max-width:440px;padding-top:40px;display:flex;flex-direction:column;gap:12px}
-.acc-mark{width:56px;height:56px;border-radius:16px;background:var(--groen);display:grid;place-items:center;margin-bottom:6px}
+.acc-mark{color:var(--on-fill);width:56px;height:56px;border-radius:16px;background:var(--groen);display:grid;place-items:center;margin-bottom:6px}
 .stage.acc h1{font-family:var(--display);font-size:26px;margin:0}
 .stage.acc p{margin:0;color:var(--ink-2);font-size:15px;line-height:1.5}
 .acc-field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-3);margin-top:6px}
@@ -1103,6 +1103,7 @@ NL.tables.fr = {
   micNetwork: 'La reconnaissance a besoin d’une connexion. Dis-le à voix haute et évalue-toi.',
   micFail: 'Ça n’a pas marché. Réessaie.',
   micNoBrowser: 'Ce navigateur ne reconnaît pas la parole — Opera n’a pas ce service. Enregistre-toi et compare, ou évalue-toi.',
+  micNoBrowserIOSApp: 'L’iPhone ne reconnaît pas la parole dans une app de l’écran d’accueil. Enregistre-toi et compare, ou évalue-toi.',
   micNoBrowserIOS: 'Sur iPhone, seul Safari reconnaît la parole : Chrome et Edge y sont Safari déguisé, sans ce service. Ouvre l’app dans Safari pour être noté, ou enregistre-toi et compare.',
   micOffline: 'Hors ligne : la reconnaissance ne peut pas te noter. Dis-le quand même à voix haute et évalue-toi honnêtement.',
   recRecord: 'M’enregistrer',
@@ -1299,6 +1300,7 @@ NL.tables.fr = {
   docVoiceBe: 'flamande', docVoiceNl: 'nord',
   docFramed: 'Cette page tourne dans un cadre intégré. Certains navigateurs refusent le micro dans ce cas, quelle que soit ton autorisation : ouvre l’app dans son propre onglet.',
   docNoServiceOpera: 'pas de service de reconnaissance vocale. Ce n’est pas réparable côté code.',
+  docNoServiceIosApp: 'sur l’iPhone, une app de l’écran d’accueil n’a pas de service de reconnaissance vocale. Tu peux toujours t’enregistrer et comparer.',
   docNoServiceIos: 'sur iPhone, seul Safari a ce service. Ouvre l’app dans Safari pour être noté.',
   docVoicesTotal: n => n + ' au total',
   docHeardYes: 'Bien — la synthèse vocale fonctionne.',
@@ -1582,6 +1584,7 @@ NL.tables.en = {
   micNetwork: 'Recognition needs a connection. Say it out loud and rate yourself.',
   micFail: 'That didn’t work. Try again.',
   micNoBrowser: 'This browser does not recognise speech — Opera does not have this service. Record yourself and compare, or rate yourself.',
+  micNoBrowserIOSApp: 'The iPhone does not recognise speech in an app on the home screen. Record yourself and compare, or rate yourself.',
   micNoBrowserIOS: 'On iPhone, only Safari recognises speech: Chrome and Edge there are Safari in disguise, without this service. Open the app in Safari to be scored, or record yourself and compare.',
   micOffline: 'Offline: recognition cannot score you. Say it out loud anyway and rate yourself honestly.',
   recRecord: 'Record myself',
@@ -1778,6 +1781,7 @@ NL.tables.en = {
   docVoiceBe: 'Flemish', docVoiceNl: 'northern',
   docFramed: 'This page is running in an embedded frame. Some browsers refuse the microphone in that case, whatever permission you give: open the app in its own tab.',
   docNoServiceOpera: 'no speech recognition service. This cannot be fixed in code.',
+  docNoServiceIosApp: 'on the iPhone, an app on the home screen has no speech recognition service. You can still record yourself and compare.',
   docNoServiceIos: 'on iPhone, only Safari has this service. Open the app in Safari to be scored.',
   docVoicesTotal: n => n + ' in total',
   docHeardYes: 'Good — speech synthesis works.',
@@ -2953,6 +2957,10 @@ NL.speech = (function () {
     return NL.t.browserYours;
   }
 
+  /* La clé du texte « pas de reconnaissance » : Opera et un navigateur sans l'API disent la leur, un iPhone la sienne, et l'app
+     installée d'un iPhone n'est ni Chrome ni Edge (NL.util.installedKey). */
+  const noRecogniserKey = () => noService() === 'ios' ? NL.util.installedKey('micNoBrowserIOS') : 'micNoBrowser';
+
   const canListen = () => !!SR && !noService() && navigator.onLine !== false;
   const listenBlocked = () => (!SR || noService()) ? 'browser' : navigator.onLine === false ? 'offline' : null;
 
@@ -3155,7 +3163,7 @@ NL.speech = (function () {
 
   return {
     canSpeak, say, stop, voiceInfo, rescanVoices: scan, voices: () => voices,
-    canListen, listenBlocked, noService, listen, abort, finish, score, ratio, micRefused,
+    canListen, listenBlocked, noService, noRecogniserKey, listen, abort, finish, score, ratio, micRefused,
     canRecord, hasRecording, record, stopRecord, playRecording, playBoth, clearRecording, capability, browserName
   };
 })();
@@ -13614,7 +13622,7 @@ NL.ex = (function () {
     afterError: sp => sp.error ? selfRate(sp) : ''
   };
   const UNGRADED = {
-    blocked: () => '<div class="mic-panel offline"><p class="mic-why">' + NL.t.micNoBrowser + '</p></div>',
+    blocked: () => '<div class="mic-panel offline"><p class="mic-why">' + NL.t[NL.speech.noRecogniserKey()] + '</p></div>',
     heard: () => '',
     afterError: () => ''
   };
@@ -13644,7 +13652,7 @@ NL.ex = (function () {
 
     if (hardStop) {
       return '<div class="mic-panel offline">' +
-        '<p class="mic-why">' + (sp.recErr ? recErr(sp.recErr) : blocked === 'offline' ? T.micOffline : T.micNoBrowser) + '</p>' +
+        '<p class="mic-why">' + (sp.recErr ? recErr(sp.recErr) : blocked === 'offline' ? T.micOffline : T[NL.speech.noRecogniserKey()]) + '</p>' +
         (sp.selfRated == null
           ? '<div class="mic-actions"><button class="btn btn-good" data-self="1">' + T.micSaidIt + '</button>' +
           '<button class="btn btn-ghost" data-self="0">' + T.micNotYet + '</button></div>'
@@ -14011,7 +14019,7 @@ NL.ui = (function () {
   function topbar() {
     return '<header class="topbar"><div class="bar-in">' +
       '<div class="brand"><span class="mark">' +
-      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
       '<path d="M5 18.5c3.5-1.5 4.5-5 4.5-8.5S8 4.5 8 4.5"/><path d="M19 18.5c-3.5-1.5-4.5-5-4.5-8.5S16 4.5 16 4.5"/><path d="M4.5 11.5h15"/></svg></span>' +
       '<span class="brand-txt"><b' + NL.gloss.attr('nl') + '>Vlaams</b><i>' + esc(NL.content.fill(t.brandSub)) + '</i></span></div>' +
       '<button class="iconbtn gear" data-sheet="instellingen" aria-label="' + t.setTitle + '">' + I.gear + syncDot() + '</button>' +
@@ -14184,7 +14192,7 @@ NL.ui = (function () {
       '<button class="btn btn-blue wide" data-go="compte">' + t.accManage + '</button></div>';
   }
 
-  const micLine = kind => kind === 'browser' ? (NL.speech.noService() === 'ios' ? t.micNoBrowserIOS : t.micNoBrowser)
+  const micLine = kind => kind === 'browser' ? t[NL.speech.noRecogniserKey()]
     : kind === 'offline' ? t.micOffline
       /* Même règle que le docteur audio : après un refus, ne pas dire « active ». */
       : kind === 'refused' ? t[U.installedKey('micRefusedLine')]
@@ -16270,7 +16278,7 @@ NL.screens.doctor = (function () {
       '<h4>' + t.docBrowser + '</h4>' +
       '<p class="doc-line"><b>' + esc(NL.speech.browserName()) + '</b>' +
       (NL.speech.noService() === 'opera' ? ' — ' + t.docNoServiceOpera
-        : NL.speech.noService() === 'ios' ? ' — ' + t.docNoServiceIos : '') + '</p>' +
+        : NL.speech.noService() === 'ios' ? ' — ' + t[NL.util.installedKey('docNoServiceIos')] : '') + '</p>' +
       '</section>' +
 
       '<section class="doc-block">' +
@@ -16427,7 +16435,7 @@ NL.screens.compte = (function () {
     }
 
     return '<div class="lesson"><div class="lesson-body"><div class="stage acc">' +
-      '<div class="acc-mark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
+      '<div class="acc-mark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
       '<path d="M5 18.5c3.5-1.5 4.5-5 4.5-8.5S8 4.5 8 4.5"/><path d="M19 18.5c-3.5-1.5-4.5-5-4.5-8.5S16 4.5 16 4.5"/><path d="M4.5 11.5h15"/></svg></div>' +
       body + '</div></div></div>';
   }
