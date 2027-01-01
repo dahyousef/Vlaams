@@ -3,7 +3,7 @@
 const CACHE = 'vlaams-v3';
 /* The recordings' packs (src/core/packs.js): this worker never answers for them and never deletes this cache. */
 const AUDIO = 'vlaams-audio';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg'];
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

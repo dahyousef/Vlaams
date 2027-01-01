@@ -79,6 +79,14 @@ région → Ajouter une langue → Nederlands (België)**, en cochant *Voix*. Ç
 installe une voix système que tous les navigateurs voient, Opera compris. Le
 docteur audio a un bouton **Revérifier** — pas besoin de redémarrer.
 
+## Sur l'écran d'accueil
+
+Sur iPhone, **Partager → Sur l'écran d'accueil** installe Vlaams avec sa propre icône :
+pas d'abonnement, pas de renouvellement, pas d'App Store. L'app installée garde sa propre copie
+des données, séparée de celle du navigateur : connecte-toi avec la même adresse et tape le
+**code** du mail, pas le lien, qui s'ouvre dans le navigateur. Si iOS ne reconnaît pas la voix
+dans l'app installée, les exercices oraux passent à enregistre-et-compare.
+
 ## Sauvegarde — à faire avant de changer d'adresse
 
 Passer d'une adresse à une autre, c'est changer d'origine : autre base locale,
@@ -229,8 +237,10 @@ réseau. Hors ligne, rien ne change ; au retour, tout rattrape.
   gagne ». Le script peut être relancé sans danger.
 - **Authentication → URL Configuration** : *Site URL* = l'adresse Vercel,
   et ajoute-la aussi dans *Redirect URLs*.
-- **Authentication → Email Templates → Magic Link** : ajoute le code au mail,
-  par exemple `<p>Ou tape ce code : <b>{{ .Token }}</b></p>`.
+- **Authentication → Email Templates → Magic Link** et **Confirm signup** : ajoute le code aux
+  **deux** mails, par exemple `<p>Ou tape ce code : <b>{{ .Token }}</b></p>`. Une adresse
+  nouvelle ou non confirmée reçoit le second (Supabase, « Passwordless email logins »), et
+  l'app installée ne peut se connecter que par le code.
 - **Project Settings → API** : copie *Project URL* et la clé *anon / publishable*.
   Cette clé est publique par conception ; c'est la RLS qui protège les données.
 
@@ -271,6 +281,7 @@ build.sh      concatène le tout en index.html + artifact.html, et prépare dist
 vendor/       supabase-js (UMD, version dans SUPABASE_VERSION), seulement dans index.html
 supabase/     schéma de la base, RLS et déclencheurs
 vercel.json   build et en-têtes pour Vercel
+tools/icons/  les PNG de l'icône d'accueil, tirés de icons/maskable.svg : node tools/icons/make.js . (une fois, quand le dessin change)
 test/         tests sans navigateur
 ```
 

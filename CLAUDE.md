@@ -102,26 +102,38 @@ the maintainer answers, runs in sittings.
   the texts of *Lezen*, one per unit, A1's and A2's, keyed by unit id (`overleven`), which the app reads as
   `NL.content.unitTexts`, at least 100 words from unit 35, 80 from unit 7, 40 before (`test/lib/texts.js`). Change an entry through its kind's
   rows, not by hand: a hand edit leaves no row behind it, and the next Merge of that item
-  writes over it. The nine tasks of units 1 to 12 in `open.js` have no rows and no path to
-  change yet: the `open` kind's Split refuses them, even named (`test/tools/fanout.js`).
+  writes over it. The nine tasks of units 1 to 12 in `open.js` were written by hand, and have rows now: a Split
+  of the `open` kind cuts one only when it is named, and its row carries `current`, the task as the table holds it
+  (`test/tools/fanout.js`). Check reads the row and `current` by the same rules and leaves out each reason
+  `current` already gives, so a correction may keep an old fault and adds none.
   The Merges of the `words` and `words-a2` kinds
   (`tools/content/kinds/words.js`, `words-a2.js`, both built by `tools/content/lib/words.js`) each write another file
   whole: `src/content/lexicon.a1c.js`, the units 13 to 34, and `src/content/lexicon.a2.js`, the units 35 to 56, with
   their words, from the kind's `UNITS` and the accepted rows. Each appends the new words' lines to `test/data/ids.tsv`;
   `words-a2`'s also adds a line to `test/data/flemish.tsv` for each Flemish form its units assume (`stoemp`,
   `speculoos`).
-  The same rule: a word changes through its rows, by Merging its unit again from the
-  workspace that drafted them, and never to another Dutch word. With that workspace gone it
-  has no path yet (`docs/agents/plan-runs/design-sitting.md`).
+  The same rule: a word changes through its rows, and never to another Dutch word, its article included. A merged
+  word is corrected from the course itself, with no old workspace: a Split that names its course id (`lichaam:w12`)
+  cuts it with `current`, the word as the course holds it, in the batch of its unit. Check refuses a changed `nl` or
+  `art`, and Merge rebuilds the file from the course with the corrected word in its place, leaving `ids.tsv` and
+  `flemish.tsv` alone. A Merge refuses a word the course holds neither as `current` nor as the corrected row, so a second correction
+  starts from a new Split (`docs/agents/plan-runs/design-sitting.md`).
+  A merged sentence and a merged phrase are corrected the same way. Split of `examples` cuts a named word whose
+  sentences are in `sourced.js`, with `current`, and always offers the Tatoeba sentences it holds among the candidates;
+  a word whose sentences are written by hand in `examples.js` is not cut. Split of `examples-gen` cuts a named word
+  only when all its sentences are `gen`, and also needs the word in the kind folder's `named.txt`. Split of `phrases` and `phrases-a2` cuts a named unit that has its phrases,
+  with `current`, and Check keeps each phrase's `nl`, `src` and place; Merge rewrites only that unit's lines of the credit
+  file. Each of these Merges, and those of `open`'s rules and of `texts`, refuses an entry the course holds neither as `current` nor as the corrected one. A side the course writes or
+  edits takes the curved apostrophe « ’ » and Check refuses « ' »; a side equal to Tatoeba's text keeps its own.
   The Merges of the `grammar` and `grammar-a2` kinds (`tools/content/kinds/grammar.js`, `grammar-a2.js`, both built
   by `tools/content/lib/grammar.js`) also each write a file whole: `src/content/grammar.a1c.js`, the 13 rules
   that `src/content/grammar.js` lacks, and `src/content/grammar.a2.js`, the 29 rules of units 35 to 55, from the
   kind's `RULES` and the accepted rows; the page lists each on its unit at load. A rule changes through its row,
-  and its id never changes.
+  and its id never changes; a merged one has no path yet, its Split does not cut it.
   The Merges of the `scenarios` and `scenarios-a2` kinds (`tools/content/kinds/scenarios.js`, `scenarios-a2.js`,
   both built by `tools/content/lib/scenarios.js`) likewise write `src/content/scenarios.a1c.js` and
   `src/content/scenarios.a2.js` whole, from the kind's `CONVERSATIONS` and the accepted rows: A2's four
-  conversations, open from the start like the rest. A conversation changes through its rows, never by hand.
+  conversations, open from the start like the rest. A conversation changes through its rows, never by hand; a merged one has no path yet, its Split does not cut it.
   The Merges of the `phrases` and `phrases-a2` kinds (`tools/content/kinds/phrases.js`, `phrases-a2.js`, both built by
   `tools/content/lib/phrases.js`) each write a file whole: `src/content/phrases.a1c.js`, the five Tatoeba phrases of each
   unit 13 to 34, and `src/content/phrases.a2.js`, those of units 35 to 56, which the page pushes onto its unit at load; each
@@ -149,6 +161,13 @@ the maintainer answers, runs in sittings.
   (`src/core/packs.js`), downloads the packs and keeps them. Both are listed in `build.sh`'s
   `SRC` right after `src/core/speech.js`, in that order. Only `index.html` turns them on
   (`NL_CONFIG.recordings`).
+- The app installs on the home screen from `index.html` alone: the head carries `apple-touch-icon` and
+  `apple-mobile-web-app-title`, `manifest.webmanifest` lists the PNG icons in `icons/`, and `artifact.html` has none of
+  these. The icons are drawn from `icons/maskable.svg` by `node tools/icons/make.js .` (Edge, run once; the PNGs are
+  committed). One function says whether the page runs installed, `NL.util.installed()`, and the texts that mention the
+  address bar or a link opened in the browser have an installed form. Installed, a learner signs in with the six-digit
+  code, never the link: the link opens in the browser, which holds another copy of the storage. On iOS, speech
+  recognition there may be missing: a `service-not-allowed` makes the speaking exercise record and compare.
 - `vlaams-audio` is the name of the Cache Storage that keeps the packs, and `sw.js` keeps it
   by that name. It keeps its spelling like the storage keys above: renaming it leaves every
   kept pack unread. It is not itself a storage key, and no storage key and no stored field was
@@ -164,8 +183,9 @@ The spec lists what else is deliberately not a goal.
 ## Where the thinking is written down
 
 **The current spec is GitHub issue #12**, "New vocabulary every day, English by default, and
-content to B1". Read it before planning or implementing anything. Tickets hang off it as
-sub-issues. `GLOSSARY.md` holds the vocabulary it uses.
+content to B1". Read it before planning or implementing anything. Tickets hung off it as
+sub-issues until it reached GitHub's cap of 100: a new ticket has no parent, and its body's first
+line is `Part of #12` (`docs/agents/issue-tracker.md`). `GLOSSARY.md` holds the vocabulary it uses.
 
 
 - `docs/superpowers/plans/2026-10-12-phase-1-moteur-ecrans-garde-fous.md` — the phase 1

@@ -1,4 +1,4 @@
-/* L'usine des genres de grammaire : kind({ rules, file, fixed, lexicon, head }) rend le module d'un genre
+/* L'usine des genres de grammaire : kind({ rules, file, fixed, lexicon, range, name }) rend le module d'un genre
    (tools/content/kinds/grammar.js, grammar-a2.js), qui coupe, vérifie et fond ses règles (tools/content/lib/kit.js).
    Sa source n'est pas un élément du cours mais une règle à venir (sourceOf) : une ligne est un pattern entier,
    « g-… », moins ce que l'entrée fixe (son id, son unité, son niveau). Une ligne écrite porte sept champs :
@@ -12,7 +12,7 @@
    cours), teach la consigne du rédacteur, en anglais, et gaps les mots que ses exercices doivent avoir pour
    trou, parce qu'aucun lexique ne les enseigne. file est le fichier que Merge récrit entier, fixed les fichiers
    dont les ids de patterns sont refusés (livrés, ils sont fixés), lexicon le fichier que l'erreur de la boucle de
-   chargement cite, head les lignes françaises d'en-tête. Le genre est passé aux fonctions en paramètre K, jamais
+   chargement cite, range les unités du genre telles que l'en-tête les dit, name le nom du genre : l'usine écrit l'en-tête. Le genre est passé aux fonctions en paramètre K, jamais
    en état du module : deux genres chargés dans un processus ne se mêlent pas. Merge n'écrit aucune table ; son
    write récrit file entier, depuis rules et les lignes prises dans l'ordre de rules : les patterns, puis une
    boucle qui range chaque id dans la liste grammar de son unité au chargement. L'empreinte ne couvre rien que
@@ -20,12 +20,13 @@
 const fs = require('fs'), path = require('path');
 const sequence = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'sequence'));
 const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'spelling'));
-const { literal: lit, pair, idsIn, keysOf } = require('./table');
-const { oneLine, sig, untoken, strayQuotes, hasU, uTag } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
+const { literal: lit, pair, keysOf, eolOf } = require('./table');
+const { idsIn } = require('./ids');
+const { oneLine, sig, untoken, strayQuotes, hoeLang } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 const { dutchWords, courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
 const { joined } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'langs'));
 const { names, foreignQuotes, bareDutch, htmlTokens } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
-const { bareOf, bareRefusals, hoeLang, hoeLangRefusal } = require('./bare');
+const { bareOf, bareRefusals, hoeLangRefusal, registerRefusal } = require('./bare');
 const { tokens } = spelling;
 
 const FIELDS = ['title', 'rule', 'nl', 'fr', 'en', 'explain', 'drills'];
@@ -213,9 +214,7 @@ function check(K, row, input, ctx) {
 
   /* Ce que test/content.js §6 refuserait à Merge : l'étiquette de registre de l'anglais d'un « u » (celle du français :
      « (informal, Flemish u) » quand il tutoie, « (formal) » sinon), et les chiffres ou {jetons} de title, rule et explain. */
-  sentences.forEach(([at, nl, fr, en]) => {
-    if (hasU(nl) && /\((formal|informal)/.test(en) && en.indexOf(uTag(fr)) < 0) why.push(at + '.en: « ' + nl + ' » says u and its English carries a register label: the label must be « ' + uTag(fr) + ' »');
-  });
+  sentences.forEach(([at, nl, fr, en]) => { const m = registerRefusal(at, { nl, fr, en }); if (m) why.push(m); });
   ['title', 'rule', 'explain'].forEach(f => { if (sig(row[f].fr) !== sig(row[f].en)) why.push(f + ': fr and en hold different digits or {…} tokens'); });
 
   const other = iTags(row.explain.en).map(i => i.text);
@@ -291,7 +290,7 @@ const FIXED_LINES = [
   '  const D = (nl, g, gap) => ({ nl, ...NL.gloss.pair(g), gap });',
   '  const P = p => NL.content.patterns.push(p);'
 ];
-function patterns(K, rules) {
+function fileLines(K, rules) {
   const lines = K.head.concat(FIXED_LINES);
   rules.forEach(({ rule, row, level }) => {
     lines.push('', '  P({',
@@ -316,8 +315,9 @@ function patterns(K, rules) {
 /* Merge : refuse, avant d'écrire, une règle sur une unité que le cours n'a pas (elle est nommée), deux
    règles qui écrivent la même phrase, et une règle déjà dans K.file que nulle ligne prise
    n'écrit (le fichier se récrit entier) ; puis récrit le fichier, les règles dans l'ordre de rules.
-   Relancée avec les mêmes lignes, elle le récrit à l'identique. */
+   Relancée avec les mêmes lignes, elle le récrit à l'identique. Sans ligne prise, elle ne lit ni n'écrit rien et le dit. */
 function write(K, taken, ctx) {
+  if (!taken.length) return ['ok ' + K.file + ' unchanged: no row taken'];
   const T = tools(K, ctx), U = T.NL.util;
   const rules = K.rules.filter(r => taken.some(x => x.id === r.id));
   const problems = against(K, T, rules);
@@ -332,16 +332,26 @@ function write(K, taken, ctx) {
   T.C.RAW.patterns.filter(p => K.rules.some(r => r.id === p.id) && !T.shipped.has(p.id) && !taken.some(x => x.id === p.id)).forEach(p => {
     throw new Error(K.file + ' holds the rule ' + p.id + ', and no taken row writes it: Merge rewrites the file whole');
   });
-  const file = path.join(ctx.repo, 'src', 'content', K.file), old = fs.readFileSync(file, 'utf8'), eol = /\r\n/.test(old) ? '\r\n' : '\n';
+  const file = path.join(ctx.repo, 'src', 'content', K.file), old = fs.readFileSync(file, 'utf8'), eol = eolOf(old);
   const out = rules.map(r => ({ rule: r, row: taken.find(x => x.id === r.id).row, level: unitOf(T.C, r.unit).level }));
-  fs.writeFileSync(file, patterns(K, out).map(l => l + eol).join(''));
+  fs.writeFileSync(file, fileLines(K, out).map(l => l + eol).join(''));
   return ['ok ' + K.file + ' ' + out.length + ' rules in ' + new Set(out.map(x => x.rule.unit)).size + ' units'];
 }
 
-/* Le genre : o = { rules, file, fixed, lexicon, head } ; le module rendu est celui que kit.loadKind lit. Un
+/* L'en-tête du fichier d'un genre : ce qu'il tient, qui l'écrit, et où se range chaque règle. Les genres ne se distinguent que par leurs
+   unités (range), leur nom et leur lexique. */
+const headOf = o => [
+  '/* Règles de grammaire des unités ' + o.range + '. Même forme que grammar.js.',
+  '   Écrit par la fusion du genre ' + o.name + ' (tools/content/kinds/' + o.name + '.js) depuis ses lignes prises :',
+  '   une correction passe par ses lignes, jamais par ce fichier (CLAUDE.md). Les unités de',
+  '   ' + o.lexicon + ' gardent grammar: [] dans leur fichier ; la boucle en bas range chaque règle dans la',
+  '   liste de son unité au chargement, et lève une erreur, avec l’id de la règle, quand l’unité manque. */'
+];
+
+/* Le genre : o = { rules, file, fixed, lexicon, range, name } ; le module rendu est celui que kit.loadKind lit. Un
    genre dont une règle nomme gaps les ajoute à l'empreinte ; les autres gardent unit, n, teach. */
 function kind(o) {
-  const K = { rules: o.rules, file: o.file, fixed: o.fixed, lexicon: o.lexicon, head: o.head, memo: new WeakMap(), unitOrder: [] };
+  const K = { rules: o.rules, file: o.file, fixed: o.fixed, lexicon: o.lexicon, head: headOf(o), memo: new WeakMap(), unitOrder: [] };
   o.rules.forEach(r => { if (K.unitOrder.indexOf(r.unit) < 0) K.unitOrder.push(r.unit); });
   return {
     stamp: [s => s.unit, s => s.n, s => s.teach].concat(o.rules.some(r => r.gaps) ? [s => s.gaps] : []),
@@ -356,7 +366,7 @@ function kind(o) {
     write: (taken, ctx) => write(K, taken, ctx),
     RULES: o.rules,
     TILES,
-    patterns: rules => patterns(K, rules)
+    fileLines: rules => fileLines(K, rules)
   };
 }
 

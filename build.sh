@@ -109,9 +109,11 @@ trap 'rm -f "$NEW_INDEX" "$NEW_ARTIFACT"' EXIT
   echo '<meta name="description" content="Learn Flemish Dutch: spaced repetition, speaking aloud, and the language as it is really spoken in Flanders.">'
   echo '<meta name="theme-color" content="#1F4B3F">'
   echo '<meta name="apple-mobile-web-app-capable" content="yes">'
+  echo '<meta name="apple-mobile-web-app-title" content="Vlaams">'
   echo '<title>Vlaams</title>'
   echo '<link rel="manifest" href="manifest.webmanifest">'
   echo '<link rel="icon" href="icons/icon.svg" type="image/svg+xml">'
+  echo '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">'
   echo "<link rel=\"stylesheet\" href=\"$FONTS\">"
   echo '<style>'
   lf styles.css

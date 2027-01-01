@@ -18,11 +18,12 @@
    relancée, elle récrit le même fichier. Les lignes imprimées sont en anglais, comme celles du kit. */
 const fs = require('fs'), path = require('path');
 const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'spelling'));
-const { literal: lit, pair, icon, idsIn, isObj, keysOf } = require('./table');
-const { oneLine, sig, quotes, strayQuotes, hasU, uTag, vouvoie } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
+const { literal: lit, pair, icon, isObj, keysOf, eolOf } = require('./table');
+const { idsIn } = require('./ids');
+const { oneLine, sig, quotes, strayQuotes, hoeLang, vouvoie } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 const { dutchWords, courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
 const { names, foreignQuotes, bareDutch, htmlTokens } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
-const { bareOf, bareRefusals, hoeLang, hoeLangRefusal } = require('./bare');
+const { bareOf, bareRefusals, hoeLangRefusal, registerRefusal } = require('./bare');
 
 const TOKENS = ['naam', 'stad', 'bedrijf'];
 
@@ -38,10 +39,10 @@ const sourceOf = (K, C, id) => {
    un autre genre, et les conversations de K ne peuvent pas le reprendre. */
 const own = (K, repo) => {
   const f = path.join(repo, 'src', 'content', K.file);
-  return new Set(fs.existsSync(f) ? (fs.readFileSync(f, 'utf8').match(/^ {4}id: '[^']+'/gm) || []).map(l => l.slice(l.indexOf('\'') + 1, -1)) : []);
+  return fs.existsSync(f) ? idsIn(f) : new Set();
 };
 /* Le fichier de K.fixed qui écrit l'id, trouvé à ses lignes id: '…' ; '' quand K.fixed n'en a pas ou n'en trouve pas. */
-const holder = (K, repo, id) => {
+const alreadyIn = (K, repo, id) => {
   const f = K.fixed.find(x => fs.existsSync(path.join(repo, 'src', 'content', x)) &&
     idsIn(path.join(repo, 'src', 'content', x)).has(id));
   return f ? ', written by src/content/' + f : '';
@@ -51,7 +52,7 @@ function refuseRepeats(K, C, repo) {
   K.conversations.forEach(c => {
     const had = C.RAW.scenarios.find(s => s.id === c.id);
     if (had && !mine.has(c.id)) {
-      throw new Error('CONVERSATIONS id « ' + c.id + ' » is the id of the course\'s scenario « ' + c.id + ' » (' + had.title.en + ')' + holder(K, repo, c.id) + ': a conversation never repeats an existing scenario\'s id');
+      throw new Error('CONVERSATIONS id « ' + c.id + ' » is the id of the course\'s scenario « ' + c.id + ' » (' + had.title.en + ')' + alreadyIn(K, repo, c.id) + ': a conversation never repeats an existing scenario\'s id');
     }
     if (seen.has(c.id)) throw new Error('CONVERSATIONS names « ' + c.id + ' » twice');
     seen.add(c.id);
@@ -128,9 +129,7 @@ function check(row, input, ctx) {
     const a = text(where + '.nl', v.nl, 'nl'), b = text(where + '.fr', v.fr, 'fr'), c = text(where + '.en', v.en, 'en');
     if (extra.indexOf('be') >= 0) text(where + '.be', v.be, 'nl');
     if (b && c && sig(v.fr) !== sig(v.en)) say(where, 'fr and en hold different digits or {…} tokens');
-    if (a && b && c && hasU(v.nl) && /\((formal|informal)/.test(v.en) && v.en.indexOf(uTag(v.fr)) < 0) {
-      say(where + '.en', '« ' + v.nl + ' » says u and its English carries a register label: the label must be « ' + uTag(v.fr) + ' »');
-    }
+    if (a && b && c) { const m = registerRefusal(where, v); if (m) why.push(m); }
     return a;
   };
 
@@ -192,11 +191,22 @@ function check(row, input, ctx) {
   return why;
 }
 
+/* Les lignes que tout fichier du genre écrit après son en-tête : les aides T, Y, C et S. */
+const FIXED_LINES = [
+  'NL.content = NL.content || {};',
+  'NL.content.scenarios = NL.content.scenarios || [];',
+  '(function () {',
+  '  \'use strict\';',
+  '  const T = (nl, g, be) => ({ them: { nl, ...NL.gloss.pair(g), be } });',
+  '  const Y = (ask, choices, hint) => ({ you: { ask, choices, hint } });',
+  '  const C = (nl, g, reply, note) => ({ nl, ...NL.gloss.pair(g), reply, note });',
+  '  const S = o => NL.content.scenarios.push(o);'
+];
 /* Le texte du fichier : l'en-tête, puis chaque conversation de CONVERSATIONS qui a une ligne prise, dans
    l'ordre. Les chaînes s'écrivent entre apostrophes droites, échappées ; l'icône en séquence \u{…}, comme
    le fichier écrit à la main. */
-function scenarios(K, list) {
-  const lines = K.head.slice();
+function fileLines(K, list) {
+  const lines = K.head.concat(FIXED_LINES);
   list.forEach(({ c, row }) => {
     lines.push('', '  S({',
       '    id: ' + lit(c.id) + ', track: ' + lit(c.track) + ', level: \'' + K.level + '\', icon: ' + icon(row.icon) + ',',
@@ -228,8 +238,9 @@ function scenarios(K, list) {
 /* Merge : refuse un id de conversations que le cours a écrit à la main (le cours a pu bouger depuis
    Split), avant d'écrire ; puis récrit le fichier entier, dans l'ordre de conversations. Le fichier peut
    déjà tenir ces conversations (Merge relancée) : il est récrit à l'identique. Une conversation qu'il tient
-   et qu'aucune ligne prise n'écrit serait perdue : Merge la refuse. */
+   et qu'aucune ligne prise n'écrit serait perdue : Merge la refuse. Sans ligne prise, elle ne lit ni n'écrit rien et le dit. */
 function write(K, taken, ctx) {
+  if (!taken.length) return ['ok ' + K.file + ' unchanged: no row taken'];
   const C = ctx.course();
   refuseRepeats(K, C, ctx.repo);
   const by = new Map(taken.map(x => [x.id, x]));
@@ -237,8 +248,8 @@ function write(K, taken, ctx) {
     if (!by.has(id)) throw new Error(K.file + ' holds the conversation ' + id + ', and no taken row writes it: Merge rewrites the file whole');
   });
   const list = K.conversations.filter(c => by.has(c.id)).map(c => ({ c, row: by.get(c.id).row }));
-  const file = path.join(ctx.repo, 'src', 'content', K.file), old = fs.readFileSync(file, 'utf8'), eol = /\r\n/.test(old) ? '\r\n' : '\n';
-  fs.writeFileSync(file, scenarios(K, list).map(l => l + eol).join(''));
+  const file = path.join(ctx.repo, 'src', 'content', K.file), old = fs.readFileSync(file, 'utf8'), eol = eolOf(old);
+  fs.writeFileSync(file, fileLines(K, list).map(l => l + eol).join(''));
   return ['ok ' + K.file + ' ' + list.length + ' scenarios'];
 }
 
@@ -256,7 +267,7 @@ function kind(o) {
     merge: () => ({}),
     write: (taken, ctx) => write(K, taken, ctx),
     CONVERSATIONS: o.conversations,
-    scenarios: list => scenarios(K, list)
+    fileLines: list => fileLines(K, list)
   };
 }
 

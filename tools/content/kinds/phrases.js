@@ -3,7 +3,8 @@
    (tools/content/lib/phrases.js) les coupe, les vérifie et les fond, comme pour phrases-a2 : ce module ne
    lui donne que les réglages du genre A1, ses unités, ses fichiers et son en-tête. Sa source n'est pas
    un item du cours mais une unité (sourceOf, comme words) : une ligne est l'unité entière, et son id
-   est celui de l'unité.
+   est celui de l'unité. Un Split nommé coupe aussi une unité fondue avec current, ses phrases telles que le cours les tient, et sa
+   Merge ne récrit que cette unité et laisse ids.tsv tel qu'il est.
    Split range pour chaque unité sans phrase jusqu'à MAX candidates de l'extrait de Tatoeba
    (tools/content/tatoeba.js), chacune avec ses traductions liées ; le rédacteur en prend cinq, telles
    que Tatoeba les écrit, avec leur anglais et leur français liés, ou, quand Tatoeba n'en lie qu'un
@@ -15,7 +16,7 @@
    La règle stricte : chaque forme d'une phrase est enseignée à son unité ou avant (les mots-outils de
    test/lib/sequence.js exceptés) ; une phrase n'enseigne donc rien de neuf, et AHEAD_BUDGET
    (test/content.js) ne bouge pas. Une candidate a de 3 à 8 tuiles (moins de 3, et test/content.js
-   compte un échelon sans exercice), écrit un mot de l'unité, n'est ni le néerlandais d'un élément ni
+   compte un échelon sans exercice), écrit un mot de l'unité, n'est ni le néerlandais d'un item ni
    celui d'une phrase d'exemple, et ne tombe sous aucune garde de la suite (rules). Le classement :
    traduite dans les deux langues, en anglais seul, en français seul (D17) ; puis les mots de l'unité
    qu'elle écrit, le plus d'abord ; puis sans je, jij, jou, jouw ; puis d'un auteur de langue
@@ -32,12 +33,6 @@ module.exports = require('../lib/phrases').kind({
   file: 'phrases.a1c.js',
   lexicon: 'lexicon.a1c.js',
   credit: 'tatoeba-phrases.tsv',
-  head: [
-    '/* Phrases des unités 13 à 34, prises dans Tatoeba (docs/attribution/tatoeba-phrases.tsv les crédite).',
-    '   Même forme que les phrases de lexicon.a1.js, plus src, le numéro de la phrase de Tatoeba.',
-    '   Écrit par la fusion du genre phrases (tools/content/kinds/phrases.js) depuis ses lignes prises :',
-    '   une correction passe par ses lignes, jamais par ce fichier (CLAUDE.md). Les unités de',
-    '   lexicon.a1c.js gardent phrases: [] dans leur fichier ; U range les phrases de chaque unité dans sa',
-    '   liste au chargement, et lève une erreur, avec l’id de l’unité, quand l’unité manque. */'
-  ]
+  range: '13 à 34',
+  name: 'phrases'
 });

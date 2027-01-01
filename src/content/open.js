@@ -1,5 +1,6 @@
 /* Les réponses libres des règles de grammaire : une tâche par règle, sous l'id de la règle
-   (g-v2…) ; les neuf des unités 1 à 12 sont écrites à la main. Une tâche a une consigne (ask),
+   (g-v2…) ; les neuf des unités 1 à 12 ont été écrites à la main, et ont leurs lignes depuis : un Split
+   nommé les coupe, avec current. Une tâche a une consigne (ask),
    des besoins (need), chacun avec sa réponse manquée (miss), et un exemple (model). Une
    consigne dit ce que la réponse doit contenir, jamais comment la formuler.
    test/content.js vérifie que l'exemple coche chaque besoin, et que chaque miss ne manque

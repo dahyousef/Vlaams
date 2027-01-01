@@ -380,8 +380,10 @@ NL.sync = (function () {
            l'XP gagnée ailleurs pendant que cet appareil était hors ligne reste. */
         if (remoteMeta) takeMeta(mergeMeta(NL.state.meta(), remoteMeta));
         const m = NL.state.meta();
+        /* Sans date, des réglages que personne n'a choisis : la ligne part à 0, pas à « maintenant »,
+           sinon le serveur refuserait ceux qu'un autre appareil a écrits avant. */
         const { error } = await client.from('user_meta').upsert(
-          { user_id: uid, data: m, updated_at: m.updatedAt || now }, { onConflict: 'user_id' });
+          { user_id: uid, data: m, updated_at: m.updatedAt || 0 }, { onConflict: 'user_id' });
         if (error) throw error;
       }
 

@@ -16,6 +16,7 @@ NL.screens.doctor = (function () {
     novoice: { labelKey: 'capabilityNoVoice', noteKey: 'capabilityNoVoiceNote' },
     refused: { labelKey: 'capabilityRefused', noteKey: 'capabilityRefusedNote' },
     compare: { labelKey: 'capabilityCompare', noteKey: 'capabilityCompareNote' },
+    offline: { labelKey: 'capabilityOffline', noteKey: 'capabilityOfflineNote' },
     self: { labelKey: 'capabilitySelf', noteKey: 'capabilitySelfNote' }
   };
 
@@ -51,7 +52,10 @@ NL.screens.doctor = (function () {
   const dis = ok => (ok ? '' : ' disabled');
   /* Un texte qui décrit la voix de l'appareil comme celle du cours a une seconde forme, sa clé suivie de Rec, pour une page
      qui joue ses enregistrements : cette voix n'y est plus que le filet. Un texte sans seconde forme se lit tel quel. */
-  const said = k => t[recOn() && t[k + 'Rec'] !== undefined ? k + 'Rec' : k];
+  const recForm = k => t[recOn() && t[k + 'Rec'] !== undefined ? k + 'Rec' : k];
+  /* Ce qui parle de la barre d'adresse a une autre forme dans l'app installée, sa clé suivie de App (NL.util.installedKey). */
+  const REFUSALS = ['capabilityRefusedNote', 'docRecDenied'];
+  const said = k => REFUSALS.indexOf(k) >= 0 ? t[NL.util.installedKey(k)] : recForm(k);
   let tableAsked = false;
   /* Le docteur se redessine s'il est à l'écran. */
   const again = () => { if (NL.ui.route === 'doctor') NL.ui.render(); };
@@ -143,7 +147,7 @@ NL.screens.doctor = (function () {
       '<h4>' + t.docBrowser + '</h4>' +
       '<p class="doc-line"><b>' + esc(NL.speech.browserName()) + '</b>' +
       (NL.speech.noService() === 'opera' ? ' — ' + t.docNoServiceOpera
-        : NL.speech.noService() === 'ios' ? ' — ' + t.docNoServiceIos : '') + '</p>' +
+        : NL.speech.noService() === 'ios' ? ' — ' + t[NL.util.installedKey('docNoServiceIos')] : '') + '</p>' +
       '</section>' +
 
       '<section class="doc-block">' +
@@ -166,7 +170,7 @@ NL.screens.doctor = (function () {
       (S.rec === 'rec' ? t.recStop : t.docMicTest) + '</button>' +
       (NL.speech.hasRecording() ? '<button class="btn" data-act="playrec">' + t.recYours + '</button>' : '') +
       '</div>' +
-      (S.micKey ? '<p class="doc-verdict ' + (S.mic ? 'good' : 'bad') + '">' + esc(t[S.micKey]) + '</p>' : '') +
+      (S.micKey ? '<p class="doc-verdict ' + (S.mic ? 'good' : 'bad') + '">' + esc(said(S.micKey)) + '</p>' : '') +
       '</section>' +
 
       '<section class="doc-block"><h4>' + t.errTitle + '</h4>' + errorBlock() + '</section>' +

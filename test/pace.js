@@ -28,7 +28,7 @@ let fails = 0, checks = 0, unjudged = 0;
 /* wait-suite.sh prend un long silence du fichier de la suite pour une suite pendue (#177). La simulation mesure son
    plus long silence par test/lib/silence.js, et échoue à la moitié de cette borne : tout ce qu'elle écrit passe par say(). */
 const silence = meter(ROOT);
-const say = s => { silence.wrote(); process.stdout.write(s + '\n'); };
+const say = silence.writer();
 const ok = (c, m) => { checks++; if (!c) { say('   ✗ ' + m); fails++; } };
 /* Ce qui ne se voit qu'avec le temps — un lendemain, une première demande à voix haute,
    une séance sans parler qui croise un exercice à voix haute, une fréquence, un étalement —

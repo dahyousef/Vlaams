@@ -37,10 +37,10 @@ const path = require('path');
 const kaikki = require('../kaikki');
 const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'spelling'));
 const { dutchWords, words, tokenFreeWords, courseWords } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'dutch'));
-const { oneLine, sig, quotes, strayQuotes, wrongKunde } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
+const { oneLine, sig, quotes, strayQuotes, wrongKunde, hoeLang } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 const { has } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'prose'));
 const { SHARED_OK } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'quoted'));
-const { bareOf, wordRefusal, hoeLang, hoeLangRefusal } = require('./bare');
+const { bareOf, wordRefusal, hoeLangRefusal } = require('./bare');
 const { keysOf } = require('./table');
 
 /* Ce que l'empreinte couvre : ce que le rédacteur lit et ce que Merge écrit. Merge écrit la

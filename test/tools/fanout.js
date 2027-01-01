@@ -89,16 +89,42 @@ fs.mkdirSync(KINDS, { recursive: true });
 const kindFile = (name, text) => fs.writeFileSync(path.join(KINDS, name + '.js'), text);
 const text = f => fs.readFileSync(f, 'utf8');
 const put = (dir, file, v) => fs.writeFileSync(path.join(dir, file), typeof v === 'string' ? v : JSON.stringify(v, null, 2) + '\n');
+/* Un lot déjà fondu, copié, dont le mainteneur écarte la ligne : les deux lectures la contestent, le lot ne prend rien, et Merge le dit. */
+const dropped = (src, dest) => {
+  fs.cpSync(src, dest, { recursive: true });
+  fs.readdirSync(dest, { withFileTypes: true }).filter(d => d.isDirectory()).forEach(d => {
+    const lot = path.join(dest, d.name), first = JSON.parse(text(path.join(lot, 'input.json')))[0];
+    put(lot, 'review.json', [{ id: first.id, verdict: 'dispute: unclear' }]);
+    put(lot, 'retry.json', JSON.parse(text(path.join(lot, 'draft.json'))));
+    put(lot, 'retry-review.json', [{ id: first.id, verdict: 'dispute: still unclear' }]);
+    put(lot, 'disputes.md', '## ' + first.id + '\nSource: ' + d.name + '\nRow: ' + first.id + '\nFirst reader: dispute\n');
+    put(lot, 'rulings.json', [{ id: first.id, ruling: 'drop', words: 'leave it', confirmed: true, date: '2026-12-31' }]);
+  });
+};
+/* Les lignes d'entrée d'un lot, ou aucune quand Split ne l'a pas écrit : un ÉCHEC, pas un plantage. */
+const rowsOf = (dir, b) => { try { return JSON.parse(text(path.join(dir, b, 'input.json'))); } catch (e) { return []; } };
+/* Les lignes d'un fichier récrit qui ont changé, fin de ligne ôtée ; un nombre de lignes changé se dit. */
+const changedLines = (was, now) => {
+  const a = was.split('\n'), b = now.split('\n');
+  return a.length === b.length ? b.filter((l, k) => l !== a[k]).map(l => l.replace(/\r$/, '')) : ['lines ' + a.length + ', then ' + b.length];
+};
+/* La ligne rédigée et gardée par son relecteur (verdict : les champs qu'un genre ajoute au verdict), le dossier du lot
+   fait au besoin : un Split refusé ne fait pas tomber les contrôles qui suivent. */
+const draftC = (lot, id, stamp, row, verdict) => {
+  fs.mkdirSync(lot, { recursive: true });
+  put(lot, 'draft.json', [Object.assign({ id, stamp }, row)]);
+  put(lot, 'review.json', [Object.assign({ id, verdict: 'keep' }, verdict)]);
+};
 const runIn = (dir, script, args) => {
   const r = spawnSync(process.execPath, [path.join(dir, 'tools', 'content', script)].concat(args), { encoding: 'utf8' });
   return { code: r.status, lines: (r.stdout || '').split(/\r?\n/).filter(Boolean) };
 };
 /* grammar.a2.js vidé par l'écrivain du genre grammar-a2 : ses règles veulent des unités du lexique A2, que beforeA2 vide. */
 const emptyGrammarA2 = dir => fs.writeFileSync(path.join(dir, 'src', 'content', 'grammar.a2.js'),
-  require(path.join(dir, 'tools', 'content', 'kinds', 'grammar-a2')).patterns([]).map(l => l + '\n').join(''));
+  require(path.join(dir, 'tools', 'content', 'kinds', 'grammar-a2')).fileLines([]).map(l => l + '\n').join(''));
 /* scenarios.a2.js vidé par l'écrivain du genre scenarios-a2 : le cours d'une copie reste celui des conversations d'A1. */
 const emptyScenariosA2 = dir => fs.writeFileSync(path.join(dir, 'src', 'content', 'scenarios.a2.js'),
-  require(path.join(dir, 'tools', 'content', 'kinds', 'scenarios-a2')).scenarios([]).map(l => l + '\n').join(''));
+  require(path.join(dir, 'tools', 'content', 'kinds', 'scenarios-a2')).fileLines([]).map(l => l + '\n').join(''));
 /* Ce que plusieurs genres attendent, écrit une fois. Les refus : un mot néerlandais que la prose plus ancienne écrit nu
    (6d.4 de test/lang.js ; bareAt nomme la première prose du cours chargé qui l'écrit nu, lue par la règle de 6d.4 elle-même, bareDutch de test/lib/quoted.js, car une ligne fondue avant elle la déplace), « merk », le mot de QUOTE_OK qui
    deviendrait du cours (6d.3), « hoe lang » en deux mots (#128), une conversation qui vouvoie l'apprenant (#135). Et
@@ -128,7 +154,7 @@ const emptyPhrasesA2 = dir => {
     const was = text(f), eol = /\r\n/.test(was) ? '\r\n' : '\n';
     fs.writeFileSync(f, was.split(/\r?\n/).filter(keep).concat(tail).map(l => l + eol).join(''));
   };
-  fs.writeFileSync(path.join(dir, 'src', 'content', 'phrases.a2.js'), K.file([]).map(l => l + '\n').join(''));
+  fs.writeFileSync(path.join(dir, 'src', 'content', 'phrases.a2.js'), K.fileLines([]).map(l => l + '\n').join(''));
   rewrite(credit, l => l[0] === '#', [K.CREDITS]);
   rewrite(ids, l => !!l && !(/^[^:\t]+:p\d+\t/.test(l) && own.has(l.split(':')[0])), []);
 };
@@ -140,7 +166,7 @@ const emptyPhrasesA2 = dir => {
 const beforeA2 = dir => {
   const K = require(path.join(dir, 'tools', 'content', 'kinds', 'words-a2')), ids = path.join(dir, 'test', 'data', 'ids.tsv');
   const own = new Set(K.UNITS.map(u => u.id)), was = text(ids), eol = /\r\n/.test(was) ? '\r\n' : '\n';
-  fs.writeFileSync(path.join(dir, 'src', 'content', 'lexicon.a2.js'), K.lexicon([]).map(l => l + '\n').join(''));
+  fs.writeFileSync(path.join(dir, 'src', 'content', 'lexicon.a2.js'), K.fileLines([]).map(l => l + '\n').join(''));
   emptyGrammarA2(dir);
   emptyScenariosA2(dir);
   emptyPhrasesA2(dir);
@@ -149,7 +175,7 @@ const beforeA2 = dir => {
 /* Et grammar.a1c.js vidé par l'écrivain du genre grammar : ses règles veulent des unités du lexique, que le lexique vidé n'a plus. */
 const beforeGrammar = dir => {
   fs.writeFileSync(path.join(dir, 'src', 'content', 'grammar.a1c.js'),
-    require(path.join(dir, 'tools', 'content', 'kinds', 'grammar')).patterns([]).map(l => l + '\n').join(''));
+    require(path.join(dir, 'tools', 'content', 'kinds', 'grammar')).fileLines([]).map(l => l + '\n').join(''));
   beforeA2(dir);
 };
 /* Et phrases.a1c.js vidé par l'écrivain du genre phrases : ses phrases veulent leurs unités, de même ; les
@@ -159,7 +185,7 @@ const beforeGrammar = dir => {
 const beforePhrases = dir => {
   const K = require(path.join(dir, 'tools', 'content', 'kinds', 'phrases'));
   const own = new Set(require(path.join(dir, 'tools', 'content', 'kinds', 'words')).UNITS.map(u => u.id));
-  fs.writeFileSync(path.join(dir, 'src', 'content', 'phrases.a1c.js'), K.file([]).map(l => l + '\n').join(''));
+  fs.writeFileSync(path.join(dir, 'src', 'content', 'phrases.a1c.js'), K.fileLines([]).map(l => l + '\n').join(''));
   beforeA2(dir);
   const rewrite = (f, keep, tail) => {
     if (!fs.existsSync(f)) return;
@@ -178,7 +204,7 @@ const beforeWords = dir => {
   beforePhrases(dir);
   const K = require(path.join(dir, 'tools', 'content', 'kinds', 'words'));
   const own = new Set(K.UNITS.map(u => u.id)), ids = path.join(dir, 'test', 'data', 'ids.tsv');
-  fs.writeFileSync(path.join(dir, 'src', 'content', 'lexicon.a1c.js'), K.lexicon([]).map(l => l + '\n').join(''));
+  fs.writeFileSync(path.join(dir, 'src', 'content', 'lexicon.a1c.js'), K.fileLines([]).map(l => l + '\n').join(''));
   fs.writeFileSync(ids, text(ids).split(/\r?\n/).filter(l => l && !own.has(l.split(':')[0])).map(l => l + '\n').join(''));
 };
 /* Un outil du kit, lancé comme un agent le lance : ses lignes et son code de sortie. */
@@ -1234,12 +1260,17 @@ module.exports = {
     same(why([Object.assign({}, written, { frSrc: null })]), ['sentence 1: enSrc and frSrc are both null: a sentence keeps at least one translation Tatoeba links'], 'une phrase garde une traduction de Tatoeba au moins');
     same(why([Object.assign({}, written, { edited: 'x' })]), ['sentence 1: edited is for a translation that is not Tatoeba\'s, and the linked one is'], 'edited, la seule traduction liée n\'est pas changée, non');
     same(why([Object.assign({}, written, { fr: 'Vous parlez bien anglais ?', edited: 'a plain question' })]), [], 'edited, la traduction liée est changée : passe');
-    same(why([Object.assign({}, written, { en: 'You speak English well, don\'t you?' })]), ['sentence 1: a written en writes a straight apostrophe « \' »: write « ’ »'],
+    same(why([Object.assign({}, written, { en: 'You speak English well, don\'t you?' })]), ['sentence 1: en, written or edited for the course, writes a straight apostrophe « \' »: write « ’ »'],
       'une traduction écrite pour le cours prend l\'apostrophe « ’ », comme le cours');
     same(why([Object.assign({}, written, { en: 'You speak English well, don’t you?' })]), [], 'une traduction écrite avec l\'apostrophe « ’ » passe');
     const mis = input[0];
-    same(K.check({ id: mis.id, stamp: mis.stamp, sentences: [{ src: 107, nl: 'Misschien is het nu waar.', gap: 'Misschien', en: 'Maybe it\'s true now.', enSrc: 207, fr: 'C\'est peut-être vrai.', frSrc: null }] }, mis, ctx), ['sentence 1: a written fr writes a straight apostrophe « \' »: write « ’ »'],
+    same(K.check({ id: mis.id, stamp: mis.stamp, sentences: [{ src: 107, nl: 'Misschien is het nu waar.', gap: 'Misschien', en: 'Maybe it\'s true now.', enSrc: 207, fr: 'C\'est peut-être vrai.', frSrc: null }] }, mis, ctx), ['sentence 1: fr, written or edited for the course, writes a straight apostrophe « \' »: write « ’ »'],
       'le côté français écrit pour le cours prend lui aussi l\'apostrophe « ’ »');
+    same(why([as({ fr: 'Elle parle bien l\'anglais.', edited: 'the learner hears the article' })]), ['sentence 1: fr, written or edited for the course, writes a straight apostrophe « \' »: write « ’ »'],
+      'une traduction changée prend l\'apostrophe « ’ », comme une écrite (D109)');
+    same(why([as({ fr: 'Elle parle bien l’anglais.', edited: 'the learner hears the article' })]), [], 'changée avec l\'apostrophe « ’ », elle passe');
+    same(K.check({ id: mis.id, stamp: mis.stamp, sentences: [{ src: 104, nl: 'Misschien is het waar.', gap: 'Misschien', en: 'Maybe it\'s true.', enSrc: 204, fr: 'C\'est peut-être vrai.', frSrc: 304 }] }, mis, ctx), [],
+      'deux côtés laissés tels que Tatoeba les écrit gardent leur apostrophe « \' » (D109)');
 
     same(why([as({ en: 'two\nlines' })]), ['sentence 1: nl, gap, en and fr are each a string on one line with no space at either end'], 'une traduction sur plusieurs lignes, non');
     same(why([as({ gap: '' })]), ['sentence 1: nl, gap, en and fr are each a string on one line with no space at either end'], 'un trou vide, non');
@@ -1314,7 +1345,7 @@ module.exports = {
     /* Les trois valeurs de adapted : fr seul (102), en seul (104), les deux (101). */
     draft[0].sentences[0] = Object.assign({}, draft[0].sentences[0], { en: 'Maybe it is true.', edited: 'the learner hears the plain verb' });
     draft[0].sentences[1] = { src: 107, nl: 'Misschien is het nu waar.', gap: 'Misschien', en: 'Maybe it\'s true now.', enSrc: 207, fr: 'C’est peut-être vrai maintenant.', frSrc: null };
-    draft[1].sentences[0] = Object.assign({}, good, { fr: 'Elle parle bien l\'anglais.', edited: 'the learner hears the article' });
+    draft[1].sentences[0] = Object.assign({}, good, { fr: 'Elle parle bien l’anglais.', edited: 'the learner hears the article' });
     draft[1].sentences[1] = Object.assign({}, other, { en: 'Excuse me, do you speak English?', fr: 'Pardon, vous parlez anglais ?', edited: 'the learner hears a plain question' });
     put(BATCH, 'draft.json', draft);
     put(BATCH, 'review.json', draft.map(r => ({ id: r.id, verdict: 'keep' })));
@@ -1329,7 +1360,7 @@ module.exports = {
     same(runEx('merge.js', [EX, KD]), { code: 0, lines: MERGED }, 'Merge écrit les phrases prises, rien pour une ligne sans phrase, et récrit le crédit');
     const held = table.load(SOURCED).entries;
     same([held['het Engels'], held.misschien, held.sorry, 'drie' in held], [[
-      { nl: 'Ze spreekt goed Engels.', fr: 'Elle parle bien l\'anglais.', en: 'She speaks English well.', gap: 'Engels', src: 102 },
+      { nl: 'Ze spreekt goed Engels.', fr: 'Elle parle bien l’anglais.', en: 'She speaks English well.', gap: 'Engels', src: 102 },
       { nl: 'Sorry, spreekt u Engels?', fr: 'Pardon, vous parlez anglais ?', en: 'Excuse me, do you speak English?', gap: 'Engels', src: 101 }
     ], [{ nl: 'Misschien is het waar.', fr: 'C\'est peut-être vrai.', en: 'Maybe it is true.', gap: 'Misschien', src: 104 },
       { nl: 'Misschien is het nu waar.', fr: 'C’est peut-être vrai maintenant.', en: 'Maybe it\'s true now.', gap: 'Misschien', src: 107 }], sorry, false],
@@ -1362,7 +1393,7 @@ module.exports = {
     const GB = path.join(GD, 'tijd-bakker'), gin = JSON.parse(text(path.join(GB, 'input.json')));
     same(gin.map(r => [r.id, Object.keys(r).join(' ')]), [['tijd:w3', 'id stamp copies nl unit art meaning'], ['bakker:w19', 'id stamp copies nl unit art meaning']], 'une ligne d\'entrée');
     const gen = (id, sentence) => ({ id, stamp: gin.find(r => r.id === id).stamp, sentence });
-    const gdraft = [gen('tijd:w3', { nl: 'Het is drie uur.', gap: 'drie', en: 'It is three o\'clock.', fr: 'Il est trois heures.' }),
+    const gdraft = [gen('tijd:w3', { nl: 'Het is drie uur.', gap: 'drie', en: 'It is three o’clock.', fr: 'Il est trois heures.' }),
       gen('bakker:w19', { nl: 'Ik heb dorst, gij ook?', gap: 'dorst', en: 'I am thirsty, are you?', fr: 'J’ai soif, et toi ?' })];
     const gctx = { repo: EX, course: () => course(EX) };
     const gwhy = sentence => G.check(gen('bakker:w19', sentence), gin[1], gctx);
@@ -1383,7 +1414,10 @@ module.exports = {
     same(gwhy({ nl: 'Ik heb dorst.', gap: 'dorst', en: 'I am thirsty.', fr: 'J’ai soif.' }), ['sentence has 3 tiles: 4 to 8'], 'les règles des phrases sourcées');
     same(gwhy({ nl: 'Ik heb dorst, gij ook?', gap: 'dorst', en: 'I am thirsty, are you?' }), ['sentence has the fields nl, gap, en, fr'], 'ses quatre champs');
     same(gwhy(Object.assign({}, gdraft[1].sentence, { fr: 'J’ai soif, et toi ? ' })), ['sentence: nl, gap, en and fr are each a string on one line with no space at either end'], 'chaque champ sans blanc autour');
-    same(gwhy(Object.assign({}, gdraft[1].sentence, { fr: "J'ai soif, et toi ?" })), ['sentence: fr writes a straight apostrophe « \' » or quote « " »: write « ’ », and no straight quote'], 'l’apostrophe typographique en français');
+    same(gwhy(Object.assign({}, gdraft[1].sentence, { fr: "J'ai soif, et toi ?" })), ['sentence: fr, written or edited for the course, writes a straight apostrophe « \' »: write « ’ »'], 'l’apostrophe typographique en français');
+    same(gwhyThree({ nl: 'Het is drie uur.', gap: 'drie', en: 'It is three o\'clock.', fr: 'Il est trois heures.' }), ['sentence: en, written or edited for the course, writes a straight apostrophe « \' »: write « ’ »'],
+      'et en anglais : le cours écrit les deux côtés d’une phrase écrite (D109)');
+    same(gwhy(Object.assign({}, gdraft[1].sentence, { fr: 'J’ai soif, et toi ? "Oui."' })), ['sentence: fr writes a straight quote « " »: no straight quote'], 'nul guillemet droit en français');
     same(gwhy({ nl: 'Ik heb dorst. Gij ook?', gap: 'dorst', en: 'I am thirsty. You too?', fr: 'J’ai soif. Et toi ?' }), ['sentence: nl is one sentence, not two'], 'une seule phrase');
     same(G.checkVerdict({ id: 'tijd:w3', verdict: 'keep', en: ' It is three o\'clock.', fr: 'Il est trois heures.' }),
       ['a verdict carries the reader\'s own en and fr of nl, each on one line with no space at either end'], 'la traduction du lecteur sans blanc autour');
@@ -1397,7 +1431,7 @@ module.exports = {
     same(runEx('check.js', [GB]), { code: 0, lines: ['ok input.json 2 rows', 'ok draft.json 2 rows', 'ok review.json 2 keep, 0 dispute'] }, 'le lot passe Check');
     same(G.readWhole(gdraft[0]), 'generated sentence', 'le mainteneur lit chaque phrase écrite');
     same(runEx('merge.js', [EX, GD]), { code: 0, lines: ['ok examples-gen 2 taken, 0 dropped', 'ok sourced.js 2 set, 0 removed'] }, 'Merge écrit les phrases, sans crédit');
-    same(table.load(SOURCED).entries.drie, [{ nl: 'Het is drie uur.', fr: 'Il est trois heures.', en: 'It is three o\'clock.', gap: 'drie', src: 'gen' }], 'src « gen »');
+    same(table.load(SOURCED).entries.drie, [{ nl: 'Het is drie uur.', fr: 'Il est trois heures.', en: 'It is three o’clock.', gap: 'drie', src: 'gen' }], 'src « gen »');
     same(text(CREDITS).split(eol).length, credits.split(eol).length + 5, 'le crédit n\'a pas changé');
     console.log('  examples       ' + cut.length + ' lots sur le cours mesuré ; Split, Check, ses règles, Merge et le crédit sur un extrait de 7 phrases, 2 à une seule traduction ; examples-gen sur 2 mots nommés');
   }
@@ -1417,17 +1451,18 @@ module.exports = {
        mêmes boucles : table.update ignore une clé que la table n'a pas). */
     const K = kit.loadKind(OP, 'open'), C0 = course(OP);
     const drop = {}, dropR = {};
+    /* Les neuf règles écrites à la main viennent en tête de RULES, dans l'ordre du cours ; les 42 autres suivent. */
+    const NINE_IDS = ['g-v2', 'g-present', 'g-gegij', 'g-dehet', 'g-scheidbaar', 'g-getallen', 'g-halfuur', 'g-perfect-intro', 'g-bezit'];
+    const RULES42 = K.RULES.filter(id => NINE_IDS.indexOf(id) < 0);
     K.PHRASES.slice(36).forEach(id => { drop[C0.byId(id).nl] = null; });
     table.update(path.join(OP, 'src', 'content', 'open.phrases.js'), drop);
-    K.RULES.forEach(id => { dropR[id] = null; });
+    RULES42.forEach(id => { dropR[id] = null; });
     table.update(path.join(OP, 'src', 'content', 'open.js'), dropR);
     const CO = course(OP), U = CO.NL.util;
     const ctx = { repo: OP, course: () => CO };
     const KD = path.join(OP, 'drafts', 'open'), LOTS = ['units-1-6', 'units-7-12'];
     const LAST = 'units-31-34';
     const A2 = [['units-35-36', 8], ['units-37-38', 9], ['units-39-40', 9], ['units-41-42', 9], ['units-43-44', 9], ['units-45-46', 8], ['units-47-48', 9], ['units-49-50', 9], ['units-51-52', 9], ['units-53-54', 9], ['units-55-56', 7]];
-    /* Les lignes d'entrée d'un lot, ou aucune quand Split ne l'a pas écrit : un ÉCHEC, pas un plantage. */
-    const rowsOf = (dir, b) => { try { return JSON.parse(text(path.join(dir, b, 'input.json'))); } catch (e) { return []; } };
 
     /* Split tient les phrases sans tâche : les 66 des unités 13 à 34, six unités par lot. */
     same(K.PHRASES.length, 168, 'PHRASES tient 168 phrases, trois par unité');
@@ -1436,7 +1471,7 @@ module.exports = {
       'Split ne coupe que les phrases et les règles sans tâche : six unités entières par lot de A1, deux par lot de A2 (phrases et règles ensemble), puis les 13 règles de A1');
     const heldRows = ['units-13-18', 'units-19-24', 'units-25-30', LAST].concat(A2.map(a => a[0])).map(b => rowsOf(HELD, b));
     same([].concat(...heldRows).filter(r => !r.drills).map(r => r.id), K.PHRASES.slice(36), 'les 132 phrases, dans l\'ordre du cours');
-    same([].concat(...heldRows).filter(r => r.drills).map(r => r.id), K.RULES.slice(13), 'les 29 règles de A2, chacune dans le lot de son unité, dans l\'ordre du cours');
+    same([].concat(...heldRows).filter(r => r.drills).map(r => r.id), RULES42.slice(13), 'les 29 règles de A2, chacune dans le lot de son unité, dans l\'ordre du cours');
     same(heldRows.slice(4).map(rows => rows.every((r, i) => !r.drills || rows.slice(i).every(x => x.drills))), A2.map(() => true), 'dans un lot de A2, les phrases passent avant les règles');
     const sizeOf = file => { try { return fs.statSync(file).size; } catch (e) { return -1; } };
     const biggest = A2.map(a => sizeOf(path.join(HELD, a[0], 'input.json'))).reduce((m, n) => Math.max(m, n), 0);
@@ -1447,7 +1482,7 @@ module.exports = {
     const RULE_IDS = ['g-niet-geen', 'g-bijzin', 'g-vraag', 'g-twee-werkwoorden', 'g-perfect-zijn', 'g-was-had', 'g-deelwoord',
       'g-hem-haar', 'g-er-is', 'g-meervoud', 'g-gebiedend', 'g-verkleinwoord', 'g-om-op-in'];
     const RULE_IDS_A2 = ['g-deze-die', 'g-scheidbaar-ge', 'g-mijn-hand', 'g-verleden-zwak', 'g-geleden', 'g-vergrotend', 'g-verleden-sterk', 'g-indirecte-vraag', 'g-toen-als', 'g-vast-voorzetsel', 'g-betrekkelijk', 'g-zou', 'g-staan-liggen', 'g-nadat-na', 'g-wederkerend', 'g-te-infinitief', 'g-jaartal', 'g-samenstelling', 'g-zullen', 'g-om-te', 'g-aan-het', 'g-er-twee', 'g-er-voorzetsel', 'g-mag-niet', 'g-laten', 'g-overtreffend', 'g-passief', 'g-hem-het', 'g-men-je'];
-    same(K.RULES, RULE_IDS.concat(RULE_IDS_A2), 'RULES tient les 42 règles, dans l\'ordre du cours');
+    same(K.RULES, NINE_IDS.concat(RULE_IDS, RULE_IDS_A2), 'RULES tient les 51 règles, dans l\'ordre du cours : les neuf écrites à la main d\'abord');
     const RL = rowsOf(HELD, 'rules');
     same(RL.map(r => r.id), RULE_IDS, 'le lot « rules » tient les 13 règles de A1, dans l\'ordre du cours');
     const erRow = RL.find(r => r.id === 'g-er-is') || { vocab: [] };
@@ -1463,9 +1498,56 @@ module.exports = {
     ok(kit.stamp(K, Object.assign({}, erSrc, { example: { nl: 'Er is een hond.', fr: erSrc.example.fr, en: erSrc.example.en } }), CO.NL) !== erRow.stamp, 'et avec un autre exemple');
     const NR = path.join(OP, 'named-rule', 'open');
     same(runOp('split.js', [OP, NR, 'g-er-is']), { code: 0, lines: ['rules 1'] }, 'une règle nommée se coupe');
-    same(runOp('split.js', [OP, path.join(OP, 'named-rule2', 'open'), 'g-v2']), { code: 1, lines: ['fail open g-v2: not a row the kind\'s split cuts'] }, 'une règle écrite à la main ne se coupe pas');
     const OPENJS = path.join(OP, 'src', 'content', 'open.js'), NINE = table.load(OPENJS).entries, NINE_KEYS = Object.keys(NINE);
     same(NINE_KEYS, ['g-bezit', 'g-dehet', 'g-gegij', 'g-getallen', 'g-halfuur', 'g-perfect-intro', 'g-present', 'g-scheidbaar', 'g-v2'], 'open.js tient les neuf tâches écrites à la main, triées');
+    /* Les neuf tâches écrites à la main ont leurs lignes (#213) : un Split nommé coupe g-v2 avec current, la tâche telle que la
+       table la tient, chaque rx par sa source ; un Split sans nom n'en coupe aucune ; un Merge de la tâche telle quelle ne
+       change rien ; une faute de plus est refusée seule. Six des neuf ne passent pas le Check d'aujourd'hui : current en
+       ôte les raisons qu'il donne déjà. */
+    same(RL.map(r => r.id).filter(id => NINE_IDS.indexOf(id) >= 0), [], 'un Split sans nom ne coupe aucune des neuf');
+    const NG = path.join(OP, 'named-nine', 'open'), NGB = path.join(NG, 'rules');
+    same(runOp('split.js', [OP, NG, 'g-v2']), { code: 0, lines: ['rules 1'] }, 'un Split nommé de g-v2 donne le lot rules, une ligne');
+    const g2row = rowsOf(NG, 'rules')[0], g2pat = CO.RAW.patterns.find(p => p.id === 'g-v2');
+    const asSource = t => Object.assign({}, t, { need: t.need.map(n => (Object.prototype.toString.call(n.rx) === '[object RegExp]' ? Object.assign({}, n, { rx: n.rx.source }) : n)) });
+    same(Object.assign({}, g2row, { vocab: null }), {
+      id: 'g-v2', stamp: kit.stamp(K, K.sourceOf(CO, 'g-v2'), CO.NL), copies: [], unit: 'overleven', title: g2pat.title, rule: g2pat.rule,
+      example: { nl: g2pat.nl, fr: g2pat.fr, en: g2pat.en }, explain: g2pat.explain,
+      drills: g2pat.drills.map(d => ({ nl: d.nl, fr: d.fr, en: d.en })), vocab: null, current: asSource(NINE['g-v2'])
+    }, 'g-v2 : la règle, son exemple, ses cinq exercices, et current, la tâche telle que la table la tient');
+    same(g2row.drills.length, 5, 'ses cinq exercices');
+    const taskRow = (id, stamp, patch) => Object.assign({ id, stamp }, JSON.parse(JSON.stringify(asSource(NINE[id]))), patch || {});
+    put(NGB, 'draft.json', [taskRow('g-v2', g2row.stamp)]);
+    put(NGB, 'review.json', [{ id: 'g-v2', verdict: 'keep', right: ['Vandaag werk ik thuis aan mijn project.', 'Morgen vertrek ik vroeg naar Gent.'] }]);
+    same(runOp('check.js', [NGB]), { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows', 'ok review.json 1 keep, 0 dispute'] }, 'la tâche de g-v2 telle quelle passe Check');
+    const openBefore = text(OPENJS);
+    same(runOp('merge.js', [OP, NG]), { code: 0, lines: ['ok open 1 taken, 0 dropped', 'ok open.phrases.js 0 set, 0 removed', 'ok open.js 1 set, 0 removed'] }, 'Merge de g-v2 telle quelle');
+    same([text(OPENJS) === openBefore, table.literal(table.load(OPENJS).entries['g-v2'])], [true, table.literal(NINE['g-v2'])], 'les entrées de open.js sont égales');
+    const faulty = taskRow('g-v2', g2row.stamp);
+    faulty.ask.fr += ' C\'est tout.';
+    put(NGB, 'draft.json', [faulty]);
+    same(runOp('check.js', [NGB]).lines.filter(l => /^fail draft/.test(l)), ['fail draft.json g-v2: ask.fr writes a straight apostrophe « \' »: write « ’ »'], 'une faute de plus est refusée pour elle seule');
+    /* Une règle corrigée depuis son Split : Merge refuse la ligne dont le cours ne tient plus ni current ni la tâche corrigée, et
+       n'écrit rien ; une seconde Merge de la même ligne ne change rien. */
+    const NM = path.join(OP, 'moved-rule', 'open'), NMB = path.join(NM, 'rules');
+    same(runOp('split.js', [OP, NM, 'g-v2']), { code: 0, lines: ['rules 1'] }, 'un Split nommé de g-v2, pour une Merge qui viendra après une autre correction');
+    put(NMB, 'draft.json', [taskRow('g-v2', rowsOf(NM, 'rules')[0].stamp)]);
+    put(NMB, 'review.json', [{ id: 'g-v2', verdict: 'keep', right: ['Vandaag werk ik thuis aan mijn project.', 'Morgen vertrek ik vroeg naar Gent.'] }]);
+    table.update(OPENJS, { 'g-v2': Object.assign({}, NINE['g-v2'], { model: NINE['g-v2'].model + ' vandaag' }) });
+    const openMoved = text(OPENJS);
+    same(runOp('merge.js', [OP, NM]), { code: 1, lines: ['fail open -: g-v2 holds a task in the course that is neither its current nor its corrected one: the course moved since Split'] },
+      'open : Merge refuse une règle corrigée autrement depuis Split');
+    ok(text(OPENJS) === openMoved, "open : refusée, Merge n'a rien écrit");
+    table.update(OPENJS, { 'g-v2': NINE['g-v2'] });
+    const openKept = text(OPENJS);
+    same(runOp('merge.js', [OP, NM]).code, 0, 'open : la règle que le cours tient comme sa tâche corrigée se fond');
+    ok(text(OPENJS) === openKept, 'open : une Merge de la même ligne laisse open.js octet pour octet');
+    same(runOp('merge.js', [OP, NM]).code, 0, 'open : une seconde Merge de la même ligne se fond encore');
+    ok(text(OPENJS) === openKept, 'open : une seconde Merge de la même ligne ne change rien');
+    const NGG = path.join(OP, 'named-nine-gegij', 'open'), NGGB = path.join(NGG, 'rules');
+    same(runOp('split.js', [OP, NGG, 'g-gegij']), { code: 0, lines: ['rules 1'] }, 'un Split nommé de g-gegij');
+    put(NGGB, 'draft.json', [taskRow('g-gegij', rowsOf(NGG, 'rules')[0].stamp, { model: 'Zqxw blub foo.' })]);
+    const bad = runOp('check.js', [NGGB]);
+    ok(bad.code === 1 && bad.lines.some(l => l.indexOf('fail draft.json g-gegij: the model « Zqxw blub foo. » does not meet need 1') === 0), 'g-gegij avec le modèle « Zqxw blub foo. » est refusée : ' + JSON.stringify(bad.lines));
     const REAL = path.join(ROOT, 'src', 'content', 'open.js');
     ok(table.serialize(table.load(REAL)) === text(REAL), 'le open.js du vrai cours se récrit à l\'identique');
     ok(CO.NL.content.openTasks === CO.NL.content.byDutch.open, 'NL.content.openTasks est la table open');
@@ -1543,14 +1625,14 @@ module.exports = {
       [r => { r.ask.fr = 'Commence par « Mag ik », et parle de tennis.'; r.ask.en = 'Start with “Mag ik”, and talk about tennis.'; },
         ['ask: « tennis » is Dutch the course has, written bare in fr and in en: quote it, or reword'], 'le néerlandais du cours est tout le cours (dutchWords), pas ses seules unités'],
       [r => { r.model = 'Mag ik 4 pistolets, alstublieft?'; r.need[1].any.push('4'); }, [], 'un chiffre n\'est pas du néerlandais : le 4 du min reste nu'],
-      [r => { r.need[1].any.push('hoe lang'); }, ['need 2 writes « hoe lang »: the course writes the duration « hoelang » (#128), and test/content.js refuses it'], '« hoe lang » en deux mots, nulle part dans la tâche'],
+      [r => { r.need[1].any.push('hoe lang'); }, ['need 2 writes « hoe lang »: the course writes the duration « hoelang » (#128)'], '« hoe lang » en deux mots, nulle part dans la tâche'],
       [r => { r.need[1].any.push('hoe', 'lang'); }, [], '« hoe » puis « lang », deux variantes d\'un any, ne font pas « hoe lang » : chaque chaîne se lit seule, comme test/content.js'],
       [r => { r.model = 'Mag ik twee pistolets met jam?'; }, ['the model: « jam » would become Dutch of the course, and test/lang.js 6d.3 then refuses its QUOTE_OK exception (test/lib/quoted.js)'], 'l\'exemple n\'ajoute au cours aucun mot de QUOTE_OK'],
       [r => { r.model = 'Mag ik twee pistolets voor de date?'; }, ['the model: « date » would become Dutch of the course, and units[23].blurb writes it bare in French and in English (test/lang.js 6d.4)'], 'ni un mot que le cours écrit nu en français et en anglais'],
-      [r => { r.ask.en += ' Say hoe lang.'; }, ['ask writes « hoe lang »: the course writes the duration « hoelang » (#128), and test/content.js refuses it'], '« hoe lang » dans ask'],
-      [r => { r.need[1].what.en = 'says hoe lang'; }, ['need 2 writes « hoe lang »: the course writes the duration « hoelang » (#128), and test/content.js refuses it'], '« hoe lang » dans le what d\'un besoin'],
-      [r => { r.need[1].miss = 'Mag ik hoe lang pistolets?'; }, ['need 2 writes « hoe lang »: the course writes the duration « hoelang » (#128), and test/content.js refuses it'], '« hoe lang » dans le miss d\'un besoin'],
-      [r => { r.need[0].rx += '|hoe lang'; }, ['need 1 writes « hoe lang »: the course writes the duration « hoelang » (#128), and test/content.js refuses it'], '« hoe lang » dans le rx d\'un besoin'],
+      [r => { r.ask.en += ' Say hoe lang.'; }, ['ask writes « hoe lang »: the course writes the duration « hoelang » (#128)'], '« hoe lang » dans ask'],
+      [r => { r.need[1].what.en = 'says hoe lang'; }, ['need 2 writes « hoe lang »: the course writes the duration « hoelang » (#128)'], '« hoe lang » dans le what d\'un besoin'],
+      [r => { r.need[1].miss = 'Mag ik hoe lang pistolets?'; }, ['need 2 writes « hoe lang »: the course writes the duration « hoelang » (#128)'], '« hoe lang » dans le miss d\'un besoin'],
+      [r => { r.need[0].rx += '|hoe lang'; }, ['need 1 writes « hoe lang »: the course writes the duration « hoelang » (#128)'], '« hoe lang » dans le rx d\'un besoin'],
       [r => { r.ask.fr = 'Commence par « Mag ik », et parle de ticket.'; r.ask.en = 'Start with “Mag ik”, and talk about ticket.'; }, [], 'un mot de SHARED_OK reste nu, comme test/lang.js l\'excuse']
     ].forEach(([patch, want, m]) => same(why(patch), want, 'Check : ' + m));
     /* Un mot de l'exemple d'une autre ligne : celle-ci le rend néerlandais du cours à Merge. */
@@ -1573,7 +1655,7 @@ module.exports = {
     has(r => { r.model = 'Mag ik.'; }, 'the model has fewer than 3 words: the session judges no shorter answer', 'l\'exemple a au moins 3 mots');
     has(SAME, 'need 2: its fr what is another need\'s', 'deux besoins n\'ont pas le même what (fr)');
     has(SAME, 'need 2: its en what is another need\'s', 'deux besoins n\'ont pas le même what (en)');
-    has(r => { r.model = 'Mag ik hoe lang drie pistolets?'; }, 'model writes « hoe lang »: the course writes the duration « hoelang » (#128), and test/content.js refuses it', 'l\'exemple n\'écrit pas « hoe lang »');
+    has(r => { r.model = 'Mag ik hoe lang drie pistolets?'; }, 'model writes « hoe lang »: the course writes the duration « hoelang » (#128)', 'l\'exemple n\'écrit pas « hoe lang »');
     [
       [r => { r.ask = 'Mag ik'; }, 'ask is { "fr": …, "en": … }, each one line with no space at either end', 'ask est une paire'],
       [r => { r.model = ['Mag ik']; }, 'model is one line of Dutch with no space at either end', 'l\'exemple est une ligne'],
@@ -1758,7 +1840,6 @@ module.exports = {
     Object.keys(table.load(TEXTS).entries).forEach(k => { drop[k] = null; });
     table.update(TEXTS, drop);
     const K = kit.loadKind(TX, 'texts'), CT = course(TX), units = CT.RAW.units;
-    const rowsOf = (dir, b) => { try { return JSON.parse(text(path.join(dir, b, 'input.json'))); } catch (e) { return []; } };
 
     /* Split : chaque unité sans texte, deux par lot, dans l'ordre du cours. */
     const LOTS = [];
@@ -1896,6 +1977,42 @@ module.exports = {
     same(redraft(TEXT.sentences.concat([S1])),
       { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u0.id + ': the text has 10 sentences, and the redraft 11: a redraft changes only words'] },
       'une phrase ajoutée ne passe pas');
+    /* Les blancs (#213) : un texte dont le français a une espace simple devant « ! » se reprend avec l'espace
+       insécable, et cela seul ; une lettre changée en plus, ou un nl changé, reste refusé ; et une espace simple
+       devant « ! » dans la reprise est refusée par Check, comme par test/content.js. */
+    { const NB = '\u00a0', plainFr = 'Bonjour, je suis {naam} !', nbFr = 'Bonjour, je suis {naam}' + NB + '!';
+      const was = TEXT.sentences.map((s, k) => k === 2 ? Object.assign({}, S1, { fr: plainFr }) : s);
+      put(RL, 'input.json', [Object.assign({}, back, { current: was })]);
+      const swap = (k, patch) => TEXT.sentences.map((s, j) => j === k ? Object.assign({}, S1, patch) : s);
+      same(redraft(swap(2, { fr: nbFr })), { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows'] },
+        'une reprise dont le français ne change que par ses blancs passe Check');
+      same(redraft(swap(2, { fr: 'Salut, je suis {naam}' + NB + '!' })),
+        { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u0.id + ': sentence 3: fr is « Salut, je suis {naam}' + NB + '! », and the text has « ' + plainFr + ' »: a redraft changes only words'] },
+        'une lettre changée en plus des blancs ne passe pas');
+      same(redraft(swap(2, { fr: nbFr, nl: 'Hallo, ik ben {naam}!' })),
+        { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u0.id + ': sentence 3: nl is « Hallo, ik ben {naam}! », and the text has « ' + S1.nl + ' »: a redraft changes only words'] },
+        'un nl changé ne passe pas, même avec les blancs du français');
+      same(redraft(swap(2, { fr: plainFr })),
+        { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u0.id + ': sentence 3: fr has a plain space before « ! »: write a no-break space (U+00A0)'] },
+        'Check refuse une espace simple devant « ! »');
+      put(RL, 'input.json', [back]); }
+    /* Un texte corrigé depuis son Split : Merge refuse la ligne dont le cours ne tient plus ni current ni le texte corrigé, et
+       n'écrit rien ; une seconde Merge de la même ligne ne change rien. */
+    { const MV = path.join(TX, 'moved', 'texts'), MVL = path.join(MV, 'units-1-2');
+      same(runTx('split.js', [TX, MV, u0.id]), { code: 0, lines: ['units-1-2 1'] }, "texts : un Split nommé de l'unité, pour une Merge qui viendra après une autre correction");
+      put(MVL, 'draft.json', [{ id: u0.id, stamp: (rowsOf(MV, 'units-1-2')[0] || {}).stamp, sentences: TEXT.sentences }]);
+      put(MVL, 'review.json', [{ id: u0.id, verdict: 'keep' }]);
+      table.update(TEXTS, { [u0.id]: TEXT.sentences.map((s, k) => (k === 0 ? Object.assign({}, s, { en: s.en + ' (again)' }) : s)) });
+      const textsMoved = text(TEXTS);
+      same(runTx('merge.js', [TX, MV]), { code: 1, lines: ['fail texts -: ' + u0.id + ' holds a text in the course that is neither its current nor its corrected one: the course moved since Split'] },
+        'texts : Merge refuse un texte corrigé autrement depuis Split');
+      ok(text(TEXTS) === textsMoved, "texts : refusée, Merge n'a rien écrit");
+      table.update(TEXTS, { [u0.id]: TEXT.sentences });
+      const textsKept = text(TEXTS);
+      same(runTx('merge.js', [TX, MV]).code, 0, 'texts : le texte que le cours tient comme son texte corrigé se fond');
+      ok(text(TEXTS) === textsKept, 'texts : une Merge de la même ligne laisse texts.js octet pour octet');
+      same(runTx('merge.js', [TX, MV]).code, 0, 'texts : une seconde Merge de la même ligne se fond encore');
+      ok(text(TEXTS) === textsKept, 'texts : une seconde Merge de la même ligne ne change rien'); }
     /* refs arrive par check.js : dans l'unité 2, « ik » est enseigné par un élément d'un seul mot. */
     const u1 = units[1], R2 = path.join(TX, 'refs', 'texts');
     runTx('split.js', [TX, R2, u1.id]);
@@ -1904,6 +2021,15 @@ module.exports = {
     const REFS = runTx('check.js', [path.join(R2, 'units-1-2')]);
     ok(!('current' in r2) && REFS.code === 1 && REFS.lines.some(l => l.indexOf('fail draft.json ' + u1.id + ': sentence 1: « ik » is taught by ') === 0),
       'Check refuse une phrase nommée là où un élément d\'un seul mot enseigne le mot, et une unité sans texte n\'a pas de current : ' + JSON.stringify([r2.current, REFS]));
+    /* Un second sens et une autre forme (#161), par check.js : « dat », enseigné à l'unité 13, porte sa propre glose ;
+       un mot qui n'est pas une forme de celui qu'il nomme est refusé. */
+    const S4 = Object.assign({}, S1, { words: [S1.words[0], u1.id + ':w0'].concat(S1.words.slice(2)) });
+    const checked2 = last => { put(path.join(R2, 'units-1-2'), 'draft.json', [{ id: u1.id, stamp: r2.stamp, sentences: Array(9).fill(S4).concat([last]) }]); return runTx('check.js', [path.join(R2, 'units-1-2')]); };
+    same(checked2({ nl: 'Hallo, ik ben {naam}, dat.', fr: 'Bonjour, je suis {naam}, cela.', en: 'Hello, I am {naam}, that.', words: S4.words.concat([{ fr: 'cela', en: 'that' }]) }),
+      { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows'] }, 'Check admet « dat » avec sa propre glose');
+    same(checked2(Object.assign({}, S4, { words: [u1.id + ':w0'].concat(S4.words.slice(1)) })),
+      { code: 1, lines: ['ok input.json 1 rows', 'fail draft.json ' + u1.id + ': sentence 10: « Hallo » names ' + u1.id + ':w0 « ik » (unit 2), which it is no form of: name its item, or gloss it'] },
+      'Check refuse un mot qui n\'est pas une forme de celui qu\'il nomme');
     /* La page des textes, sous un texte repris, nomme chaque mot dont l'élément a changé depuis le texte du cours,
        ou dit qu'aucun n'a changé : la porte lit les changements, pas les phrases qu'elle a déjà lues (#161). */
     const RW = lotOf('ws-redraft'), IK = u1.id + ':w0', P0 = S1.words[1];
@@ -2267,12 +2393,12 @@ module.exports = {
        récrit le fichier depuis HEADER, sans lire l'ancien : un en-tête changé d'un seul côté serait écrasé, ou
        écraserait l'autre, à la prochaine fusion, et aucune autre vérification ne le voit. */
     const headOf = lines => lines.slice(0, lines.indexOf('') >= 0 ? lines.indexOf('') : lines.length - 1).join('\n') + '\n';
-    [['lexicon.a1c.js', K.lexicon([])], ['lexicon.a2.js', require(path.join(WD, 'tools', 'content', 'kinds', 'words-a2')).lexicon([])], ['grammar.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'grammar')).patterns([])],
-      ['grammar.a2.js', require(path.join(WD, 'tools', 'content', 'kinds', 'grammar-a2')).patterns([])],
-      ['scenarios.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'scenarios')).scenarios([])],
-      ['scenarios.a2.js', require(path.join(WD, 'tools', 'content', 'kinds', 'scenarios-a2')).scenarios([])],
-      ['phrases.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'phrases')).file([])],
-      ['phrases.a2.js', require(path.join(WD, 'tools', 'content', 'kinds', 'phrases-a2')).file([])]].forEach(([file, empty]) => {
+    [['lexicon.a1c.js', K.fileLines([])], ['lexicon.a2.js', require(path.join(WD, 'tools', 'content', 'kinds', 'words-a2')).fileLines([])], ['grammar.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'grammar')).fileLines([])],
+      ['grammar.a2.js', require(path.join(WD, 'tools', 'content', 'kinds', 'grammar-a2')).fileLines([])],
+      ['scenarios.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'scenarios')).fileLines([])],
+      ['scenarios.a2.js', require(path.join(WD, 'tools', 'content', 'kinds', 'scenarios-a2')).fileLines([])],
+      ['phrases.a1c.js', require(path.join(WD, 'tools', 'content', 'kinds', 'phrases')).fileLines([])],
+      ['phrases.a2.js', require(path.join(WD, 'tools', 'content', 'kinds', 'phrases-a2')).fileLines([])]].forEach(([file, empty]) => {
       const real = text(path.join(ROOT, 'src', 'content', file)).replace(/\r\n/g, '\n');
       ok(real.startsWith(headOf(empty)), 'l\'en-tête de src/content/' + file + ' est celui que son genre écrit (HEADER)');
     });
@@ -2435,8 +2561,8 @@ module.exports = {
   /* ==================================================== le genre words-a2 */
   {
     /* tools/content/kinds/words-a2.js : les 22 unités A2 (35 à 56), faites par la même usine que le genre words
-       (tools/content/lib/words.js). Le Split du genre words ignore ctx.ids et saute en silence une unité que le
-       cours a déjà : un id d'unité A2 égal à celui d'une unité du cours ne couperait rien, d'où le test des ids. */
+       (tools/content/lib/words.js). Le Split du genre words saute en silence une unité que le cours a déjà : un
+       id d'unité A2 égal à celui d'une unité du cours ne couperait rien, d'où le test des ids. */
     const { oneLine } = require('../lib/text');
     const K1 = require(path.join(ROOT, 'tools', 'content', 'kinds', 'words')), K2 = require(path.join(ROOT, 'tools', 'content', 'kinds', 'words-a2'));
     const fixed = u => u.samples.concat(u.must || [], u.rules || []), U = C.NL.util;
@@ -2509,9 +2635,115 @@ module.exports = {
     copyKit(WA, WB);
     same(course(WB).units.length, 14, 'une copie dont lexicon.a2.js est rempli a 14 unités : un cas qui en veut 14 casserait');
     beforeWords(WB);
-    same([course(WB).units.length, text(path.join(WB, 'src', 'content', 'lexicon.a2.js')) === K2.lexicon([]).map(l => l + '\n').join(''), /^(woordjes|gaanworden):/m.test(text(path.join(WB, 'test', 'data', 'ids.tsv')))],
+    same([course(WB).units.length, text(path.join(WB, 'src', 'content', 'lexicon.a2.js')) === K2.fileLines([]).map(l => l + '\n').join(''), /^(woordjes|gaanworden):/m.test(text(path.join(WB, 'test', 'data', 'ids.tsv')))],
       [12, true, false], 'beforeWords vide lexicon.a2.js et ôte ses lignes de ids.tsv : le cours d\'avant la tranche, 12 unités');
     console.log('  words-a2       ' + K2.UNITS.length + ' unités, ' + K2.UNITS.reduce((s, u) => s + u.target, 0) + ' slots ; Split sur le cours d\'avant, Merge de bout en bout, relancée, fixtures vidées');
+  }
+
+  /* ==================================================== la correction d'un mot fondu */
+  {
+    /* tools/content/lib/words.js, pour ses deux genres : un mot fondu se corrige par une ligne rebâtie depuis le cours
+       (D105, #130). Un Split nommé de son id du cours le coupe avec current, le mot tel que le cours le tient, dans le lot
+       de son unité. Check garde son néerlandais, article compris, et compare son sens à tout le cours sauf lui. Merge
+       récrit le lexique depuis le cours, la ligne corrigée à sa place, et laisse ids.tsv et flemish.tsv ; l'empreinte est
+       celle de l'unité, et Merge refuse un mot que le cours n'écrit plus ni comme current ni comme la ligne corrigée.
+       Une copie du dépôt dont le cours est le vrai, et un extrait des sens fait ici sous la vraie épingle. */
+    const WC = path.join(TMP, 'corrections');
+    copyKit(ROOT, WC);
+    const runWc = (script, args) => runIn(WC, script, args);
+    const SC = path.join(WC, '.cache', 'kaikki', 'senses.tsv');
+    fs.mkdirSync(path.dirname(SC), { recursive: true });
+    fs.writeFileSync(SC, '# kaikki/nl.jsonl sha256 ' + cache.PINS['kaikki/nl.jsonl'].sha256 + '\n' + ['duim\tnoun\tde\tthumb', 'tafel\tnoun\tde\ttable'].join('\n') + '\n');
+    const CC = course(WC), ctxC = { repo: WC, course: () => CC };
+    const lexC = f => path.join(WC, 'src', 'content', f), IDC = path.join(WC, 'test', 'data', 'ids.tsv'), FLC = path.join(WC, 'test', 'data', 'flemish.tsv');
+    const idsC = text(IDC), flC = text(FLC);
+
+    /* Pour chaque genre : un Split nommé de l'id du cours d'un mot fondu, un refus des ids qu'il ne coupe pas, la ligne
+       inchangée fondue sans changer un octet, puis l'anglais corrigé, qui change une ligne du lexique et rien d'autre. */
+    const correction = o => {
+      const K = require(path.join(WC, 'tools', 'content', 'kinds', o.kind)), unit = o.id.split(':')[0], u = K.UNITS.find(x => x.id === unit);
+      const dir = path.join(WC, 'drafts', o.kind), lot = path.join(dir, unit);
+      same(runWc('split.js', [WC, dir, o.id]), { code: 0, lines: [unit + ' 1'] }, o.kind + ' : un Split nommé de ' + o.id + ', un mot fondu, coupe une ligne dans le lot de son unité');
+      const inp = rowsOf(dir, unit), stampC = (inp[0] || {}).stamp;
+      same(inp, [{ id: o.id, stamp: kit.stamp(K, K.sourceOf(CC, o.id), CC.NL), copies: [], unit, n: u.n, nlName: u.nlName, name: u.name, current: o.current }],
+        o.kind + ' : la ligne porte son unité et current, « ' + o.current.nl + ' » tel que le cours le tient');
+      same(runWc('split.js', [WC, path.join(WC, 'refus', o.kind), unit + ':w99', o.other]), { code: 1, lines: [unit + ':w99', o.other].map(x => 'fail ' + o.kind + ' ' + x + ': not a row the kind\'s split cuts') },
+        o.kind + ' : un id qui n\'est pas un mot fondu du genre est refusé');
+      const was = text(lexC(o.file)), otherWas = text(lexC(o.otherFile)), row = Object.assign({}, o.current, { pos: 'noun', evidence: o.evidence });
+      draftC(lot, o.id, stampC, row);
+      same(runWc('merge.js', [WC, dir]), { code: 0, lines: ['ok ' + o.kind + ' 1 taken, 0 dropped', 'ok ' + o.file + ' 1 words corrected, 0 changed'] }, o.kind + ' : la ligne inchangée se fond');
+      same(text(lexC(o.file)) === was, true, o.kind + ' : fondue inchangée, la ligne laisse ' + o.file + ' octet pour octet');
+      draftC(lot, o.id, stampC, Object.assign({}, row, { en: o.en }));
+      same(runWc('merge.js', [WC, dir]), { code: 0, lines: ['ok ' + o.kind + ' 1 taken, 0 dropped', 'ok ' + o.file + ' 1 words corrected, 1 changed'] }, o.kind + ' : l\'anglais corrigé se fond');
+      same(changedLines(was, text(lexC(o.file))), [o.line], o.kind + ' : ' + o.file + ' ne diffère que de la ligne du mot corrigé');
+      same([text(lexC(o.otherFile)) === otherWas, text(IDC) === idsC, text(FLC) === flC], [true, true, true], o.kind + ' : ' + o.otherFile + ', ids.tsv et flemish.tsv ne changent pas');
+      return { K, dir, inp, row };
+    };
+
+    const A2 = correction({ kind: 'words-a2', file: 'lexicon.a2.js', otherFile: 'lexicon.a1c.js', id: 'lichaam:w12', other: 'wonen:w0', evidence: 'wiktionary:duim',
+      current: { nl: 'de duim', fr: 'le pouce', en: 'thumb', art: 'de' }, en: 'thumb (of the hand)', line: '      W(\'de duim\', { fr: \'le pouce\', en: \'thumb (of the hand)\' }, \'de\'),' });
+    const A2F = lexC('lexicon.a2.js'), corrected = text(A2F);
+    same(runWc('merge.js', [WC, A2.dir]), { code: 0, lines: ['ok words-a2 1 taken, 0 dropped', 'ok lexicon.a2.js 1 words corrected, 0 changed'] }, 'relancée, Merge de la correction ne change rien');
+    same(text(A2F) === corrected, true, 'relancée, Merge laisse le lexique octet pour octet');
+
+    /* Une autre correction du même mot, fondue depuis : le cours n'écrit plus ni current ni la ligne corrigée. */
+    const D2 = path.join(WC, 'seconde', 'words-a2');
+    same(runWc('split.js', [WC, D2, 'lichaam:w12']), { code: 0, lines: ['lichaam 1'] }, 'un second Split nommé coupe le mot corrigé');
+    const in2 = rowsOf(D2, 'lichaam');
+    same((in2[0] || {}).current, { nl: 'de duim', fr: 'le pouce', en: 'thumb (of the hand)', art: 'de' }, 'son current est le mot corrigé, tel que le cours le tient');
+    draftC(path.join(D2, 'lichaam'), 'lichaam:w12', (in2[0] || {}).stamp, Object.assign({}, A2.row, { en: 'thumb (digit)' }));
+    same(runWc('merge.js', [WC, D2]), { code: 0, lines: ['ok words-a2 1 taken, 0 dropped', 'ok lexicon.a2.js 1 words corrected, 1 changed'] }, 'la seconde correction se fond');
+    const moved = text(A2F);
+    same(runWc('merge.js', [WC, A2.dir]), { code: 1, lines: ['fail words-a2 -: lichaam:w12 is « de duim » { fr: \'le pouce\', en: \'thumb (digit)\' } in the course, neither its current nor its corrected row: the course moved since Split'] },
+      'Merge refuse une correction dont le mot a été corrigé autrement depuis Split');
+    same(text(A2F) === moved, true, 'refusée, Merge n\'a rien écrit');
+
+    /* Un Split qui nomme deux fois le même mot ne le coupe qu'une fois. */
+    same(runWc('split.js', [WC, path.join(WC, 'deux-fois', 'words-a2'), 'lichaam:w12', 'lichaam:w12']), { code: 0, lines: ['lichaam 1'] },
+      'un Split qui nomme deux fois lichaam:w12 ne le coupe qu\'une fois');
+
+    /* Une correction contestée deux fois, que le mainteneur écarte : Merge ne prend rien et n'écrit rien. */
+    const D3 = path.join(WC, 'ecartee', 'words-a2'), L3 = path.join(D3, 'lichaam');
+    same(runWc('split.js', [WC, D3, 'lichaam:w12']), { code: 0, lines: ['lichaam 1'] }, 'un Split nommé coupe la correction qui sera écartée');
+    const row3 = Object.assign({ id: 'lichaam:w12', stamp: (rowsOf(D3, 'lichaam')[0] || {}).stamp }, A2.row);
+    fs.mkdirSync(L3, { recursive: true });
+    put(L3, 'draft.json', [row3]);
+    put(L3, 'review.json', [{ id: 'lichaam:w12', verdict: 'dispute: the English is no clearer' }]);
+    put(L3, 'retry.json', [row3]);
+    put(L3, 'retry-review.json', [{ id: 'lichaam:w12', verdict: 'dispute: still no clearer' }]);
+    put(L3, 'disputes.md', '## lichaam:w12\nSource: lichaam\nRow: de duim\nFirst reader: dispute\n');
+    put(L3, 'rulings.json', [{ id: 'lichaam:w12', ruling: 'drop', words: 'the course keeps its word', confirmed: true, date: '2026-12-31' }]);
+    same(runWc('merge.js', [WC, D3]), { code: 0, lines: ['ok words-a2 0 taken, 1 dropped', 'ok lexicon.a2.js unchanged: no row taken'] },
+      'Merge d\'une correction écartée ne prend rien, sans refus');
+    same(text(A2F) === moved, true, 'écartée, la correction laisse le lexique octet pour octet');
+
+    /* Un mot que le cours n'a plus depuis Split (lexicon.a2.js vidé) : Merge refuse, et n'écrit rien. Une copie à elle. */
+    const WN = path.join(TMP, 'corrections-sans-mot'), DN = path.join(WN, 'drafts', 'words-a2'), A2N = path.join(WN, 'src', 'content', 'lexicon.a2.js');
+    copyKit(ROOT, WN);
+    fs.cpSync(path.join(WC, '.cache'), path.join(WN, '.cache'), { recursive: true });
+    same(runIn(WN, 'split.js', [WN, DN, 'lichaam:w12']), { code: 0, lines: ['lichaam 1'] }, 'un Split nommé coupe le mot que le cours va perdre');
+    draftC(path.join(DN, 'lichaam'), 'lichaam:w12', (rowsOf(DN, 'lichaam')[0] || {}).stamp, Object.assign({}, A2.row, { en: 'thumb (of the hand)' }));
+    beforeA2(WN);
+    const emptied = text(A2N);
+    same(runIn(WN, 'merge.js', [WN, DN]), { code: 1, lines: ['fail words-a2 -: lichaam:w12 is no longer a word of the course: the course moved since Split'] },
+      'Merge refuse une correction dont le mot n\'est plus dans le cours');
+    same(text(A2N) === emptied, true, 'refusée, Merge laisse lexicon.a2.js tel que vidé');
+
+    /* Check d'une correction : le néerlandais et l'article restent ceux du cours ; le sens se compare à tout le cours sauf le
+       mot lui-même, les mots du genre compris. */
+    const VINGER = CC.sources.find(s => s.nl === 'de vinger') || {};
+    const atC = more => A2.K.check(Object.assign({ id: 'lichaam:w12' }, A2.row, more), A2.inp[0] || {}, ctxC);
+    same([atC({}), atC({ nl: 'de vinger' }), atC({ art: 'het' }), atC({ en: 'finger' })], [[],
+      ['nl is « de vinger », and the course writes « de duim »: a correction keeps the Dutch'],
+      ['art is « het », and the course writes « de »: a correction keeps the Dutch'],
+      ['en shares a sense with ' + VINGER.id + ' « de vinger » (finger), which shares no French sense and no Dutch: give one of them another English, or the French they share']],
+      'une correction passe telle quelle, garde son néerlandais et son article, et ne prend pas l\'anglais d\'un autre mot du lexique');
+    throws(() => A2.K.write([{ id: 'lichaam:w12', row: A2.row, input: A2.inp[0] || {} }, { id: 'woordjes:s00', row: A2.row, input: { unit: 'woordjes', slot: 0 } }], ctxC),
+      /^lichaam:w12 is a correction and woordjes:s00 a new word: a Merge takes corrections or new words, never both$/, 'Merge refuse des corrections mêlées à des mots nouveaux');
+
+    correction({ kind: 'words', file: 'lexicon.a1c.js', otherFile: 'lexicon.a2.js', id: 'wonen:w0', other: 'lichaam:w12', evidence: 'wiktionary:tafel',
+      current: { nl: 'de tafel', fr: 'la table', en: 'table', art: 'de' }, en: 'table (furniture)', line: '      W(\'de tafel\', { fr: \'la table\', en: \'table (furniture)\' }, \'de\'),' });
+    console.log('  corrections    un mot de chaque lexique : Split nommé, nommé deux fois, refus, Merge inchangée, corrigée, relancée, écartée, refusée après une autre ou sans son mot');
   }
 
   /* ==================================================== la garde du lemme */
@@ -2725,7 +2957,7 @@ module.exports = {
 
     /* l, m : 6d.4 pour un lieu libre. */
     const BARE = /6d\.4/;
-    same(only(atF('sport:s20', 'sport', NOUN('restaurant', 'de')), BARE), ['« restaurant » is written bare in French and in English by the course\'s prose (' + bareAt(CF, 'restaurant') + '): test/lang.js 6d.4 would fail once the word is in the course; choose another word'],
+    same(only(atF('sport:s20', 'sport', NOUN('restaurant', 'de')), BARE), ['« restaurant » would become Dutch of the course, and ' + bareAt(CF, 'restaurant') + ' writes it bare in French and in English (test/lang.js 6d.4)'],
       'un mot libre que la prose écrit nu en deux langues est refusé (restaurant)');
     same([only(atF('sport:s13', 'sport', NOUN('restaurant', 'de'), 'restaurant'), BARE), only(atF('sport:s20', 'sport', NOUN('wafel', 'de')), BARE), only(atF('sport:s20', 'sport', NOUN('dag', 'de')), BARE)], [[], [], []],
       'un mot fixé n\'est jamais refusé par 6d.4 ; un mot libre que la prose n\'écrit pas nu, ni un mot du cours, non plus');
@@ -2758,7 +2990,7 @@ module.exports = {
     same(KF.write(three, CTXF), ['ok lexicon.a2.js 3 words in 1 units', 'ok ids.tsv 0 added', 'ok flemish.tsv 1 added'], 'une forme ôtée est remise');
     same(/(^|[^\r])\n/.test(text(FLF)), false, 'flemish.tsv gardait ses fins de ligne \\r\\n : il les garde');
     fs.writeFileSync(FLF, flBefore);
-    fs.writeFileSync(LEXF, KF.lexicon([]).map(l => l + '\n').join(''));
+    fs.writeFileSync(LEXF, KF.fileLines([]).map(l => l + '\n').join(''));
     console.log('  noms vérifiés  VERIFIED partagée, les deux plats de koken, 6d.4 pour un lieu libre, 2b, Merge de flemish.tsv');
   }
 
@@ -2931,7 +3163,7 @@ module.exports = {
 
     /* La boucle de chargement : la règle dans une unité absente lève une erreur qui nomme la règle et l'unité, et
        test/smoke.js échoue sur elle ; avec l'unité, la règle est rangée dans la liste de son unité. */
-    const withRule = unit => K.patterns([{ rule: { id: 'g-niet-geen', unit }, row: GOOD, level: 'A1' }]).map(l => l + '\n').join('');
+    const withRule = unit => K.fileLines([{ rule: { id: 'g-niet-geen', unit }, row: GOOD, level: 'A1' }]).map(l => l + '\n').join('');
     const load = (code, units) => {
       const NLs = { content: { units, patterns: [] }, gloss: { pair: g => ({ fr: g.fr, en: g.en }) } };
       new Function('NL', code)(NLs);
@@ -2968,7 +3200,16 @@ module.exports = {
     same(runGr('merge.js', [GR, E2E]), { code: 0, lines: ['ok grammar 1 taken, 0 dropped', 'ok grammar.a1c.js 1 rules in 1 units'] }, 'Merge relancée écrit la même chose');
     ok(text(GFILE) === merged, 'Merge relancée laisse le fichier à l\'identique');
     same(runGr('split.js', [GR, path.join(GR, 'apres', 'grammar')]), { code: 0, lines: ['vragen 2', 'kunnen 1', 'doen 3', 'mensen 1', 'waar 1', 'eten 1', 'cafe 1', 'wonen 1', 'kalender 1'] }, 'un second Split ne coupe plus la règle fondue');
+    /* Toutes les lignes écartées : Merge ne prend rien et n'écrit rien, que le fichier tienne une règle ou non. */
+    const DGR = path.join(GR, 'ecartee', 'grammar'), kept = text(GFILE);
+    dropped(E2E, DGR);
+    same(runGr('merge.js', [GR, DGR]), { code: 0, lines: ['ok grammar 0 taken, 1 dropped', 'ok grammar.a1c.js unchanged: no row taken'] }, 'Merge de lignes toutes écartées ne prend rien, sans refus');
+    ok(text(GFILE) === kept, 'écartée, la ligne laisse grammar.a1c.js octet pour octet, règle fondue comprise');
     fs.writeFileSync(GFILE, empty);
+    same(runGr('merge.js', [GR, DGR]), { code: 0, lines: ['ok grammar 0 taken, 1 dropped', 'ok grammar.a1c.js unchanged: no row taken'] }, 'de même, le fichier livré vide');
+    ok(text(GFILE) === empty, 'et le fichier vide reste tel que livré');
+    same(K.write([], ctxG), ['ok grammar.a1c.js unchanged: no row taken'], 'write([]) ne prend rien');
+    ok(text(GFILE) === empty, 'et laisse grammar.a1c.js tel que livré');
     console.log('  grammar        ' + K.RULES.length + ' règles, ' + new Set(K.RULES.map(r => r.unit)).size + ' unités ; chaque garde, la boucle de chargement, Merge de bout en bout, relancée, second Split');
   }
 
@@ -3000,7 +3241,7 @@ module.exports = {
     /* Le fichier livré à l'octet : les 13 règles du cours, relues puis réécrites par l'usine, redonnent grammar.a1c.js. */
     const CR = course(ROOT), shippedA1 = text(path.join(ROOT, 'src', 'content', 'grammar.a1c.js')).replace(/\r\n/g, '\n');
     const rowsA1 = K1.RULES.map(r => { const p = CR.RAW.patterns.find(x => x.id === r.id); return { rule: r, level: p.level, row: { title: p.title, rule: p.rule, nl: p.nl, fr: p.fr, en: p.en, explain: p.explain, drills: p.drills.map(d => ({ nl: d.nl, fr: d.fr, en: d.en, gap: d.gap })) } }; });
-    ok(K1.patterns(rowsA1).map(l => l + '\n').join('') === shippedA1, 'grammar écrit grammar.a1c.js à l\'octet : les 13 règles livrées, réécrites, redonnent le fichier');
+    ok(K1.fileLines(rowsA1).map(l => l + '\n').join('') === shippedA1, 'grammar écrit grammar.a1c.js à l\'octet : les 13 règles livrées, réécrites, redonnent le fichier');
 
     /* Les 29 règles : leurs ids dans l'ordre du plan, 21 unités (deux au plus chacune, de la 35 à la 55), et g-deze-die seule
        nomme gaps. L'empreinte d'une règle de grammar ne bouge pas (gaps n'y entre que pour un genre qui en nomme). */
@@ -3059,36 +3300,35 @@ module.exports = {
     /* Un mot néerlandais que la prose plus ancienne écrit nu (6d.4), un mot de QUOTE_OK qui deviendrait du cours (6d.3), « hoe lang » en
        deux mots, un u dont l'étiquette ne va pas, des chiffres qui diffèrent : refusés par Check, dans leur lot, le champ nommé. */
     const REG = (at, nl, tag) => at + '.en: « ' + nl + ' » says u and its English carries a register label: the label must be « ' + tag + ' »';
-    const chkA = chk, drillA = drillsWith;
     const SERVICE = bareAt(CA, 'service');
     const SVC = D('Die service is mooi.', 'Ce service est beau.', 'That service is beautiful.', 'service');
-    same(chkA({ drills: drillA(2, SVC) }), [PROSE_BARE('drill 3', 'service', SERVICE)], 'un trou que la prose écrit nu (service) : refusé, le mot et le champ nommés');
-    same(chkA({ nl: SVC.nl, fr: SVC.fr, en: SVC.en, drills: drillA(2, SVC) }), [PROSE_BARE('nl', 'service', SERVICE), PROSE_BARE('drill 3', 'service', SERVICE)], 'le même mot dans l\'exemple de la règle : une ligne par champ');
-    same(chkA({ drills: drillA(2, D('Die merk is mooi.', 'Cette marque est belle.', 'That brand is beautiful.', 'merk')) }), [QO('drill 3')], 'un mot de QUOTE_OK (merk) qui deviendrait du cours : refusé, 6d.3 nommé');
-    same(chkA({ drills: drillA(2, D('Die film is mooi.', 'Ce film est beau.', 'That film is beautiful.', 'film')) }), [], 'un mot de SHARED_OK (film) n\'est pas refusé');
-    same(chkA({ drills: drillA(2, D('Die tafel is mooi.', 'Cette table est belle.', 'That table is beautiful.', 'tafel')) }), [], 'un mot que le cours enseigne (tafel) n\'est pas refusé');
+    same(chk({ drills: drillsWith(2, SVC) }), [PROSE_BARE('drill 3', 'service', SERVICE)], 'un trou que la prose écrit nu (service) : refusé, le mot et le champ nommés');
+    same(chk({ nl: SVC.nl, fr: SVC.fr, en: SVC.en, drills: drillsWith(2, SVC) }), [PROSE_BARE('nl', 'service', SERVICE), PROSE_BARE('drill 3', 'service', SERVICE)], 'le même mot dans l\'exemple de la règle : une ligne par champ');
+    same(chk({ drills: drillsWith(2, D('Die merk is mooi.', 'Cette marque est belle.', 'That brand is beautiful.', 'merk')) }), [QO('drill 3')], 'un mot de QUOTE_OK (merk) qui deviendrait du cours : refusé, 6d.3 nommé');
+    same(chk({ drills: drillsWith(2, D('Die film is mooi.', 'Ce film est beau.', 'That film is beautiful.', 'film')) }), [], 'un mot de SHARED_OK (film) n\'est pas refusé');
+    same(chk({ drills: drillsWith(2, D('Die tafel is mooi.', 'Cette table est belle.', 'That table is beautiful.', 'tafel')) }), [], 'un mot que le cours enseigne (tafel) n\'est pas refusé');
     same(rowsA1.map(x => K1.check(x.row, { id: x.rule.id, unit: x.rule.unit, n: x.rule.n }, ctxA).filter(w => /6d\.[34]|hoe lang|register label|different digits/.test(w))), rowsA1.map(() => []),
       'les 13 règles d\'A1 ne sont refusées par aucune de ces gardes');
     const HL = D('Hoe lang is dat al zo?', 'Depuis quand est-ce ainsi ?', 'How long has that been so?', 'lang');
-    same(chkA({ drills: drillA(2, HL) }), [HOE('drill 3.nl')], '« hoe lang » en deux mots dans un exercice : refusé');
-    same(chkA({ drills: drillA(2, Object.assign({}, HL, { fr: 'Depuis combien de temps (hoe lang) ?' })) }), [HOE('drill 3.nl'), HOE('drill 3.fr')], '« hoe lang » dans le français aussi : une ligne par champ');
-    same(chkA({ drills: drillA(2, Object.assign({}, HL, { nl: 'Hoelang is dat al zo?', gap: 'Hoelang' })) }), [], '« hoelang » en un mot n\'est pas refusé');
+    same(chk({ drills: drillsWith(2, HL) }), [HOE('drill 3.nl')], '« hoe lang » en deux mots dans un exercice : refusé');
+    same(chk({ drills: drillsWith(2, Object.assign({}, HL, { fr: 'Depuis combien de temps (hoe lang) ?' })) }), [HOE('drill 3.nl'), HOE('drill 3.fr')], '« hoe lang » dans le français aussi : une ligne par champ');
+    same(chk({ drills: drillsWith(2, Object.assign({}, HL, { nl: 'Hoelang is dat al zo?', gap: 'Hoelang' })) }), [], '« hoelang » en un mot n\'est pas refusé');
     const dU = D('Hebt u tijd?', 'Tu as le temps ?', 'Do you have time? (formal)', 'tijd');
-    same(chkA({ drills: drillA(2, dU) }), [REG('drill 3', 'Hebt u tijd?', '(informal, Flemish u)')], 'un u tutoyé dont l\'anglais dit « (formal) » : refusé, le champ nommé');
-    same(chkA({ nl: dU.nl, fr: dU.fr, en: dU.en }), [REG('nl', 'Hebt u tijd?', '(informal, Flemish u)')], 'le même u dans l\'exemple de la règle');
-    same(chkA({ drills: drillA(2, Object.assign({}, dU, { en: 'Do you have time? (informal, Flemish u)' })) }), [], 'le bon libellé n\'est pas refusé');
-    same(chkA({ title: { fr: GOOD.title.fr + ' 2', en: GOOD.title.en } }), ['title: fr and en hold different digits or {…} tokens'], 'des chiffres qui diffèrent entre fr et en dans title : refusé');
+    same(chk({ drills: drillsWith(2, dU) }), [REG('drill 3', 'Hebt u tijd?', '(informal, Flemish u)')], 'un u tutoyé dont l\'anglais dit « (formal) » : refusé, le champ nommé');
+    same(chk({ nl: dU.nl, fr: dU.fr, en: dU.en }), [REG('nl', 'Hebt u tijd?', '(informal, Flemish u)')], 'le même u dans l\'exemple de la règle');
+    same(chk({ drills: drillsWith(2, Object.assign({}, dU, { en: 'Do you have time? (informal, Flemish u)' })) }), [], 'le bon libellé n\'est pas refusé');
+    same(chk({ title: { fr: GOOD.title.fr + ' 2', en: GOOD.title.en } }), ['title: fr and en hold different digits or {…} tokens'], 'des chiffres qui diffèrent entre fr et en dans title : refusé');
     /* Chaque champ que les gardes lisent a son propre test : « hoe lang » dans title, rule, explain (fr et en) et dans le trou d'un exercice,
        des chiffres qui diffèrent dans title, rule et explain. */
     const HOEONLY = r => r.filter(x => /writes « hoe lang »/.test(x));
     ['title', 'rule', 'explain'].forEach(f => ['fr', 'en'].forEach(l => {
       const v = Object.assign({}, GOOD[f]); v[l] += ' hoe lang';
-      same(HOEONLY(chkA({ [f]: v })), [HOE(f + '.' + l)], '« hoe lang » dans ' + f + '.' + l + ' : refusé, le champ nommé');
+      same(HOEONLY(chk({ [f]: v })), [HOE(f + '.' + l)], '« hoe lang » dans ' + f + '.' + l + ' : refusé, le champ nommé');
     }));
-    same(HOEONLY(chkA({ drills: drillA(2, Object.assign({}, HL, { nl: 'Hoelang is dat al zo?', gap: 'hoe lang' })) })), [HOE('drill 3.gap')], '« hoe lang » dans le trou de l’exercice : refusé');
+    same(HOEONLY(chk({ drills: drillsWith(2, Object.assign({}, HL, { nl: 'Hoelang is dat al zo?', gap: 'hoe lang' })) })), [HOE('drill 3.gap')], '« hoe lang » dans le trou de l’exercice : refusé');
     ['title', 'rule', 'explain'].forEach(f => {
       const v = { fr: GOOD[f].fr + ' 2', en: GOOD[f].en };
-      same(chkA({ [f]: v }).filter(x => /different digits/.test(x)), [f + ': fr and en hold different digits or {…} tokens'], 'des chiffres qui diffèrent entre fr et en dans ' + f + ' : refusé');
+      same(chk({ [f]: v }).filter(x => /different digits/.test(x)), [f + ': fr and en hold different digits or {…} tokens'], 'des chiffres qui diffèrent entre fr et en dans ' + f + ' : refusé');
     });
 
     /* Un id que grammar.js ou grammar.a1c.js écrit déjà, et une unité que le cours n'a pas : chaque cas est une copie dont on change le genre. */
@@ -3109,7 +3349,7 @@ module.exports = {
 
     /* La boucle de chargement : la règle dans une unité absente lève une erreur qui nomme le fichier, la règle et l'unité ;
        avec l'unité, la règle est ajoutée aux patterns, au niveau A2, et rangée dans la liste de son unité. */
-    const withRule = unit => K.patterns([{ rule: { id: 'g-deze-die', unit }, row: GOOD, level: 'A2' }]).map(l => l + '\n').join('');
+    const withRule = unit => K.fileLines([{ rule: { id: 'g-deze-die', unit }, row: GOOD, level: 'A2' }]).map(l => l + '\n').join('');
     const load = (code, units) => {
       const NLs = { content: { units, patterns: [] }, gloss: { pair: g => ({ fr: g.fr, en: g.en }) } };
       new Function('NL', code)(NLs);
@@ -3122,7 +3362,7 @@ module.exports = {
     /* De bout en bout, une règle : write([]) laisse le fichier livré ; rédigée et relue, check.js, Merge, le fichier récrit et chargé,
        Merge relancée, un second Split ; write refuse une règle fondue que nulle ligne prise n'écrit. */
     const GFILE = path.join(GA, 'src', 'content', 'grammar.a2.js'), empty = text(GFILE);
-    same([K.write([], ctxA), text(GFILE) === empty], [['ok grammar.a2.js 0 rules in 0 units'], true], 'write([]) laisse grammar.a2.js tel que livré');
+    same([K.write([], ctxA), text(GFILE) === empty], [['ok grammar.a2.js unchanged: no row taken'], true], 'write([]) laisse grammar.a2.js tel que livré');
     const E2E = path.join(GA, 'bout-en-bout', 'grammar-a2');
     same(runGa('split.js', [GA, E2E, 'g-deze-die']), { code: 0, lines: ['woordjes 1'] }, 'Split nommé coupe une règle');
     const dir = path.join(E2E, 'woordjes'), inp = JSON.parse(text(path.join(dir, 'input.json')));
@@ -3140,7 +3380,13 @@ module.exports = {
     const after = runGa('split.js', [GA, path.join(GA, 'apres', 'grammar-a2')]);
     same([after.code, after.lines.length, after.lines.some(l => /^woordjes /.test(l))], [0, 20, false], 'un second Split ne coupe plus la règle fondue');
     throws(() => K.write([{ id: 'g-scheidbaar-ge', row: GOOD }], { repo: GA, course: () => CM }), /^grammar\.a2\.js holds the rule g-deze-die, and no taken row writes it: Merge rewrites the file whole$/, 'Merge refuse une règle fondue que nulle ligne prise n\'écrit');
+    const DGA = path.join(GA, 'ecartee', 'grammar-a2'), keptA = text(GFILE);
+    dropped(E2E, DGA);
+    same(runGa('merge.js', [GA, DGA]), { code: 0, lines: ['ok grammar-a2 0 taken, 1 dropped', 'ok grammar.a2.js unchanged: no row taken'] }, 'Merge de lignes toutes écartées ne prend rien, sans refus');
+    ok(text(GFILE) === keptA, 'écartée, la ligne laisse grammar.a2.js octet pour octet, règle fondue comprise');
     fs.writeFileSync(GFILE, empty);
+    same(runGa('merge.js', [GA, DGA]), { code: 0, lines: ['ok grammar-a2 0 taken, 1 dropped', 'ok grammar.a2.js unchanged: no row taken'] }, 'de même, le fichier livré vide');
+    ok(text(GFILE) === empty, 'et le fichier vide reste tel que livré');
     console.log('  grammar-a2     ' + K.RULES.length + ' règles, ' + new Set(K.RULES.map(r => r.unit)).size + ' unités ; l\'usine de grammar à l\'octet, gaps, id fixé, boucle de chargement, Merge de bout en bout');
   }
 
@@ -3250,7 +3496,7 @@ module.exports = {
       'edited is for a translation that is not Tatoeba\'s, and every linked one is taken as written'], 'un u glosé you sans son étiquette, non ; edited sans traduction changée, non');
     same(whyP(withP(2, take(504)), ROW), ['phrase 3 « wie is dat » repeats phrase 2'], 'deux fois la même phrase, à la casse et à la ponctuation près, non');
     same(whyP(withP(3, { en: 'When is that at 3?' }), ROW), ['phrase 4: en and fr do not hold the same digits'], 'les mêmes chiffres en fr et en en (test/content.js 6)');
-    same(whyP(withP(3, { fr: 'C\'est quand ?' }), ROW), ['phrase 4: a written fr writes a straight apostrophe « \' »: write « ’ »'], 'un côté écrit pour le cours prend l\'apostrophe « ’ », comme le cours');
+    same(whyP(withP(3, { fr: 'C\'est quand ?' }), ROW), ['phrase 4: fr, written or edited for the course, writes a straight apostrophe « \' »: write « ’ »'], 'un côté écrit pour le cours prend l\'apostrophe « ’ », comme le cours');
     same(whyP(withP(3, { fr: 'Quand vient Tom ?' }), ROW), ['phrase 4: en and fr name no one by default and hold no {…} token'], 'ni nom par défaut ni jeton dans les sens');
     same(whyP(withP(2, take(511, { en: 'How is the family?' })), ROW), ['phrase 3: en « How is the family? » shares a sense with familie:p3 « Hoe gaat het met de familie? » (How is the family?), which shares no French sense and no Dutch: give one of them another English, or the French they share'],
       'un anglais qu\'un élément dit déjà sans sens français commun, non (bySense, test/content.js)');
@@ -3267,7 +3513,7 @@ module.exports = {
       'la lecture entière : une traduction écrite pour le cours avant une changée (D15, D17), rien sinon');
 
     /* Le fichier : l'unité absente lève une erreur qui la nomme ; présente, ses phrases y sont rangées, avec src. */
-    const withUnit = unit => K.file([{ unit, phrases: GOODP }]).map(l => l + '\n').join('');
+    const withUnit = unit => K.fileLines([{ unit, phrases: GOODP }]).map(l => l + '\n').join('');
     const loadP = (code, units) => { const NLs = { content: { units }, gloss: { pair: g => ({ fr: g.fr, en: g.en }) } }; new Function('NL', code)(NLs); return NLs.content; };
     throws(() => loadP(withUnit('zzz'), [{ id: 'vragen', phrases: [] }]), /phrases\.a1c\.js : les phrases de l’unité « zzz »/, 'le chargement lève une erreur qui nomme l\'unité');
     same(loadP(withUnit('vragen'), [{ id: 'vragen', phrases: [] }]).units[0].phrases.map(p => [p.kind, p.nl, p.fr, p.en, p.src]).slice(0, 2),
@@ -3336,7 +3582,7 @@ module.exports = {
     same([K.UNITS.length, K.HEADER.join('\n').indexOf('phrases.a2.js') > 0, K.HEADER.join('\n').indexOf('phrases.a1c.js'), K.HEADER[0].indexOf('unités 35 à 56') > 0], [22, true, -1, true],
       'l\'en-tête du fichier nomme phrases.a2.js et les unités 35 à 56, jamais phrases.a1c.js');
     same([K.PHRASES, K.TILES, K.MAX, K.PER_BATCH, K.CREDITS], [5, { min: 3, max: 8 }, 40, 6, 'unit\tnld\tnld_owner\teng\teng_owner\tfra\tfra_owner\tadapted'], 'les mêmes mesures que le genre phrases');
-    ok(text(PAFILE).replace(/\r\n/g, '\n') === K.file([]).map(l => l + '\n').join(''), 'phrases.a2.js vidé : l\'en-tête, les deux aides et rien d\'autre');
+    ok(text(PAFILE).replace(/\r\n/g, '\n') === K.fileLines([]).map(l => l + '\n').join(''), 'phrases.a2.js vidé : l\'en-tête, les deux aides et rien d\'autre');
     same(text(PACREDITS).split(/\r?\n/).filter(l => l && l[0] !== '#'), [K.CREDITS], 'docs/attribution/tatoeba-phrases.a2.tsv : ses commentaires et son en-tête, aucune ligne avant la première fusion');
     same(text(path.join(ROOT, 'docs', 'attribution', 'tatoeba-phrases.a2.tsv')).split(/\r?\n/).filter(l => l[0] === '#').join(' ').indexOf('phrases-a2') > 0, true, 'le crédit d\'A2 nomme son genre');
     same(CA.units.filter(u => u.n >= 35).every(u => (u.phrases || []).length === 0), true, 'le fichier vide ne change rien au cours : aucune unité 35 à 56 n\'a de phrase');
@@ -3345,7 +3591,7 @@ module.exports = {
        cours du dépôt (chaque unité d'A1 a ses phrases), ne lit pas l'extrait, que ni une copie fraîche ni la CI n'ont. */
     const unitsA1 = K1.UNITS.map(u => ({ unit: u.id, phrases: CA.units.find(x => x.id === u.id).phrases.map(p => ({ nl: p.nl, fr: p.fr, en: p.en, src: p.src })) }));
     same(unitsA1.length, 22, 'le genre phrases a toujours ses 22 unités');
-    ok(K1.file(unitsA1).map(l => l + '\n').join('') === text(path.join(ROOT, 'src', 'content', 'phrases.a1c.js')).replace(/\r\n/g, '\n'), 'le genre phrases, par l\'usine, récrit src/content/phrases.a1c.js à l\'octet près');
+    ok(K1.fileLines(unitsA1).map(l => l + '\n').join('') === text(path.join(ROOT, 'src', 'content', 'phrases.a1c.js')).replace(/\r\n/g, '\n'), 'le genre phrases, par l\'usine, récrit src/content/phrases.a1c.js à l\'octet près');
     const REALP = copyKit(ROOT, path.join(TMP, 'frasen-reel'));
     same(runIn(REALP, 'split.js', [REALP, path.join(REALP, 'drafts', 'phrases')]), { code: 0, lines: [] }, 'sur le cours du dépôt, Split phrases ne coupe rien : aucune unité d\'A1 n\'est sans phrase, et l\'extrait n\'est pas lu');
 
@@ -3413,7 +3659,7 @@ module.exports = {
     same(whyA(withA(3, { fr: 'La maison est là.' }), ROWA), [], 'terminé par un point, il passe : l\'article reste');
 
     /* Le fichier : l'unité absente lève une erreur qui la nomme (phrases.a2.js, jamais phrases.a1c.js). */
-    const withUnit = unit => K.file([{ unit, phrases: GOODA }]).map(l => l + '\n').join('');
+    const withUnit = unit => K.fileLines([{ unit, phrases: GOODA }]).map(l => l + '\n').join('');
     const loadA = (code, units) => { const NLs = { content: { units }, gloss: { pair: g => ({ fr: g.fr, en: g.en }) } }; new Function('NL', code)(NLs); return NLs.content; };
     throws(() => loadA(withUnit('zzz'), [{ id: 'woordjes', phrases: [] }]), /phrases\.a2\.js : les phrases de l’unité « zzz »/, 'le chargement lève une erreur qui nomme l\'unité et phrases.a2.js');
     same(loadA(withUnit('woordjes'), [{ id: 'woordjes', phrases: [] }]).units[0].phrases.map(p => p.src), [903, 901, 904, 905, 906], 'avec son unité, chaque phrase est rangée dans sa liste, avec son numéro');
@@ -3481,6 +3727,310 @@ module.exports = {
     console.log('  phrases-a2     22 unités, 4 lots ; l\'usine, A1 à l\'octet près, une phrase une ligne, les gardes de Check, le chargement, Merge de bout en bout, relancée, second Split, le crédit');
   }
 
+  /* ==================================================== la correction d'une phrase fondue */
+  {
+    /* tools/content/kinds/examples.js : une phrase d'exemple fondue se corrige par une ligne rebâtie depuis le cours (D105,
+       #191). Un Split nommé coupe un mot qui a ses phrases sourcées avec current, sa liste telle que src/content/sourced.js la
+       tient, et ses candidates tiennent toujours les phrases de Tatoeba de current ; un mot dont les phrases sont écrites à la
+       main (src/content/examples.js) ne se coupe pas. Merge remplace la liste, skip la laisse, et le crédit ne change que dans
+       les lignes du mot. L'empreinte ne couvre pas les phrases sourcées : Merge refuse un mot dont le cours ne tient plus ni
+       current ni la liste corrigée. Les genres examples-gen, phrases et phrases-a2 suivent la même règle, et un côté que le
+       cours écrit ou change prend « ’ » (D109, #192). Une copie du dépôt dont le cours est le vrai, sauf les mots et l'unité
+       que ces contrôles corrigent, remis à ce qu'ils tenaient avant la fusion des corrections du plan 7 : la fusion du vrai
+       cours ne les fait pas bouger. Et un extrait de Tatoeba fait ici, sous les vraies épingles, des phrases que les
+       corrections lisent. */
+    const WP = path.join(TMP, 'corrections-phrases');
+    copyKit(ROOT, WP, KIT.concat('docs/attribution'));
+    const runWp = (script, args) => runIn(WP, script, args);
+    const KE = require(path.join(WP, 'tools', 'content', 'kinds', 'examples'));
+    const KP = require(path.join(WP, 'tools', 'content', 'kinds', 'phrases'));
+    const SRCW = path.join(WP, 'src', 'content', 'sourced.js'), CREDW = path.join(WP, 'docs', 'attribution', 'tatoeba.tsv');
+    const PHW = path.join(WP, 'src', 'content', 'phrases.a1c.js'), PCRW = path.join(WP, 'docs', 'attribution', 'tatoeba-phrases.tsv'), IDW = path.join(WP, 'test', 'data', 'ids.tsv');
+    const PHA = path.join(WP, 'src', 'content', 'phrases.a2.js'), PCRA = path.join(WP, 'docs', 'attribution', 'tatoeba-phrases.a2.tsv');
+    /* Les phrases d'une unité telles que le fichier du genre les écrit. */
+    const phrasesOf = (C, unit) => C.units.find(u => u.id === unit).phrases.map(p => ({ nl: p.nl, fr: p.fr, en: p.en, src: p.src }));
+    const REIS = [{ nl: 'Ik ben toerist.', fr: 'Je suis touriste.', en: 'I\'m a tourist.', src: 514770 },
+      { nl: 'Neem een taxi naar het hotel.', fr: 'Prenez un taxi jusqu\'à l\'hôtel.', en: 'Take a taxi to the hotel.', src: 377869 },
+      { nl: 'Dit is mijn kamer.', fr: 'Voici ma chambre.', en: 'This is my room.', src: 7904231 },
+      { nl: 'Reis je alleen?', fr: 'Voyages-tu seul ?', en: 'Are you traveling alone?', src: 11872634 },
+      { nl: 'Mag ik uw paspoort, alstublieft?', fr: 'Puis-je voir votre passeport s\'il vous plaît ?', en: 'May I see your passport, please? (formal)', src: 638476 }];
+    /* phrases.a1c.js récrit, les phrases d'unit remises à phrases, celles des autres unités telles que le cours les tient. */
+    const eolPh = /\r\n/.test(text(PHW)) ? '\r\n' : '\n';
+    const pinPhrases = (unit, phrases) => {
+      const C = course(WP);
+      fs.writeFileSync(PHW, KP.fileLines(KP.UNITS.map(u => ({ unit: u.id, phrases: u.id === unit ? phrases : phrasesOf(C, u.id) }))).map(l => l + eolPh).join(''));
+    };
+    pinPhrases('reis', REIS);
+    const ELF = { nl: 'Ik kom vandaag om elf uur.', fr: 'Je viens aujourd\'hui à onze heures.', en: 'I am coming at eleven o\'clock today.', gap: 'elf', src: 'gen' };
+    table.update(SRCW, { elf: [ELF] });
+    /* Les lignes d'un mot (ou d'une unité) dans un crédit rangé par mot, remises à lines, à leur place. */
+    const creditOf = (file, word, lines) => {
+      const all = text(file).split(/\r?\n/), eol = /\r\n/.test(text(file)) ? '\r\n' : '\n', mine = l => l.split('\t')[0] === word, at = all.findIndex(mine);
+      fs.writeFileSync(file, all.slice(0, at).concat(lines, all.slice(at).filter(l => !mine(l))).join(eol));
+    };
+    /* Les lignes de crédit de reis telles que ses cinq phrases les tenaient, avec les liens que l'extrait ci-dessous donne. */
+    creditOf(PCRW, 'reis', ['reis\t514770\tPaulP\t3856063\tCK\t514787\tMicsmithel\t-', 'reis\t377869\tDorenda\t33354\tBlaz\t338443\tSprachprofi\t-',
+      'reis\t7904231\tMarijnKp\t1273375\tCK\t1272734\tsacredceltic\t-', 'reis\t11872634\tSlam4\t6630731\tHybrid\t6632895\tGB3\t-',
+      'reis\t638476\tCitrine\t35267\tCK\t431727\tEdouard\ten fr']);
+    /* Le nombre de lignes d'un crédit, ni « # » ni l'en-tête des colonnes. */
+    const creditRows = (file, header) => text(file).split(/\r?\n/).filter(l => l && l[0] !== '#' && l !== header).length;
+    const MIDDAG = [{ nl: 'Het was heel heet deze middag.', fr: 'Il a fait très chaud cet après-midi.', en: 'It was very hot this afternoon.', gap: 'middag', src: 1622171 },
+      { nl: 'Heb je morgen middag iets te doen?', fr: 'Tu es occupé demain après-midi ?', en: 'Are you busy tomorrow afternoon?', gap: 'middag', src: 7275276 }];
+    table.update(SRCW, { 'de middag': MIDDAG });
+    creditOf(CREDW, 'de middag', ['de middag\t1622171\tGlobetrotter\t242543\tCK\t6461312\tAiji\t-', 'de middag\t7275276\tPaulP\t323148\tCK\t1009631\telgranjuego\t-']);
+    const tatoebaW = require(path.join(WP, 'tools', 'content', 'tatoeba'));
+    fs.mkdirSync(path.join(WP, '.cache', 'tatoeba'), { recursive: true });
+    fs.writeFileSync(path.join(WP, '.cache', 'tatoeba', 'extract.tsv'), ['# ' + tatoebaW.KEYS.map(k => k + ' ' + cache.PINS[k].sha256).join(' '),
+      'nld\t847797\tVulgaris\t0\tHet was bijna middag.\t33292\t',
+      'nld\t1622171\tGlobetrotter\t1\tHet was heel heet deze middag.\t242543\t6461312,6461313',
+      'nld\t7118926\tMicsmithel\t1\tEr is geen stroom meer.\t\t4322695',
+      'nld\t7275276\tPaulP\t1\tHeb je morgen middag iets te doen?\t323148\t1009631',
+      'nld\t10299580\tMicsmithel\t1\tHij is tegen de middag terug.\t\t8685255',
+      'eng\t33292\tCK\tIt was nearly noon.', 'eng\t242543\tCK\tIt was very hot this afternoon.', 'eng\t323148\tCK\tAre you busy tomorrow afternoon?',
+      'fra\t1009631\telgranjuego\tTu es occupé demain après-midi ?', 'fra\t4322695\tgillux\tY a plus de jus.', 'fra\t6461312\tAiji\tIl a fait très chaud cet après-midi.',
+      'fra\t6461313\tAiji\tIl faisait très chaud cette après-midi.', 'fra\t8685255\tJulien_PDC\tIl revient pour midi.',
+      /* reis, l'unité 32, et woordjes, la 35 : leurs cinq phrases, avec les traductions que leur crédit nomme. */
+      'nld\t514770\tPaulP\t1\tIk ben toerist.\t3856063\t514787', 'nld\t377869\tDorenda\t1\tNeem een taxi naar het hotel.\t33354\t338443',
+      'nld\t7904231\tMarijnKp\t1\tDit is mijn kamer.\t1273375\t1272734', 'nld\t11872634\tSlam4\t1\tReis je alleen?\t6630731\t6632895',
+      'nld\t638476\tCitrine\t1\tMag ik uw paspoort, alstublieft?\t35267\t431727',
+      'eng\t3856063\tCK\tI\'m a tourist.', 'eng\t33354\tBlaz\tTake a taxi to the hotel.', 'eng\t1273375\tCK\tThis is my room.', 'eng\t6630731\tHybrid\tAre you traveling alone?',
+      'eng\t35267\tCK\tMay I see your passport, please?',
+      'fra\t514787\tMicsmithel\tJe suis touriste.', 'fra\t338443\tSprachprofi\tPrenez un taxi jusqu\'à l\'hôtel.', 'fra\t1272734\tsacredceltic\tVoici ma chambre.',
+      'fra\t6632895\tGB3\tVoyages-tu seul ?', 'fra\t431727\tEdouard\tPuis-je voir votre passeport s\'il vous plait ?',
+      'nld\t4722699\tOpenSystemenHOGent\t1\tWacht gewoon even.\t4719524\t810281', 'nld\t7918776\tPaulP\t1\tKennen jullie hen?\t3913979\t8974660',
+      'nld\t3218834\tsimonbr\t1\tDeze zijn van mij.\t2252705\t3252106', 'nld\t8591550\tMicsmithel\t1\tWanneer komt die aan?\t280089\t4901031',
+      'nld\t13147100\tPaulP\t1\tDat had ik nu net nodig.\t749589\t2217937',
+      'eng\t4719524\tdhirensahu\tJust wait a little while.', 'eng\t3913979\tCH\tDo you guys know them?', 'eng\t2252705\tCK\tThese are mine.', 'eng\t280089\tCK\tWhen does it arrive?',
+      'eng\t749589\tSerhiy\tThat\'s just what I needed.',
+      'fra\t810281\tsacredceltic\tAttends une minute.', 'fra\t8974660\tMicsmithel\tLes connaissez-vous ?', 'fra\t3252106\tsacredceltic\tCe sont les miens.',
+      'fra\t4901031\tsacredceltic\tQuand arrive-t-il ?', 'fra\t2217937\tsacredceltic\tC\'est précisément ce qu\'il me fallait.',
+      /* Trois phrases faites ici, sous des numéros que Tatoeba n'a pas : deux trop longues (plus de 8 tuiles), que les
+         classements écartent, l'une pour « de middag », l'autre pour reis ; et une que le classement garde pour « verstaan »,
+         un mot aux phrases écrites à la main. */
+      'nld\t90000001\tanna\t1\tHet was deze middag heel erg heet in de grote stad bij ons.\t\t',
+      'nld\t90000002\tanna\t1\tDit is mijn kamer in het hotel bij de zee en de haven.\t\t',
+      'nld\t90000003\tanna\t1\tIk kan u niet verstaan.\t\t'].join('\n') + '\n');
+    const CW = course(WP), kindE = kit.loadKind(WP, 'examples');
+
+    /* Split nommé : tijdstip:w5, « de middag », que Tatoeba montrait l'après-midi (#191) ; un mot aux phrases écrites à la main, non. */
+    const DX = path.join(WP, 'drafts', 'examples'), LX = path.join(DX, 'tijdstip');
+    same(runWp('split.js', [WP, DX, 'tijdstip:w5']), { code: 0, lines: ['tijdstip 1'] }, 'examples : un Split nommé de tijdstip:w5, un mot qui a ses phrases sourcées, le coupe');
+    const inX = rowsOf(DX, 'tijdstip'), rowX = inX[0] || {};
+    same([Object.keys(rowX), rowX.stamp === kit.stamp(kindE, CW.byId('tijdstip:w5'), CW.NL), rowX.current],
+      [['id', 'stamp', 'copies', 'nl', 'unit', 'art', 'meaning', 'current', 'candidates'], true, MIDDAG], 'examples : la ligne porte current, les deux phrases de « de middag » telles que sourced.js les tient');
+    same((rowX.candidates || []).map(c => c.id), [1622171, 7275276, 847797, 10299580], 'examples : ses candidates tiennent les phrases de current et les deux du midi, 847797 et 10299580');
+    /* L'extrait a une phrase que le classement garde pour « verstaan » (90000003) : seule la garde des phrases écrites à la
+       main le refuse. */
+    same(runWp('split.js', [WP, path.join(WP, 'refus', 'examples'), 'overleven:w16']), { code: 1, lines: ['fail examples overleven:w16: not a row the kind\'s split cuts'] },
+      'examples : un mot dont les phrases sont écrites à la main (src/content/examples.js, « verstaan ») ne se coupe pas, même avec une candidate');
+
+    /* Merge : les deux phrases du midi remplacent les deux de l'après-midi ; sourced.js ne change que d'une ligne, le crédit que
+       des lignes du mot ; relancée, rien. */
+    const NOON = [{ src: 847797, nl: 'Het was bijna middag.', gap: 'middag', en: 'It was nearly noon.', enSrc: 33292, fr: 'Il était presque midi.', frSrc: null },
+      { src: 10299580, nl: 'Hij is tegen de middag terug.', gap: 'middag', en: 'He will be back around noon.', enSrc: null, fr: 'Il revient pour midi.', frSrc: 8685255 }];
+    draftC(LX, 'tijdstip:w5', rowX.stamp, { sentences: NOON });
+    same(runWp('check.js', [LX]), { code: 0, lines: ['ok input.json 1 rows', 'ok draft.json 1 rows', 'ok review.json 1 keep, 0 dispute'] }, 'examples : la correction passe Check');
+    const srcWas = text(SRCW), credWas = text(CREDW), nCred = creditRows(CREDW, KE.CREDITS);
+    const MERGED_X = ['ok examples 1 taken, 0 dropped', 'ok sourced.js 1 set, 0 removed', 'ok tatoeba.tsv ' + nCred + ' rows'];
+    same(runWp('merge.js', [WP, DX]), { code: 0, lines: MERGED_X }, 'examples : la correction se fond');
+    same(changedLines(srcWas, text(SRCW)), ['  \'de middag\': [{ nl: \'Het was bijna middag.\', fr: \'Il était presque midi.\', en: \'It was nearly noon.\', gap: \'middag\', src: 847797 }, ' +
+      '{ nl: \'Hij is tegen de middag terug.\', fr: \'Il revient pour midi.\', en: \'He will be back around noon.\', gap: \'middag\', src: 10299580 }],'], 'examples : sourced.js ne diffère que de la ligne de « de middag »');
+    same(changedLines(credWas, text(CREDW)), ['de middag\t847797\tVulgaris\t33292\tCK\t-\t-\tfr', 'de middag\t10299580\tMicsmithel\t-\t-\t8685255\tJulien_PDC\ten'],
+      'examples : le crédit ne change que dans les lignes de « de middag »');
+    const srcFixed = text(SRCW), credFixed = text(CREDW);
+    same(runWp('merge.js', [WP, DX]), { code: 0, lines: MERGED_X }, 'examples : relancée, Merge de la correction se fond encore');
+    same([text(SRCW) === srcFixed, text(CREDW) === credFixed], [true, true], 'examples : relancée, Merge laisse sourced.js et le crédit octet pour octet');
+
+    /* skip : la ligne d'une correction sans phrase laisse l'entrée telle qu'elle est. */
+    const DS = path.join(WP, 'garde', 'examples');
+    same(runWp('split.js', [WP, DS, 'tijdstip:w5']), { code: 0, lines: ['tijdstip 1'] }, 'examples : un second Split nommé coupe le mot corrigé');
+    const inS = rowsOf(DS, 'tijdstip');
+    same((inS[0] || {}).current, NOON.map(d => ({ nl: d.nl, fr: d.fr, en: d.en, gap: d.gap, src: d.src })), 'examples : son current est la liste corrigée, telle que le cours la tient');
+    draftC(path.join(DS, 'tijdstip'), 'tijdstip:w5', (inS[0] || {}).stamp, { sentences: [], skip: 'the course keeps its two noon sentences' });
+    /* Le crédit n'est récrit que si une phrase est prise : une ligne que sourced.js ne tient pas (celle d'un autre) reste. */
+    fs.writeFileSync(CREDW, credFixed + 'orphan\t1\tsomeone\t-\t-\t-\t-\t-' + (/\r\n/.test(credFixed) ? '\r\n' : '\n'));
+    const credOrphan = text(CREDW);
+    same(runWp('merge.js', [WP, DS]), { code: 0, lines: ['ok examples 1 taken, 0 dropped', 'ok sourced.js 0 set, 0 removed', 'ok tatoeba.tsv unchanged: no sentence taken'] }, 'examples : une correction sans phrase (skip) se fond');
+    same([text(SRCW) === srcFixed, text(CREDW) === credOrphan], [true, true], "examples : skip laisse l'entrée, sourced.js et le crédit octet pour octet, même avec une ligne que sourced.js ne tient pas");
+    fs.writeFileSync(CREDW, credFixed);
+
+    /* Une autre correction du même mot, fondue depuis : le cours ne tient plus ni current ni la liste corrigée du premier lot. */
+    const D2X = path.join(WP, 'seconde', 'examples');
+    same(runWp('split.js', [WP, D2X, 'tijdstip:w5']), { code: 0, lines: ['tijdstip 1'] }, 'examples : un troisième Split nommé coupe le mot corrigé');
+    draftC(path.join(D2X, 'tijdstip'), 'tijdstip:w5', (rowsOf(D2X, 'tijdstip')[0] || {}).stamp, { sentences: NOON.slice(0, 1) });
+    same(runWp('merge.js', [WP, D2X]), { code: 0, lines: ['ok examples 1 taken, 0 dropped', 'ok sourced.js 1 set, 0 removed', 'ok tatoeba.tsv ' + (nCred - 1) + ' rows'] }, 'examples : l\'autre correction se fond');
+    const srcMoved = text(SRCW), credMoved = text(CREDW);
+    same(runWp('merge.js', [WP, DX]), { code: 1, lines: ['fail examples -: tijdstip:w5 « de middag » has « Het was bijna middag. » in the course, neither its current nor its corrected sentences: the course moved since Split'] },
+      'examples : Merge refuse une correction dont le mot a été corrigé autrement depuis Split');
+    same([text(SRCW) === srcMoved, text(CREDW) === credMoved], [true, true], 'examples : refusée, Merge n\'a rien écrit');
+
+    /* Les phrases de Tatoeba de current sont toujours parmi les candidates, même celles que le classement écarte : « de middag »
+       remise un temps à 90000001, plus de 8 tuiles, et à 1622171. Une phrase de current que l'extrait n'a pas arrête Split. Puis
+       sourced.js revient à ce qu'il tenait. */
+    const LONG = { nl: 'Het was deze middag heel erg heet in de grote stad bij ons.', fr: 'Il faisait très chaud en ville cet après-midi.', en: 'It was very hot in town this afternoon.', gap: 'middag', src: 90000001 };
+    table.update(SRCW, { 'de middag': [LONG, MIDDAG[0]] });
+    same(runWp('split.js', [WP, path.join(WP, 'longue', 'examples'), 'tijdstip:w5']), { code: 0, lines: ['tijdstip 1'] }, 'examples : un Split nommé coupe le mot dont une phrase est trop longue');
+    const longs = ((rowsOf(path.join(WP, 'longue', 'examples'), 'tijdstip')[0] || {}).candidates || []), longC = longs[longs.length - 1] || {};
+    same([longs.map(c => c.id), Object.keys(longC), [longC.nl, longC.owner, longC.en, longC.fr], longC.tiles > 8],
+      [[1622171, 7275276, 847797, 10299580, 90000001], ['id', 'nl', 'owner', 'en', 'fr', 'tiles'], [LONG.nl, 'anna', [], []], true],
+      'examples : la phrase de current que le classement écarte vient après les siennes, une candidate comme les autres');
+    table.update(SRCW, { 'de middag': [Object.assign({}, LONG, { src: 90000009 })] });
+    same(runWp('split.js', [WP, path.join(WP, 'absente', 'examples'), 'tijdstip:w5']),
+      { code: 1, lines: ['fail examples -: the kind\'s split threw: tijdstip:w5 « de middag » holds the sentence 90000009, which .cache/tatoeba/extract.tsv does not have'] },
+      'examples : une phrase de current que l\'extrait n\'a pas arrête Split');
+    fs.writeFileSync(SRCW, srcMoved);
+
+    /* D109 sur le cours : afval:w19, « de stroom », dont le français changé écrivait « ' » (#192). */
+    const DA = path.join(WP, 'stroom', 'examples'), ctxW = { repo: WP, course: () => CW };
+    same(runWp('split.js', [WP, DA, 'afval:w19']), { code: 0, lines: ['afval 1'] }, 'examples : un Split nommé de afval:w19 le coupe');
+    const inA = Object.assign({ id: 'afval:w19' }, rowsOf(DA, 'afval')[0]);
+    same((inA.candidates || []).map(c => c.id), [7118926], 'examples : sa phrase de Tatoeba est parmi ses candidates');
+    const STROOM = { src: 7118926, nl: 'Er is geen stroom meer.', gap: 'stroom', en: 'There is no power left.', enSrc: null, fr: 'Il n’y a plus de courant.', frSrc: 4322695, edited: 'Tatoeba says it in slang' };
+    const whyS = fr => KE.check({ id: 'afval:w19', stamp: inA.stamp, sentences: [Object.assign({}, STROOM, { fr })] }, inA, ctxW);
+    same([whyS('Il n\'y a plus de courant.'), whyS('Il n’y a plus de courant.')], [['sentence 1: fr, written or edited for the course, writes a straight apostrophe « \' »: write « ’ »'], []],
+      'examples : le français changé de afval:w19 est refusé avec « \' », et passe avec « ’ » (D109)');
+
+    /* examples-gen : elf, tijd:w11, dont la phrase écrite pour le cours écrivait « ' » de ses deux côtés (#192). Un mot de
+       named.txt qui a ses phrases n'est coupé que si toutes sont écrites pour le cours et que son id est nommé. */
+    const KG = require(path.join(WP, 'tools', 'content', 'kinds', 'examples-gen'));
+    const genW = parent => path.join(WP, parent, 'examples-gen');
+    const namedW = (parent, body) => { fs.mkdirSync(genW(parent), { recursive: true }); fs.writeFileSync(path.join(genW(parent), 'named.txt'), body); };
+    namedW('gen-sans-id', 'elf\n');
+    same(runWp('split.js', [WP, genW('gen-sans-id')]), { code: 1, lines: ['fail examples-gen -: the kind\'s split threw: named.txt: « elf » already has sentences'] },
+      'examples-gen : sans son id nommé, un mot qui a ses phrases est refusé, comme avant');
+    namedW('gen-tatoeba', 'de middag\n');
+    same(runWp('split.js', [WP, genW('gen-tatoeba'), 'tijdstip:w5']), { code: 1, lines: ['fail examples-gen -: the kind\'s split threw: named.txt: « de middag » already has sentences'] },
+      'examples-gen : un mot dont les phrases viennent de Tatoeba est refusé, même nommé');
+    namedW('gen', 'elf\n');
+    same(runWp('split.js', [WP, genW('gen'), 'tijd:w11']), { code: 0, lines: ['tijd 1'] }, 'examples-gen : nommé avec son id, un mot dont la phrase est écrite pour le cours est coupé');
+    const inG = Object.assign({ id: 'tijd:w11' }, rowsOf(genW('gen'), 'tijd')[0]);
+    same([Object.keys(inG), inG.current], [['id', 'stamp', 'copies', 'nl', 'unit', 'art', 'meaning', 'current'], [ELF]], 'examples-gen : la ligne porte current, la phrase de « elf » telle que le cours la tient');
+    same(KG.check({ id: 'tijd:w11', stamp: inG.stamp, sentence: { nl: ELF.nl, gap: ELF.gap, en: ELF.en, fr: ELF.fr } }, inG, ctxW),
+      ['sentence: en, written or edited for the course, writes a straight apostrophe « \' »: write « ’ »', 'sentence: fr, written or edited for the course, writes a straight apostrophe « \' »: write « ’ »'], 'examples-gen : telle qu\'elle est, la phrase est refusée, en anglais et en français (D109)');
+    const ELF2 = { nl: ELF.nl, gap: ELF.gap, en: 'I am coming at eleven o’clock today.', fr: 'Je viens aujourd’hui à onze heures.' };
+    const VG = { en: 'I am coming at eleven today.', fr: 'Je viens aujourd’hui à onze heures.' }, MERGED_G = ['ok examples-gen 1 taken, 0 dropped', 'ok sourced.js 1 set, 0 removed'];
+    draftC(path.join(genW('gen'), 'tijd'), 'tijd:w11', inG.stamp, { sentence: ELF2 }, VG);
+    const srcG = text(SRCW);
+    same(runWp('merge.js', [WP, genW('gen')]), { code: 0, lines: MERGED_G }, 'examples-gen : la même phrase, « ’ » pour « \' », se fond');
+    same(changedLines(srcG, text(SRCW)), ['  \'elf\': [{ nl: \'Ik kom vandaag om elf uur.\', fr: \'Je viens aujourd’hui à onze heures.\', en: \'I am coming at eleven o’clock today.\', gap: \'elf\', src: \'gen\' }],'],
+      'examples-gen : sourced.js ne diffère que de la ligne de « elf »');
+    const srcG2 = text(SRCW);
+    same(runWp('merge.js', [WP, genW('gen')]), { code: 0, lines: MERGED_G }, 'examples-gen : relancée, la correction se fond encore');
+    same(text(SRCW) === srcG2, true, 'examples-gen : relancée, Merge laisse sourced.js octet pour octet');
+    namedW('gen-seconde', 'elf\n');
+    same(runWp('split.js', [WP, genW('gen-seconde'), 'tijd:w11']), { code: 0, lines: ['tijd 1'] }, 'examples-gen : un second Split nommé coupe le mot corrigé');
+    draftC(path.join(genW('gen-seconde'), 'tijd'), 'tijd:w11', (rowsOf(genW('gen-seconde'), 'tijd')[0] || {}).stamp, { sentence: Object.assign({}, ELF2, { en: 'I am coming today at eleven o’clock.' }) }, VG);
+    same(runWp('merge.js', [WP, genW('gen-seconde')]), { code: 0, lines: MERGED_G }, 'examples-gen : l\'autre correction se fond');
+    const srcG3 = text(SRCW);
+    same(runWp('merge.js', [WP, genW('gen')]), { code: 1, lines: ['fail examples-gen -: tijd:w11 « elf » has « Ik kom vandaag om elf uur. » in the course, neither its current nor its corrected sentences: the course moved since Split'] },
+      'examples-gen : Merge refuse une correction dont le mot a été corrigé autrement depuis Split');
+    same(text(SRCW) === srcG3, true, 'examples-gen : refusée, Merge n\'a rien écrit');
+
+    /* phrases : reis, l'unité 32, dont la phrase 638476 changeait son français avec « ' » (#192, K4). Un Split nommé coupe
+       l'unité avec current, ses cinq phrases, premières de ses candidates ; Check garde chaque phrase, son numéro et sa place ;
+       Merge récrit le fichier depuis le cours, la ligne corrigée à sa place, et garde les lignes du crédit des autres unités. */
+    const DP = path.join(WP, 'drafts', 'phrases');
+    same(runWp('split.js', [WP, DP, 'reis']), { code: 0, lines: ['reis 1'] }, 'phrases : un Split nommé de reis, une unité qui a ses phrases, la coupe');
+    const inP = Object.assign({ unit: 'reis' }, rowsOf(DP, 'reis')[0]);
+    same([Object.keys(inP), inP.current, (inP.candidates || []).slice(0, 5).map(c => c.id)],
+      [['unit', 'id', 'stamp', 'copies', 'n', 'name', 'words', 'current', 'candidates'], REIS, REIS.map(p => p.src)], 'phrases : la ligne porte current, les cinq phrases de reis, premières de ses candidates');
+    /* Chaque phrase liée aux traductions que son crédit nomme, les seules de l'extrait ; 638476 change son anglais et son français. */
+    const linked = (input, p, k) => {
+      const c = (input.candidates || [])[k] || { en: [], fr: [] };
+      return { src: p.src, nl: p.nl, en: p.en, enSrc: c.en.length ? c.en[0].id : null, fr: p.fr, frSrc: c.fr.length ? c.fr[0].id : null };
+    };
+    const EDITED = 'the course tags the formal u, and writes plaît';
+    const whyR = phrases => KP.check({ id: 'reis', stamp: inP.stamp, phrases, edited: EDITED }, inP, ctxW);
+    const asIs = REIS.map((p, k) => linked(inP, p, k)), fixedR = asIs.map((d, k) => (k === 4 ? Object.assign({}, d, { fr: 'Puis-je voir votre passeport s’il vous plaît ?' }) : d));
+    same(whyR(asIs), ['phrase 5: fr, written or edited for the course, writes a straight apostrophe « \' »: write « ’ »'], 'phrases : telle qu\'elle est, 638476 est refusée : son français changé écrit « \' » (D109)');
+    same(whyR(fixedR), [], 'phrases : avec « ’ », la correction passe ; 377869, telle que Tatoeba l\'écrit, garde son « \' »');
+    const KEEPS = ' there: a correction keeps each phrase, its number and its place';
+    same(whyR(fixedR.map((d, k) => (k === 0 ? Object.assign({}, d, { nl: 'Ik ben een toerist.' }) : d))), ['phrase 1 is 514770 « Ik ben een toerist. », and the course writes 514770 « Ik ben toerist. »' + KEEPS],
+      'phrases : une phrase dont le néerlandais change est refusée');
+    same(whyR([fixedR[1], fixedR[0]].concat(fixedR.slice(2))), ['phrase 1 is 377869 « Neem een taxi naar het hotel. », and the course writes 514770 « Ik ben toerist. »' + KEEPS,
+      'phrase 2 is 514770 « Ik ben toerist. », and the course writes 377869 « Neem een taxi naar het hotel. »' + KEEPS], 'phrases : deux phrases qui changent de place sont refusées');
+    /* Le sens anglais partagé se lit hors des phrases de l'unité que la ligne récrit : la phrase 1 prend l'anglais que la phrase 2
+       avait, et la phrase 2 en prend un autre. Une ligne pour l'essai : son anglais ne dit pas la phrase 1. */
+    same(whyR(fixedR.map((d, k) => (k === 0 ? Object.assign({}, d, { en: 'Take a taxi to the hotel.' }) : k === 1 ? Object.assign({}, d, { en: 'Take a cab to the hotel.' }) : d))), [],
+      'phrases : une phrase peut prendre l\'anglais qu\'une autre phrase de l\'unité avait, que la ligne remplace');
+    const nPh = creditRows(PCRW, KP.CREDITS), mergedP = n => ['ok phrases 1 taken, 0 dropped', 'ok phrases.a1c.js 1 units corrected, ' + n + ' changed', 'ok tatoeba-phrases.tsv ' + nPh + ' rows'];
+    draftC(path.join(DP, 'reis'), 'reis', inP.stamp, { phrases: fixedR, edited: EDITED });
+    const phWas = text(PHW), pcrWas = text(PCRW), idWas = text(IDW);
+    same(runWp('merge.js', [WP, DP]), { code: 0, lines: mergedP(1) }, 'phrases : la correction de reis se fond');
+    same(changedLines(phWas, text(PHW)), ['    P(\'Mag ik uw paspoort, alstublieft?\', { fr: \'Puis-je voir votre passeport s’il vous plaît ?\', en: \'May I see your passport, please? (formal)\' }, 638476)'],
+      'phrases : phrases.a1c.js ne diffère que de la ligne de 638476');
+    same([text(PCRW) === pcrWas, text(IDW) === idWas], [true, true], 'phrases : le crédit et ids.tsv ne changent pas');
+    const phFixed = text(PHW);
+    same(runWp('merge.js', [WP, DP]), { code: 0, lines: mergedP(0) }, 'phrases : relancée, la correction se fond encore, sans rien changer');
+    same([text(PHW) === phFixed, text(PCRW) === pcrWas], [true, true], 'phrases : relancée, Merge laisse le fichier et le crédit octet pour octet');
+    throws(() => KP.write([{ id: 'reis', row: { phrases: fixedR }, input: inP }, { id: 'vragen', row: { phrases: fixedR }, input: { unit: 'vragen' } }], ctxW),
+      /^reis is a correction and vragen a new unit: a Merge takes corrections or new units, never both$/, 'phrases : Merge refuse des corrections mêlées à des unités nouvelles');
+
+    /* Une correction contestée deux fois, que le mainteneur écarte : Merge ne prend rien et n'écrit rien. */
+    const D3P = path.join(WP, 'ecartee', 'phrases'), L3P = path.join(D3P, 'reis');
+    same(runWp('split.js', [WP, D3P, 'reis']), { code: 0, lines: ['reis 1'] }, 'phrases : un Split nommé coupe la correction qui sera écartée');
+    const row3P = { id: 'reis', stamp: (rowsOf(D3P, 'reis')[0] || {}).stamp, phrases: fixedR, edited: EDITED };
+    fs.mkdirSync(L3P, { recursive: true });
+    put(L3P, 'draft.json', [row3P]);
+    put(L3P, 'review.json', [{ id: 'reis', verdict: 'dispute: the French is no better' }]);
+    put(L3P, 'retry.json', [row3P]);
+    put(L3P, 'retry-review.json', [{ id: 'reis', verdict: 'dispute: still no better' }]);
+    put(L3P, 'disputes.md', '## reis\nSource: reis\nRow: Ik ben toerist.\nFirst reader: dispute\n');
+    put(L3P, 'rulings.json', [{ id: 'reis', ruling: 'drop', words: 'the course keeps its phrases', confirmed: true, date: '2026-12-31' }]);
+    same(runWp('merge.js', [WP, D3P]), { code: 0, lines: ['ok phrases 0 taken, 1 dropped', 'ok phrases.a1c.js unchanged: no row taken'] }, 'phrases : Merge d\'une correction écartée ne prend rien, sans refus');
+    same([text(PHW) === phFixed, text(PCRW) === pcrWas], [true, true], 'phrases : écartée, la correction laisse le fichier et le crédit octet pour octet');
+
+    /* Une autre correction de reis, fondue depuis : le cours ne tient plus ni current ni la ligne corrigée du premier lot. */
+    const D2P = path.join(WP, 'seconde', 'phrases');
+    same(runWp('split.js', [WP, D2P, 'reis']), { code: 0, lines: ['reis 1'] }, 'phrases : un second Split nommé coupe l\'unité corrigée');
+    same((rowsOf(D2P, 'reis')[0] || {}).current, fixedR.map(d => ({ nl: d.nl, fr: d.fr, en: d.en, src: d.src })), 'phrases : son current est la ligne corrigée, telle que le cours la tient');
+    draftC(path.join(D2P, 'reis'), 'reis', (rowsOf(D2P, 'reis')[0] || {}).stamp, { phrases: fixedR.map((d, k) => (k === 2 ? Object.assign({}, d, { fr: 'C’est ma chambre.' }) : d)), edited: EDITED });
+    same(runWp('merge.js', [WP, D2P]), { code: 0, lines: mergedP(1) }, 'phrases : l\'autre correction se fond');
+    const phMoved = text(PHW), pcrMoved = text(PCRW);
+    same(runWp('merge.js', [WP, DP]), { code: 1, lines: ['fail phrases -: reis: the course holds phrases that are neither its current nor its corrected row: the course moved since Split'] },
+      'phrases : Merge refuse une correction dont l\'unité a été corrigée autrement depuis Split');
+    same([text(PHW) === phMoved, text(PCRW) === pcrMoved], [true, true], 'phrases : refusée, Merge n\'a rien écrit');
+
+    /* Les phrases de current sont gardées premières sans relire les règles : la phrase 3 de reis remise un temps à 90000002,
+       plus de 8 tuiles, que le classement écarte. Une phrase de current que l'extrait n'a pas arrête Split. Puis
+       phrases.a1c.js revient à ce qu'il tenait. */
+    const REIS_NOW = phrasesOf(course(WP), 'reis'), ROOM = { nl: 'Dit is mijn kamer in het hotel bij de zee en de haven.', fr: 'Voici ma chambre à l’hôtel, près de la mer et du port.', en: 'This is my room in the hotel by the sea and the harbour.', src: 90000002 };
+    pinPhrases('reis', REIS_NOW.map((p, k) => (k === 2 ? ROOM : p)));
+    same(runWp('split.js', [WP, path.join(WP, 'longue', 'phrases'), 'reis']), { code: 0, lines: ['reis 1'] }, 'phrases : un Split nommé coupe l\'unité dont une phrase est trop longue');
+    same(((rowsOf(path.join(WP, 'longue', 'phrases'), 'reis')[0] || {}).candidates || []).slice(0, 5).map(c => c.id), REIS_NOW.map((p, k) => (k === 2 ? ROOM.src : p.src)),
+      'phrases : la phrase trop longue reste à sa place parmi les cinq premières candidates');
+    pinPhrases('reis', REIS_NOW.map((p, k) => (k === 2 ? Object.assign({}, ROOM, { src: 90000009 }) : p)));
+    same(runWp('split.js', [WP, path.join(WP, 'absente', 'phrases'), 'reis']),
+      { code: 1, lines: ['fail phrases -: the kind\'s split threw: reis: its phrase 90000009 « ' + ROOM.nl + ' » is not a sentence of .cache/tatoeba/extract.tsv that writes a word of the unit'] },
+      'phrases : une phrase de current que l\'extrait n\'a pas arrête Split');
+    fs.writeFileSync(PHW, phMoved);
+
+    /* phrases-a2, par la même usine : woordjes, l'unité 35, coupée nommée ; sa ligne inchangée se fond sans changer un octet,
+       ni d'A2 ni d'A1, et relancée de même ; après une autre correction de woordjes, elle est refusée. */
+    const DPA = path.join(WP, 'drafts', 'phrases-a2'), WOORDJES = phrasesOf(CW, 'woordjes');
+    same(runWp('split.js', [WP, DPA, 'woordjes']), { code: 0, lines: ['woordjes 1'] }, 'phrases-a2 : un Split nommé de woordjes la coupe');
+    const inPA = Object.assign({ unit: 'woordjes' }, rowsOf(DPA, 'woordjes')[0]);
+    same([inPA.current, (inPA.candidates || []).slice(0, 5).map(c => c.id)], [WOORDJES, WOORDJES.map(p => p.src)], 'phrases-a2 : la ligne porte current, les cinq phrases de woordjes, premières de ses candidates');
+    draftC(path.join(DPA, 'woordjes'), 'woordjes', inPA.stamp, { phrases: WOORDJES.map((p, k) => linked(inPA, p, k)) });
+    const five = [PHA, PCRA, PHW, PCRW, IDW], before5 = five.map(text);
+    const nPa = creditRows(PCRA, KP.CREDITS), mergedPA = n => ['ok phrases-a2 1 taken, 0 dropped', 'ok phrases.a2.js 1 units corrected, ' + n + ' changed', 'ok tatoeba-phrases.a2.tsv ' + nPa + ' rows'];
+    same(runWp('merge.js', [WP, DPA]), { code: 0, lines: mergedPA(0) }, 'phrases-a2 : la ligne inchangée se fond');
+    same(five.map((f, i) => text(f) === before5[i]), [true, true, true, true, true], 'phrases-a2 : inchangée, elle laisse phrases.a2.js, son crédit, les deux fichiers d\'A1 et ids.tsv octet pour octet');
+    same(runWp('merge.js', [WP, DPA]), { code: 0, lines: mergedPA(0) }, 'phrases-a2 : relancée, la ligne se fond encore');
+    same(five.map((f, i) => text(f) === before5[i]), [true, true, true, true, true], 'phrases-a2 : relancée, Merge laisse les cinq fichiers octet pour octet');
+    const D2PA = path.join(WP, 'seconde', 'phrases-a2');
+    same(runWp('split.js', [WP, D2PA, 'woordjes']), { code: 0, lines: ['woordjes 1'] }, 'phrases-a2 : un second Split nommé coupe woordjes');
+    const in2PA = Object.assign({ unit: 'woordjes' }, rowsOf(D2PA, 'woordjes')[0]);
+    draftC(path.join(D2PA, 'woordjes'), 'woordjes', in2PA.stamp,
+      { phrases: WOORDJES.map((p, k) => (k === 0 ? Object.assign(linked(in2PA, p, k), { fr: 'Attends juste un peu.' }) : linked(in2PA, p, k))), edited: 'the learner hears gewoon as juste' });
+    same(runWp('merge.js', [WP, D2PA]), { code: 0, lines: mergedPA(1) }, 'phrases-a2 : l\'autre correction de woordjes se fond');
+    const a2Moved = [PHA, PCRA].map(text);
+    same(runWp('merge.js', [WP, DPA]), { code: 1, lines: ['fail phrases-a2 -: woordjes: the course holds phrases that are neither its current nor its corrected row: the course moved since Split'] },
+      'phrases-a2 : Merge refuse une correction dont l\'unité a été corrigée autrement depuis Split');
+    same([PHA, PCRA].map((f, i) => text(f) === a2Moved[i]), [true, true], 'phrases-a2 : refusée, Merge n\'a rien écrit');
+    console.log('  corrections    une phrase d\'exemple, une phrase écrite, une unité de phrases d\'A1 et d\'A2 : Split nommé, refus, Merge, relancée, skip ou écartée, refusée après une autre ; « ’ » où le cours écrit');
+  }
+
   /* ==================================================== le genre scenarios */
   {
     /* tools/content/kinds/scenarios.js dans une copie à lui sous la copie, avec test/data (l'orthographe).
@@ -3498,7 +4048,7 @@ module.exports = {
     copyKit(ROOT, SD);
     const runSd = (script, args) => runIn(SD, script, args);
     const KS = require(path.join(SD, 'tools', 'content', 'kinds', 'scenarios')), KWS = require(path.join(SD, 'tools', 'content', 'kinds', 'words'));
-    const A1C = path.join(SD, 'src', 'content', 'scenarios.a1c.js'), emptyFile = KS.scenarios([]).map(l => l + '\n').join('');
+    const A1C = path.join(SD, 'src', 'content', 'scenarios.a1c.js'), emptyFile = KS.fileLines([]).map(l => l + '\n').join('');
     fs.writeFileSync(A1C, emptyFile);
     emptyScenariosA2(SD);
     const CS = course(SD), NLS = CS.NL;
@@ -3682,10 +4232,10 @@ module.exports = {
        depuis Split), et une conversation du fichier que plus aucune ligne prise n'écrit (il est récrit entier). */
     KS.CONVERSATIONS.push({ id: 's-bakker', unit: 'cafe', n: 21, track: 'leven', place: 'x', situation: 'y' });
     try {
-      throws(() => KS.write([], { repo: SD, course: () => CM }), /^CONVERSATIONS id « s-bakker » is the id of the course's scenario « s-bakker » \(At the baker’s\): a conversation never repeats an existing scenario's id$/,
+      throws(() => KS.write([{ id: 's-afspraak' }], { repo: SD, course: () => CM }), /^CONVERSATIONS id « s-bakker » is the id of the course's scenario « s-bakker » \(At the baker’s\): a conversation never repeats an existing scenario's id$/,
         'Merge refuse un id de CONVERSATIONS que le cours a écrit à la main');
     } finally { KS.CONVERSATIONS.pop(); }
-    throws(() => KS.write([], { repo: SD, course: () => CM }), /^scenarios\.a1c\.js holds the conversation s-cafe, and no taken row writes it: Merge rewrites the file whole$/,
+    throws(() => KS.write([{ id: 's-afspraak' }], { repo: SD, course: () => CM }), /^scenarios\.a1c\.js holds the conversation s-cafe, and no taken row writes it: Merge rewrites the file whole$/,
       'Merge refuse de récrire un fichier dont une conversation n\'a plus de ligne prise');
     same(runSd('split.js', [SD, path.join(SD, 'apres', 'scenarios')]), { code: 0, lines: ['s-afspraak 1', 's-school 1', 's-gemeente 1'] }, 'un second Split ne coupe plus la conversation fondue');
     /* Ce que le mainteneur lit d'une ligne : sa conversation, et la conversation écrite (comme le genre words : un genre sans table). */
@@ -3694,6 +4244,17 @@ module.exports = {
     same(everyS.slice(2, 6), ['1 rows: 1 taken, 0 dropped.', '', '- `s-cafe` (s-cafe) — ' + KS.CONVERSATIONS[0].place + ' · ' + KS.CONVERSATIONS[0].place, '  - course-written; kept by the first reader'],
       'l\'outil de lecture montre la conversation d\'une ligne');
     same(readingS.list(SD, E2SS).lines.filter(l => /^ {2}- row: /.test(l)).length, 1, 'la liste du contrôle du contenu la montre entière : chaque conversation est lue entière');
+    /* Toutes les lignes écartées : Merge ne prend rien et n'écrit rien, que le fichier tienne une conversation ou non. */
+    const DSD = path.join(SD, 'ecartee', 'scenarios'), keptS = text(A1C);
+    dropped(E2S, DSD);
+    same(runSd('merge.js', [SD, DSD]), { code: 0, lines: ['ok scenarios 0 taken, 1 dropped', 'ok scenarios.a1c.js unchanged: no row taken'] }, 'Merge de lignes toutes écartées ne prend rien, sans refus');
+    ok(text(A1C) === keptS, 'écartée, la ligne laisse scenarios.a1c.js octet pour octet, conversation fondue comprise');
+    fs.writeFileSync(A1C, emptyFile);
+    same(runSd('merge.js', [SD, DSD]), { code: 0, lines: ['ok scenarios 0 taken, 1 dropped', 'ok scenarios.a1c.js unchanged: no row taken'] }, 'de même, le fichier livré vide');
+    ok(text(A1C) === emptyFile, 'et le fichier vide reste tel que livré');
+    same(KS.write([], { repo: SD, course: () => CM }), ['ok scenarios.a1c.js unchanged: no row taken'], 'write([]) ne prend rien');
+    ok(text(A1C) === emptyFile, 'et laisse scenarios.a1c.js tel que livré');
+    fs.writeFileSync(A1C, keptS);
     console.log('  scenarios      ' + KS.CONVERSATIONS.length + ' conversations ; chaque règle, Merge de bout en bout, relancée, second Split');
   }
 
@@ -3710,7 +4271,7 @@ module.exports = {
     const K1 = require(path.join(GS, 'tools', 'content', 'kinds', 'scenarios')), KA = require(path.join(GS, 'tools', 'content', 'kinds', 'scenarios-a2'));
     const CB = course(GS), ctxB = { repo: GS, course: () => CB };
     const A1F = path.join(GS, 'src', 'content', 'scenarios.a1c.js'), A2F = path.join(GS, 'src', 'content', 'scenarios.a2.js');
-    const emptyA2 = KA.scenarios([]).map(l => l + '\n').join('');
+    const emptyA2 = KA.fileLines([]).map(l => l + '\n').join('');
 
     /* Le câblage : la page charge scenarios.a2.js juste après scenarios.a1c.js, avant index.js ; test/smoke.js a sa propre liste. */
     const lines = text(path.join(ROOT, 'build.sh')).split(/\r?\n/).map(l => l.trim());
@@ -3723,7 +4284,7 @@ module.exports = {
     const rowOfS = s => ({ icon: s.icon, title: s.title, place: s.place, blurb: s.blurb, outro: s.outro, steps: s.steps.map(st => st.them ? st : { you: {
       ask: st.you.ask, hint: st.you.hint === undefined ? null : st.you.hint,
       choices: st.you.choices.map(c => ({ nl: c.nl, fr: c.fr, en: c.en, reply: c.reply === undefined ? null : c.reply, note: c.note === undefined ? null : c.note })) } }) });
-    const rebuilt = K1.scenarios(K1.CONVERSATIONS.map(c => ({ c, row: rowOfS(CB.RAW.scenarios.find(s => s.id === c.id)) }))).map(l => l + '\n').join('');
+    const rebuilt = K1.fileLines(K1.CONVERSATIONS.map(c => ({ c, row: rowOfS(CB.RAW.scenarios.find(s => s.id === c.id)) }))).map(l => l + '\n').join('');
     ok(rebuilt === text(path.join(ROOT, 'src', 'content', 'scenarios.a1c.js')).replace(/\r\n/g, '\n'),
       'l\'usine écrit scenarios.a1c.js à l\'octet, depuis les quatre conversations du cours : ' + rebuilt.length + ' signes');
 
@@ -3810,7 +4371,7 @@ module.exports = {
 
     /* De bout en bout : write([]) laisse le fichier vide, puis une ligne nommée à Split, rédigée et relue, check.js, Merge, le fichier récrit,
        Merge relancée à l'identique, scenarios.a1c.js intact, et un fichier qui tient une conversation sans ligne prise refusé. */
-    same(KA.write([], ctxB), ['ok scenarios.a2.js 0 scenarios'], 'write([]) dit zéro conversation');
+    same(KA.write([], ctxB), ['ok scenarios.a2.js unchanged: no row taken'], 'write([]) ne prend rien');
     ok(text(A2F) === emptyA2, 'et laisse le fichier tel que livré');
     const E2B = path.join(GS, 'bout-en-bout', 'drafts', 'scenarios-a2');
     same(runGs('split.js', [GS, E2B, 's-huisbaas']), { code: 0, lines: ['s-huisbaas 1'] }, 'Split nommé coupe une conversation');
@@ -3828,9 +4389,15 @@ module.exports = {
     same([CN.RAW.scenarios.length, CN.RAW.scenarios[10].id, CN.RAW.scenarios[10].level, CN.RAW.scenarios[10].track], [11, 's-huisbaas', 'A2', 'leven'], 'le cours relu a onze conversations, la nouvelle en dernier, au niveau A2');
     same(runGs('merge.js', [GS, E2B]), mergedB, 'relancée, Merge dit la même chose');
     ok(text(A2F) === afterB, 'le fichier est le même octet pour octet');
-    throws(() => KA.write([], { repo: GS, course: () => CN }), /^scenarios\.a2\.js holds the conversation s-huisbaas, and no taken row writes it: Merge rewrites the file whole$/,
+    throws(() => KA.write([{ id: 's-garage' }], { repo: GS, course: () => CN }), /^scenarios\.a2\.js holds the conversation s-huisbaas, and no taken row writes it: Merge rewrites the file whole$/,
       'Merge refuse de récrire un fichier dont une conversation n\'a plus de ligne prise');
+    const DGS = path.join(GS, 'ecartee', 'scenarios-a2');
+    dropped(E2B, DGS);
+    same(runGs('merge.js', [GS, DGS]), { code: 0, lines: ['ok scenarios-a2 0 taken, 1 dropped', 'ok scenarios.a2.js unchanged: no row taken'] }, 'Merge de lignes toutes écartées ne prend rien, sans refus');
+    ok(text(A2F) === afterB, 'écartée, la ligne laisse scenarios.a2.js octet pour octet, conversation fondue comprise');
     fs.writeFileSync(A2F, emptyA2);
+    same(runGs('merge.js', [GS, DGS]), { code: 0, lines: ['ok scenarios-a2 0 taken, 1 dropped', 'ok scenarios.a2.js unchanged: no row taken'] }, 'de même, le fichier livré vide');
+    ok(text(A2F) === emptyA2, 'et le fichier vide reste tel que livré');
     console.log('  scenarios-a2   ' + KA.CONVERSATIONS.length + ' conversations ; l\'usine à l\'octet, les gardes, les refus d\'id, Merge de bout en bout, relancée');
   }
 
@@ -3880,8 +4447,14 @@ module.exports = {
     same(run('merge.js', [TMP, LDIR]), { code: 0, lines: ['ok lecture 25 taken, 0 dropped', 'ok lecture.js 25 set, 0 removed'] }, 'le genre « lecture » se fond');
     /* Les mots sans phrase à HEAD, et un mot qui a la sienne, lus dans le cours et pas écrits ici :
        le Merge des phrases (tâches 34 et 41) en donne à des mots qui n'en avaient pas. */
-    const bare = C.sources.filter(s => s.kind === 'word' && !(s.drills && s.drills.length)).map(s => s.id);
-    const sentenced = C.sources.find(s => s.kind === 'word' && s.drills && s.drills.length).id;
+    /* Le cours n'a plus de mot sans phrase : la copie en fait trois, en retirant à sourced.js les trois premiers mots qu'il tient. */
+    const SRCT = path.join(TMP, 'src', 'content', 'sourced.js');
+    let cut = 0;
+    fs.writeFileSync(SRCT, fs.readFileSync(SRCT, 'utf8').split(/\r?\n/).filter(l => !(cut < 3 && /^  '[^']+': \[\{ nl:/.test(l) && ++cut)).join('\n'));
+    same(cut, 3, 'la copie de sourced.js perd trois mots');
+    const CX = course(TMP);
+    const bare = CX.sources.filter(s => s.kind === 'word' && !(s.drills && s.drills.length)).map(s => s.id);
+    const sentenced = CX.sources.find(s => s.kind === 'word' && s.drills && s.drills.length).id;
     kindFile('exemples', `module.exports = {
   stamp: ['meaning'],
   fields: ['phrases'],

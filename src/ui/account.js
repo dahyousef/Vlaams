@@ -14,15 +14,38 @@ NL.screens.compte = (function () {
     return s < 60 ? t.syncJustNow : t.syncAgo(Date.now() - ts);
   }
 
+  /* Supabase et le navigateur répondent en anglais : l'écran le dit dans la langue de la personne, par une clé de NL.t, et le
+     message brut va au journal d'erreurs. « coded » : on vient de taper un code. Un refus d'envoyer un mail peut nommer le code
+     (« otp ») sans qu'aucun ait été tapé, et l'attente se lit d'abord. */
+  function explain(raw, coded) {
+    NL.errlog.note(raw, 'sign-in');
+    if (navigator.onLine === false || /failed to fetch|load failed|network/i.test(raw)) return 'accNetwork';
+    if (/rate limit|security purposes|too many|seconds/i.test(raw)) return 'accWait';
+    if (coded && /token|otp|expired|invalid/i.test(raw)) return 'accCodeWrong';
+    return 'accFailedOther';
+  }
+
+  /* L'erreur de synchro que la ligne d'état explique. Chaque dessin la relit, et chaque nouvel essai repasse par « syncing » :
+     le journal ne la reçoit qu'une fois, jusqu'à ce qu'une synchro réussisse, ce que dit lastSync même si cet écran ne l'a pas vue. */
+  let told = { raw: null, since: null, key: null };
+  function syncFailure(st) {
+    const raw = st.lastError || '';
+    if (told.raw !== raw || told.since !== st.lastSync) told = { raw, since: st.lastSync, key: explain(raw, false) };
+    return t[told.key];
+  }
+
   function statusLine(st) {
     if (st.state === 'syncing') return t.syncBusy;
     if (st.state === 'offline') return t.syncOffline(st.pending);
-    if (st.state === 'error') return t.syncError(st.lastError || '');
+    if (st.state === 'error') return t.syncError(syncFailure(st));
     return st.pending ? t.syncPending(st.pending) : t.syncOk(when(st.lastSync));
   }
 
   function render() {
     const st = NL.sync.status();
+    /* Un lien demandé ici s'ouvre dans le navigateur, qui n'a pas la moitié du secret gardée ici (PKCE) : il ne connecte
+       pas l'app installée. Elle demande donc le code. */
+    const app = NL.util.installed();
     let body;
 
     if (st.user) {
@@ -38,7 +61,7 @@ NL.screens.compte = (function () {
     } else if (step === 'sent') {
       body = '<span class="eyebrow">' + t.accEyebrow + '</span>' +
         '<h1>' + t.accCheckMail + '</h1>' +
-        '<p>' + t.accSentTo(esc(email)) + '</p>' +
+        '<p>' + (app ? t.accSentCode : t.accSentTo)(esc(email)) + '</p>' +
         '<label class="acc-field"><span>' + t.accCode + '</span>' +
         '<input class="textin acc-code" id="acc-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></label>' +
         NL.ui.ifText(msg, 'p', 'acc-err') +
@@ -50,18 +73,20 @@ NL.screens.compte = (function () {
     } else {
       body = '<span class="eyebrow">' + t.accEyebrow + '</span>' +
         '<h1>' + t.accTitle + '</h1>' +
-        '<p>' + t.accBody + '</p>' +
+        '<p>' + t[NL.util.installedKey('accBody')] + '</p>' +
+        (app ? '<p>' + t.accInstalled + '</p>' : '') +
         '<label class="acc-field"><span>' + t.accEmail + '</span>' +
         '<input class="textin" id="acc-email" type="email" autocomplete="email" value="' + esc(email) + '" placeholder="' + NL.t.accEmailPh + '"></label>' +
         NL.ui.ifText(msg, 'p', 'acc-err') +
         '<div class="acc-actions">' +
-        '<button class="btn btn-primary wide" data-act="send"' + (busy ? ' disabled' : '') + '>' + (busy ? t.accSending : t.accSend) + '</button>' +
+        '<button class="btn btn-primary wide" data-act="send"' + (busy ? ' disabled' : '') + '>' + (busy ? t.accSending : t[NL.util.installedKey('accSend')]) + '</button>' +
+        (app ? '<button class="btn wide" data-act="havecode"' + (busy ? ' disabled' : '') + '>' + t.accHaveCode + '</button>' : '') +
         '<button class="btn btn-ghost wide" data-act="skip">' + t.accSkip + '</button>' +
         '</div><p class="acc-note">' + t.accSkipNote + '</p>';
     }
 
     return '<div class="lesson"><div class="lesson-body"><div class="stage acc">' +
-      '<div class="acc-mark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
+      '<div class="acc-mark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
       '<path d="M5 18.5c3.5-1.5 4.5-5 4.5-8.5S8 4.5 8 4.5"/><path d="M19 18.5c-3.5-1.5-4.5-5-4.5-8.5S16 4.5 16 4.5"/><path d="M4.5 11.5h15"/></svg></div>' +
       body + '</div></div></div>';
   }
@@ -69,14 +94,27 @@ NL.screens.compte = (function () {
   const val = id => ((document.getElementById(id) || {}).value || '').trim();
   const looksLikeEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
-  async function send() {
+  /* L'adresse tapée, gardée ; fausse, l'écran le dit. */
+  function readEmail() {
     email = val('acc-email') || email;
-    if (!looksLikeEmail(email)) { msg = t.accBadEmail; NL.ui.render(); return; }
+    if (looksLikeEmail(email)) return true;
+    msg = t.accBadEmail; NL.ui.render();
+    return false;
+  }
+
+  async function send() {
+    if (!readEmail()) return;
     busy = true; msg = ''; NL.ui.render();
     const r = await NL.sync.signIn(email);
     busy = false;
-    if (r.error) msg = t.accFailed(r.error); else step = 'sent';
+    if (r.error) msg = t[explain(r.error, false)]; else step = 'sent';
     NL.ui.render();
+  }
+
+  /* Le mail est déjà parti : iOS peut recharger l'app pendant qu'on le lit. On va au code sans en demander un second. */
+  function haveCode() {
+    if (!readEmail()) return;
+    step = 'sent'; msg = ''; NL.ui.render();
   }
 
   async function verify() {
@@ -85,7 +123,7 @@ NL.screens.compte = (function () {
     busy = true; msg = ''; NL.ui.render();
     const r = await NL.sync.verifyCode(email, code);
     busy = false;
-    if (r.error) { msg = t.accFailed(r.error); NL.ui.render(); return; }
+    if (r.error) { msg = t[explain(r.error, true)]; NL.ui.render(); return; }
     step = 'email'; setSkipped(false);
     NL.ui.go('vandaag');
   }
@@ -95,6 +133,7 @@ NL.screens.compte = (function () {
     skipped,
     click(el, d) {
       if (d.act === 'send' || d.act === 'resend') return send();
+      if (d.act === 'havecode') return haveCode();
       if (d.act === 'verify') return verify();
       if (d.act === 'change') { step = 'email'; msg = ''; NL.ui.render(); return; }
       if (d.act === 'skip') { setSkipped(true); NL.ui.go('vandaag'); return; }
@@ -110,6 +149,7 @@ NL.screens.compte = (function () {
     },
     key(e) {
       if (e.key !== 'Enter') return;
+      if (e.target && e.target.tagName === 'BUTTON') return;   // Entrée sur un bouton le presse : elle n'envoie pas le mail
       e.preventDefault();
       if (NL.sync.user) return;
       if (step === 'sent') verify(); else send();

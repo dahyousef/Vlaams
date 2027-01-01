@@ -13,7 +13,7 @@ let fails = 0, checks = 0;
 /* wait-suite.sh takes a long silence in the suite's file for a hung suite (#177). The journey measures its own longest
    silence, and fails at half that bound: everything it writes goes through say(). */
 const silence = meter(ROOT);
-const say = s => { silence.wrote(); process.stdout.write(s + '\n'); };
+const say = silence.writer();
 const ok = (c, m) => { checks++; if (!c) { say('   ✗ ' + m); fails++; } };
 const head = s => say('\n' + s);
 
@@ -26,7 +26,7 @@ const voices = VOICE === 'none' ? [{ name: 'Microsoft Hazel', lang: 'en-GB' }]
 /* Opera définit l'API de reconnaissance sans service derrière : pas de stub. */
 const B = browser.open({
   root: ROOT, seed: browser.SEED, ua: browser.UA[BROWSER], voices, media: true, byId: 'stub',
-  recogniser: BROWSER !== 'OPR',
+  recogniser: BROWSER === 'APP' ? 'no-service' : BROWSER !== 'OPR', installed: BROWSER === 'APP' ? 'navigator' : null,
   location: { origin: 'https://claude.ai', href: 'https://claude.ai/x' },
   onTimerError: e => { say('   ✗ timer threw: ' + e.message); fails++; }
 });
@@ -75,9 +75,19 @@ function view(screen, arg) {
   NL.speech.say('Goeiedag');
   ok(spoken.length > 0, 'nothing was spoken');
   ok(spoken[0].lang === (VOICE === 'nl-BE' ? 'nl-BE' : 'nl-NL'), 'wrong utterance language: ' + spoken[0].lang);
-  const noRecogniser = BROWSER === 'OPR' || BROWSER === 'IOS';
+  /* L'app installée sur un iPhone essaie : l'API est là, et rien ne dit d'avance si iOS y répond. Le premier essai dit
+     « pas de service » ; à partir de là, tout le parcours est celui d'un navigateur sans reconnaissance. */
+  if (BROWSER === 'APP') {
+    ok(NL.util.installed() === true, 'the home-screen app does not know it is installed');
+    ok(NL.speech.listenBlocked() === null && NL.speech.noService() === null, 'the installed app gave up on recognition before trying it');
+    const told = [];
+    NL.speech.listen({ onerror: k => told.push(k) });
+    ok(told.join() === 'browser', 'no recognition service was reported as « ' + told.join() + ' »');
+    ok(NL.speech.micRefused() === false, 'no recognition service was taken for a refused microphone');
+  } else ok(NL.util.installed() === false, 'a browser tab takes itself for the installed app');
+  const noRecogniser = BROWSER === 'OPR' || BROWSER === 'IOS' || BROWSER === 'APP';
   ok(NL.speech.listenBlocked() === (noRecogniser ? 'browser' : null), 'wrong recogniser verdict');
-  ok(NL.speech.noService() === (BROWSER === 'OPR' ? 'opera' : BROWSER === 'IOS' ? 'ios' : null), 'wrong reason for the missing recogniser');
+  ok(NL.speech.noService() === (BROWSER === 'OPR' ? 'opera' : noRecogniser ? 'ios' : null), 'wrong reason for the missing recogniser');
   /* « Noté, accent du nord » ne se dit que s'il y a une voix du nord. */
   const wantCapability = noRecogniser ? 'compare' : VOICE === 'nl-BE' ? 'full' : VOICE === 'nl-NL' ? 'scored' : 'novoice';
   ok(NL.speech.capability().id === wantCapability, 'wrong speech capability: ' + NL.speech.capability().id + ', expected ' + wantCapability);
@@ -298,7 +308,7 @@ function view(screen, arg) {
   tap('doctor', { act: 'rec' });
   await new Promise(r => setImmediate(r));
   const d1 = view('doctor');
-  ok(d1.indexOf(NL.t.capabilityRefusedNote) >= 0, 'doctor did not explain the blocked microphone');
+  ok(d1.indexOf(BROWSER === 'APP' ? NL.t.capabilityRefusedNoteApp : NL.t.capabilityRefusedNote) >= 0, 'doctor did not explain the blocked microphone');
   /* Après un refus, le niveau affiché ne peut plus prétendre que tout marche. */
   ok(NL.speech.capability().id === 'refused', 'speech capability still claims a working microphone after a refusal: ' + NL.speech.capability().id);
   ok(d1.indexOf(NL.t.capabilityRefused) >= 0, 'doctor headline ignores the refused microphone');
@@ -345,7 +355,7 @@ function view(screen, arg) {
   /* ---------------------------------------------------------- 14. mic refused mid-scenario */
   head('14. Microphone refused in the middle of a scenario');
   if (noRecogniser) {
-    say('   skipped: no recogniser here, speaking already goes through record-and-compare');
+    say('   skipped: no speech recognition here, speaking already goes through record-and-compare');
   } else {
     const scn = NL.content.scenarios[0];
     NL.ui.go('scenario', scn.id);
@@ -372,7 +382,7 @@ function view(screen, arg) {
   /* ---------------------------------------------------------- 15. the recogniser refuses three times */
   head('15. The recogniser refuses three times');
   if (noRecogniser) {
-    say('   skipped: no recogniser here, a spoken exercise is already self-rated');
+    say('   skipped: no speech recognition here, a spoken exercise is already self-rated');
   } else {
     NL.state.clearAll(); NL.content.refresh();
     /* Everything met and not due, except one word on the rung that asks for it aloud. */
@@ -411,7 +421,7 @@ function view(screen, arg) {
      qu'on touche le micro pour finir. */
   head('16. A recogniser that never marks its result final, as Safari on iPhone');
   if (noRecogniser) {
-    say('   skipped: no recogniser here');
+    say('   skipped: no speech recognition here');
   } else {
     /* Ce que l'écran a noté : un score sur une chaîne vide s'affiche aussi, à zéro. */
     const realScore = NL.speech.score, graded = [];
@@ -461,7 +471,7 @@ function view(screen, arg) {
      Elle était notée contre la forme standard, et « Da’s vier euro tachtig. » faisait 3 mots sur 5. */
   head('17. Repeat after me: saying the line as shown and heard is right');
   if (noRecogniser) {
-    say('   skipped: no recogniser here');
+    say('   skipped: no speech recognition here');
   } else {
     const U = NL.util, realClips = NL.content.listenClips;
     const flemish = realClips().filter(c => c.be && U.norm(c.be) !== U.norm(c.nl)).slice(0, 8);
@@ -480,6 +490,31 @@ function view(screen, arg) {
     ok(lost.length === 0, lost.length + ' Flemish line(s), said exactly as shown, marked wrong: ' + JSON.stringify(lost));
     NL.ui.go('vandaag');
     say('   ' + flemish.length + ' Flemish lines, each said as shown, each counted right');
+  }
+
+  /* ---------------------------------------------------------- 18. a learner whose records are from before */
+  /* Un mot qui n'avait pas de phrase en reçoit une (Merge examples-gen, #191) : l'enregistrement de l'élève, écrit avant, ne
+     bouge pas, et le mot peut maintenant être servi en texte à trous. */
+  head('18. A learner whose records are from before: a new sentence changes no record');
+  {
+    const id = 'lichaam:w12', day9 = 9 * 24 * 3600 * 1000;
+    const word = NL.content.byId(id);
+    const old = NL.srs.seed(word, 3);
+    old.interval = day9; old.due = Date.now() + day9; NL.state.setRec(old);
+    const kept = JSON.stringify(NL.state.rec(id));
+    /* Un rechargement : une seconde page sur le même stockage fait ce que app.js fait au démarrage, puis on relit la fiche.
+       content.refresh() seul ne touche jamais une fiche : il ne prouverait rien. */
+    const R = browser.open({ root: ROOT, seed: browser.SEED, ua: browser.UA[BROWSER], voices, media: true, byId: 'stub', store: B.store,
+      recogniser: BROWSER === 'APP' ? 'no-service' : BROWSER !== 'OPR', installed: BROWSER === 'APP' ? 'navigator' : null });
+    await R.NL.state.open();
+    R.NL.state.migrate(); R.NL.lang.apply(); R.NL.content.refresh();
+    if (!R.NL.sync.owned()) R.NL.srs.fold();
+    R.NL.state.touchDay();
+    ok(R.NL.state.rec(id) && JSON.stringify(R.NL.state.rec(id)) === kept, id + ': the record changed when the page was opened again');
+    const rec = R.NL.state.rec(id);
+    ok(rec.stage === 3 && rec.due > Date.now() + 8 * 24 * 3600 * 1000, id + ': the rung or the due date moved (rung ' + rec.stage + ')');
+    ok(NL.srs.supports(NL.content.byId(id), 'cloze'), id + ' « ' + word.nl + ' » cannot be served as a cloze: it still has no sentence');
+    say('   ' + id + ' keeps its rung and its due date, and now has a sentence for the cloze');
   }
 
   const { silent, bound, within } = silence.measure();

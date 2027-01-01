@@ -97,7 +97,7 @@ t node test/tools/reading.js "$ROOT"
 t node test/tools/hearing.js "$ROOT"
 
 # Une voix et un navigateur par ligne : c'est là que vivent les vrais problèmes.
-for c in "nl-BE OPR" "nl-NL OPR" "none OPR" "nl-BE EDG" "nl-NL EDG" "none EDG" "nl-BE IOS" "nl-BE SAF"; do
+for c in "nl-BE OPR" "nl-NL OPR" "none OPR" "nl-BE EDG" "nl-NL EDG" "none EDG" "nl-BE IOS" "nl-BE SAF" "nl-BE APP"; do
   set -- $c
   t node test/journey.js "$ROOT" "$1" "$2"
 done

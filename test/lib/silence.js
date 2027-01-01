@@ -5,6 +5,9 @@
      const { meter } = require('./lib/silence');
      const silence = meter(ROOT);   le compte part de cet appel
      silence.wrote()                à chaque écriture de la suite
+     silence.writer(before)         la fonction say(s) de la suite : elle compte l'écriture et écrit s et un saut de ligne.
+                                    before, si elle est donnée, rend ce qui précède s (lang.js : le saut de ligne d'une
+                                    ligne de progression restée ouverte)
      silence.measure()              à la fin : { silent, bound, within }. silent, le plus long silence en secondes,
                                     celui qui court encore compris ; bound, le silence par défaut de wait-suite.sh,
                                     lu dans son SILENCE ; within, silent sous la moitié de bound. La moitié : un
@@ -22,7 +25,8 @@ function meter(root) {
     const silent = Math.round(longest / 1000);
     return { silent, bound, within: bound > 0 && silent < bound / 2 };
   };
-  return { wrote, measure };
+  const writer = before => s => { wrote(); process.stdout.write((before ? before() : '') + s + '\n'); };
+  return { wrote, writer, measure };
 }
 
 module.exports = { meter };

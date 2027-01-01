@@ -265,9 +265,12 @@ NL.ex = (function () {
       const forced = d.gap ||
         (item.kind === 'word' && U.tiles(U.bare(item.nl)).length === 1 ? U.bare(item.nl) : null);
       const gap = gapWord(d.nl, forced);
-      /* Un trou qui tient une majuscule la donne à ses leurres : sinon la seule option qui en
-         porte une est la réponse, sans lire la phrase. */
-      const likeGap = w => gap[0] === gap[0].toLowerCase() ? w :
+      /* Un trou qui tient une majuscule la donne à ses leurres, et un trou qui n'en a pas la leur ôte : sinon la
+         seule option qui en porte une, ou qui n'en porte pas, est la réponse, sans lire la phrase. « GSM » devient
+         « gsm », et un nom propre perd la sienne. */
+      const small = w => w.length > 1 && w === w.toUpperCase() ? w.toLowerCase() :
+        w.slice(0, 2) === 'IJ' ? 'ij' + w.slice(2) : w[0].toLowerCase() + w.slice(1);
+      const likeGap = w => gap[0] === gap[0].toLowerCase() ? small(w) :
         w.slice(0, 2).toLowerCase() === 'ij' ? 'IJ' + w.slice(2) : w[0].toUpperCase() + w.slice(1);
       /* Les leurres du texte à trous sortaient des mots de l'unité, articles et
          pronoms compris : « Het » face à « gemeentehuis » ne trompe personne et
@@ -277,10 +280,12 @@ NL.ex = (function () {
         'is', 'ben', 'zijn', 'heb', 'hebt', 'heeft', 'en', 'in', 'op', 'aan', 'te', 'van', 'met',
         'voor', 'bij', 'naar', 'dat', 'dit', 'die', 'deze', 'niet', 'geen', 'om', 'zo', 'ook',
         'wel', 'uw', 'mijn', 'er', 'u', 'al'];
-      const pool = U.uniq(NL.content.itemsOf(item.unit)
+      const seen = new Set();   // « laten » et « Laten » sont le même mot
+      const pool = NL.content.itemsOf(item.unit)
         .flatMap(x => U.tiles(x.nl || '').concat((x.drills || []).flatMap(d => U.tiles(d.nl))))
         .filter(w => w.length > 2 && U.norm(w) !== U.norm(gap) && FILLERS.indexOf(U.norm(w)) < 0)
-        .map(likeGap));
+        .map(likeGap)
+        .filter(w => { const n = U.norm(w); return !seen.has(n) && seen.add(n); });
       const near = pool.slice().sort((a, b) =>
         Math.abs(a.length - gap.length) - Math.abs(b.length - gap.length));
       const opts = U.shuffle([{ label: gap, ok: true }].concat(
@@ -440,7 +445,7 @@ NL.ex = (function () {
     afterError: sp => sp.error ? selfRate(sp) : ''
   };
   const UNGRADED = {
-    blocked: () => '<div class="mic-panel offline"><p class="mic-why">' + NL.t.micNoBrowser + '</p></div>',
+    blocked: () => '<div class="mic-panel offline"><p class="mic-why">' + NL.t[NL.speech.noRecogniserKey()] + '</p></div>',
     heard: () => '',
     afterError: () => ''
   };
@@ -470,7 +475,7 @@ NL.ex = (function () {
 
     if (hardStop) {
       return '<div class="mic-panel offline">' +
-        '<p class="mic-why">' + (sp.recErr ? recErr(sp.recErr) : blocked === 'offline' ? T.micOffline : T.micNoBrowser) + '</p>' +
+        '<p class="mic-why">' + (sp.recErr ? recErr(sp.recErr) : blocked === 'offline' ? T.micOffline : T[NL.speech.noRecogniserKey()]) + '</p>' +
         (sp.selfRated == null
           ? '<div class="mic-actions"><button class="btn btn-good" data-self="1">' + T.micSaidIt + '</button>' +
           '<button class="btn btn-ghost" data-self="0">' + T.micNotYet + '</button></div>'
@@ -511,12 +516,12 @@ NL.ex = (function () {
 
   const recErr = k => k === 'framed'
     ? NL.t.recErrFramed
-    : k === 'denied' ? NL.t.micDenied
+    : k === 'denied' ? NL.t[U.installedKey('micDenied')]
       : k === 'nomic' ? NL.t.recErrNoMic
         : NL.t.recErrOther;
 
   function micError(kind) {
-    return kind === 'denied' ? NL.t.micDenied
+    return kind === 'denied' ? NL.t[U.installedKey('micDenied')]
       : kind === 'silence' ? NL.t.micSilence
         : kind === 'network' ? NL.t.micNetwork
           : NL.t.micFail;

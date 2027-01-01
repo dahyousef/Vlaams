@@ -387,7 +387,7 @@ block('sw.js : vlaams-v3, rien sous audio/, vlaams-audio gardé', async () => {
   const names = async () => (await caches.keys()).sort().join();
   const keys = async n => (await (await caches.open(n)).keys()).map(k => k.url).sort().join();
   await W.fire('install');
-  ok(await names() === 'vlaams-v3' && await keys('vlaams-v3') === ',icons/icon.svg,index.html,manifest.webmanifest', 'install : ' + await names() + ' | ' + await keys('vlaams-v3'));
+  ok(await names() === 'vlaams-v3' && await keys('vlaams-v3') === ',icons/apple-touch-icon.png,icons/icon.svg,index.html,manifest.webmanifest', 'install : ' + await names() + ' | ' + await keys('vlaams-v3'));
   /* Un appareil qui passe de vlaams-v2 : un ancien cache avec des entrées audio/, et les paquets gardés. */
   const put = async (n, url) => (await caches.open(n)).put(url, W.response('x'));
   await put('vlaams-v2', 'https://vlaams.example/audio/vieux.pack'); await put('vlaams-v2', 'https://vlaams.example/index.html');

@@ -2,6 +2,7 @@
    personne : le texte, sans les balises. C'est ici que se voient un compte qui
    se lit mal, une chaîne manquante, un chiffre qui ne veut rien dire — et tout
    ce qui est resté d'un écran supprimé. */
+const fs = require('fs'), path = require('path');
 const browser = require('./lib/browser');
 const ROOT = process.argv[2];
 const T0 = Date.parse('2026-10-05T08:00:00Z');
@@ -22,6 +23,7 @@ const put = (it, rung, due) => { NL.srs.seed(it, rung); const r = NL.state.rec(i
 const fresh = () => { NL.state.clearAll(); NL.content.refresh(); B.clock.set(T0); };
 const { SCREENS } = require('./lib/screens');
 const { inZone, offsets } = require('./lib/zone');
+const { ownKey } = require('./lib/text');
 
 /* Une page à elle, aux minuteurs retenus, ouverte et sans minuteur en attente : ce qui suit n'y
    avance que par P.tick(). */
@@ -808,6 +810,137 @@ NL.state.open().then(async () => {
   }
 
   /* ------------------------------------------------------------------ */
+  console.log('\nL’APP INSTALLÉE — la connexion par le code, et le micro sans barre d’adresse');
+  {
+    const settle = () => new Promise(r => setImmediate(r));
+    const { fakeSupabase } = require('./lib/supabase');
+    const inLang = async (P, lang) => { P.NL.state.setMeta({ displayLang: lang }); P.NL.lang.apply(); };
+
+    /* Se connecter. Un lien demandé ici et ouvert dans le navigateur ne connecte pas l'app installée : elle le dit, et
+       un code déjà reçu se tape sans demander un second mail. Un onglet garde les textes et les boutons d'avant. */
+    for (const how of ['display-mode', 'navigator', null]) for (const lang of ['en', 'fr']) {
+      const where = 'compte, ' + (how ? 'installed (' + how + ')' : 'in a tab') + ', ' + lang + ': ';
+      const dev = { store: {} };
+      const P = browser.open({ root: ROOT, seed: browser.SEED, byId: 'stub', timers: 'held', installed: how, store: dev.store,
+        config: { supabaseUrl: 'https://example.supabase.co', supabaseAnonKey: 'anon' }, supabase: fakeSupabase().fakeLib(dev) });
+      await settle();
+      while (P.waiting()) P.tick();
+      const sent = [], signIn = P.NL.sync.signIn;
+      P.NL.sync.signIn = e => { sent.push(e); return signIn(e); };
+      await inLang(P, lang);
+      const t = P.NL.t, has = s => P.app.innerHTML.indexOf(s) >= 0, code = () => has('id="acc-code"');
+      ok(P.NL.util.installed() === !!how, where + 'NL.util.installed() is ' + P.NL.util.installed());
+      P.NL.ui.go('compte');
+      ok(has(t.accInstalled) === !!how, where + 'accInstalled is ' + (how ? 'missing' : 'shown'));
+      /* Le lien demandé ici ne connecte pas l'app installée : l'étape de l'adresse y promet un code. */
+      ['accBody', 'accSend'].forEach(k => {
+        const said = P.app.innerHTML.split('>' + t[k] + '<').length - 1, saidApp = P.app.innerHTML.split('>' + t[k + 'App'] + '<').length - 1;
+        ok(said === (how ? 0 : 1) && saidApp === (how ? 1 : 0), where + 'the email step shows ' + k + ' ' + said + ' times and ' + k + 'App ' + saidApp + ' times');
+        ok(!/link|lien/.test(t[k + 'App'] || 'link') && /code/.test(t[k + 'App']), where + k + 'App is missing, offers a link or names no code: ' + t[k + 'App']);
+      });
+      ok(has('data-act="havecode"') === !!how && has('>' + t.accHaveCode + '<') === !!how, where + 'the « ' + t.accHaveCode + ' » button is ' + (how ? 'missing' : 'shown'));
+      if (how) {
+        P.fields['acc-email'] = 'pas-une-adresse'; P.tap({ act: 'havecode' }); await settle();
+        ok(has(t.accBadEmail) && !code(), where + 'a bad address opens the code field, or is not told');
+        P.fields['acc-email'] = 'learner@example.com'; P.tap({ act: 'havecode' }); await settle();
+        ok(code() && !has(t.accBadEmail) && has(t.accSentCode('learner@example.com')), where + '« ' + t.accHaveCode + ' » does not open the code field for the address typed');
+        ok(sent.length === 0, where + '« ' + t.accHaveCode + ' » asked for a mail');
+        P.tap({ act: 'change' });
+        /* Entrée sur le bouton le presse ; elle n'envoie pas le mail à sa place. */
+        P.NL.screens.compte.key({ key: 'Enter', target: { tagName: 'BUTTON' }, preventDefault() {} }); await settle();
+        ok(sent.length === 0, where + 'Enter on a button of the screen asked for a mail');
+      }
+      P.fields['acc-email'] = 'learner@example.com'; P.tap({ act: 'send' }); await settle(); await settle();
+      ok(sent.join() === 'learner@example.com' && code(), where + 'asking for the mail does not open the code field');
+      ok(has(t.accSentCode('learner@example.com')) === !!how && has(t.accSentTo('learner@example.com')) === !how, where + 'the « sent » step shows the wrong text');
+      P.fields['acc-code'] = '123456'; P.tap({ act: 'verify' }); await settle(); await settle();
+      ok(!!P.NL.sync.user, where + 'the code does not sign in');
+    }
+
+    /* Le micro. Sur un iPhone, l'app installée essaie ; « service-not-allowed » y veut dire « pas de service », et
+       l'exercice passe aussitôt à s'enregistrer et comparer ; « not-allowed » reste un refus, qui parle des réglages. */
+    const FORMS = ['micDenied', 'micRefusedLine', 'docRecDenied', 'capabilityRefusedNote'];
+    const BAR = /address bar|padlock|barre d’adresse|cadenas/;
+    ['en', 'fr'].forEach(l => FORMS.forEach(k => {
+      const T = NL.tables[l];
+      ok(T[k + 'App'] && !BAR.test(T[k + 'App']) && /iPhone/.test(T[k + 'App']), l + '.' + k + 'App is missing, speaks of the address bar, or does not name the iPhone’s settings: ' + T[k + 'App']);
+      ok(BAR.test(T[k]), l + '.' + k + ' no longer speaks of the address bar, as a browser tab does');
+    }));
+    const speaking = async (ua, installed, recogniser, lang, more) => {
+      more = more || {};
+      const P = browser.open({ root: ROOT, seed: browser.SEED, byId: 'stub', timers: 'held', media: more.media !== false, ua: browser.UA[ua], installed, recogniser, voices: [{ name: 'Ellen', lang: 'nl-BE', localService: true }] });
+      await settle();
+      while (P.waiting()) P.tick();
+      await inLang(P, lang);
+      /* Un mot jamais dit, dû sur l'échelon 3, ouvre la séance par « dire » (comme test/journey.js, section 16). */
+      const items = P.NL.content.allItems(), words = items.filter(it => it.kind === 'word' && !it.cognate).slice(0, 4);
+      items.forEach(it => P.NL.srs.seed(it, it === words[0] ? 3 : 2));
+      words.forEach(it => { const r = P.NL.state.rec(it.id); r.due = 0; P.NL.state.setRec(r); });
+      const S = P.NL.screens.sessie;
+      S.begin('vandaag');
+      ok(S.peek() && S.peek().ex === 'speak', 'the fixture is wrong: no spoken exercise');
+      P.NL.ui.go('sessie');
+      if (more.firstTry !== false) ok(P.app.innerHTML.indexOf('data-mic="start"') >= 0 && P.app.innerHTML.indexOf('data-rec=') < 0, ua + ' : the app did not try the recogniser first');
+      return P;
+    };
+    for (const lang of ['en', 'fr']) {
+      const A = await speaking('APP', 'navigator', 'no-service', lang), sp = A.NL.speech;
+      A.tap({ mic: 'start' });
+      ok(A.app.innerHTML.indexOf('data-rec="start"') >= 0 && A.app.innerHTML.indexOf('data-mic=') < 0, 'installed on iOS, no service: record-and-compare is not offered at once');
+      ok(sp.micRefused() === false && sp.noService() === 'ios' && sp.listenBlocked() === 'browser' && !sp.canListen() && sp.capability().id === 'compare',
+        'installed on iOS, no service: micRefused ' + sp.micRefused() + ', noService ' + sp.noService() + ', listenBlocked ' + sp.listenBlocked() + ', capability ' + sp.capability().id);
+      /* L'enregistrement refusé, lui, est un refus. */
+      A.tap({ rec: 'start' }); await settle();
+      ok(sp.micRefused() === true && A.app.innerHTML.indexOf(A.NL.t.micDeniedApp) >= 0 && A.app.innerHTML.indexOf('data-self="1"') >= 0, 'installed, a refused recording does not say where to allow the microphone, or offers no way on');
+
+      const D = await speaking('APP', 'navigator', true, lang), t = D.NL.t, shows = s => D.app.innerHTML.indexOf(s) >= 0;
+      D.ctx.__denyNext = true; D.tap({ mic: 'start' });
+      ok(D.NL.speech.micRefused() === true && D.NL.speech.noService() === null && D.NL.speech.capability().id === 'refused', 'installed on iOS, not-allowed is no longer a refusal');
+      ok(shows(t.micDeniedApp) && !shows(t.micDenied), 'installed, a refused microphone still sends to the address bar');
+      D.NL.screens.sessie.abandon(); D.NL.ui.go('vandaag');
+      D.NL.ui.openSheet('instellingen');
+      ok(shows(t.micRefusedLineApp) && !shows(t.micRefusedLine), 'installed, the settings sheet still speaks of the padlock');
+      D.NL.ui.closeSheet(); D.NL.ui.go('doctor');
+      ok(shows(t.capabilityRefusedNoteApp) && !shows(t.capabilityRefusedNote), 'installed, the audio doctor’s headline still speaks of the padlock');
+      D.tap({ act: 'rec' }); await settle();
+      ok(shows(t.docRecDeniedApp) && !shows(t.docRecDenied), 'installed, the audio doctor’s verdict still speaks of the padlock');
+
+      /* Le texte du « pas de reconnaissance » suit où l'on est : l'app installée d'un iPhone n'est pas « Chrome ou Edge,
+         Safari déguisé » et n'a pas d'Opera ; un onglet Chrome d'iPhone garde son texte ; Opera aussi. */
+      const WRONGAPP = /Opera|Chrome|Edge|Open the app in Safari|Ouvre l’app dans Safari/;
+      const onlyApp = (P, where) => {
+        const h = P.app.innerHTML, T = P.NL.t;
+        ok(h.indexOf(T.micNoBrowserIOSApp) >= 0 && h.indexOf(T.micNoBrowserIOS) < 0 && h.indexOf(T.micNoBrowser) < 0, where + ': the installed text is not the one shown');
+      };
+      ok(A.NL.t.micNoBrowserIOSApp && A.NL.t.docNoServiceIosApp && !WRONGAPP.test(A.NL.t.micNoBrowserIOSApp + A.NL.t.docNoServiceIosApp), lang + ': the installed forms are missing or name a browser');
+      const B2 = await speaking('APP', 'navigator', 'no-service', lang);
+      B2.tap({ mic: 'start' });
+      B2.NL.screens.sessie.abandon(); B2.NL.ui.go('vandaag');
+      B2.NL.ui.openSheet('instellingen');
+      onlyApp(B2, 'installed on iOS, no service: the settings line');
+      B2.NL.ui.closeSheet(); B2.NL.ui.go('doctor');
+      ok(B2.app.innerHTML.indexOf(B2.NL.t.docNoServiceIosApp) >= 0 && B2.app.innerHTML.indexOf(B2.NL.t.docNoServiceIos) < 0, 'installed on iOS, no service: the audio doctor does not say the installed text');
+      B2.NL.ui.go('luisteren'); B2.NL.screens.luisteren.click({ dataset: {} }, { act: 'nazeggen' });
+      onlyApp(B2, 'installed on iOS, no service: the shadowing exercise');
+      const H = await speaking('APP', 'navigator', 'no-service', lang, { media: false });
+      H.tap({ mic: 'start' });
+      onlyApp(H, 'installed on iOS, no service, no recorder: the hard stop');
+      const C = await speaking('IOS', null, true, lang, { media: false, firstTry: false });
+      ok(C.app.innerHTML.indexOf(C.NL.t.micNoBrowserIOS) >= 0 && C.app.innerHTML.indexOf(C.NL.t.micNoBrowserIOSApp) < 0, 'an iPhone’s Chrome in a tab does not show the text about Safari');
+      const O = await speaking('OPR', null, true, lang, { media: false, firstTry: false });
+      ok(O.app.innerHTML.indexOf(O.NL.t.micNoBrowser) >= 0 && O.app.innerHTML.indexOf(O.NL.t.micNoBrowserIOS) < 0, 'Opera does not keep its own text');
+    }
+    /* Ailleurs, rien ne change : dans Safari, et dans l'app installée d'un ordinateur, le même code reste un refus. */
+    for (const [ua, installed] of [['SAF', null], ['EDG', 'display-mode']]) {
+      const P = await speaking(ua, installed, 'no-service', 'en');
+      P.tap({ mic: 'start' });
+      ok(P.NL.speech.micRefused() === true && P.NL.speech.noService() === null, ua + (installed ? ' installed' : '') + ': service-not-allowed is no longer a refusal');
+      ok(P.app.innerHTML.indexOf(P.NL.t[installed ? 'micDeniedApp' : 'micDenied']) >= 0, ua + (installed ? ' installed' : '') + ': the refusal is not explained');
+    }
+    console.log('  installée : le code sans second mail, le micro sans service enregistre et compare, un refus parle des réglages ; un onglet garde ses textes');
+  }
+
+  /* ------------------------------------------------------------------ */
   console.log('\nLE TOAST — à lire, pas à toucher');
   {
     /* Le toast reste 2,4 s au-dessus de tout, et la feuille des réglages a son « Fermer » juste
@@ -889,7 +1022,7 @@ NL.state.open().then(async () => {
     ok(list().indexOf(t.readOpen(1)) >= 0, 'with unit 1 done, the list does not say « ' + t.readOpen(1) + ' »');
     /* Le seul compte est « N textes ouverts » (D38) : une tuile ouverte ne compte pas ses mots. */
     ok(!/\d+ (mots|words)\b/.test(list()), 'an open tile counts its words (D38: the only count is « N texts open »): ' + list());
-    ok(['fr', 'en'].every(l => !Object.prototype.hasOwnProperty.call(NL.tables[l], 'readWords')), 'readWords is still in the tables, and no screen reads it');
+    ok(['fr', 'en'].every(l => !ownKey(NL.tables[l], 'readWords')), 'readWords is still in the tables, and no screen reads it');
     read('lezen', NL.screens.lezen.render(), 'un texte ouvert');
     NL.ui.go('lezen', units[0].id);
     const view = () => B.app.innerHTML;
@@ -1047,6 +1180,380 @@ NL.state.open().then(async () => {
       ok(txt.indexOf(NL.tables[l].creditsTitle) >= 0, 'in ' + l + ', the title is not in ' + l);
     });
     console.log('  ' + heads.length + ' titres d\'ATTRIBUTION.md, ' + links.length + ' liens, ' + files.length + ' fichiers du dépôt');
+  }
+
+  /* ------------------------------------------------------------------ */
+  console.log('\nLA CONVERSATION — la dernière réplique reste à l’écran');
+  {
+    /* Chaque dessin pose un corps de leçon neuf, revenu en haut : la réplique qui vient d'arriver restait sous le panneau. Ce
+       navigateur n'a pas de mise en page : on lit où l'écran fait défiler ; qu'on voie la réplique, c'est corners.js (#213). */
+    fresh();
+    const body = () => B.ctx.document.querySelector('.lesson-body');
+    const bubbles = () => (B.app.innerHTML.match(/class="bub (them|you)"/g) || []).length;
+    const bottom = why => ok(body().scrollTop === body().scrollHeight, 'conversation: ' + why + ', the page is at ' + body().scrollTop + ', not at its end (' + body().scrollHeight + ')');
+    /* Un geste : il ajoute une réplique, et la page va à sa fin ; il n'en ajoute pas, et elle reste où on l'avait mise, à sa
+       fin comme ailleurs. */
+    const grows = (why, act) => { body().scrollTop = 120; const n = bubbles(); act(); ok(bubbles() > n, 'conversation: ' + why + ' added no line, the check is hollow'); bottom('after ' + why); };
+    const stays = (why, act) => [120, body().scrollHeight].forEach(at => {
+      body().scrollTop = at; const n = bubbles(); act();
+      ok(bubbles() === n, 'conversation: ' + why + ' added a line, the check is hollow');
+      ok(body().scrollTop === at, 'conversation: ' + why + ' moved the page from ' + at + ' to ' + body().scrollTop);
+    });
+    NL.ui.go('scenario', 's-buur'); bottom('on opening');
+    let turns = 0, drawn = 0;
+    for (let g = 0; B.app.innerHTML.indexOf('scn-done') < 0 && g < 40; g++) {
+      if (B.app.innerHTML.indexOf('data-step="next"') >= 0) { grows('« next »', () => B.tap({ step: 'next' })); continue; }
+      stays('a redraw over the choices', () => NL.ui.render());
+      body().scrollTop = body().scrollHeight; const n = bubbles();
+      B.tap({ choice: '0' });
+      ok(B.app.innerHTML.indexOf('say-now') >= 0 && bubbles() === n, 'conversation: a choice did not open the microphone, the check is hollow');
+      bottom('at the end, then a choice tapped');
+      stays('a redraw over the microphone', () => NL.ui.render());
+      stays('the recorder', () => B.tap({ rec: 'start' }));
+      grows('a turn said', () => B.tap({ self: '1' }));
+      turns++;
+    }
+    ok(turns === 4, 'conversation: s-buur was not played to its end: ' + turns + ' turns');
+    stays('a redraw over the end', () => NL.ui.render());
+    /* Rejouée, ou quittée par le retour du navigateur puis rouverte : elle s'ouvre sur sa dernière réplique. */
+    B.tap({ step: 'again' }); bottom('on playing it again');
+    NL.ui.go('praten'); NL.ui.go('scenario', 's-buur'); bottom('on coming back to it');
+    NL.ui.go('doctor'); body().scrollTop = 120; NL.ui.go('scenario', 's-buur'); bottom('on coming back from another full screen');
+    B.tap({ step: 'back' });
+    console.log('  s-buur, ' + turns + ' tours : chaque réplique ajoutée amène à la fin ; le micro et un dessin sans réplique gardent la place');
+  }
+
+  /* ------------------------------------------------------------------ */
+  console.log('\nHORS LIGNE — le docteur ne dit pas qu’il n’y a pas de reconnaissance');
+  {
+    const BE = [{ name: 'Microsoft Bart - Dutch (Belgium)', lang: 'nl-BE', localService: true }];
+    const page = async o => { const P = browser.open(Object.assign({ root: ROOT, seed: browser.SEED, byId: 'stub', ua: browser.UA.EDG, voices: BE, recogniser: true }, o)); await P.NL.state.open(); return P; };
+    const D = await page({ media: true });
+    const id = P => P.NL.speech.capability().id;
+    const online = id(D);
+    ok(online === 'full', 'the fixture is wrong: online, the capability is ' + online);
+    D.ctx.navigator.onLine = false;
+    ok(id(D) === 'offline', 'offline with a recogniser and a recorder, the capability is « ' + id(D) + ' », not « offline »');
+    const SAYS = {
+      en: ['Offline', 'Speech recognition needs a connection. You can still record yourself and compare with the model; scoring is back when you are online.'],
+      fr: ['Hors ligne', 'La reconnaissance vocale a besoin d’une connexion. Tu peux quand même t’enregistrer et te comparer au modèle ; la notation revient en ligne.']
+    };
+    ['en', 'fr'].forEach(l => {
+      D.NL.state.setMeta({ displayLang: l }); D.NL.lang.apply(); D.NL.ui.go('doctor');
+      const head = (/<section class="doc-capability[\s\S]*?<\/section>/.exec(D.app.innerHTML) || [''])[0];
+      SAYS[l].forEach(s => ok(text(head).indexOf(s) >= 0, 'offline, the doctor does not say « ' + s + ' »: ' + text(head)));
+      ok(text(head).indexOf(D.NL.tables[l].capabilityCompareNote) < 0, 'offline, the doctor says there is no recogniser: ' + text(head));
+    });
+    D.ctx.navigator.onLine = true;
+    ok(id(D) === online, 'online again, the capability is « ' + id(D) + ' », not « ' + online + ' »');
+    /* Sans enregistreur : l'auto-évaluation. Sans reconnaissance du tout (Opera, Chrome sur iPhone) : rien ne revient en ligne. */
+    for (const [o, want] of [[{}, 'self'], [{ media: true, ua: browser.UA.OPR }, 'compare'], [{ ua: browser.UA.OPR }, 'self'], [{ media: true, ua: browser.UA.IOS }, 'compare'], [{ media: true, recogniser: false }, 'compare']]) {
+      const P = await page(o);
+      P.ctx.navigator.onLine = false;
+      ok(id(P) === want, 'offline with ' + JSON.stringify(o) + ', the capability is « ' + id(P) + ' », not « ' + want + ' »');
+    }
+    console.log('  hors ligne : « ' + SAYS.fr[0] + ' », puis « ' + online + ' » au retour du réseau');
+  }
+
+  /* ------------------------------------------------------------------ */
+  console.log('\nLE COMPTE — une erreur dans la langue de la personne');
+  {
+    /* Supabase et le navigateur répondent en anglais, et l'écran le recopiait dans une page en français. */
+    fresh();
+    const settle = () => new Promise(r => setImmediate(r));
+    const SAYS = {
+      network: { en: 'No connection. Try again when you are online.', fr: 'Pas de connexion. Réessaie quand tu es en ligne.' },
+      code: { en: 'That code is wrong or has expired. Ask for a new one.', fr: 'Ce code est faux ou a expiré. Demande-en un nouveau.' },
+      wait: { en: 'Too many tries. Wait a minute, then ask again.', fr: 'Trop d’essais. Attends une minute, puis redemande.' },
+      other: { en: 'That didn’t work. Try again in a moment.', fr: 'Ça n’a pas marché. Réessaie dans un moment.' }
+    };
+    const keep = { signIn: NL.sync.signIn, verifyCode: NL.sync.verifyCode, status: NL.sync.status };
+    const shown = () => text(B.app.innerHTML);
+    const says = (where, raw, want) => ['network', 'code', 'wait', 'other'].forEach(k => {
+      const there = shown().indexOf(SAYS[k][NL.lang.current()]) >= 0;
+      ok(there === (k === want), where + ', « ' + raw + ' »: the screen ' + (there ? 'says' : 'does not say') + ' « ' + SAYS[k][NL.lang.current()] + ' »: ' + shown());
+    });
+    const mute = (where, raw) => {
+      ok(B.app.innerHTML.indexOf(NL.util.esc(raw)) < 0 && shown().indexOf(raw) < 0, where + ': the screen shows the raw message « ' + raw + ' »');
+      ok(NL.errlog.all().some(e => e.msg === raw && e.where === 'sign-in'), where + ': the error log does not hold « ' + raw + ' »');
+    };
+    const ASK = [['Failed to fetch', 'network'], ['Load failed', 'network'], ['NetworkError when attempting to fetch resource.', 'network'],
+      ['email rate limit exceeded', 'wait'], ['For security purposes, you can only request this after 42 seconds.', 'wait'], ['Too many requests', 'wait'],
+      ['Signups not allowed for otp', 'other'], ['Unable to validate email address: invalid format', 'other'], ['Database error saving new user', 'other']];
+    const CODE = [['Token has expired or is invalid', 'code'], ['Invalid OTP', 'code'], ['Failed to fetch', 'network'], ['Request rate limit reached', 'wait'], ['Internal Server Error', 'other']];
+    for (const lang of ['fr', 'en']) {
+      NL.state.setMeta({ displayLang: lang }); NL.lang.apply();
+      NL.ui.go('compte');
+      for (const act of ['send', 'resend']) for (const [raw, want] of ASK) {
+        const where = lang + ', ' + act;
+        NL.errlog.clear();
+        NL.sync.signIn = () => Promise.resolve({ error: raw });
+        B.tap({ act: 'change' }); B.fields['acc-email'] = 'a@example.be';
+        if (act === 'resend') B.tap({ act: 'havecode' });
+        B.tap({ act }); await settle();
+        says(where, raw, want); mute(where, raw);
+      }
+      for (const [raw, want] of CODE) {
+        NL.errlog.clear();
+        NL.sync.verifyCode = () => Promise.resolve({ error: raw });
+        B.tap({ act: 'change' }); B.tap({ act: 'havecode' }); B.fields['acc-code'] = '123456';
+        B.tap({ act: 'verify' }); await settle();
+        says(lang + ', code', raw, want); mute(lang + ', code', raw);
+      }
+      /* Hors ligne, quoi que dise le message. */
+      B.ctx.navigator.onLine = false;
+      NL.sync.verifyCode = () => Promise.resolve({ error: 'x' });
+      B.tap({ act: 'verify' }); await settle();
+      says(lang + ', offline', 'x', 'network');
+      B.ctx.navigator.onLine = true;
+      /* La ligne d'état d'un compte connecté : lastError, noté une fois et non à chaque dessin. */
+      for (const [raw, want] of [['Failed to fetch', 'network'], ['JWT expired', 'other'], ['duplicate key value violates unique constraint', 'other']]) {
+        NL.errlog.clear();
+        NL.sync.status = () => ({ enabled: true, state: 'error', user: { id: 'u', email: 'a@example.be' }, pending: 1, lastSync: null, lastError: raw });
+        NL.ui.render(); NL.ui.render();
+        says(lang + ', status', raw, want); mute(lang + ', status', raw);
+        ok(shown().indexOf(NL.t.syncError('').trim()) >= 0, lang + ', status: the line no longer says the sync failed: ' + shown());
+        ok(NL.errlog.all().length === 1, lang + ', status: two draws of one error wrote ' + NL.errlog.all().length + ' lines in the log');
+      }
+      /* L'envoi raté est retenté toutes les 30 s : entre deux erreurs l'état repasse par « syncing », lastError gardé. La même panne
+         ne s'écrit qu'une fois, sans quoi elle chasse toutes les autres du journal ; revenue après une synchro réussie, elle s'y écrit. */
+      const draw = (state, lastError, lastSync) => {
+        NL.sync.status = () => ({ enabled: true, state, user: { id: 'u', email: 'a@example.be' }, pending: 1, lastSync, lastError });
+        NL.ui.render();
+      };
+      const noted = (n, when) => ok(NL.errlog.all().length === n, lang + ', status: ' + when + ', the log holds ' + NL.errlog.all().length + ' lines, not ' + n);
+      NL.errlog.clear();
+      draw('error', 'Failed to fetch', null);
+      for (let i = 0; i < 25; i++) { draw('syncing', 'Failed to fetch', null); draw('error', 'Failed to fetch', null); }
+      noted(1, '25 retries of one failure');
+      draw('offline', 'Failed to fetch', null); draw('error', 'Failed to fetch', null);
+      noted(1, 'a failure that went through offline');
+      draw('syncing', 'Failed to fetch', null); draw('idle', null, T0); draw('syncing', null, T0); draw('error', 'Failed to fetch', T0);
+      noted(2, 'the same failure after a success');
+      draw('error', 'Failed to fetch', T0 + 60000);
+      noted(3, 'the same failure after a success this screen did not draw');
+      draw('idle', null, T0 + 120000);
+      NL.sync.status = keep.status;
+    }
+    Object.assign(NL.sync, keep); B.tap({ act: 'change' }); B.fields['acc-email'] = ''; NL.errlog.clear();
+    ok(['fr', 'en'].every(l => !ownKey(NL.tables[l], 'accFailed')), 'accFailed is still in the tables, and no screen reads it');
+    console.log('  ' + (ASK.length * 2 + CODE.length) + ' erreurs dans deux langues : la connexion, le code, l’attente, le reste ; le message brut au journal');
+  }
+
+  /* ------------------------------------------------------------------ */
+  console.log('\nUN SEUL COMPTE DES MOTS RENCONTRÉS');
+  {
+    /* « Mes mots » comptait aussi un mot à soi jamais travaillé ; Plus et Aujourd'hui, non. */
+    const agree = state => {
+      const met = NL.content.courseProgress().met, words = NL.screens.woorden.render();
+      ok(words.indexOf('<h1>' + t.wordsTitle(met) + '</h1>') >= 0, state + ': the words screen says « ' + (/<h1>(.*?)<\/h1>/.exec(words) || [])[1] + ' », Plus and today count ' + met);
+      ok(text(words).indexOf('de paraplu') >= 0 || /paraplu/.test(text(words)), state + ': the own word is no longer listed: ' + text(words).slice(0, 200));
+      const tile = (/data-go="woorden"[\s\S]*?<\/button>/.exec(NL.screens.meer.render()) || [''])[0];
+      ok(new RegExp('(^|\\D)' + met + '(\\D|$)').test(text(tile)), state + ': the tile of Plus does not say ' + met + ': ' + text(tile));
+      /* Le nombre de la case, et lui seul : « 7 » se lit aussi dans « about 7 minutes ». */
+      const box = NL.screens.vandaag.render().split('<div class="stat-box">').slice(1).filter(s => s.indexOf('<div class="s-l">' + NL.util.esc(t.statMet) + '</div>') >= 0);
+      const n = box.length === 1 ? (/<div class="s-n">(.*?)<\/div>/.exec(box[0]) || [])[1] : box.length + ' boxes';
+      ok(n === String(met), state + ': today says ' + n + ' beside « ' + t.statMet + ' », not ' + met);
+      return met;
+    };
+    fresh();
+    NL.state.addCustom({ nl: 'de paraplu', fr: 'le parapluie', en: 'the umbrella', be: null, kind: 'word' }); NL.content.refresh();
+    ok(agree('a blank account and one own word') === 0, 'the fixture is wrong: a blank account has met words');
+    NL.content.itemsOf(units[0].id).slice(0, 7).forEach(it => put(it, 2, T0 + 5 * DAY));
+    ok(agree('seven words met and one own word') === 7, 'the fixture is wrong: seven words are not met');
+    fresh();
+    console.log('  un mot à soi est listé, et ne compte pas parmi les mots du cours rencontrés');
+  }
+
+  /* ------------------------------------------------------------------ */
+  console.log('\nLE TEXTE À TROU — ni double à une majuscule près, ni majuscule qui trahit');
+  {
+    fresh();
+    const cloze = NL.ex.get('cloze'), twins = [], told = [], low = c => c === c.toLowerCase(), letter = c => c.toLowerCase() !== c.toUpperCase();
+    let built = 0;
+    const words = all.filter(it => it.kind === 'word' && (it.drills || []).length);
+    words.forEach(it => {
+      for (let i = 0; i < (/^raken$/.test(it.nl) ? 300 : 12); i++) {
+        const k = cloze.build(it), labels = k.opts.map(o => o.label);
+        built++;
+        if (new Set(labels.map(NL.util.norm)).size !== labels.length) twins.push(it.nl + ': ' + labels.join(' / '));
+        if (letter(k.gap[0]) && labels.some(l => letter(l[0]) && low(l[0]) !== low(k.gap[0]))) told.push(it.nl + ': ' + labels.join(' / '));
+      }
+    });
+    const few = a => a.length + ' of ' + built + ', « ' + [...new Set(a)].slice(0, 3).join(' », « ') + ' »';
+    ok(words.some(it => it.nl === 'raken'), 'the fixture is wrong: « raken » is not in the course');
+    ok(!twins.length, 'the gap offers a word twice, apart from its capital: ' + few(twins));
+    ok(!told.length, 'the gap’s capital, or its lack, names the answer: ' + few(told));
+    const raken = twins.filter(s => /^raken:/.test(s));
+    ok(!raken.length, '« raken »: ' + raken.length + ' gaps with a twin, « ' + raken[0] + ' »');
+    console.log('  ' + words.length + ' mots, ' + built + ' textes à trou');
+  }
+
+  /* Les couleurs (#171) : 4,5:1 au moins dans chaque thème, sans navigateur. On lit les jetons de :root, du
+     bloc prefers-color-scheme et de [data-theme="dark"], puis chaque règle de styles.css qui pose une couleur de
+     texte et un fond. Le message dit la règle, le thème et le rapport. */
+  {
+    const css = require('fs').readFileSync(require('path').join(ROOT, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const rules = [];
+    css.replace(/([^{}]+)\{([^{}]*)\}/g, (m, sel, body) => {
+      const decl = {};
+      body.split(';').forEach(d => { const i = d.indexOf(':'); if (i > 0) decl[d.slice(0, i).trim()] = d.slice(i + 1).replace(/\s*!important\s*$/, '').trim(); });
+      rules.push({ sel: sel.trim().replace(/\s+/g, ' '), decl });
+      return m;
+    });
+    const decl = sel => (rules.filter(r => r.sel === sel)[0] || { decl: {} }).decl;
+    const tokensOf = sel => { const r = rules.filter(x => x.sel === sel)[0]; const o = {}; if (r) Object.keys(r.decl).forEach(k => { if (k.indexOf('--') === 0) o[k] = r.decl[k]; }); return o; };
+    const light = tokensOf(':root');
+    const darkMedia = tokensOf(':root:not([data-theme="light"])'), darkAttr = tokensOf(':root[data-theme="dark"]');
+    ok(Object.keys(darkAttr).length > 0 && JSON.stringify(Object.keys(darkMedia).sort().map(k => [k, darkMedia[k]])) === JSON.stringify(Object.keys(darkAttr).sort().map(k => [k, darkAttr[k]])),
+      'styles.css: the two dark blocks (prefers-color-scheme and [data-theme="dark"]) are not equal');
+    /* Le second bloc sombre n'agit que dans la requête prefers-color-scheme:dark : hors d'elle, il rendrait sombre un téléphone clair. */
+    {
+      const at = css.indexOf('@media (prefers-color-scheme:dark){'), sel = css.indexOf(':root:not([data-theme="light"])');
+      let depth = 0, end = -1;
+      for (let i = at + '@media (prefers-color-scheme:dark)'.length; at >= 0 && i < css.length; i++) {
+        if (css[i] === '{') depth++;
+        if (css[i] === '}' && --depth === 0) { end = i; break; }
+      }
+      ok(at >= 0 && sel > at && sel < end, 'styles.css: the :root:not([data-theme="light"]) block is not inside @media (prefers-color-scheme:dark){');
+    }
+    /* Chaque var(--x) de styles.css nomme un jeton que :root ou une règle définit. */
+    {
+      const defined = {}, used = {};
+      css.replace(/(--[\w-]+)\s*:/g, (m, k) => { defined[k] = true; return m; });
+      css.replace(/var\(\s*(--[\w-]+)/g, (m, k) => { used[k] = true; return m; });
+      const undef = Object.keys(used).filter(k => !defined[k]);
+      ok(undef.length === 0, 'styles.css: var() names a token nobody defines: ' + undef.join(', '));
+    }
+    /* Le trait et le fond d'une icône de src/ui/ suivent les jetons : un #fff écrit reste blanc sur --groen en thème sombre. */
+    {
+      const dir = path.join(ROOT, 'src/ui'), bad = [];
+      fs.readdirSync(dir).filter(f => /\.js$/.test(f)).forEach(f => {
+        if (/(stroke|fill)="#fff/i.test(fs.readFileSync(path.join(dir, f), 'utf8'))) bad.push(f);
+      });
+      ok(bad.length === 0, 'src/ui: a stroke or fill written #fff: ' + bad.join(', '));
+    }
+    const themes = { light: light, dark: Object.assign({}, light, darkAttr) };
+    const lum = hex => {
+      let h = hex.replace('#', ''); if (h.length === 3) h = h.replace(/./g, c => c + c);
+      const v = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+      return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+    };
+    const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    /* Un jeton ou une couleur hexadécimale, avec son repli ; sinon null (transparent, dégradé, rgba). */
+    const resolve = (v, th) => {
+      if (!v) return null;
+      let m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v); if (m) return v;
+      m = /^var\((--[\w-]+)\s*(?:,\s*(.+))?\)$/.exec(v);
+      if (!m) return null;
+      return th[m[1]] ? resolve(th[m[1]], th) : (m[2] ? resolve(m[2].trim(), th) : null);
+    };
+    const MIN = 4.5;
+    const low = (name, th, fg, bg) => {
+      const a = resolve(fg, themes[th]), b = resolve(bg, themes[th]);
+      if (!a || !b) return ok(false, 'styles.css: ' + name + ' (' + th + '): cannot read ' + fg + ' on ' + bg);
+      const r = ratio(a, b);
+      ok(r >= MIN, 'styles.css: ' + name + ' (' + th + '): ' + fg + ' ' + a + ' on ' + bg + ' ' + b + ' is ' + r.toFixed(2) + ':1, under ' + MIN + ':1');
+    };
+    Object.keys(themes).forEach(th => {
+      /* Chaque règle qui pose la couleur du texte et le fond. */
+      rules.forEach(r => {
+        const bg = r.decl.background || r.decl['background-color'];
+        if (r.decl.color && bg && resolve(r.decl.color, themes[th]) && resolve(bg, themes[th])) low(r.sel, th, r.decl.color, bg);
+      });
+      /* Chaque jeton posé en `color` : sur --card et sur --stone ; --ink-3 aussi sur --sunk. --on-fill et le --stone du toast se lisent ailleurs. */
+      const used = {};
+      rules.forEach(r => { const m = /^var\((--[\w-]+)/.exec(r.decl.color || ''); if (m) used[m[1]] = true; });
+      Object.keys(used).filter(k => k !== '--on-fill' && k !== '--stone').forEach(k => {
+        if (!themes[th][k]) return;
+        low('token ' + k + ' as text', th, 'var(' + k + ')', 'var(--card)');
+        low('token ' + k + ' as text', th, 'var(' + k + ')', 'var(--stone)');
+      });
+      low('--ink-3 on --sunk', th, 'var(--ink-3)', 'var(--sunk)');
+      ['--groen', '--goed', '--fout'].forEach(k => low('--on-fill on ' + k, th, 'var(--on-fill)', 'var(' + k + ')'));
+      const toast = rules.filter(r => r.sel === '.toast')[0];
+      ok(!!toast && /var\(--stone\)/.test(toast.decl.color || ''), 'styles.css: .toast has no --stone text');
+      if (toast) low('.toast', th, toast.decl.color, toast.decl.background);
+      /* Les paires qu'une règle seule ne montre pas. */
+      low('.btn-ghost.danger:hover', th, 'var(--fout)', decl('.btn-ghost.danger:hover').background || 'var(--sunk)');
+      low('.reg-cell.be:hover', th, 'var(--amber-deep)', decl('.reg-cell.be:hover').background || 'var(--groen-soft)');
+      low('.nav-nl on --card', th, decl('.nav-nl').color || 'var(--ink)', 'var(--card)');
+      low('.nav-btn.on .nav-nl on --card', th, decl('.nav-btn.on .nav-nl').color || decl('.nav-nl').color || 'var(--ink)', 'var(--card)');
+      low('hint of a locked card', th, 'var(--ink-3)', 'var(--card)');
+      low('.uc-lock on --card', th, decl('.uc-lock').color || 'var(--ink)', 'var(--card)');
+    });
+    /* Aucune règle qui porte du texte n'a d'opacité sous 1, sauf :disabled, .tile.spent et .pair.gone. */
+    rules.forEach(r => {
+      if (r.decl.opacity === undefined || parseFloat(r.decl.opacity) >= 1) return;
+      if (/:disabled|^\.tile\.spent$|^\.pair\.gone$/.test(r.sel) || /^(\d+%|from|to)(,|$)/.test(r.sel)) return;
+      ok(false, 'styles.css: ' + r.sel + ' has opacity:' + r.decl.opacity + ', which dims text');
+    });
+    rules.forEach(r => { if (/^#fff(fff)?$/i.test(r.decl.color || '')) ok(false, 'styles.css: ' + r.sel + ' writes color:' + r.decl.color + ', not var(--on-fill)'); });
+    ok(/\.btn-ghost\.danger:hover\{[^}]*background:\s*var\(--card\)/.test(css), 'styles.css: .btn-ghost.danger:hover keeps no --card under --fout');
+    ok(/\.reg-cell\.be:hover\{[^}]*background:\s*var\(--amber-soft\)/.test(css), 'styles.css: .reg-cell.be:hover keeps no --amber-soft');
+    /* L'app installée, viewport-fit=cover : ce qui touche un bord de l'écran laisse libres l'horloge et la barre du bas.
+       Aucun navigateur ici : la règle est lue, la passe dans Edge regarde les écrans. */
+    const T = 'env(safe-area-inset-top)', D = 'env(safe-area-inset-bottom)';
+    [['.topbar', [T]], ['.nav', [D]], ['.screen', [D]], ['.screen.full', [T]], ['.foot-in', [D]], ['.lesson-body:last-child', [D]],
+      ['.sheet', [T, D]], ['.sheet-card', [T, D]], ['.toast', [D]], ['.unit-card.now', [T]]].forEach(([sel, edges]) => {
+      const said = rules.filter(r => r.sel === sel).map(r => Object.keys(r.decl).map(k => r.decl[k]).join(' ')).join(' ');
+      edges.forEach(e => ok(said.indexOf(e) >= 0, 'styles.css: ' + sel + ' ignores ' + e));
+    });
+    /* La règle qui s'applique à un sélecteur, seul ou dans une liste : la dernière écrite l'emporte. */
+    const said = (sel, prop) => rules.filter(r => r.sel.split(/\s*,\s*/).indexOf(sel) >= 0 && r.decl[prop] !== undefined).map(r => r.decl[prop]).pop();
+    /* Le texte tapé (#213) : un textarea n'hérite pas de la couleur sans qu'on le dise, et un champ corrigé est disabled, que le
+       navigateur grise et que Safari pâlit. La couleur calculée se lit dans looks.js. */
+    ['input', 'select', 'textarea'].forEach(k => ok(said(k, 'color') === 'inherit', 'styles.css: ' + k + ' does not take the colour of the page: a text typed there is black in the dark'));
+    ok(/^var\(--ink(-2)?\)$/.test(said('.textin:disabled', 'color') || ''), 'styles.css: .textin:disabled has no token for its text: ' + said('.textin:disabled', 'color'));
+    /* Son étiquette est en --ink-3, la couleur des indications : ce qu'on écrit ne s'y confond pas, et ne fonce pas une fois corrigé. */
+    ok(said('.open-box', 'color') === 'var(--ink)', 'styles.css: what is typed in the free-writing box is as dim as its label: .open-box ' + said('.open-box', 'color'));
+    ok(said('.textin:disabled', '-webkit-text-fill-color') === said('.textin:disabled', 'color'), 'styles.css: .textin:disabled leaves Safari its grey: -webkit-text-fill-color ' + said('.textin:disabled', '-webkit-text-fill-color'));
+    ok(said('.textin:disabled', 'opacity') === '1', 'styles.css: .textin:disabled is not at full opacity: ' + said('.textin:disabled', 'opacity'));
+    /* La carte du trou (#213) : la marge négative du sens reprend ce que la phrase laisse ; il doit en rester 8 px au moins, comme
+       sous une consigne. */
+    {
+      const last = (sel, side) => rules.filter(r => r.sel.split(/\s*,\s*/).indexOf(sel) >= 0).reduce((v, r) => {
+        const m = (r.decl.margin || '').split(/\s+/).filter(Boolean), one = side === 'top' ? m[0] : m[2] || m[0];
+        return parseFloat(r.decl['margin-' + side] || one || v);
+      }, 0);
+      const gap = last('.cloze-line', 'bottom'), back = last('.gloss-line', 'top');
+      ok(back < 0, 'styles.css: .gloss-line has no negative margin left, this check is hollow');
+      ok(gap + back >= 8, 'styles.css: .cloze-line leaves ' + gap + ' px, .gloss-line takes ' + -back + ' back: the line of the gap runs through the meaning');
+      ok(gap === last('.sentence.prompt', 'bottom'), 'styles.css: .cloze-line leaves ' + gap + ' px, .sentence.prompt ' + last('.sentence.prompt', 'bottom'));
+    }
+    /* Les familles de/het (#213) : chaque classe que l'écran écrit a une règle. */
+    {
+      const classes = new Set((NL.screens.dehet.render().match(/class="[^"]+"/g) || []).join(' ').replace(/class=|"/g, '').split(/\s+/).filter(Boolean));
+      ok(classes.has('rule-row') && classes.has('rule-ex') && classes.has('sure-tag'), 'the de/het screen no longer writes the classes this check reads');
+      /* « nl » dit la langue d'un passage cité (NL.gloss.quoted), pas un aspect. */
+      const bare = [...classes].filter(c => c !== 'nl' && !rules.some(r => new RegExp('\\.' + c + '(?![\\w-])').test(r.sel)));
+      ok(!bare.length, 'the de/het screen writes classes styles.css does not know: ' + bare.join(', '));
+      ok(said('.rule-row b', 'display') === 'block', 'styles.css: the rule and its example share a line');
+      /* .sec empile ses enfants : le titre en est un seul, sinon le mot néerlandais passe à la ligne. L'étiquette en est un autre. */
+      ok(said('.sec', 'flex-direction') === 'column', 'styles.css: .sec no longer stacks its children, the check below is hollow');
+      const heads = NL.screens.dehet.render().match(/<h3 class="sec">[\s\S]*?<\/h3>/g) || [];
+      ok(heads.length === 2, 'the de/het screen has ' + heads.length + ' headings, not 2');
+      heads.forEach(h => {
+        let depth = 0, bits = 0, loose = false;
+        h.replace(/^<h3[^>]*>|<\/h3>$/g, '').split(/(<[^>]+>)/).filter(s => s.trim()).forEach(s => {
+          if (s[0] !== '<') { if (!depth && !loose) { bits++; loose = true; } }
+          else if (s[1] === '/') depth--;
+          else { if (!depth) { bits++; loose = false; } depth++; }
+        });
+        ok(bits === 2, 'the de/het heading « ' + text(h) + ' » stacks ' + bits + ' lines, not its title and its tag');
+      });
+      ok(parseFloat(said('.rule-ex', 'min-height')) >= 44, 'styles.css: .rule-ex is under 44 px high: ' + said('.rule-ex', 'min-height'));
+    }
+    /* Chaque chose que l'appareil sait faire a son cadre dans le docteur ; hors ligne, celui d'« enregistre et compare ». */
+    ['background', 'border-color'].forEach(k => ok(said('.doc-capability.offline', k) && said('.doc-capability.offline', k) === said('.doc-capability.compare', k),
+      'styles.css: .doc-capability.offline has ' + k + ' ' + said('.doc-capability.offline', k) + ', .doc-capability.compare ' + said('.doc-capability.compare', k)));
+    /* Les barres de défilement et les champs suivent le thème (#213). */
+    [[':root', 'light'], [':root:not([data-theme="light"])', 'dark'], [':root[data-theme="dark"]', 'dark']].forEach(([sel, want]) =>
+      ok(decl(sel)['color-scheme'] === want, 'styles.css: ' + sel + ' declares color-scheme ' + decl(sel)['color-scheme'] + ', not ' + want));
+    /* .lesson fait 100dvh : sous la marge du haut, elle ne garde son pied à l'écran que si elle prend la hauteur qui reste. */
+    const full = decl('.screen.full'), lesson = decl('.screen.full>.lesson');
+    ok(full.display === 'flex' && full['flex-direction'] === 'column', 'styles.css: .screen.full is not a flex column');
+    ok(lesson.flex === '1' && lesson['min-height'] === '0', 'styles.css: a full-screen lesson does not take the height that is left, so its foot leaves the screen: .screen.full>.lesson ' + JSON.stringify(lesson));
   }
 
   console.log('\n' + checks + ' checks, ' + (fails ? fails + ' FAILED' : 'SCREENS OK'));

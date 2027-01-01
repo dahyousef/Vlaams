@@ -695,7 +695,7 @@ NL.content.units = NL.content.units || [];
       W('zuid', { fr: 'le sud', en: 'south' }),
       W('veilig', { fr: 'sûr / en sécurité', en: 'safe' }),
       W('de baan', { fr: 'la route / l’emploi', en: 'road / job' }, 'de'),
-      W('de controle', { fr: 'le contrôle', en: 'inspection' }, 'de'),
+      W('de controle', { fr: 'le contrôle', en: 'check-up / inspection' }, 'de'),
       W('het gevaar', { fr: 'le danger', en: 'danger' }, 'het'),
       W('onderweg', { fr: 'en route / en chemin', en: 'on the way' }),
       W('de band', { fr: 'le pneu', en: 'tyre' }, 'de')

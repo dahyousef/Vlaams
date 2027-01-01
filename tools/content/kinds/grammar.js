@@ -39,11 +39,6 @@ module.exports = require('../lib/grammar').kind({
   file: 'grammar.a1c.js',
   fixed: ['grammar.js'],
   lexicon: 'lexicon.a1c.js',
-  head: [
-    '/* Règles de grammaire des unités 13 à 34. Même forme que grammar.js.',
-    '   Écrit par la fusion du genre grammar (tools/content/kinds/grammar.js) depuis ses lignes prises :',
-    '   une correction passe par ses lignes, jamais par ce fichier (CLAUDE.md). Les unités de',
-    '   lexicon.a1c.js gardent grammar: [] dans leur fichier ; la boucle en bas range chaque règle dans la',
-    '   liste de son unité au chargement, et lève une erreur, avec l’id de la règle, quand l’unité manque. */'
-  ]
+  range: '13 à 34',
+  name: 'grammar'
 });

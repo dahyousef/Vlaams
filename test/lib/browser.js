@@ -10,7 +10,8 @@
 
      const browser = require('./lib/browser');
      browser.SEED        la graine des suites ; SEED=… dans l'environnement en rejoue une autre
-     browser.UA          des userAgent nommés : OPR, EDG, IOS (Chrome sur iPhone), SAF (Safari sur iPhone)
+     browser.UA          des userAgent nommés : OPR, EDG, IOS (Chrome sur iPhone), SAF (Safari sur iPhone), APP (l'app de
+                         l'écran d'accueil d'un iPhone : ni Safari ni Version dans son nom)
      browser.APP         la source qui démarre l'app ; skip: [browser.APP] la laisse de côté
      browser.sources(root)  les sources de build.sh, dans son ordre
      browser.rng(seed)   un hasard qui se rejoue : la même graine, les mêmes nombres
@@ -55,7 +56,8 @@ const UA = {
   EDG: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120 Safari/537.36 Edg/120.0',
   /* iPhone : Chrome est Safari par-dessous et n'a pas de reconnaissance. */
   IOS: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/120 Mobile/15E148 Safari/604.1',
-  SAF: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1'
+  SAF: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1',
+  APP: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
 };
 
 /* Un IndexedDB minimal, sur demande seulement (opts.idb). Des magasins clé →
@@ -367,7 +369,10 @@ function failLoad(e) {
                 avec un autre mode, open() échoue ('held' laisse l'erreur sortir de B.tick())
      ua         navigator.userAgent
      voices     tableau de voix → speechSynthesis existe ; absent, il n'existe pas
-     recogniser true → webkitSpeechRecognition existe (ctx.__saidNext, ctx.__denyNext, ctx.__partialNext, ctx.__interimNext, ctx.__stopIgnored)
+     recogniser true → webkitSpeechRecognition existe (ctx.__saidNext, ctx.__denyNext, ctx.__partialNext, ctx.__interimNext, ctx.__stopIgnored) ;
+                'no-service' → elle existe et répond toujours « service-not-allowed »
+     installed  'display-mode' → la page est l'app installée, dite par matchMedia ; 'navigator' → dite par navigator.standalone,
+                comme sur iPhone ; absent, ni l'un ni l'autre n'existe
      media      true → micro (refusé), MediaRecorder, presse-papiers, FileReader
      blobs      true → Blob, URL, Audio
      framed     true → la page tourne dans un cadre (window.top n'est pas window)
@@ -406,9 +411,14 @@ function open(opts) {
   /* #app pose du HTML à sa fin, et retire par sa classe un élément qui ne contient que du
      texte : c'est ce que fait le toast (shell.js), qui ne redessine pas la page.
      La carte d'une feuille défile, comme la vraie : écrire innerHTML en pose une neuve, revenue
-     en haut ; ajouter ou retirer le toast ne la touche pas (#103). */
-  let html = '', cardTop = 0;
-  Object.defineProperty(app, 'innerHTML', { get: () => html, set: h => { html = h; cardTop = 0; } });
+     en haut ; ajouter ou retirer le toast ne la touche pas (#103).
+     Le corps d'une leçon (.lesson-body) défile aussi : document.querySelector en rend un, toujours le même
+     jusqu'au dessin suivant, qui en pose un neuf, revenu en haut. Ses hauteurs sont fixes et fausses ; un vrai
+     navigateur borne scrollTop à scrollHeight - clientHeight, celui-ci garde ce qu'on lui écrit (#213). */
+  let html = '', cardTop = 0, lessonBody = null;
+  Object.defineProperty(app, 'innerHTML', { get: () => html, set: h => { html = h; cardTop = 0; lessonBody = null; } });
+  const body = () => (html.indexOf('class="lesson-body"') < 0 ? null
+    : (lessonBody = lessonBody || { scrollTop: 0, scrollHeight: 1000, clientHeight: 400 }));
   app.insertAdjacentHTML = (where, h) => { if (where === 'beforeend') html += h; };
   app.querySelector = sel => {
     if (sel === '.sheet-card') return html.indexOf('class="sheet-card"') < 0 ? null : { get scrollTop() { return cardTop; }, set scrollTop(v) { cardTop = v; } };
@@ -482,7 +492,7 @@ function open(opts) {
       readyState: 'complete', visibilityState: 'visible',
       documentElement: { attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; } },
       getElementById: id => (id === 'app' ? app : opts.byId === 'stub' ? Object.assign(mkEl('input'), { value: fields[id] || '', select() { events.push('select ' + id); } }) : null),
-      querySelector: sel => (sel === '.unit-card.now' && /class="unit-card[^"]* now"/.test(html)
+      querySelector: sel => (sel === '.lesson-body' ? body() : sel === '.unit-card.now' && /class="unit-card[^"]* now"/.test(html)
         ? { scrollIntoView(o) { scrolls.push(sel + ' ' + o.block); } } : null),
       querySelectorAll: () => [],
       addEventListener: listen,
@@ -493,6 +503,8 @@ function open(opts) {
     scrollTo: (x, y) => { scrolls.push('window ' + y); }
   };
   if (opts.ua) ctx.navigator.userAgent = opts.ua;
+  if (opts.installed === 'display-mode') ctx.matchMedia = q => ({ matches: q === '(display-mode: standalone)' });
+  if (opts.installed === 'navigator') ctx.navigator.standalone = true;
 
   if (opts.voices) {
     ctx.speechSynthesis = {
@@ -526,6 +538,12 @@ function open(opts) {
   if (opts.recogniser) {
     ctx.webkitSpeechRecognition = function () {
       this.start = () => {
+        /* Pas de service derrière l'API : l'erreur, puis la fin. */
+        if (opts.recogniser === 'no-service') {
+          if (this.onerror) this.onerror({ error: 'service-not-allowed' });
+          if (this.onend) this.onend();
+          return;
+        }
         /* Le navigateur refuse le micro : erreur puis fin, comme Chrome et Edge. */
         if (ctx.__denyNext) {
           ctx.__denyNext = false;

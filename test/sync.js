@@ -1062,6 +1062,58 @@ const shown = dev => text(dev.root.innerHTML);
     console.log('  connexion finie sur l’écran compte, par le code ou par un autre onglet : l’accueil dit d’où vient la langue');
   }
 
+  console.log('\nUN APPAREIL NEUF REJOINT LE COMPTE — les réglages du compte restent');
+  {
+    /* #213. app.js tourne ici : c'est l'ouverture de l'app qui datait de « maintenant » les
+       réglages vides de l'appareil neuf, et la fusion les prenait pour les plus récents. */
+    const email = 'reglages@example.com';
+    const chosen = { learnerName: 'Alex', town: 'Gent', company: 'Acme', dailyGoal: 40, pace: 'calme', theme: 'dark' };
+    const keys = Object.keys(chosen);
+    const lost = m => keys.filter(k => m[k] !== chosen[k]).map(k => k + ' = ' + JSON.stringify(m[k])).join(', ');
+    const X = page('X');
+    await wait(5);
+    X.NL.state.setMeta(chosen);
+    await X.signIn(email); await X.NL.sync.flush();
+    const onServer = () => rowsFor('user_meta', X.NL.sync.user.id)[0].data;
+    ok(!lost(onServer()), '213: the fixture is wrong, the first device did not send its settings: ' + lost(onServer()));
+    await wait(5);
+    const Y = page('Y');
+    await wait(5);
+    ok(keys.every(k => Y.NL.state.meta()[k] !== chosen[k]), '213: the fixture is wrong, the new device already has the settings');
+    await Y.signIn(email); await Y.NL.sync.flush();
+    ok(Y.NL.sync.status().pending === 0, '213: the new device still has something to send');
+    ok(!lost(Y.NL.state.meta()), '213: the new device lost the account’s settings: ' + lost(Y.NL.state.meta()));
+    ok(!lost(onServer()), '213: opening a new device overwrote the account’s settings on the server: ' + lost(onServer()));
+    console.log('  ouvert vide puis connecté : ' + keys.length + ' réglages comparés, ici et au serveur');
+  }
+
+  console.log('\nCOMPTE CRÉÉ PAR UN APPAREIL SEULEMENT OUVERT — ce que l’autre avait fait y arrive');
+  {
+    /* #213. Le téléphone n'a fait qu'ouvrir l'app : ses réglages n'ont pas de date. Sa ligne,
+       envoyée datée de « maintenant », faisait refuser sans erreur par le serveur (keep_newer)
+       celle de l'ordinateur, écrite avant. */
+    const email = 'ouvert@example.com';
+    const L = page('L');
+    await wait(5);
+    L.NL.state.setMeta({ learnerName: 'Alex', xp: 120, reached: 3 });
+    L.NL.state.creditDay(5);
+    await wait(5);
+    const T = page('T');
+    await wait(5);
+    await T.signIn(email); await T.NL.sync.flush();
+    const onServer = () => rowsFor('user_meta', T.NL.sync.user.id)[0].data;
+    ok(!onServer().updatedAt && !onServer().learnerName && !onServer().xp, '213: the fixture is wrong, the phone that only opened the app sent dated settings or progress');
+    await wait(5);
+    await L.signIn(email); await L.NL.sync.flush();
+    ok(L.NL.sync.status().pending === 0, '213: the laptop still has something to send');
+    const kept = m => JSON.stringify([m.learnerName, m.xp, m.progress.reached, m.streak]);
+    const want = JSON.stringify(['Alex', 120, 3, 1]);
+    ok(kept(onServer()) === want, '213: the account created by a phone just opened refused the laptop’s name, XP, frontier and streak: the server has ' + kept(onServer()) + ', not ' + want);
+    await T.NL.sync.pull();
+    ok(kept(T.NL.state.meta()) === want, '213: the phone did not receive the laptop’s name, XP, frontier and streak: ' + kept(T.NL.state.meta()) + ', not ' + want);
+    console.log('  prénom, XP, frontière et série de l’ordinateur : au serveur ' + kept(onServer()));
+  }
+
   console.log('\nÉCRAN COMPTE');
   {
     const t = A.NL.t;

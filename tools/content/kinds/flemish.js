@@ -15,11 +15,12 @@
    preuve donne. Les lignes imprimées sont en anglais, comme celles du kit. */
 const fs = require('fs'), path = require('path');
 const kaikki = require('../kaikki');
-const { UNITS } = require('./words-a2');
-const { bareOf, bareRefusals, hoeLang, hoeLangRefusal } = require('../lib/bare');
+const { OWN } = require('./examples');
+const { eolOf } = require('../lib/table');
+const { bareOf, bareRefusals, hoeLangRefusal } = require('../lib/bare');
 const { courseWords } = require('../../../test/lib/dutch');
 const spelling = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'spelling'));
-const { oneLine } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
+const { oneLine, hoeLang } = require(path.join(__dirname, '..', '..', '..', 'test', 'lib', 'text'));
 
 /* Un mot entier : ni lettre, ni apostrophe, ni trait d'union de part et d'autre. Les formes
    remplacent les mots dans l'ordre donné, et gardent la majuscule du premier ; une forme qui
@@ -206,10 +207,9 @@ function tools(ctx) {
 const EVIDENCE = /^(rule:[a-z]+(\+[a-z]+)*|wiktionary:\S(.*\S)?|none)$/;
 const slots = s => (s.match(/\{[a-z]+\}/g) || []).sort().join(' ');
 
-/* Les unités que Split coupe sans id nommé : les 22 unités A2 de words-a2.js (35 à 56), jamais avec celles de la
+/* Les unités que Split coupe sans id nommé (OWN, kinds/examples.js) : les 22 unités A2 de words-a2.js (35 à 56), jamais avec celles de la
    phase 4. Les unités 1 à 12 ont été lues en phase 3, où une réponse null n'est pas stockée (plan 4c, appel 5
    des choix de l'auteur) ; un id nommé se coupe, de son unité qu'elle soit. */
-const OWN = new Set(UNITS.map(u => u.id));
 const MAX = 80;
 
 /* Les lots : des unités entières, dans l'ordre donné, MAX lignes au plus chacun ; une unité de plus
@@ -328,7 +328,7 @@ function write(taken, ctx) {
   }));
   const names = [...added.keys()].sort();
   if (names.length) {
-    const text = fs.readFileSync(file, 'utf8'), eol = /\r\n/.test(text) ? '\r\n' : '\n';
+    const text = fs.readFileSync(file, 'utf8'), eol = eolOf(text);
     const lines = text.split(/\r?\n/).filter(Boolean);
     const forms = lines.filter(l => l[0] !== '#').concat(names.map(n => n + '\t' + added.get(n)));
     fs.writeFileSync(file, lines.filter(l => l[0] === '#').concat(forms.sort()).map(l => l + eol).join(''));

@@ -109,7 +109,14 @@ NL.util = (function () {
     return Math.round(d / (30 * DAY)) + ' mnd';
   }
 
+  /* Installée : ouverte par son icône, sans la barre d'adresse du navigateur. iOS le dit aussi par navigator.standalone.
+     Un texte qui parle de cette barre, ou du lien de connexion, a une seconde forme, sa clé suivie de App :
+     installedKey() donne celle à lire. */
+  const installed = () => navigator.standalone === true ||
+    !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  const installedKey = k => installed() ? k + 'App' : k;
+
   const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
-  return { esc, shuffle, sample, one, clamp, uniq, norm, words, tiles, bare, bareFr, lev, near, tolFor, typedOk, ratio, diffWords, dayKey, dayDiff, daysBack, ago, debounce, MIN, HOUR, DAY };
+  return { esc, shuffle, sample, one, clamp, uniq, norm, words, tiles, bare, bareFr, lev, near, tolFor, typedOk, ratio, diffWords, dayKey, dayDiff, daysBack, ago, installed, installedKey, debounce, MIN, HOUR, DAY };
 })();

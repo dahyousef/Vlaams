@@ -40,7 +40,7 @@
   function open(id) {
     const scn = NL.content.scenario(id);
     if (!scn) return false;
-    P = { scn, at: 0, phase: 'them', log: [], choice: null, speech: fresh(), spoken: 0, tried: 0 };
+    P = { scn, at: 0, phase: 'them', log: [], choice: null, speech: fresh(), spoken: 0, tried: 0, shown: 0, top: null, body: null };
     advanceThem();
     return true;
   }
@@ -76,7 +76,13 @@
 
   NL.screens.scenario = {
     render(id) {
+      /* Chaque dessin pose un corps neuf, revenu en haut (shell.js) : on lit l'ancien, encore là, pour savoir où l'on lisait.
+         Une conversation qu'on ouvre ou qu'on rouvre n'en a pas ; `after` la mène à sa fin. */
+      const old = document.querySelector('.lesson-body');
+      const mine = P && old && old === P.body;
+      const at = mine && old.scrollTop + old.clientHeight < old.scrollHeight - 2 ? old.scrollTop : null;
       if (!P || (id && P.scn.id !== id)) { if (!open(id)) return '<div class="wrap"><p class="empty">' + NL.t.scnMissing + '</p></div>'; }
+      P.top = at;
       const s = P.scn;
       const step = P.scn.steps[P.at];
 
@@ -127,6 +133,15 @@
         '<div class="lesson-body"><div class="stage chat">' + transcript + '</div></div>' +
         '<div class="foot chat-foot"><div class="foot-in col">' + panel + '</div></div>' +
         '</div>';
+    },
+
+    /* La dernière réplique reste au-dessus du panneau, quelle que soit sa hauteur : une réplique de plus mène à la fin, comme
+       quand on y était déjà. Qui a fait défiler vers le haut pour relire y reste, tant que rien ne s'ajoute. */
+    after() {
+      const body = document.querySelector('.lesson-body');
+      if (!P || !body) return;
+      body.scrollTop = P.top === null || P.log.length > P.shown ? body.scrollHeight : P.top;
+      P.shown = P.log.length; P.body = body;
     },
 
     click(el, d) {
