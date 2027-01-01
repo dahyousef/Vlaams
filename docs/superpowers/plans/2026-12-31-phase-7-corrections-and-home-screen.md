@@ -120,7 +120,8 @@ nothing else on GitHub.
 10 Small tidying, and the docs                    mechanical  waits 4, 5
 10b A Merge with every row dropped writes nothing   mechanical  waits 2, 3, 4, 10
 7  Merge the corrections                          mechanical  waits 6
-11 Recordings                                     mechanical  waits 7, 10  then the whole suite
+7b Four leftovers in the Lezen texts             mechanical  waits 5, 7
+11 Recordings                                     mechanical  waits 7b, 10  then the whole suite
 12 GATE: closing review, learner pass, release    gate        waits all
 ```
 
@@ -306,6 +307,29 @@ Class: mechanical — Merges: examples, examples-gen, phrases, texts — Tickets
 - [ ] Step 5: in `test/journey.js`, a learner whose records are from before: `lichaam:w12` at rung 3, due in 9 days. With the
   new content the record is unchanged, and the word can now be served as a cloze.
 - [ ] Step 6: `sh build.sh`; `content.js`, `lang.js`, `dehet.js`, `journey.js`, `screens.js` and `tools/fanout.js` pass; commit.
+
+### Task 7b: Four leftovers in the Lezen texts
+Class: mechanical — Ticket: #213 — Merges: texts — Readers: opus
+
+**Files:** Modify `test/lib/texts.js`, `tools/content/kinds/texts.js`, `test/content.js`, `test/tools/fanout.js`, `TESTING.md`; by Merge
+`src/content/texts.js`; the built pages. A fresh workspace `<WS>/7b/drafts/texts/`. No `nl` string moves: no recording becomes owed.
+
+**Behaviour.**
+- `problems`: the French of a sentence has U+00A0, not a plain space, before `?`, `!`, `:`, `;`, `»` and after `«` (`:` between two digits excepted); one reason per sentence.
+- `refs`: a sentence that is, word for word, one phrase of the course: each of its words that names a phrase names that one.
+- `SENSES` gains `over` and `aan` (twelve words); `MANY` in `test/content.js` and `TESTING.md` follow; the gloss block takes 100 words.
+- The kind's `check`: with `current`, a redraft may differ in `fr` by blanks only.
+- Merge writes the rows as given: 40 units, the U+00A0 in 120 sentences, 18 word entries changed (12 units); every `nl` and `en` as it was.
+- No rule for the five « een », « Over » and « Aan »: a reader reads the sense.
+
+- [ ] Step 1: in `test/content.js` and `test/tools/fanout.js`, write the demands first (the French rule per mark, the exact-phrase rule, `over` and `aan` in `MANY`, a blanks-only redraft).
+- [ ] Step 2: `content.js` and `tools/fanout.js` fail on the new checks only.
+- [ ] Step 3: implement the four behaviours.
+- [ ] Step 4: Split the 40 units into `<WS>/7b/drafts/texts` (22 batches).
+- [ ] Step 5: a script builds each `draft.json` from `current`: the no-break spaces and the 18 word changes, nothing else; Check `ok` on all.
+- [ ] Step 6: a reader on Opus reads the changed words in their sentences and writes `review.json`; a dispute is retried once, then ruled (D112).
+- [ ] Step 7: Merge: `ok texts 40 taken, 0 dropped`; a script compares the table before and after; `git diff --stat src/content` names only `texts.js`.
+- [ ] Step 8: `content.js` passes, `sh build.sh`; `fanout.js`, `screens.js`, `recordings.js` pass (the same owed line as before); `lang.js` once, last; commit.
 
 ### Task 8: Colours
 Class: mechanical — Ticket: #171
