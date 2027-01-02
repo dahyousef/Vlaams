@@ -1195,6 +1195,49 @@ NL.state.open().then(async () => {
       const on = await tells(P);
       ok(!P.NL.sync.user && on === 'compte', 'the language switched while held, then ' + how + ': told on « ' + on + ' », not on the account screen alone');
     }
+    /* « Continuer et effacer » : l'écran compte n'est qu'un passage le temps de la synchronisation, et l'app va seule à l'accueil,
+       qui le dit, et lui seul. Le serveur répond en plusieurs tours, comme un vrai ; il tombe, ou le réseau : pareil. */
+    const slowly = P => {
+      const c = P.dev.client, from = c.from;
+      const later = async () => { for (let k = 0; k < 3; k++) await settle(); };
+      c.from = table => {
+        const q = from(table), then = q.then, upsert = q.upsert;
+        q.then = (res, rej) => later().then(() => new Promise((a, z) => { then(a, z); })).then(res, rej);
+        q.upsert = (rows, o) => later().then(() => upsert(rows, o));
+        return q;
+      };
+    };
+    for (const how of ['the server answers', 'the server is down', 'the device is offline']) {
+      const P = page(again());
+      await turn(P);
+      await french(P);
+      ok(!!P.NL.sync.status().held && !told(P), 'the fixture is wrong: not held, or the notice is on the question (' + how + ')');
+      slowly(P);
+      srv.server.down = how !== 'the server answers';
+      if (how === 'the device is offline') { P.ctx.navigator.onLine = false; (P.listeners.offline || []).forEach(f => f()); }
+      P.tap({ act: 'held-go' });
+      let passing = 0, early = 0;
+      for (let k = 0; k < 200 && P.NL.ui.route === 'compte'; k++) {
+        await ready(P);
+        if (P.NL.ui.route === 'compte' && !P.NL.sync.status().held) { passing++; if (told(P)) early++; }
+      }
+      srv.server.down = false;
+      await turn(P);
+      ok(passing > (how === 'the server answers' ? 1 : 0) && P.NL.ui.route === 'vandaag', 'the fixture is wrong: ' + passing + ' turn(s) on the account screen, then ' + P.NL.ui.route + ' (' + how + ')');
+      const on = await tells(P);
+      ok(!early && on === 'vandaag', 'the language switched while held, then « ' + P.NL.t.accHeldGo + ' », ' + how + ': told on the account screen for ' + early +
+        ' turn(s) of the synchronisation, then on « ' + on + ' », not on Today alone');
+    }
+    /* Sans question, l'écran compte de quelqu'un de connecté le dit tout de suite : rien n'y attend. */
+    {
+      const P = page({});
+      await ready(P);
+      await P.NL.sync.verifyCode('notice-plain@example.be', '123456'); await turn(P);
+      P.NL.ui.go('compte'); await turn(P);
+      await french(P);
+      const on = await tells(P);
+      ok(!!P.NL.sync.user && on === 'compte', 'the language switched on the account screen, signed in and no question asked: told on « ' + on + ' », not there alone');
+    }
     /* Lu avant la question, sur l'accueil ou sur l'écran compte : il ne revient pas après elle. */
     for (const from of ['vandaag', 'compte']) {
       const st = again();

@@ -28,7 +28,7 @@ NL.ui = (function () {
   const LANG_WAITS = { sessie: 1, scenario: 1 };
 
   /* Un avis de langue levé pendant la question d'un appareil retenu ne s'y montre pas : elle se pose seule (#218). Il attend
-     le premier écran dessiné après elle, et s'y dit une fois (ADR 0009) : ce tour fini, le go() suivant l'efface. */
+     le premier écran qui reste après elle, et s'y dit une fois (ADR 0009) : ce tour fini, le go() suivant l'efface. */
   let noteWaits = false;
 
   function go(to, a) {
@@ -118,10 +118,14 @@ NL.ui = (function () {
     if (!waits) NL.lang.applyAndTell();
     const full = !!FULLSCREEN[route] || heldNow;
     const note = waits ? '' : NL.lang.notice();
-    if (asking && note) noteWaits = true;
+    /* Après « Continuer et effacer », l'écran compte n'est qu'un passage : la synchronisation finie, réussie ou non, l'app va
+       seule à l'accueil (account.js). L'avis l'y attend ; quitter l'écran avant la fin le dit aussi. Si personne n'est plus
+       connecté, l'écran compte reste, et c'est lui qui le dit. */
+    const unseen = asking || (noteWaits && route === 'compte' && !!NL.sync.user);
+    if (unseen && note) noteWaits = true;
     /* Dit ici ; mais un dessin que le même tour remplace (« Arrêter ici » en fait deux) n'a pas été vu. */
     else if (note && noteWaits) setTimeout(() => { noteWaits = false; }, 0);
-    const noticeHtml = note && !asking ? '<div class="notice"><p>' + esc(note) + '</p></div>' : '';
+    const noticeHtml = note && !unseen ? '<div class="notice"><p>' + esc(note) + '</p></div>' : '';
     const html = full
       ? '<div class="screen full">' + noticeHtml + S.render(arg) + '</div>'
       : topbar() + '<main class="screen">' + noticeHtml + S.render(arg) + '</main>' + nav();
