@@ -30,7 +30,8 @@ NL.screens.luisteren = (function () {
     S.plays = 0;
   }
 
-  const play = (slow) => { const c = S.clips[S.at]; if (!c) return; S.plays++; NL.speech.say(c.be || c.nl, { rate: slow ? 0.6 : 1 }); };
+  /* La série a pu être abandonnée avant que sa réplique parte (abandon) : rien ne joue. */
+  const play = (slow) => { const c = S && S.clips[S.at]; if (!c) return; S.plays++; NL.speech.say(c.be || c.nl, { rate: slow ? 0.6 : 1 }); };
 
   function answer(i) {
     S.sel = i;
@@ -193,6 +194,8 @@ NL.screens.luisteren = (function () {
       if (/^[1-3]$/.test(e.key) && S.phase !== 'shown' && S.mode === 'begrijpen') {
         const b = document.querySelector('[data-opt="' + (+e.key - 1) + '"]'); if (b) b.click();
       }
-    }
+    },
+    /* La série en cours est abandonnée (la question d'un appareil retenu, shell.js) : « Écouter » rouvre son menu. */
+    abandon() { S = null; }
   };
 })();

@@ -27,10 +27,15 @@ NL.ui = (function () {
   /* Les écrans où un changement de langue attend, et son avis avec lui. */
   const LANG_WAITS = { sessie: 1, scenario: 1 };
 
+  /* Un avis de langue levé pendant la question d'un appareil retenu ne s'y montre pas : elle se pose seule (#218). Il attend
+     l'écran où mène le premier go() d'après, et ce go() ne l'efface pas : il se dit une fois (ADR 0009). */
+  let noteWaits = false;
+
   function go(to, a) {
     if (route === 'sessie' && to !== 'sessie' && NL.screens.sessie.active()) { sheet = 'quit-session'; return render(); }
     NL.speech.stop(); NL.speech.abort();
-    NL.lang.seen();
+    if (!noteWaits) NL.lang.seen();
+    else if (!NL.sync.status().held) noteWaits = false;
     route = to; arg = a == null ? null : a; sheet = null;
     try { location.hash = '#' + to + (a ? '/' + a : ''); } catch (e) {}
     render();
@@ -88,29 +93,32 @@ NL.ui = (function () {
 
   /* L'appareil garde ce qu'un autre compte n'a jamais reçu (#218) : rien d'autre ne se montre que la
      question de l'écran compte, quoi qu'ait posé la route — Précédent, un rechargement, un bouton, une
-     session qui arrive. Une séance en cours est abandonnée : ses réponses sont déjà comptées. */
+     session qui arrive. Une séance, une conversation ou une série en cours est abandonnée, même quittée
+     plus tôt : ses réponses sont déjà comptées, et le compte suivant ne la reprend pas, ni n'en reçoit l'XP. */
   function hold() {
     if (NL.screens.sessie.active()) NL.screens.sessie.abandon();
+    NL.screens.scenario.abandon(); NL.screens.luisteren.abandon();
     if (route !== 'compte') { NL.speech.stop(); NL.speech.abort(); }
     route = 'compte'; arg = null; sheet = null;
   }
 
   function render() {
     applyTheme();
-    const held = !!NL.sync.status().held;
-    if (held) hold();
+    const asking = !!NL.sync.status().held;
+    if (asking) hold();
     const S = NL.screens[route] || NL.screens.vandaag;
     /* Un écran peut prendre tout l'écran seulement par moments : « Écouter » le fait pendant une
        série et son bilan, et garde ses barres au menu (#114). Il tient alors comme une séance. */
     const heldNow = !!(S.full && S.full());
     /* Un changement de langue n'entre jamais en pleine séance, en pleine conversation ni en pleine
        série, et son avis attend avec lui (ADR 0009). La question d'un appareil retenu se pose dans la
-       langue choisie, et seule : sans avis. */
+       langue choisie, et seule : son avis attend l'écran d'après (noteWaits). */
     const waits = !!LANG_WAITS[route] || heldNow;
     if (!waits) NL.lang.applyAndTell();
     const full = !!FULLSCREEN[route] || heldNow;
-    const note = waits || held ? '' : NL.lang.notice();
-    const noticeHtml = note ? '<div class="notice"><p>' + esc(note) + '</p></div>' : '';
+    const note = waits ? '' : NL.lang.notice();
+    if (asking && note) noteWaits = true;
+    const noticeHtml = note && !asking ? '<div class="notice"><p>' + esc(note) + '</p></div>' : '';
     const html = full
       ? '<div class="screen full">' + noticeHtml + S.render(arg) + '</div>'
       : topbar() + '<main class="screen">' + noticeHtml + S.render(arg) + '</main>' + nav();

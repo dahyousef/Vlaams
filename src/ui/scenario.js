@@ -172,7 +172,9 @@
         const b = document.querySelector('[data-choice="' + (+e.key - 1) + '"]');
         if (b) b.click();
       }
-    }
+    },
+    /* La conversation en cours est abandonnée (la question d'un appareil retenu, shell.js) : rouverte, elle part du début. */
+    abandon() { P = null; }
   };
 
   function commit(ok, score) {

@@ -1907,6 +1907,7 @@ const shown = dev => text(dev.root.innerHTML);
     asked(byCode, 'signed in again');
     /* Rechargée : la même question. */
     await wait(450);
+    const heldStore = clone(byCode.store);      // l'appareil retenu, la session du second rangée
     const again = device('Hr', { store: clone(byCode.store) });
     await again.boot(); await wait(20);
     asked(again, 'reloaded');
@@ -1924,6 +1925,28 @@ const shown = dev => text(dev.root.innerHTML);
     ok(on('srs_records') === 3 && on('review_log') === 3 && hasWord(fid) && left(again).n === 0,
       '218: after « stop here », the first account, signed in again, has ' + on('srs_records') + ' record(s), ' + on('review_log') + ' answer(s) and ' + (hasWord(fid) ? 'its' : 'no') + ' word on the server, and ' + JSON.stringify(left(again)) + ' still waits');
     ok(rows(sid) === 0, '218: after « stop here », the server holds ' + rows(sid) + ' row(s) for the second account');
+    /* Retenu hors ligne, rechargé : la bibliothèque garde la session et ne relaie rien (signOutFails). « Arrêter ici » déconnecte
+       quand même cet appareil : personne n'y est connecté, la question s'en va, l'écran offre de se connecter, et l'appareil
+       garde tout. */
+    const off = device('Hx', { whole: true, store: clone(heldStore) });
+    await wait(30);
+    ok(JSON.stringify(heldOf(off)) === JSON.stringify({ n: 4 }), 'the fixture is wrong: the reloaded page is not held (' + JSON.stringify(heldOf(off)) + ')');
+    off.offline(true);
+    off.signOutFails = true;
+    off.tap({ act: 'held-stop' }); await wait(20);
+    ok(off.NL.sync.user === null && heldOf(off) === null && shown(off).indexOf(off.NL.t.accTitle) >= 0 && shown(off).indexOf(off.NL.t.accHeldTitle) < 0 && kept(off) === WAS,
+      '218: held offline, the library keeping the session, « stop here » left ' + (off.NL.sync.user ? 'the second account signed in' : 'no one signed in') + ', held ' +
+      JSON.stringify(heldOf(off)) + ', the device ' + kept(off) + ', and the screen « ' + shown(off).slice(0, 90) + ' »');
+    /* Retenu, et une autre page de ce navigateur s'arrête ici : supabase-js relaie SIGNED_OUT. La question s'en va avec la
+       session, et l'écran offre de se connecter. */
+    const gone = device('Hy', { whole: true, store: clone(heldStore) });
+    await wait(30);
+    ok(JSON.stringify(heldOf(gone)) === JSON.stringify({ n: 4 }), 'the fixture is wrong: the reloaded page is not held (' + JSON.stringify(heldOf(gone)) + ')');
+    gone.client.auth.signOut();
+    await wait(5);
+    ok(gone.NL.sync.user === null && heldOf(gone) === null && shown(gone).indexOf(gone.NL.t.accTitle) >= 0 && shown(gone).indexOf(gone.NL.t.accHeldTitle) < 0,
+      '218: held, another page signed out, and this one is ' + (gone.NL.sync.user ? 'still signed in' : 'signed out') + ', held ' + JSON.stringify(heldOf(gone)) +
+      ', the screen « ' + shown(gone).slice(0, 90) + ' »');
     /* Retenu, se déconnecter, c'est « Arrêter ici ». */
     const viaSignOut = device('Hs', { store: clone(expired) });
     await viaSignOut.boot(); await viaSignOut.signIn(second);
@@ -1977,6 +2000,42 @@ const shown = dev => text(dev.root.innerHTML);
     await Q2.boot(); await Q2.signIn('held-none-second@example.com');
     ok(!heldOf(Q2) && Q2.store['vlaams/owner'] === Q2.NL.sync.user.id && Q2.NL.state.seenCount() === 0,
       '218: with nothing unsent, another account did not take the device at once: held ' + JSON.stringify(heldOf(Q2)) + ', owner ' + Q2.store['vlaams/owner'] + ', ' + Q2.NL.state.seenCount() + ' record(s) left');
+
+    /* À 0 aussi (L3) : ce qui n'est jamais parti peut n'être aucune réponse. Une remise à zéro pressée hors ligne, seule, puis un
+       rechargement ; une conversation finie hors ligne, sur une page qui a lu les réglages du compte. L'autre compte trouve { n: 0 },
+       et l'appareil tel qu'il était. */
+    const Z = device('Hz0');
+    await Z.boot(); await Z.signIn('held-reset-first@example.com');
+    const zid = Z.NL.sync.user.id;
+    oi.slice(121, 123).forEach(it => Z.NL.srs.grade(it, true, { ex: 'type' }));
+    await Z.NL.sync.flush();
+    Z.offline(true);
+    await wait(3);
+    Z.NL.state.resetProgress();
+    await wait(450);                            // la copie locale s'écrit en différé
+    const reset = clone(Z.store);
+    delete reset['sb-session'];
+    const Z2 = device('Hz1', { store: reset });
+    await Z2.boot(); await Z2.signIn('held-reset-second@example.com');
+    ok(JSON.stringify(heldOf(Z2)) === JSON.stringify({ n: 0 }) && Z2.store['vlaams/owner'] === zid && stored(Z2).reset > 0 && rows(Z2.NL.sync.user.id) === 0,
+      '218: a reset pressed offline was all that was never sent, and another account found held ' + JSON.stringify(heldOf(Z2)) + ', not { n: 0 }; the owner ' +
+      (Z2.store['vlaams/owner'] === zid ? 'kept' : Z2.store['vlaams/owner']) + ', the reset ' + (stored(Z2).reset > 0 ? 'kept' : 'gone'));
+    const C = device('Hc0');
+    await C.boot(); await C.signIn('held-talk-first@example.com');
+    const cid = C.NL.sync.user.id, scn = C.NL.content.scenarios[0].id, talk = C.NL.screens.scenario;
+    C.offline(true);
+    C.NL.ui.go('scenario', scn);
+    for (let g = 0; g < 60 && talk.render(scn).indexOf('scn-done') < 0; g++) {
+      const h = talk.render(scn);
+      talk.click({ dataset: {} }, h.indexOf('data-step="next"') >= 0 ? { step: 'next' } : h.indexOf('data-choice=') >= 0 ? { choice: '0' } : { self: '1' });
+    }
+    const talked = dev => (dev.NL.state.meta().scenariosDone || []).indexOf(scn) >= 0;
+    ok(talked(C) && left(C).n === 0, 'the fixture is wrong: the conversation was not finished offline, or left answers (' + JSON.stringify(left(C)) + ')');
+    C.client.auth.verifyOtp({ email: 'held-talk-second@example.com', token: '123456', type: 'email' });   // une connexion faite dans un autre onglet
+    await wait(20);
+    ok(JSON.stringify(heldOf(C)) === JSON.stringify({ n: 0 }) && C.store['vlaams/owner'] === cid && talked(C) && rows(C.NL.sync.user.id) === 0,
+      '218: a conversation finished offline was all that was never sent, and another account found held ' + JSON.stringify(heldOf(C)) + ', not { n: 0 }; the owner ' +
+      (C.store['vlaams/owner'] === cid ? 'kept' : C.store['vlaams/owner']) + ', the conversation ' + (talked(C) ? 'kept' : 'gone'));
     console.log('  3 réponses et un mot jamais envoyés : l’autre compte, par le code, par une session ou rechargé, trouve { n: 4 } ; arrêter les envoie au premier, continuer efface');
   }
 

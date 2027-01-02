@@ -1015,9 +1015,103 @@ NL.state.open().then(async () => {
     NL.lang.set('fr');
     NL.ui.render();
     ok(NL.lang.current() === 'fr' && shown() === alone('fr', HELD, 4, 'stop', 'go'), 'held, the language changed to fr: the screen shows « ' + shown().slice(0, 120) + ' »');
+    /* Son avis ne se perd pas : un go() pendant la question ne l'efface pas, et il se dit sur le premier écran après elle, une
+       fois (ADR 0009). */
+    const notice = () => B.app.innerHTML.indexOf('class="notice"') >= 0;
+    NL.ui.go('leerpad');
+    ok(shown() === alone('fr', HELD, 4, 'stop', 'go'), 'held, the language changed to fr: after go(), the screen shows « ' + shown().slice(0, 120) + ' »');
     Object.assign(NL.sync, keep);
+    NL.ui.go('vandaag');
+    ok(NL.ui.route === 'vandaag' && notice() && NL.t.next === NL.tables.fr.next,
+      'the question over, the language switched while it was asked is not told on the first screen after it: ' + (notice() ? 'a notice' : 'no notice') + ' on ' + NL.ui.route);
+    NL.ui.go('leerpad');
+    ok(!notice(), 'the language switched while the question was asked is told on a second screen too');
     NL.state.setMeta({ displayLang: was }); NL.lang.apply();
     fresh(); NL.ui.go('vandaag');
+
+    /* La question de la déconnexion, quittée par Précédent, puis l'écran compte rouvert : le compte connecté, pas la question
+       d'avant et son vieux compte. */
+    NL.sync.status = status(null, 'offline');
+    NL.sync.signOut = () => Promise.resolve({ held: { n: 2 } });
+    NL.ui.go('compte');
+    B.tap({ act: 'signout' }); await settle();
+    ok(shown().indexOf(NL.t.accOutTitle) >= 0, 'the fixture is wrong: signing out with 2 unsent did not ask');
+    B.ctx.location.hash = '#vandaag';
+    B.listeners.hashchange.forEach(f => f());
+    NL.ui.go('compte');
+    ok(shown().indexOf(NL.t.accSignedIn) >= 0 && shown().indexOf(NL.t.accOutTitle) < 0,
+      'the sign-out question, left by Back, is drawn again when the account screen opens again: « ' + shown().slice(0, 90) + ' »');
+    Object.assign(NL.sync, keep);
+
+    /* Pendant que la synchro répond, rien ne se touche deux fois : « Se déconnecter », puis les deux réponses de chaque question,
+       sont éteints ; la réponse venue, l'écran suivant paraît. */
+    const off = act => / disabled/.test((B.app.innerHTML.match(new RegExp('<button[^>]*data-act="' + act + '"[^>]*>')) || [''])[0]);
+    const later = () => { const w = {}; w.p = new Promise(r => { w.done = r; }); return w; };
+    const keepQ = { leave: NL.sync.leave, confirmHeld: NL.sync.confirmHeld };
+    let w = later();
+    NL.sync.status = status(null, 'offline');
+    NL.sync.signOut = () => w.p;
+    NL.ui.go('compte');
+    B.tap({ act: 'signout' }); await settle();
+    ok(off('signout'), '« ' + NL.t.accSignOut + ' » can be tapped again while the sync answers');
+    w.done({ held: { n: 4 } }); await settle();
+    ok(shown().indexOf(NL.t.accOutTitle) >= 0 && !off('out-stay') && !off('out-go'), 'the sign-out question did not come, or its buttons stayed off: « ' + shown().slice(0, 90) + ' »');
+    w = later();
+    B.tap({ act: 'out-go' }); await settle();
+    ok(off('out-stay') && off('out-go'), 'the sign-out question can be answered again while the sync answers');
+    w.done({ held: null }); await settle();
+    ok(shown().indexOf(NL.t.accOutTitle) < 0, 'the sign-out question stayed after its answer: « ' + shown().slice(0, 90) + ' »');
+    for (const [act, fn] of [['held-stop', 'leave'], ['held-go', 'confirmHeld']]) {
+      w = later();
+      NL.sync.status = status({ n: 4 });
+      NL.sync[fn] = () => w.p;
+      NL.ui.go('vandaag');
+      B.tap({ act }); await settle();
+      ok(off('held-stop') && off('held-go'), '« ' + act + ' »: the question can be answered again while the sync answers');
+      NL.sync.status = status(null);
+      w.done(); await settle();
+      ok(shown().indexOf(NL.t.accHeldTitle) < 0 && !off('held-stop'), '« ' + act + ' »: the question stayed after its answer: « ' + shown().slice(0, 90) + ' »');
+    }
+    Object.assign(NL.sync, keep, keepQ);
+
+    /* La question arrive en pleine conversation : la voix se tait. */
+    const voice = { stop: NL.speech.stop, abort: NL.speech.abort }, hushed = [];
+    fresh(); NL.ui.go('scenario', NL.content.scenarios[0].id);
+    NL.speech.stop = () => { hushed.push('stop'); }; NL.speech.abort = () => { hushed.push('abort'); };
+    NL.sync.status = status({ n: 4 });
+    NL.ui.render();
+    Object.assign(NL.speech, voice);
+    ok(NL.ui.route === 'compte' && hushed.indexOf('stop') >= 0 && hushed.indexOf('abort') >= 0,
+      'the question came over a conversation, and the voice was told ' + JSON.stringify(hushed) + ', not to stop and abort');
+    Object.assign(NL.sync, keep);
+    fresh(); NL.ui.go('vandaag');
+
+    /* La question arrive en pleine conversation et en pleine série : l'une et l'autre sont abandonnées, même quittées plus tôt,
+       et le compte suivant ne les reprend pas, ni n'en reçoit l'XP. Rouverte, la conversation part du début ; « Écouter » montre
+       son menu. La réplique que la série allait jouer ne part pas. */
+    const G = await heldPage(), GN = G.NL, run = () => { while (G.waiting()) G.tick(); };
+    const gKeep = GN.sync.status, gHeld = () => Object.assign(gKeep(), { user: { id: 'u', email: 'b@example.be' }, held: { n: 4 } });
+    const bubbles = () => (G.app.innerHTML.match(/class="bub /g) || []).length;
+    const talk = GN.content.scenarios[0].id;
+    GN.ui.go('scenario', talk); run();
+    const start = bubbles();
+    for (let k = 0; k < 2; k++) {
+      if (G.app.innerHTML.indexOf('data-choice=') >= 0) { G.tap({ choice: '0' }); run(); G.tap({ self: '1' }); run(); }
+      while (G.app.innerHTML.indexOf('data-step="next"') >= 0) { G.tap({ step: 'next' }); run(); }
+    }
+    const moved = bubbles();
+    ok(moved > start, 'the fixture is wrong: the conversation did not move (' + start + ' then ' + moved + ' bubble(s))');
+    GN.ui.go('luisteren'); run();
+    G.tap({ act: 'begrijpen' });
+    G.tap({ opt: '0' }); G.tap({ act: 'next' });          // une réponse ; la réplique suivante part au tour d'après
+    ok(GN.screens.luisteren.full(), 'the fixture is wrong: no listening series in progress');
+    GN.sync.status = gHeld;
+    GN.ui.render(); run();
+    GN.sync.status = gKeep;
+    GN.ui.go('scenario', talk); run();
+    ok(bubbles() === start, 'a conversation in progress when the question came resumes after it, at ' + bubbles() + ' bubble(s), not ' + start + ' (its start)');
+    GN.ui.go('luisteren'); run();
+    ok(!GN.screens.luisteren.full() && G.app.innerHTML.indexOf('data-act="begrijpen"') >= 0, 'a listening series in progress when the question came resumes after it');
 
     /* Sur le faux serveur. Une séance en cours, hors ligne, quand un second compte arrive (une connexion faite dans un autre
        onglet) : elle est abandonnée, ses réponses déjà comptées, et la question paraît seule. Rechargée sur une conversation,

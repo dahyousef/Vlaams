@@ -342,8 +342,14 @@ NL.sync = (function () {
     await endSession();
     await NL.state.clearAll();
     box = empty(); sending = null; known = null; persist(); setOwner(null);
-    user = null; adopting = null; adoptedFor = null; attachedTo = null; held = null; heldFrom = null; notify();
+    forget();
     return { held: null };
+  }
+
+  /* Personne n'est plus connecté sur cette page : ni compte, ni adoption, ni rattachement, ni question. */
+  function forget() {
+    user = null; adopting = null; adoptedFor = null; attachedTo = null; held = null; heldFrom = null;
+    notify();
   }
 
   /* La session se ferme, au serveur si le réseau le permet (voir signOut), puis ici. opts : ceux de
@@ -369,8 +375,7 @@ NL.sync = (function () {
   async function leave() {
     if (!enabled || !user) return;
     await endSession({ scope: 'local' });
-    held = null; heldFrom = null;
-    user = null; adopting = null; adoptedFor = null; attachedTo = null; notify();
+    forget();
   }
 
   /* La session que la bibliothèque range dans localStorage, sous la clé que porte client.auth.storageKey,

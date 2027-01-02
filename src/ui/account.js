@@ -43,19 +43,24 @@ NL.screens.compte = (function () {
     return st.pending ? t.syncPending(st.pending) : t.syncOk(when(st.lastSync));
   }
 
-  function render() {
-    const st = NL.sync.status();
-    /* Un lien demandé ici s'ouvre dans le navigateur, qui n'a pas la moitié du secret gardée ici (PKCE) : il ne connecte
-       pas l'app installée. Elle demande donc le code. */
-    const app = NL.util.installed();
-    let body;
-    const question = (title, text, yes, yesAct, no, noAct) => '<span class="eyebrow">' + t.accEyebrow + '</span>' +
+  /* Une question seule sur l'écran, à deux réponses : celle d'un appareil retenu, ou celle de la déconnexion. Ses boutons
+     s'éteignent pendant que la synchro répond. */
+  function question(title, text, yes, yesAct, no, noAct) {
+    return '<span class="eyebrow">' + t.accEyebrow + '</span>' +
       '<h1>' + title + '</h1>' +
       '<p>' + text + '</p>' +
       '<div class="acc-actions">' +
       '<button class="btn btn-primary wide" data-act="' + yesAct + '"' + (busy ? ' disabled' : '') + '>' + yes + '</button>' +
       '<button class="btn btn-ghost wide danger" data-act="' + noAct + '"' + (busy ? ' disabled' : '') + '>' + no + '</button>' +
       '</div>';
+  }
+
+  function render() {
+    const st = NL.sync.status();
+    /* Un lien demandé ici s'ouvre dans le navigateur, qui n'a pas la moitié du secret gardée ici (PKCE) : il ne connecte
+       pas l'app installée. Elle demande donc le code. */
+    const app = NL.util.installed();
+    let body;
 
     /* L'appareil garde ce qu'un autre compte n'a jamais reçu : la question seule (shell.js n'ouvre rien d'autre). */
     if (st.held) {
@@ -70,7 +75,7 @@ NL.screens.compte = (function () {
         '<div class="acc-actions">' +
         '<button class="btn btn-blue wide" data-act="sync"' + (busy ? ' disabled' : '') + '>' + t.syncNow + '</button>' +
         '<button class="btn btn-ghost wide" data-act="home">' + t.accBack + '</button>' +
-        '<button class="btn btn-ghost wide danger" data-act="signout">' + t.accSignOut + '</button>' +
+        '<button class="btn btn-ghost wide danger" data-act="signout"' + (busy ? ' disabled' : '') + '>' + t.accSignOut + '</button>' +
         '</div><p class="acc-note">' + t.accSignOutNote + '</p>';
     } else if (step === 'sent') {
       body = '<span class="eyebrow">' + t.accEyebrow + '</span>' +
@@ -189,8 +194,9 @@ NL.screens.compte = (function () {
         });
       }
     },
-    /* La question de la déconnexion ne se pose qu'à celui qui l'a demandée : revenu sur l'écran, il ne l'a plus. */
-    entered() { out = null; },
+    /* La question de la déconnexion ne se pose qu'à celui qui l'a demandée : revenu sur l'écran, il ne l'a plus. Le shell
+       dessine l'écran avant d'y entrer : il est redessiné sans elle, avant que rien ne s'affiche. */
+    entered() { if (out) { out = null; NL.ui.render(); } },
     key(e) {
       if (e.key !== 'Enter') return;
       if (e.target && e.target.tagName === 'BUTTON') return;   // Entrée sur un bouton le presse : elle n'envoie pas le mail

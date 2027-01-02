@@ -4003,8 +4003,14 @@ NL.sync = (function () {
     await endSession();
     await NL.state.clearAll();
     box = empty(); sending = null; known = null; persist(); setOwner(null);
-    user = null; adopting = null; adoptedFor = null; attachedTo = null; held = null; heldFrom = null; notify();
+    forget();
     return { held: null };
+  }
+
+  /* Personne n'est plus connecté sur cette page : ni compte, ni adoption, ni rattachement, ni question. */
+  function forget() {
+    user = null; adopting = null; adoptedFor = null; attachedTo = null; held = null; heldFrom = null;
+    notify();
   }
 
   /* La session se ferme, au serveur si le réseau le permet (voir signOut), puis ici. opts : ceux de
@@ -4030,8 +4036,7 @@ NL.sync = (function () {
   async function leave() {
     if (!enabled || !user) return;
     await endSession({ scope: 'local' });
-    held = null; heldFrom = null;
-    user = null; adopting = null; adoptedFor = null; attachedTo = null; notify();
+    forget();
   }
 
   /* La session que la bibliothèque range dans localStorage, sous la clé que porte client.auth.storageKey,
@@ -14228,10 +14233,15 @@ NL.ui = (function () {
   /* Les écrans où un changement de langue attend, et son avis avec lui. */
   const LANG_WAITS = { sessie: 1, scenario: 1 };
 
+  /* Un avis de langue levé pendant la question d'un appareil retenu ne s'y montre pas : elle se pose seule (#218). Il attend
+     l'écran où mène le premier go() d'après, et ce go() ne l'efface pas : il se dit une fois (ADR 0009). */
+  let noteWaits = false;
+
   function go(to, a) {
     if (route === 'sessie' && to !== 'sessie' && NL.screens.sessie.active()) { sheet = 'quit-session'; return render(); }
     NL.speech.stop(); NL.speech.abort();
-    NL.lang.seen();
+    if (!noteWaits) NL.lang.seen();
+    else if (!NL.sync.status().held) noteWaits = false;
     route = to; arg = a == null ? null : a; sheet = null;
     try { location.hash = '#' + to + (a ? '/' + a : ''); } catch (e) {}
     render();
@@ -14289,29 +14299,32 @@ NL.ui = (function () {
 
   /* L'appareil garde ce qu'un autre compte n'a jamais reçu (#218) : rien d'autre ne se montre que la
      question de l'écran compte, quoi qu'ait posé la route — Précédent, un rechargement, un bouton, une
-     session qui arrive. Une séance en cours est abandonnée : ses réponses sont déjà comptées. */
+     session qui arrive. Une séance, une conversation ou une série en cours est abandonnée, même quittée
+     plus tôt : ses réponses sont déjà comptées, et le compte suivant ne la reprend pas, ni n'en reçoit l'XP. */
   function hold() {
     if (NL.screens.sessie.active()) NL.screens.sessie.abandon();
+    NL.screens.scenario.abandon(); NL.screens.luisteren.abandon();
     if (route !== 'compte') { NL.speech.stop(); NL.speech.abort(); }
     route = 'compte'; arg = null; sheet = null;
   }
 
   function render() {
     applyTheme();
-    const held = !!NL.sync.status().held;
-    if (held) hold();
+    const asking = !!NL.sync.status().held;
+    if (asking) hold();
     const S = NL.screens[route] || NL.screens.vandaag;
     /* Un écran peut prendre tout l'écran seulement par moments : « Écouter » le fait pendant une
        série et son bilan, et garde ses barres au menu (#114). Il tient alors comme une séance. */
     const heldNow = !!(S.full && S.full());
     /* Un changement de langue n'entre jamais en pleine séance, en pleine conversation ni en pleine
        série, et son avis attend avec lui (ADR 0009). La question d'un appareil retenu se pose dans la
-       langue choisie, et seule : sans avis. */
+       langue choisie, et seule : son avis attend l'écran d'après (noteWaits). */
     const waits = !!LANG_WAITS[route] || heldNow;
     if (!waits) NL.lang.applyAndTell();
     const full = !!FULLSCREEN[route] || heldNow;
-    const note = waits || held ? '' : NL.lang.notice();
-    const noticeHtml = note ? '<div class="notice"><p>' + esc(note) + '</p></div>' : '';
+    const note = waits ? '' : NL.lang.notice();
+    if (asking && note) noteWaits = true;
+    const noticeHtml = note && !asking ? '<div class="notice"><p>' + esc(note) + '</p></div>' : '';
     const html = full
       ? '<div class="screen full">' + noticeHtml + S.render(arg) + '</div>'
       : topbar() + '<main class="screen">' + noticeHtml + S.render(arg) + '</main>' + nav();
@@ -15727,7 +15740,9 @@ NL.screens.sessie = (function () {
         const b = document.querySelector('[data-choice="' + (+e.key - 1) + '"]');
         if (b) b.click();
       }
-    }
+    },
+    /* La conversation en cours est abandonnée (la question d'un appareil retenu, shell.js) : rouverte, elle part du début. */
+    abandon() { P = null; }
   };
 
   function commit(ok, score) {
@@ -15827,7 +15842,8 @@ NL.screens.luisteren = (function () {
     S.plays = 0;
   }
 
-  const play = (slow) => { const c = S.clips[S.at]; if (!c) return; S.plays++; NL.speech.say(c.be || c.nl, { rate: slow ? 0.6 : 1 }); };
+  /* La série a pu être abandonnée avant que sa réplique parte (abandon) : rien ne joue. */
+  const play = (slow) => { const c = S && S.clips[S.at]; if (!c) return; S.plays++; NL.speech.say(c.be || c.nl, { rate: slow ? 0.6 : 1 }); };
 
   function answer(i) {
     S.sel = i;
@@ -15990,7 +16006,9 @@ NL.screens.luisteren = (function () {
       if (/^[1-3]$/.test(e.key) && S.phase !== 'shown' && S.mode === 'begrijpen') {
         const b = document.querySelector('[data-opt="' + (+e.key - 1) + '"]'); if (b) b.click();
       }
-    }
+    },
+    /* La série en cours est abandonnée (la question d'un appareil retenu, shell.js) : « Écouter » rouvre son menu. */
+    abandon() { S = null; }
   };
 })();
 </script>
@@ -16685,19 +16703,24 @@ NL.screens.compte = (function () {
     return st.pending ? t.syncPending(st.pending) : t.syncOk(when(st.lastSync));
   }
 
-  function render() {
-    const st = NL.sync.status();
-    /* Un lien demandé ici s'ouvre dans le navigateur, qui n'a pas la moitié du secret gardée ici (PKCE) : il ne connecte
-       pas l'app installée. Elle demande donc le code. */
-    const app = NL.util.installed();
-    let body;
-    const question = (title, text, yes, yesAct, no, noAct) => '<span class="eyebrow">' + t.accEyebrow + '</span>' +
+  /* Une question seule sur l'écran, à deux réponses : celle d'un appareil retenu, ou celle de la déconnexion. Ses boutons
+     s'éteignent pendant que la synchro répond. */
+  function question(title, text, yes, yesAct, no, noAct) {
+    return '<span class="eyebrow">' + t.accEyebrow + '</span>' +
       '<h1>' + title + '</h1>' +
       '<p>' + text + '</p>' +
       '<div class="acc-actions">' +
       '<button class="btn btn-primary wide" data-act="' + yesAct + '"' + (busy ? ' disabled' : '') + '>' + yes + '</button>' +
       '<button class="btn btn-ghost wide danger" data-act="' + noAct + '"' + (busy ? ' disabled' : '') + '>' + no + '</button>' +
       '</div>';
+  }
+
+  function render() {
+    const st = NL.sync.status();
+    /* Un lien demandé ici s'ouvre dans le navigateur, qui n'a pas la moitié du secret gardée ici (PKCE) : il ne connecte
+       pas l'app installée. Elle demande donc le code. */
+    const app = NL.util.installed();
+    let body;
 
     /* L'appareil garde ce qu'un autre compte n'a jamais reçu : la question seule (shell.js n'ouvre rien d'autre). */
     if (st.held) {
@@ -16712,7 +16735,7 @@ NL.screens.compte = (function () {
         '<div class="acc-actions">' +
         '<button class="btn btn-blue wide" data-act="sync"' + (busy ? ' disabled' : '') + '>' + t.syncNow + '</button>' +
         '<button class="btn btn-ghost wide" data-act="home">' + t.accBack + '</button>' +
-        '<button class="btn btn-ghost wide danger" data-act="signout">' + t.accSignOut + '</button>' +
+        '<button class="btn btn-ghost wide danger" data-act="signout"' + (busy ? ' disabled' : '') + '>' + t.accSignOut + '</button>' +
         '</div><p class="acc-note">' + t.accSignOutNote + '</p>';
     } else if (step === 'sent') {
       body = '<span class="eyebrow">' + t.accEyebrow + '</span>' +
@@ -16831,8 +16854,9 @@ NL.screens.compte = (function () {
         });
       }
     },
-    /* La question de la déconnexion ne se pose qu'à celui qui l'a demandée : revenu sur l'écran, il ne l'a plus. */
-    entered() { out = null; },
+    /* La question de la déconnexion ne se pose qu'à celui qui l'a demandée : revenu sur l'écran, il ne l'a plus. Le shell
+       dessine l'écran avant d'y entrer : il est redessiné sans elle, avant que rien ne s'affiche. */
+    entered() { if (out) { out = null; NL.ui.render(); } },
     key(e) {
       if (e.key !== 'Enter') return;
       if (e.target && e.target.tagName === 'BUTTON') return;   // Entrée sur un bouton le presse : elle n'envoie pas le mail
