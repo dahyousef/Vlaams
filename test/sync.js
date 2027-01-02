@@ -1406,6 +1406,11 @@ const shown = dev => text(dev.root.innerHTML);
   /* Une étape arrêtée parce que le compte a changé ne s'annonce pas comme une erreur. */
   const quiet = dev => dev.NL.sync.status().lastError === null && dev.NL.sync.status().state !== 'error';
   const said = dev => ' (« ' + dev.NL.sync.status().lastError + ' », ' + dev.NL.sync.status().state + ')';
+  /* La question d'un appareil retenu (#218) : null, ou { n }. « Continuer et effacer » et « Arrêter ici » ; sans elles, rien ne
+     se fait, et le test échoue sur ce qu'il vérifie ensuite. */
+  const heldOf = dev => dev.NL.sync.status().held;
+  const confirm = dev => (dev.NL.sync.confirmHeld ? dev.NL.sync.confirmHeld() : Promise.resolve());
+  const stop = dev => (dev.NL.sync.leave ? dev.NL.sync.leave() : Promise.resolve());
 
   console.log('\nUNE PAGE FERMÉE PENDANT UN ENVOI');
   {
@@ -1475,6 +1480,11 @@ const shown = dev => text(dev.root.innerHTML);
       '218: the device was judged while a send was in flight: owner ' + E.store['vlaams/owner'] + ', ' + E.NL.state.seenCount() + ' record(s) left of the first account’s 3');
     h.release();
     await wait(30);
+    /* L'envoi a échoué : les trois réponses du premier, revenues dans sa boîte, ne sont jamais parties. L'appareil le demande, et
+       la personne continue (D114). */
+    ok(JSON.stringify(heldOf(E)) === JSON.stringify({ n: 3 }),
+      '218: the first account’s 3 answers, back in the outbox after the send failed, are deleted without asking: held is ' + JSON.stringify(heldOf(E)) + ', not { n: 3 }');
+    await confirm(E);
     await E.NL.sync.flush();
     const second = E.NL.sync.user.id, theirs = onFor(second, mine);
     ok(second !== first && E.store['vlaams/owner'] === second, 'the fixture is wrong: the second account did not take the device');
@@ -1515,6 +1525,7 @@ const shown = dev => text(dev.root.innerHTML);
       ok(r.started, 'the fixture is wrong: the pull did not reach ' + table + ' (' + tag + ')');
       dev.client.auth.verifyOtp({ email: 'mid-pull-' + tag + '-second@example.com', token: '123456', type: 'email' });
       await wait(30);
+      if (heldOf(dev)) await confirm(dev);       // ce que le premier n'a pas reçu (une remise à zéro) : la personne continue
       ok(dev.NL.sync.user.id !== a && dev.store['vlaams/owner'] === dev.NL.sync.user.id, 'the fixture is wrong: the second account did not take the device (' + tag + ')');
       if (meanwhile) meanwhile(dev);
       r.release();
@@ -1566,6 +1577,11 @@ const shown = dev => text(dev.root.innerHTML);
     await wait(450);
     ok(h.started, 'the fixture is wrong: the first tab’s send did not start');
     await P2.signIn('tabs-second@example.com');
+    /* Ce que le premier onglet envoie n'est pas encore au compte, et le second ne l'a que dans la boîte stockée : il le compte,
+       demande, et la personne continue (D114). */
+    ok(JSON.stringify(heldOf(P2)) === JSON.stringify({ n: 3 }),
+      '218: the second tab, switching account, did not count from the stored outbox the 3 answers the first tab is sending: held is ' + JSON.stringify(heldOf(P2)) + ', not { n: 3 }');
+    await confirm(P2);
     const second = P2.NL.sync.user.id;
     ok(second !== first && P1.store['vlaams/owner'] === second, 'the fixture is wrong: the second tab did not take the device');
     P1.fire('storage');                         // le navigateur dit à la première page qu'une autre a écrit
@@ -1597,7 +1613,11 @@ const shown = dev => text(dev.root.innerHTML);
       await T2.boot(); await wait(20);
       return { T1, T2, first: T1.NL.sync.user.id };
     };
-    const away = async (t, tag) => { await t.T2.signIn('tabs-' + tag + '-second@example.com'); t.T1.fire('storage'); };
+    const away = async (t, tag) => {
+      await t.T2.signIn('tabs-' + tag + '-second@example.com');
+      if (heldOf(t.T2)) await confirm(t.T2);    // ce que le premier onglet envoie encore : la personne continue
+      t.T1.fire('storage');
+    };
 
     /* 2. L'envoi du premier onglet part avec la session du premier compte ; sa réponse arrive après que
        l'autre a donné l'appareil au second. Les réglages du premier compte, que l'envoi fusionnait alors,
@@ -1837,6 +1857,170 @@ const shown = dev => text(dev.root.innerHTML);
     ok(O.NL.sync.user === null && !O.store['sb-session'] && took < 5000,
       '218: signed out online while the library hangs: ' + (O.NL.sync.user ? 'still signed in' : 'signed out') + ', session ' + (O.store['sb-session'] ? 'stored' : 'gone') + ', after ' + took + ' ms');
     console.log('  déconnecté hors ligne sans attendre la bibliothèque, en ligne après ' + took + ' ms au plus ; rechargé, personne n’est connecté');
+  }
+
+  console.log('\nDES RÉPONSES JAMAIS ENVOYÉES — un autre compte se connecte');
+  {
+    /* D114. La session du premier compte a expiré ; trois réponses et un mot, faits depuis hors ligne, ne sont jamais partis. Un
+       second compte se connecte, par le code ou par une session qui arrive : l'appareil effaçait tout, sans un mot. */
+    const first = 'held-first@example.com', second = 'held-second@example.com';
+    const F = device('Hf');
+    await F.boot(); await F.signIn(first);
+    const fid = F.NL.sync.user.id, mine = oi.slice(110, 113), word = { id: 'x-held', nl: 'de pistolet', fr: 'le petit pain' };
+    F.offline(true);
+    mine.forEach(it => F.NL.srs.grade(it, true, { ex: 'type' }));
+    F.NL.state.addCustom(word);
+    await wait(450);                            // la copie locale s'écrit en différé
+    const expired = clone(F.store);
+    delete expired['sb-session'];               // la session a expiré : rechargée, la page n'est plus connectée
+    /* L'appareil tel que le premier compte l'a laissé : son propriétaire, ses 3 fiches et son mot ; dans la boîte stockée, les 3
+       réponses et le mot. */
+    const kept = dev => JSON.stringify([dev.store['vlaams/owner'] === fid, mine.filter(it => !!dev.NL.state.rec(it.id)).length,
+      dev.NL.state.customs().some(c => c.id === word.id), stored(dev).logs.length, stored(dev).customs[word.id] === 1]);
+    const WAS = JSON.stringify([true, 3, true, 3, true]);
+    const rows = uid => Object.keys(KEYS).reduce((n, t) => n + rowsFor(t, uid).length, 0);
+    let sid = null;
+    const asked = (dev, how) => {
+      sid = dev.NL.sync.user && dev.NL.sync.user.id;
+      ok(!!sid && sid !== fid, 'the fixture is wrong: the second account is not signed in (' + how + ')');
+      ok(JSON.stringify(heldOf(dev)) === JSON.stringify({ n: 4 }),
+        '218 (' + how + '): another account found 3 answers and a word never sent, and held is ' + JSON.stringify(heldOf(dev)) + ', not { n: 4 }');
+      ok(kept(dev) === WAS, '218 (' + how + '): another account signed in, and the device holds ' + kept(dev) + ' (owner, records, word, answers and word stored), not ' + WAS);
+      ok(rows(sid) === 0, '218 (' + how + '): another account signed in, and the server holds ' + rows(sid) + ' row(s) for it');
+    };
+    const byCode = device('Hc', { store: clone(expired) });
+    await byCode.boot();
+    ok(byCode.NL.sync.user === null && byCode.store['vlaams/owner'] === fid, 'the fixture is wrong: the reloaded device is signed in, or not the first account’s');
+    await byCode.signIn(second);
+    asked(byCode, 'by the code');
+    /* Chaque nouvel essai retrouve la question, sans plus : ni lecture ni envoi. */
+    const tries = watch(byCode);
+    await byCode.NL.sync.pull(); await byCode.NL.sync.flush();
+    byCode.fire('online'); byCode.fire('visibilitychange'); await wait(20);
+    asked(byCode, 'tried again');
+    ok(tries.n === 0, '218: held, the device made ' + tries.n + ' request(s) when tried again');
+    /* La session finit : la question s'en va. Le second compte revient : elle revient. */
+    byCode.client.auth.signOut();               // une autre page le déconnecte : supabase-js relaie SIGNED_OUT
+    await wait(5);
+    ok(byCode.NL.sync.user === null && heldOf(byCode) === null, '218: the session ended, and held is still ' + JSON.stringify(heldOf(byCode)));
+    await byCode.signIn(second);
+    asked(byCode, 'signed in again');
+    /* Rechargée : la même question. */
+    await wait(450);
+    const again = device('Hr', { store: clone(byCode.store) });
+    await again.boot(); await wait(20);
+    asked(again, 'reloaded');
+    /* « Arrêter ici » : cet appareil seulement se déconnecte, et garde tout. Le premier compte, connecté ensuite, reçoit ce qu'il
+       n'avait jamais reçu. */
+    const scopes = [], out = again.client.auth.signOut;
+    again.client.auth.signOut = o => { scopes.push(o); return out(o); };
+    await stop(again);
+    ok(again.NL.sync.user === null && heldOf(again) === null && !again.store['sb-session'],
+      '218: « stop here » left ' + (again.NL.sync.user ? 'the second account signed in' : 'no one signed in') + ', held ' + JSON.stringify(heldOf(again)) + ', the session ' + (again.store['sb-session'] ? 'stored' : 'gone'));
+    ok(JSON.stringify(scopes) === JSON.stringify([{ scope: 'local' }]), '218: « stop here » signed out with ' + JSON.stringify(scopes) + ', not this device only ({ scope: local })');
+    ok(kept(again) === WAS, '218: « stop here » changed the device: ' + kept(again) + ', not ' + WAS);
+    await again.signIn(first);
+    const on = onFor(fid, mine), hasWord = uid => rowsFor('custom_words', uid).some(r => r.id === word.id);
+    ok(on('srs_records') === 3 && on('review_log') === 3 && hasWord(fid) && left(again).n === 0,
+      '218: after « stop here », the first account, signed in again, has ' + on('srs_records') + ' record(s), ' + on('review_log') + ' answer(s) and ' + (hasWord(fid) ? 'its' : 'no') + ' word on the server, and ' + JSON.stringify(left(again)) + ' still waits');
+    ok(rows(sid) === 0, '218: after « stop here », the server holds ' + rows(sid) + ' row(s) for the second account');
+    /* Retenu, se déconnecter, c'est « Arrêter ici ». */
+    const viaSignOut = device('Hs', { store: clone(expired) });
+    await viaSignOut.boot(); await viaSignOut.signIn(second);
+    asked(viaSignOut, 'before signing out');
+    const r = await viaSignOut.NL.sync.signOut();
+    ok(JSON.stringify(r) === JSON.stringify({ held: null }) && viaSignOut.NL.sync.user === null && heldOf(viaSignOut) === null && kept(viaSignOut) === WAS,
+      '218: held, signOut() gave ' + JSON.stringify(r) + ', ' + (viaSignOut.NL.sync.user ? 'still signed in' : 'signed out') + ', and left ' + kept(viaSignOut) + ', not « stop here »');
+    /* Une session qui arrive (une connexion faite dans un autre onglet), puis « Continuer et effacer » : l'appareil est vidé et passe
+       au second, comme avant. */
+    const arrives = device('Ha', { store: clone(expired) });
+    await arrives.boot();
+    arrives.client.auth.verifyOtp({ email: second, token: '123456', type: 'email' });
+    await wait(20);
+    asked(arrives, 'a session that arrives');
+    await confirm(arrives);
+    ok(heldOf(arrives) === null && arrives.store['vlaams/owner'] === sid, '218: « continue and delete » left held ' + JSON.stringify(heldOf(arrives)) + ' and the owner ' + arrives.store['vlaams/owner']);
+    ok(arrives.NL.state.seenCount() === 0 && arrives.NL.state.customs().length === 0 && arrives.NL.state.logs().length === 0 && stored(arrives).logs.length === 0 && left(arrives).any === false,
+      '218: « continue and delete » left on the device ' + arrives.NL.state.seenCount() + ' record(s), ' + arrives.NL.state.customs().length + ' word(s), ' +
+      arrives.NL.state.logs().length + ' answer(s), ' + stored(arrives).logs.length + ' stored, and ' + JSON.stringify(left(arrives)) + ' waiting');
+    const theirs = onFor(sid, mine);
+    ok(theirs('srs_records') + theirs('review_log') === 0 && !hasWord(sid), '218: « continue and delete » sent the first account’s answers or word to the second');
+
+    /* Deux onglets sur l'appareil retenu. L'un continue et efface ; l'autre porte encore en mémoire ce que le premier compte n'a
+       jamais reçu : il se recharge, et n'envoie rien, même si on y continue aussi. */
+    const T1 = device('Ht1', { store: clone(expired) });
+    await T1.boot();
+    const T2 = device('Ht2', { store: T1.store });
+    await T2.boot();
+    await T2.signIn(second);
+    T1.client.auth.verifyOtp({ email: second, token: '123456', type: 'email' });   // supabase-js relaie la connexion
+    await wait(20);
+    ok(JSON.stringify(heldOf(T1)) === JSON.stringify({ n: 4 }) && JSON.stringify(heldOf(T2)) === JSON.stringify({ n: 4 }),
+      '218: two tabs on the device, another account signed in: held is ' + JSON.stringify(heldOf(T1)) + ' and ' + JSON.stringify(heldOf(T2)) + ', not { n: 4 } in both');
+    await confirm(T2);
+    const asks = watch(T1);
+    T1.fire('storage');                         // le navigateur dit au premier onglet que l'autre a écrit
+    ok(T1.reloads === 1, '218: the other tab gave the held device to the second account, and this one did not reload: ' + T1.reloads + ' reload(s)');
+    await confirm(T1); await T1.NL.sync.pull(); await T1.NL.sync.flush(); await wait(20);
+    const leaked = onFor(sid, mine);
+    ok(asks.n === 0 && leaked('srs_records') + leaked('review_log') === 0,
+      '218: the tab that still held the first account’s answers made ' + asks.n + ' request(s), and sent ' + (leaked('srs_records') + leaked('review_log')) + ' of its rows to the second account');
+
+    /* Rien qui ne soit au compte : l'autre compte prend l'appareil sans rien demander, comme avant. */
+    const Q = device('Hq');
+    await Q.boot(); await Q.signIn('held-none-first@example.com');
+    oi.slice(113, 115).forEach(it => Q.NL.srs.grade(it, true, { ex: 'type' }));
+    await Q.NL.sync.flush(); await wait(450);
+    const sent = clone(Q.store);
+    delete sent['sb-session'];
+    const Q2 = device('Hq2', { store: sent });
+    await Q2.boot(); await Q2.signIn('held-none-second@example.com');
+    ok(!heldOf(Q2) && Q2.store['vlaams/owner'] === Q2.NL.sync.user.id && Q2.NL.state.seenCount() === 0,
+      '218: with nothing unsent, another account did not take the device at once: held ' + JSON.stringify(heldOf(Q2)) + ', owner ' + Q2.store['vlaams/owner'] + ', ' + Q2.NL.state.seenCount() + ' record(s) left');
+    console.log('  3 réponses et un mot jamais envoyés : l’autre compte, par le code, par une session ou rechargé, trouve { n: 4 } ; arrêter les envoie au premier, continuer efface');
+  }
+
+  console.log('\nSE DÉCONNECTER AVANT QUE TOUT SOIT PARTI');
+  {
+    /* L1. Hors ligne, signOut() n'envoyait rien, puis vidait l'appareil et la boîte : les réponses de la personne partaient sans un
+       mot. */
+    const O = device('Ho');
+    await O.boot(); await O.signIn('out-offline@example.com');
+    const oid = O.NL.sync.user.id, mine = oi.slice(115, 117), on = onFor(oid, mine);
+    O.offline(true);
+    mine.forEach(it => O.NL.srs.grade(it, true, { ex: 'type' }));
+    const r1 = await O.NL.sync.signOut();
+    ok(JSON.stringify(r1) === JSON.stringify({ held: { n: 2 } }), '218: signing out offline with 2 answers unsent gave ' + JSON.stringify(r1) + ', not { held: { n: 2 } }');
+    ok(O.NL.sync.user && O.NL.sync.user.id === oid && !!O.store['sb-session'] && O.store['vlaams/owner'] === oid &&
+      mine.every(it => !!O.NL.state.rec(it.id)) && stored(O).logs.length === 2,
+      '218: signing out offline with answers unsent left ' + (O.NL.sync.user ? 'the account signed in' : 'no one signed in') + ', the session ' + (O.store['sb-session'] ? 'stored' : 'gone') +
+      ', ' + mine.filter(it => !!O.NL.state.rec(it.id)).length + ' record(s) and ' + stored(O).logs.length + ' answer(s) stored');
+    O.offline(false);
+    const r2 = await O.NL.sync.signOut();
+    ok(JSON.stringify(r2) === JSON.stringify({ held: null }) && O.NL.sync.user === null && O.NL.state.seenCount() === 0,
+      '218: back online, signing out gave ' + JSON.stringify(r2) + ', ' + (O.NL.sync.user ? 'still signed in' : 'signed out') + ', ' + O.NL.state.seenCount() + ' record(s) left');
+    ok(on('srs_records') === 2 && on('review_log') === 2, '218: back online, signing out did not send first: ' + on('srs_records') + ' record(s) and ' + on('review_log') + ' answer(s) on the server');
+    /* signOut(true) : la personne a choisi d'effacer. */
+    const P = device('Hp');
+    await P.boot(); await P.signIn('out-forced@example.com');
+    P.offline(true);
+    oi.slice(117, 119).forEach(it => P.NL.srs.grade(it, true, { ex: 'type' }));
+    const r3 = await P.NL.sync.signOut(true);
+    ok(JSON.stringify(r3) === JSON.stringify({ held: null }) && P.NL.sync.user === null && P.NL.state.seenCount() === 0 && stored(P).logs.length === 0 && !P.store['vlaams/owner'],
+      '218: signOut(true) offline gave ' + JSON.stringify(r3) + ' and left ' + (P.NL.sync.user ? 'the account signed in' : 'no one signed in') + ', ' +
+      P.NL.state.seenCount() + ' record(s) and ' + stored(P).logs.length + ' answer(s) stored');
+    /* Une remise à zéro pressée hors ligne attend aussi : sans réponse, la question parle d'une partie de la progression (n 0). */
+    const Z = device('Hz');
+    await Z.boot(); await Z.signIn('out-reset@example.com');
+    oi.slice(119, 121).forEach(it => Z.NL.srs.grade(it, true, { ex: 'type' }));
+    await Z.NL.sync.flush();
+    Z.offline(true);
+    await wait(3);
+    Z.NL.state.resetProgress();
+    const r4 = await Z.NL.sync.signOut();
+    ok(JSON.stringify(r4) === JSON.stringify({ held: { n: 0 } }) && !!Z.NL.sync.user && stored(Z).reset > 0,
+      '218: a reset pressed offline, then signing out, gave ' + JSON.stringify(r4) + ' and left ' + (Z.NL.sync.user ? 'the account signed in' : 'no one signed in') + ', the reset ' + (stored(Z).reset > 0 ? 'stored' : 'gone'));
+    console.log('  hors ligne : { held: { n } }, rien d’effacé ; en ligne : envoyé puis déconnecté ; signOut(true) efface ; une remise à zéro demande aussi');
   }
 
   console.log('\n' + checks + ' checks, ' + (fails ? fails + ' FAILED' : 'SYNC OK'));

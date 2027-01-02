@@ -941,6 +941,149 @@ NL.state.open().then(async () => {
   }
 
   /* ------------------------------------------------------------------ */
+  console.log('\nAVANT D’EFFACER CE QUI N’EST PAS ENVOYÉ — les deux questions (#218)');
+  {
+    const settle = () => new Promise(r => setImmediate(r));
+    const { fakeSupabase } = require('./lib/supabase');
+    const { dueReviews } = require('./lib/seed');
+    /* Les textes de D114 et de L1, tels que le plan les donne. À 0, « une partie de la progression » ; à 1, le singulier
+       partout. */
+    const HELD = {
+      fr: { title: 'Des réponses jamais envoyées', stop: 'Arrêter ici', go: 'Continuer et effacer',
+        0: 'Cet appareil garde une partie de la progression d’un autre compte, jamais envoyée. Pour la sauver, arrête ici et connecte-toi avec cet autre compte. Si tu continues, elle est effacée.',
+        1: 'Cet appareil garde 1 réponse ou mot d’un autre compte, jamais envoyée. Pour la sauver, arrête ici et connecte-toi avec cet autre compte. Si tu continues, elle est effacée.',
+        4: 'Cet appareil garde 4 réponses ou mots d’un autre compte, jamais envoyés. Pour les sauver, arrête ici et connecte-toi avec cet autre compte. Si tu continues, ils sont effacés.' },
+      en: { title: 'Answers never sent', stop: 'Stop here', go: 'Continue and delete',
+        0: 'This device holds some progress from another account, never sent. To save it, stop here and sign in with that other account. If you continue, it is deleted.',
+        1: 'This device holds 1 answer or word from another account, never sent. To save it, stop here and sign in with that other account. If you continue, it is deleted.',
+        4: 'This device holds 4 answers or words from another account, never sent. To save them, stop here and sign in with that other account. If you continue, they are deleted.' }
+    };
+    const OUT = {
+      fr: { title: 'Tout n’est pas encore envoyé', stay: 'Rester connecté', go: 'Me déconnecter et effacer',
+        0: 'Une partie de ta progression n’est pas encore dans ton compte. Reste connecté et retrouve le réseau pour l’envoyer. Si tu te déconnectes maintenant, elle est effacée.',
+        1: '1 réponse ou mot n’est pas encore dans ton compte. Reste connecté et retrouve le réseau pour l’envoyer. Si tu te déconnectes maintenant, elle est effacée.',
+        4: '4 réponses ou mots ne sont pas encore dans ton compte. Reste connecté et retrouve le réseau pour les envoyer. Si tu te déconnectes maintenant, ils sont effacés.' },
+      en: { title: 'Not everything is sent yet', stay: 'Stay signed in', go: 'Sign out and delete',
+        0: 'Some of your progress is not in your account yet. Stay signed in and get back online to send it. If you sign out now, it is deleted.',
+        1: '1 answer or word is not in your account yet. Stay signed in and get back online to send it. If you sign out now, it is deleted.',
+        4: '4 answers or words are not in your account yet. Stay signed in and get back online to send them. If you sign out now, they are deleted.' }
+    };
+    /* La question seule : l'écran compte, son titre, la phrase et les deux boutons ; ni barre, ni onglets, ni feuille. */
+    const alone = (lang, Q, n, a, b) => [NL.tables[lang].accEyebrow, Q[lang].title, Q[lang][n], Q[lang][a], Q[lang][b]].join(' ');
+    const shown = () => text(B.app.innerHTML);
+    const keep = { status: NL.sync.status, signOut: NL.sync.signOut }, was = NL.lang.current();
+    const status = (held, state) => () => ({ enabled: true, state: state || 'idle', user: { id: 'u', email: 'b@example.be' }, pending: 0, lastSync: null, lastError: null, held });
+    for (const lang of ['fr', 'en']) {
+      NL.state.setMeta({ displayLang: lang }); NL.lang.apply();
+      fresh(); NL.ui.go('vandaag');
+      for (const n of [0, 1, 4]) {
+        NL.sync.status = status({ n });
+        NL.ui.render();
+        ok(NL.ui.route === 'compte' && shown() === alone(lang, HELD, n, 'stop', 'go'), lang + ', ' + n + ' never sent: the screen shows « ' + shown() + ' » on ' + NL.ui.route + ', not the question alone');
+      }
+      /* Retenu, rien d'autre ne se montre : un écran demandé, un bouton, une feuille, Précédent. */
+      const four = alone(lang, HELD, 4, 'stop', 'go');
+      NL.ui.go('vandaag');
+      ok(NL.ui.route === 'compte' && shown() === four, lang + ', held: go(\'vandaag\') shows « ' + shown().slice(0, 90) + ' » on ' + NL.ui.route);
+      B.tap({ go: 'leerpad' });
+      ok(NL.ui.route === 'compte' && shown() === four, lang + ', held: a button led to ' + NL.ui.route + ': « ' + shown().slice(0, 90) + ' »');
+      NL.ui.openSheet('instellingen');
+      ok(B.app.innerHTML.indexOf('sheet-card') < 0 && shown() === four, lang + ', held: the settings opened over the question');
+      B.ctx.location.hash = '#leerpad';
+      B.listeners.hashchange.forEach(f => f());
+      ok(NL.ui.route === 'compte' && shown() === four, lang + ', held: Back led to ' + NL.ui.route + ': « ' + shown().slice(0, 90) + ' »');
+      /* Se déconnecter avec ce qui n'est pas parti : l'écran compte demande ; rester revient au compte, effacer le demande à la
+         synchro (signOut(true)). */
+      for (const n of [0, 1, 4]) {
+        const calls = [];
+        NL.sync.status = status(null, 'offline');
+        NL.sync.signOut = f => { calls.push(f === true); return Promise.resolve({ held: f === true ? null : { n } }); };
+        NL.ui.go('compte');
+        B.tap({ act: 'signout' }); await settle();
+        ok(shown() === alone(lang, OUT, n, 'stay', 'go'), lang + ', signing out with ' + n + ' unsent: the screen shows « ' + shown() + ' »');
+        B.tap({ act: 'out-stay' }); await settle();
+        ok(shown().indexOf(NL.t.accSignedIn) >= 0 && shown().indexOf(OUT[lang].title) < 0, lang + ', ' + n + ': « ' + OUT[lang].stay + ' » did not go back to the account: « ' + shown() + ' »');
+        B.tap({ act: 'signout' }); await settle();
+        B.tap({ act: 'out-go' }); await settle();
+        ok(calls.join() === 'false,false,true' && shown().indexOf(OUT[lang].title) < 0,
+          lang + ', ' + n + ': « ' + OUT[lang].go + ' » asked the sync ' + JSON.stringify(calls) + ' (true: to delete), and the screen shows « ' + shown().slice(0, 90) + ' »');
+      }
+      Object.assign(NL.sync, keep);
+    }
+    /* La langue changée juste avant (en pleine séance, elle attendait) : la question se pose dans celle-ci, sans l'avis. */
+    NL.sync.status = status({ n: 4 });
+    NL.lang.set('fr');
+    NL.ui.render();
+    ok(NL.lang.current() === 'fr' && shown() === alone('fr', HELD, 4, 'stop', 'go'), 'held, the language changed to fr: the screen shows « ' + shown().slice(0, 120) + ' »');
+    Object.assign(NL.sync, keep);
+    NL.state.setMeta({ displayLang: was }); NL.lang.apply();
+    fresh(); NL.ui.go('vandaag');
+
+    /* Sur le faux serveur. Une séance en cours, hors ligne, quand un second compte arrive (une connexion faite dans un autre
+       onglet) : elle est abandonnée, ses réponses déjà comptées, et la question paraît seule. Rechargée sur une conversation,
+       la page la montre encore. */
+    const srv = fakeSupabase();
+    const page = (store, extra) => {
+      const dev = { store };
+      const P = browser.open(Object.assign({ root: ROOT, seed: browser.SEED, byId: 'stub', timers: 'held', store,
+        config: { supabaseUrl: 'https://example.supabase.co', supabaseAnonKey: 'anon' }, supabase: srv.fakeLib(dev) }, extra));
+      P.dev = dev;
+      return P;
+    };
+    const ready = async P => { await settle(); while (P.waiting()) P.tick(); await settle(); };
+    const held = (T, n) => [T.accEyebrow, T.accHeldTitle, typeof T.accHeldBody === 'function' ? T.accHeldBody(n) : T.accHeldBody, T.accHeldStop, T.accHeldGo].join(' ');
+    const L = page({});
+    await ready(L);
+    await L.NL.sync.verifyCode('held-first@example.be', '123456');
+    dueReviews(L.NL, 6, Date.now());
+    await L.NL.sync.flush();
+    L.ctx.navigator.onLine = false;
+    (L.listeners.offline || []).forEach(f => f());
+    const LS = L.NL.screens.sessie, ans = require('./lib/answer')(L);
+    ok(LS.begin('vandaag'), 'the fixture is wrong: no session to start');
+    L.NL.ui.go('sessie');
+    ans.wrong(); ans.next(); ans.wrong(); ans.next();
+    const unsent = L.NL.sync.unsent ? L.NL.sync.unsent().n : 0, had = L.NL.state.seenCount();
+    ok(LS.active() && unsent > 0 && had >= 6, 'the fixture is wrong: no lesson in progress with answers unsent (' + unsent + ', ' + had + ' record(s))');
+    L.dev.client.auth.verifyOtp({ email: 'held-second@example.be', token: '123456', type: 'email' });
+    await settle(); await settle();
+    const lt = () => text(L.app.innerHTML);
+    ok(L.NL.ui.route === 'compte' && !LS.active() && L.app.innerHTML.indexOf('sheet-card') < 0 && lt() === held(L.NL.t, unsent),
+      'an account arriving in the middle of a lesson: the lesson is ' + (LS.active() ? 'still on' : 'given up') + ', and the screen shows « ' + lt().slice(0, 120) + ' » on ' + L.NL.ui.route);
+    L.NL.ui.go('vandaag');
+    ok(L.NL.ui.route === 'compte' && lt() === held(L.NL.t, unsent), 'held on the server: go(\'vandaag\') shows « ' + lt().slice(0, 90) + ' »');
+    while (L.waiting()) L.tick();               // la copie locale s'écrit en différé
+    const R = page(JSON.parse(JSON.stringify(L.dev.store)), { location: { hash: '#scenario/' + L.NL.content.scenarios[0].id } });
+    await ready(R);
+    const rt = () => text(R.app.innerHTML);
+    ok(R.NL.ui.route === 'compte' && rt() === held(R.NL.t, unsent), 'reloaded on a conversation while held: the screen shows « ' + rt().slice(0, 120) + ' » on ' + R.NL.ui.route);
+    /* « Arrêter ici » : personne n'est plus connecté ici, et l'appareil garde tout. « Continuer et effacer » : vidé, à l'accueil. */
+    const owner = L.dev.store['vlaams/owner'];
+    R.tap({ act: 'held-stop' }); await settle(); await ready(R);
+    ok(!R.NL.sync.user && R.NL.ui.route === 'compte' && rt().indexOf(R.NL.t.accTitle) >= 0 && R.NL.state.seenCount() === had && R.store['vlaams/owner'] === owner,
+      '« ' + R.NL.t.accHeldStop + ' »: ' + (R.NL.sync.user ? 'still signed in' : 'signed out') + ' on ' + R.NL.ui.route + ', ' + R.NL.state.seenCount() + ' record(s) kept, the screen « ' + rt().slice(0, 60) + ' »');
+    L.tap({ act: 'held-go' }); await settle(); await ready(L);
+    ok(L.NL.sync.user && !L.NL.sync.status().held && L.NL.ui.route === 'vandaag' && L.NL.state.seenCount() === 0 && L.dev.store['vlaams/owner'] === L.NL.sync.user.id,
+      '« ' + L.NL.t.accHeldGo + ' »: held ' + JSON.stringify(L.NL.sync.status().held) + ', on ' + L.NL.ui.route + ', ' + L.NL.state.seenCount() + ' record(s) left');
+    /* Se déconnecter hors ligne, quatre réponses pas encore envoyées : la question ; « Me déconnecter et effacer » efface. */
+    const O = page({});
+    await ready(O);
+    await O.NL.sync.verifyCode('out-first@example.be', '123456');
+    O.ctx.navigator.onLine = false;
+    (O.listeners.offline || []).forEach(f => f());
+    O.NL.content.allItems().slice(0, 4).forEach(it => O.NL.srs.grade(it, true, { ex: 'type' }));
+    O.NL.ui.go('compte');
+    O.tap({ act: 'signout' }); await settle(); await settle();
+    const ot = () => text(O.app.innerHTML), T = O.NL.t;
+    ok(!!O.NL.sync.user && ot() === [T.accEyebrow, T.accOutTitle, typeof T.accOutBody === 'function' ? T.accOutBody(4) : T.accOutBody, T.accOutStay, T.accOutGo].join(' '),
+      'signing out offline with 4 answers unsent: ' + (O.NL.sync.user ? 'signed in' : 'signed out') + ', the screen « ' + ot().slice(0, 120) + ' »');
+    O.tap({ act: 'out-go' }); await settle(); await settle();
+    ok(!O.NL.sync.user && O.NL.state.seenCount() === 0 && ot().indexOf(T.accTitle) >= 0,
+      '« ' + T.accOutGo + ' »: ' + (O.NL.sync.user ? 'still signed in' : 'signed out') + ', ' + O.NL.state.seenCount() + ' record(s) left, the screen « ' + ot().slice(0, 60) + ' »');
+    console.log('  ' + ['fr', 'en'].length + ' langues, à 0, 1 et 4 : la question seule, que l’on aille ailleurs, touche, ouvre une feuille, revienne, recharge, ou qu’un compte arrive en pleine séance');
+  }
+
+  /* ------------------------------------------------------------------ */
   console.log('\nLE TOAST — à lire, pas à toucher');
   {
     /* Le toast reste 2,4 s au-dessus de tout, et la feuille des réglages a son « Fermer » juste

@@ -86,18 +86,30 @@ NL.ui = (function () {
     }).join('') + '</div></nav>';
   }
 
+  /* L'appareil garde ce qu'un autre compte n'a jamais reçu (#218) : rien d'autre ne se montre que la
+     question de l'écran compte, quoi qu'ait posé la route — Précédent, un rechargement, un bouton, une
+     session qui arrive. Une séance en cours est abandonnée : ses réponses sont déjà comptées. */
+  function hold() {
+    if (NL.screens.sessie.active()) NL.screens.sessie.abandon();
+    if (route !== 'compte') { NL.speech.stop(); NL.speech.abort(); }
+    route = 'compte'; arg = null; sheet = null;
+  }
+
   function render() {
     applyTheme();
+    const held = !!NL.sync.status().held;
+    if (held) hold();
     const S = NL.screens[route] || NL.screens.vandaag;
     /* Un écran peut prendre tout l'écran seulement par moments : « Écouter » le fait pendant une
        série et son bilan, et garde ses barres au menu (#114). Il tient alors comme une séance. */
     const heldNow = !!(S.full && S.full());
     /* Un changement de langue n'entre jamais en pleine séance, en pleine conversation ni en pleine
-       série, et son avis attend avec lui (ADR 0009). */
+       série, et son avis attend avec lui (ADR 0009). La question d'un appareil retenu se pose dans la
+       langue choisie, et seule : sans avis. */
     const waits = !!LANG_WAITS[route] || heldNow;
     if (!waits) NL.lang.applyAndTell();
     const full = !!FULLSCREEN[route] || heldNow;
-    const note = waits ? '' : NL.lang.notice();
+    const note = waits || held ? '' : NL.lang.notice();
     const noticeHtml = note ? '<div class="notice"><p>' + esc(note) + '</p></div>' : '';
     const html = full
       ? '<div class="screen full">' + noticeHtml + S.render(arg) + '</div>'

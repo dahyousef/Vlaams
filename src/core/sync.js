@@ -42,19 +42,21 @@ NL.sync = (function () {
     catch (e) { return empty(); }
   }
   const logKey = l => (l ? l.t + '|' + l.id : '');
-  /* La boîte et ce qui part, en une, de la même forme : ce qui est stocké, ce que compte unsent(), et
-     ce qui revient dans la boîte quand l'envoi échoue. Une réponse n'y est qu'une fois. */
-  function whole() {
-    if (!sending) return box;
-    const have = new Set(box.logs.map(logKey));
+  /* Deux boîtes en une, de la même forme ; `b` l'emporte sur `a` pour une fiche ou un mot, et une
+     réponse n'y est qu'une fois. */
+  function join(a, b) {
+    const have = new Set(b.logs.map(logKey));
     return {
-      recs: Object.assign({}, sending.recs, box.recs),
-      customs: Object.assign({}, sending.customs, box.customs),
-      meta: sending.meta || box.meta,
-      logs: sending.logs.filter(l => !have.has(logKey(l))).concat(box.logs),
-      reset: Math.max(sending.reset || 0, box.reset || 0)
+      recs: Object.assign({}, a.recs, b.recs),
+      customs: Object.assign({}, a.customs, b.customs),
+      meta: a.meta || b.meta,
+      logs: a.logs.filter(l => !have.has(logKey(l))).concat(b.logs),
+      reset: Math.max(a.reset || 0, b.reset || 0)
     };
   }
+  /* La boîte et ce qui part, en une : ce qui est stocké, et ce qui revient dans la boîte quand
+     l'envoi échoue. */
+  const whole = () => (sending ? join(sending, box) : box);
   function persist() {
     if (moved()) return;
     try { localStorage.setItem(QKEY, JSON.stringify(whole())); } catch (e) {}
@@ -75,9 +77,11 @@ NL.sync = (function () {
   /* Ce qui n'est pas encore au compte, envoi en cours compris. n : les réponses, une par t|id, et les
      mots à soi. any : n, ou une fiche, une remise à zéro, ou des réglages qui portent de la progression,
      de l'XP ou une série que le compte n'a pas : ce que la fusion prendrait à l'appareil. Un thème ou un
-     rythme changé seul ne compte pas, ni un compte en avance sur l'appareil. */
+     rythme changé seul ne compte pas, ni un compte en avance sur l'appareil. Compté aussi dans la boîte
+     stockée : une autre page de ce navigateur y a mis ce qu'elle n'a pas encore envoyé, que celle-ci n'a
+     pas en mémoire. */
   function unsent() {
-    const w = whole();
+    const w = join(load(), whole());
     const answers = new Set(w.logs.filter(l => l && l.id && l.t).map(logKey));
     const own = new Set(NL.state.customs().map(c => c.id));
     const n = answers.size + Object.keys(w.customs).filter(id => w.customs[id] !== 'deleted' && own.has(id)).length;
@@ -159,7 +163,7 @@ NL.sync = (function () {
         user = next;
         adopt().then(() => { notify(); if (NL.ui && NL.ui.onAuth) NL.ui.onAuth(); });
       }
-      if (event === 'SIGNED_OUT') { user = null; notify(); }
+      if (event === 'SIGNED_OUT') { user = null; held = null; heldFrom = null; notify(); }
     });
     try {
       const { data } = await client.auth.getSession();
@@ -191,7 +195,11 @@ NL.sync = (function () {
      - appareil vierge ou déjà à ce compte : on tire puis on pousse ;
      - progression anonyme : elle est adoptée par le compte ;
      - un AUTRE compte avait utilisé cet appareil : ses données sont effacées
-       d'abord, pour ne jamais mélanger deux personnes. */
+       d'abord, pour ne jamais mélanger deux personnes. S'il en reste qui ne sont
+       jamais parties (unsent), rien n'est effacé, envoyé ni rattaché : l'appareil
+       est retenu (held) et l'écran compte le demande. « Continuer et effacer »
+       (confirmHeld) efface et rattache ; « Arrêter ici » (leave) déconnecte cet
+       appareil seulement. */
   /* Le retour du lien magique déclenche à la fois l’événement de connexion et
      getSession : un seul rattachement par compte. */
   let adopting = null, adoptedFor = null;
@@ -200,18 +208,28 @@ NL.sync = (function () {
      l'adoption à chaque occasion — ou d'attendre, depuis pull(), l'adoption même
      qui l'appelle. */
   let attachedTo = null;
-  function adopt() {
-    if (adoptedFor === user.id && adopting) return adopting;
+  /* La question posée à cet appareil : null, ou { n }, ce que compte unsent(). heldFrom : le compte
+     auquel sont les données qu'il garde, pour voir une autre page les donner à quelqu'un (moved). */
+  let held = null, heldFrom = null;
+  /* yes : la personne a répondu « Continuer et effacer ». Sans lui, chaque essai retrouve la question. */
+  function adopt(yes) {
+    if (!yes && adoptedFor === user.id && adopting) return adopting;
     adoptedFor = user.id;
-    adopting = doAdopt().catch(e => { adoptedFor = null; throw e; });
+    adopting = doAdopt(yes).catch(e => { adoptedFor = null; throw e; });
     return adopting;
   }
-  async function doAdopt() {
+  async function doAdopt(yes) {
     /* Un envoi en route finit d'abord : ce qu'il n'a pas pu envoyer est revenu dans la boîte, et
        l'appareil se juge tel qu'il est. */
     if (flushing) await flushing;
     if (moved()) return;
     const prev = owner();
+    const left = prev && prev !== user.id && !yes ? unsent() : null;
+    if (left && left.any) {
+      held = { n: left.n }; heldFrom = prev; adoptedFor = null;
+      return;
+    }
+    held = null; heldFrom = null;
     if (prev && prev !== user.id) {
       await NL.state.clearAll();
       box = empty(); known = null; persist();
@@ -259,11 +277,12 @@ NL.sync = (function () {
 
   /* Une autre page de ce navigateur a donné l'appareil à un autre compte : celle-ci porte encore, en
      mémoire, les données et la boîte du premier. Elle se recharge avant d'écrire ou d'envoyer quoi que
-     ce soit. Un propriétaire qui n'a pas pu s'écrire (null) n'est pas un autre compte. */
+     ce soit. Un propriétaire qui n'a pas pu s'écrire (null) n'est pas un autre compte. Retenue, elle porte
+     les données du compte d'avant : une autre page qui a continué et effacé les a données au suivant. */
   let leaving = false;
   function moved() {
-    const o = owner();
-    if (!attachedTo || !o || o === attachedTo) return false;
+    const o = owner(), mine = attachedTo || heldFrom;
+    if (!mine || !o || o === mine) return false;
     if (!leaving) { leaving = true; try { location.reload(); } catch (e) {} }
     return true;
   }
@@ -305,22 +324,52 @@ NL.sync = (function () {
      pas, et l'envoie ; s'il en a une, c'est la sienne qui l'emporte. Pas encore
      rattaché, ce qui a été fait ici n'est pas encore au compte : on le
      rattache d'abord.
+     Ce qui n'est toujours pas au compte après l'envoi n'est pas effacé sans demander : signOut() rend
+     alors { held: { n } }, ne touche à rien et reste connecté ; signOut(true), la personne a choisi
+     d'effacer. Rend { held: null } une fois déconnecté. Retenu (held), se déconnecter, c'est leave().
      Hors ligne, le jeton expiré, la bibliothèque tente de le renouveler pendant 25 secondes, échoue,
      et garde la session : l'écran attendait, et l'appareil vidé était encore connecté au chargement
      suivant. En ligne, elle a le temps de fermer la session au serveur (SIGNOUT_WAIT) ; hors ligne,
      elle ne le peut pas, et on ne l'attend pas. Puis la session part d'ici, quoi qu'elle réponde. */
   const SIGNOUT_WAIT = 3000;
-  async function signOut() {
-    if (!enabled || !user) return;
-    if (!attached()) { try { await adopt(); } catch (e) {} }
+  async function signOut(force) {
+    if (!enabled || !user) return { held: null };
+    if (!held && !attached()) { try { await adopt(); } catch (e) {} }
+    if (held) { await leave(); return { held: null }; }
     try { await flush(); } catch (e) {}
-    const out = Promise.resolve().then(() => client.auth.signOut()).catch(() => {});
+    const left = unsent();
+    if (left.any && force !== true) return { held: { n: left.n } };
+    await endSession();
+    await NL.state.clearAll();
+    box = empty(); sending = null; known = null; persist(); setOwner(null);
+    user = null; adopting = null; adoptedFor = null; attachedTo = null; held = null; heldFrom = null; notify();
+    return { held: null };
+  }
+
+  /* La session se ferme, au serveur si le réseau le permet (voir signOut), puis ici. opts : ceux de
+     la bibliothèque ; { scope: 'local' } ne ferme que celle de cet appareil. */
+  async function endSession(opts) {
+    const out = Promise.resolve().then(() => client.auth.signOut(opts)).catch(() => {});
     if (typeof navigator === 'undefined' || navigator.onLine !== false) {
       await Promise.race([out, new Promise(r => setTimeout(r, SIGNOUT_WAIT))]);
     }
     dropSession();
-    await NL.state.clearAll();
-    box = empty(); sending = null; known = null; persist(); setOwner(null);
+  }
+
+  /* « Continuer et effacer » : ce que l'appareil garde de l'autre compte est effacé, et il passe à
+     celui-ci, comme sans question. */
+  async function confirmHeld() {
+    if (!enabled || !user || !held) return;
+    try { await adopt(true); } catch (e) {}
+    notify();
+  }
+
+  /* « Arrêter ici » : cet appareil seulement se déconnecte. Les données, la boîte et le propriétaire
+     restent, pour l'autre compte qui se connectera ici et les enverra. */
+  async function leave() {
+    if (!enabled || !user) return;
+    await endSession({ scope: 'local' });
+    held = null; heldFrom = null;
     user = null; adopting = null; adoptedFor = null; attachedTo = null; notify();
   }
 
@@ -589,11 +638,12 @@ NL.sync = (function () {
   }
 
   function status() {
-    return { enabled, state, user: user ? { id: user.id, email: user.email } : null, pending: pending(), lastSync, lastError };
+    return { enabled, state, user: user ? { id: user.id, email: user.email } : null, pending: pending(), lastSync, lastError,
+      held: held ? { n: held.n } : null };
   }
 
   return {
-    enabled, init, owned, signIn, verifyCode, signOut, pull, flush, queueAll, unsent, status, onChange, mergeMeta,
+    enabled, init, owned, signIn, verifyCode, signOut, confirmHeld, leave, pull, flush, queueAll, unsent, status, onChange, mergeMeta,
     get user() { return user; }
   };
 })();

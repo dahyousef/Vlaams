@@ -4,6 +4,8 @@ NL.screens.compte = (function () {
   const esc = NL.util.esc, t = NL.t;
   const SKIP = 'vlaams/noaccount';
   let step = 'email', email = '', msg = '', busy = false;
+  /* Se déconnecter a trouvé ce qui n'est pas encore au compte : { n }, la question posée ; null, aucune. */
+  let out = null;
 
   const skipped = () => { try { return localStorage.getItem(SKIP) === '1'; } catch (e) { return false; } };
   const setSkipped = v => { try { v ? localStorage.setItem(SKIP, '1') : localStorage.removeItem(SKIP); } catch (e) {} };
@@ -47,8 +49,20 @@ NL.screens.compte = (function () {
        pas l'app installée. Elle demande donc le code. */
     const app = NL.util.installed();
     let body;
+    const question = (title, text, yes, yesAct, no, noAct) => '<span class="eyebrow">' + t.accEyebrow + '</span>' +
+      '<h1>' + title + '</h1>' +
+      '<p>' + text + '</p>' +
+      '<div class="acc-actions">' +
+      '<button class="btn btn-primary wide" data-act="' + yesAct + '"' + (busy ? ' disabled' : '') + '>' + yes + '</button>' +
+      '<button class="btn btn-ghost wide danger" data-act="' + noAct + '"' + (busy ? ' disabled' : '') + '>' + no + '</button>' +
+      '</div>';
 
-    if (st.user) {
+    /* L'appareil garde ce qu'un autre compte n'a jamais reçu : la question seule (shell.js n'ouvre rien d'autre). */
+    if (st.held) {
+      body = question(t.accHeldTitle, t.accHeldBody(st.held.n), t.accHeldStop, 'held-stop', t.accHeldGo, 'held-go');
+    } else if (st.user && out) {
+      body = question(t.accOutTitle, t.accOutBody(out.n), t.accOutStay, 'out-stay', t.accOutGo, 'out-go');
+    } else if (st.user) {
       body = '<span class="eyebrow">' + t.accEyebrow + '</span>' +
         '<h1>' + t.accSignedIn + '</h1>' +
         '<p class="acc-mail">' + esc(st.user.email || '') + '</p>' +
@@ -89,6 +103,12 @@ NL.screens.compte = (function () {
       '<div class="acc-mark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
       '<path d="M5 18.5c3.5-1.5 4.5-5 4.5-8.5S8 4.5 8 4.5"/><path d="M19 18.5c-3.5-1.5-4.5-5-4.5-8.5S16 4.5 16 4.5"/><path d="M4.5 11.5h15"/></svg></div>' +
       body + '</div></div></div>';
+  }
+
+  /* Personne n'est plus connecté ici : l'étape de l'adresse, vide. */
+  function signedOut() {
+    step = 'email'; email = ''; msg = ''; out = null; setSkipped(false);
+    NL.ui.go('compte');
   }
 
   const val = id => ((document.getElementById(id) || {}).value || '').trim();
@@ -145,10 +165,32 @@ NL.screens.compte = (function () {
         NL.sync.pull().then(() => NL.sync.flush()).then(() => { busy = false; NL.ui.render(); });
         return;
       }
-      if (d.act === 'signout') {
-        NL.sync.signOut().then(() => { step = 'email'; email = ''; setSkipped(false); NL.ui.go('compte'); });
+      if (d.act === 'signout' || d.act === 'out-go') {
+        busy = true; NL.ui.render();
+        NL.sync.signOut(d.act === 'out-go').then(r => {
+          busy = false;
+          out = r && r.held ? r.held : null;
+          if (out) { NL.ui.render(); return; }
+          signedOut();
+        });
+        return;
+      }
+      if (d.act === 'out-stay') { out = null; NL.ui.render(); return; }
+      if (d.act === 'held-stop') {
+        busy = true; NL.ui.render();
+        NL.sync.leave().then(() => { busy = false; signedOut(); });
+        return;
+      }
+      if (d.act === 'held-go') {
+        busy = true; NL.ui.render();
+        NL.sync.confirmHeld().then(() => {
+          busy = false;
+          if (NL.ui.route === 'compte') NL.ui.go('vandaag');
+        });
       }
     },
+    /* La question de la déconnexion ne se pose qu'à celui qui l'a demandée : revenu sur l'écran, il ne l'a plus. */
+    entered() { out = null; },
     key(e) {
       if (e.key !== 'Enter') return;
       if (e.target && e.target.tagName === 'BUTTON') return;   // Entrée sur un bouton le presse : elle n'envoie pas le mail

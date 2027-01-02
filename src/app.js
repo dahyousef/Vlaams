@@ -25,8 +25,12 @@
       NL.sync.init().then(user => {
         if (NL.sync.enabled && !user && !NL.screens.compte.skipped()) NL.ui.go('compte');
       });
-      NL.sync.onChange(() => {
-        const r = NL.ui.route;
+      /* La question d'un appareil retenu se montre en pleine séance aussi, et s'en va avec lui (shell.js). */
+      let wasHeld = false;
+      NL.sync.onChange(st => {
+        const r = NL.ui.route, held = !!st.held, was = wasHeld;
+        wasHeld = held;
+        if (held || was) { NL.ui.render(); return; }
         if (r === 'sessie' || r === 'scenario') return;
         if (r === 'compte' && !NL.sync.user) return;   // ne pas effacer l'adresse en cours de saisie
         NL.ui.render();

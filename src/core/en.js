@@ -466,6 +466,24 @@ NL.tables.en = {
   accSignOutNote: 'Signing out sends what is left, then wipes this device. Your progress stays in your account.',
   accSignInCta: 'Sign in to sync',
   accManage: 'Manage the account',
+  /* What another account never received (#218). At 0, some progress; at 1, singular throughout. */
+  accHeldTitle: 'Answers never sent',
+  accHeldBody: n => n === 0
+    ? 'This device holds some progress from another account, never sent. To save it, stop here and sign in with that other account. If you continue, it is deleted.'
+    : n === 1
+      ? 'This device holds 1 answer or word from another account, never sent. To save it, stop here and sign in with that other account. If you continue, it is deleted.'
+      : 'This device holds ' + n + ' answers or words from another account, never sent. To save them, stop here and sign in with that other account. If you continue, they are deleted.',
+  accHeldStop: 'Stop here',
+  accHeldGo: 'Continue and delete',
+  /* Signing out before everything is sent. */
+  accOutTitle: 'Not everything is sent yet',
+  accOutBody: n => n === 0
+    ? 'Some of your progress is not in your account yet. Stay signed in and get back online to send it. If you sign out now, it is deleted.'
+    : n === 1
+      ? '1 answer or word is not in your account yet. Stay signed in and get back online to send it. If you sign out now, it is deleted.'
+      : n + ' answers or words are not in your account yet. Stay signed in and get back online to send them. If you sign out now, they are deleted.',
+  accOutStay: 'Stay signed in',
+  accOutGo: 'Sign out and delete',
   syncNow: 'Sync now',
   syncNever: 'never',
   syncJustNow: 'just now',

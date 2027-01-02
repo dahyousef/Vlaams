@@ -467,6 +467,24 @@ NL.tables.fr = {
   accSignOutNote: 'La déconnexion envoie ce qui reste puis efface cet appareil. Ta progression reste dans ton compte.',
   accSignInCta: 'Se connecter pour synchroniser',
   accManage: 'Gérer le compte',
+  /* Ce qu'un autre compte n'a jamais reçu (#218). À 0, une partie de la progression ; à 1, le singulier partout. */
+  accHeldTitle: 'Des réponses jamais envoyées',
+  accHeldBody: n => n === 0
+    ? 'Cet appareil garde une partie de la progression d’un autre compte, jamais envoyée. Pour la sauver, arrête ici et connecte-toi avec cet autre compte. Si tu continues, elle est effacée.'
+    : n === 1
+      ? 'Cet appareil garde 1 réponse ou mot d’un autre compte, jamais envoyée. Pour la sauver, arrête ici et connecte-toi avec cet autre compte. Si tu continues, elle est effacée.'
+      : 'Cet appareil garde ' + n + ' réponses ou mots d’un autre compte, jamais envoyés. Pour les sauver, arrête ici et connecte-toi avec cet autre compte. Si tu continues, ils sont effacés.',
+  accHeldStop: 'Arrêter ici',
+  accHeldGo: 'Continuer et effacer',
+  /* Se déconnecter avant que tout soit parti. */
+  accOutTitle: 'Tout n’est pas encore envoyé',
+  accOutBody: n => n === 0
+    ? 'Une partie de ta progression n’est pas encore dans ton compte. Reste connecté et retrouve le réseau pour l’envoyer. Si tu te déconnectes maintenant, elle est effacée.'
+    : n === 1
+      ? '1 réponse ou mot n’est pas encore dans ton compte. Reste connecté et retrouve le réseau pour l’envoyer. Si tu te déconnectes maintenant, elle est effacée.'
+      : n + ' réponses ou mots ne sont pas encore dans ton compte. Reste connecté et retrouve le réseau pour les envoyer. Si tu te déconnectes maintenant, ils sont effacés.',
+  accOutStay: 'Rester connecté',
+  accOutGo: 'Me déconnecter et effacer',
   syncNow: 'Synchroniser maintenant',
   syncNever: 'jamais',
   syncJustNow: 'à l’instant',
