@@ -28,14 +28,13 @@ NL.ui = (function () {
   const LANG_WAITS = { sessie: 1, scenario: 1 };
 
   /* Un avis de langue levé pendant la question d'un appareil retenu ne s'y montre pas : elle se pose seule (#218). Il attend
-     l'écran où mène le premier go() d'après, et ce go() ne l'efface pas : il se dit une fois (ADR 0009). */
+     le premier écran dessiné après elle, et s'y dit une fois (ADR 0009) : ce tour fini, le go() suivant l'efface. */
   let noteWaits = false;
 
   function go(to, a) {
     if (route === 'sessie' && to !== 'sessie' && NL.screens.sessie.active()) { sheet = 'quit-session'; return render(); }
     NL.speech.stop(); NL.speech.abort();
     if (!noteWaits) NL.lang.seen();
-    else if (!NL.sync.status().held) noteWaits = false;
     route = to; arg = a == null ? null : a; sheet = null;
     try { location.hash = '#' + to + (a ? '/' + a : ''); } catch (e) {}
     render();
@@ -94,11 +93,13 @@ NL.ui = (function () {
   /* L'appareil garde ce qu'un autre compte n'a jamais reçu (#218) : rien d'autre ne se montre que la
      question de l'écran compte, quoi qu'ait posé la route — Précédent, un rechargement, un bouton, une
      session qui arrive. Une séance, une conversation ou une série en cours est abandonnée, même quittée
-     plus tôt : ses réponses sont déjà comptées, et le compte suivant ne la reprend pas, ni n'en reçoit l'XP. */
+     plus tôt : ses réponses sont déjà comptées, et le compte suivant ne la reprend pas, ni n'en reçoit l'XP.
+     Un avis de langue déjà lu s'en va, comme à tout changement d'écran. */
   function hold() {
     if (NL.screens.sessie.active()) NL.screens.sessie.abandon();
     NL.screens.scenario.abandon(); NL.screens.luisteren.abandon();
     if (route !== 'compte') { NL.speech.stop(); NL.speech.abort(); }
+    if (!noteWaits) NL.lang.seen();
     route = 'compte'; arg = null; sheet = null;
   }
 
@@ -118,6 +119,8 @@ NL.ui = (function () {
     const full = !!FULLSCREEN[route] || heldNow;
     const note = waits ? '' : NL.lang.notice();
     if (asking && note) noteWaits = true;
+    /* Dit ici ; mais un dessin que le même tour remplace (« Arrêter ici » en fait deux) n'a pas été vu. */
+    else if (note && noteWaits) setTimeout(() => { noteWaits = false; }, 0);
     const noticeHtml = note && !asking ? '<div class="notice"><p>' + esc(note) + '</p></div>' : '';
     const html = full
       ? '<div class="screen full">' + noticeHtml + S.render(arg) + '</div>'

@@ -62,7 +62,9 @@
 
   function say(text, slow) {
     if (NL.state.meta().autoplay === false && !slow) return;
-    setTimeout(() => NL.speech.say(text, { rate: slow ? 0.62 : 1 }), 120);
+    /* La conversation a pu être abandonnée avant que sa réplique parte (abandon) : rien ne se dit. */
+    const mine = P;
+    setTimeout(() => { if (P === mine) NL.speech.say(text, { rate: slow ? 0.62 : 1 }); }, 120);
   }
 
   function finish() {

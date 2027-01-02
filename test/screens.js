@@ -1026,6 +1026,16 @@ NL.state.open().then(async () => {
       'the question over, the language switched while it was asked is not told on the first screen after it: ' + (notice() ? 'a notice' : 'no notice') + ' on ' + NL.ui.route);
     NL.ui.go('leerpad');
     ok(!notice(), 'the language switched while the question was asked is told on a second screen too');
+    /* Le premier écran d'après est une conversation, où un avis attend : il se dit à la sortie. */
+    NL.sync.status = status({ n: 4 });
+    NL.lang.set('en'); NL.ui.render();
+    Object.assign(NL.sync, keep);
+    NL.ui.go('scenario', NL.content.scenarios[0].id);
+    ok(!notice(), 'the language switched while the question was asked is told in a conversation');
+    NL.ui.go('praten');
+    ok(notice(), 'the language switched while the question was asked, a conversation opened after it: the notice is lost');
+    NL.ui.go('leerpad');
+    ok(!notice(), 'the language switched while the question was asked, a conversation opened after it: told on a second screen too');
     NL.state.setMeta({ displayLang: was }); NL.lang.apply();
     fresh(); NL.ui.go('vandaag');
 
@@ -1093,7 +1103,11 @@ NL.state.open().then(async () => {
     const gKeep = GN.sync.status, gHeld = () => Object.assign(gKeep(), { user: { id: 'u', email: 'b@example.be' }, held: { n: 4 } });
     const bubbles = () => (G.app.innerHTML.match(/class="bub /g) || []).length;
     const talk = GN.content.scenarios[0].id;
+    const gSay = GN.speech.say, lines = [];
+    GN.speech.say = x => { lines.push(x); };
     GN.ui.go('scenario', talk); run();
+    GN.speech.say = gSay;
+    ok(lines.length === 1, 'a conversation opened with no question in the way says ' + lines.length + ' line(s), not its first one');
     const start = bubbles();
     for (let k = 0; k < 2; k++) {
       if (G.app.innerHTML.indexOf('data-choice=') >= 0) { G.tap({ choice: '0' }); run(); G.tap({ self: '1' }); run(); }
@@ -1148,9 +1162,54 @@ NL.state.open().then(async () => {
     ok(L.NL.ui.route === 'compte' && lt() === held(L.NL.t, unsent), 'held on the server: go(\'vandaag\') shows « ' + lt().slice(0, 90) + ' »');
     while (L.waiting()) L.tick();               // la copie locale s'écrit en différé
     const R = page(JSON.parse(JSON.stringify(L.dev.store)), { location: { hash: '#scenario/' + L.NL.content.scenarios[0].id } });
+    const spoke = [], rSay = R.NL.speech.say;
+    R.NL.speech.say = x => { spoke.push(x); };
     await ready(R);
+    R.NL.speech.say = rSay;
     const rt = () => text(R.app.innerHTML);
     ok(R.NL.ui.route === 'compte' && rt() === held(R.NL.t, unsent), 'reloaded on a conversation while held: the screen shows « ' + rt().slice(0, 120) + ' » on ' + R.NL.ui.route);
+    /* Le démarrage a dessiné la conversation avant que la session arrive : sa première réplique était en route, et se tait. */
+    ok(!spoke.length, 'reloaded on a conversation while held: the question is up, and the page says ' + JSON.stringify(spoke));
+    /* L'avis d'un changement de langue se dit sur un seul écran (ADR 0009), où que la question tombe. tells : les écrans où
+       il est une fois le tour fini, de la fin de la question à trois écrans plus loin. */
+    const again = () => JSON.parse(JSON.stringify(L.dev.store));
+    const told = P => text(P.app.innerHTML).indexOf(text(P.NL.t.langNotice)) >= 0;
+    const turn = async P => { for (let k = 0; k < 3; k++) await ready(P); };
+    const french = async P => { P.NL.lang.set('fr'); P.NL.ui.render(); await turn(P); };
+    const tells = async P => {
+      const on = [];
+      const see = () => { if (told(P)) on.push(P.NL.ui.route); };
+      see();
+      for (const to of ['vandaag', 'leerpad', 'meer']) { P.NL.ui.go(to); await turn(P); see(); }
+      return on.join();
+    };
+    /* Changée pendant la question, qui finit par une autre page qui se déconnecte, ou par « Arrêter ici » : l'écran compte le
+       dit, et lui seul. */
+    for (const [how, end] of [['another page signs out', P => { P.dev.client.auth.signOut(); }], ['« ' + L.NL.t.accHeldStop + ' »', P => { P.tap({ act: 'held-stop' }); }]]) {
+      const P = page(again());
+      await turn(P);
+      ok(!!P.NL.sync.status().held, 'the fixture is wrong: the reloaded page is not held (' + how + ')');
+      await french(P);
+      ok(!told(P), 'the language switched while held: its notice is on the question');
+      end(P); await turn(P);
+      const on = await tells(P);
+      ok(!P.NL.sync.user && on === 'compte', 'the language switched while held, then ' + how + ': told on « ' + on + ' », not on the account screen alone');
+    }
+    /* Lu avant la question, sur l'accueil ou sur l'écran compte : il ne revient pas après elle. */
+    for (const from of ['vandaag', 'compte']) {
+      const st = again();
+      delete st['sb-session'];
+      const P = page(st);
+      await turn(P);
+      P.NL.ui.go(from); await turn(P);
+      await french(P);
+      ok(told(P) && P.NL.ui.route === from, 'the fixture is wrong: the language switched on ' + from + ' is not told there');
+      await P.NL.sync.verifyCode('held-second@example.be', '123456'); await turn(P);
+      ok(!!P.NL.sync.status().held, 'the fixture is wrong: the second account did not find the question');
+      P.tap({ act: 'held-stop' }); await turn(P);
+      const on = await tells(P);
+      ok(on === '', 'a language notice read on ' + from + ' before the question is told again after it, on « ' + on + ' »');
+    }
     /* « Arrêter ici » : personne n'est plus connecté ici, et l'appareil garde tout. « Continuer et effacer » : vidé, à l'accueil. */
     const owner = L.dev.store['vlaams/owner'];
     R.tap({ act: 'held-stop' }); await settle(); await ready(R);
