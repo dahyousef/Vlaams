@@ -301,6 +301,13 @@ NL.tables.fr = {
   quitYes: 'Arrêter',
   quitNo: 'Continuer',
   exported: 'Sauvegarde téléchargée.',
+  /* La question avant d'importer (#217). d : le jour de la sauvegarde, ou '' quand elle n'en a pas. */
+  importAskTitle: 'Remplacer ta progression ?',
+  importAskBody: d => (d ? 'La sauvegarde du ' + d : 'Cette sauvegarde') + ' remplace la progression, les réglages et tes mots sur cet appareil. C’est définitif.',
+  importAskAccount: 'Elle remplace aussi la progression de ton compte, sur tous tes appareils. Ton meilleur score et les mots déjà dans ton compte restent.',
+  importAskUnsent: 'Les mots que tu as ajoutés ici ne sont pas encore envoyés : ils seront perdus.',
+  importAskOld: 'Elle vient de l’ancien moteur : la progression repart de zéro.',
+  importAskYes: 'Oui, remplacer',
   imported: 'Progression restaurée.',
   importedOld: 'Sauvegarde de l’ancien moteur : réglages, score et mots restaurés, la progression repart de zéro.',
   importFailed: 'Ce fichier n’est pas une sauvegarde valable.',

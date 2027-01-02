@@ -288,8 +288,10 @@ NL.state = (function () {
   /* Une sauvegarde exportée avant ENGINE_EPOCH vient de l'ancien moteur : sa
      progression n'a plus de sens, et la migration l'effacerait au chargement. */
   const isOldBackup = data => !!data && (data.at || 0) < ENGINE_EPOCH;
+  /* Ce qu'importAll accepte : l'écran le demande avant de poser la question (shell.js). */
+  const isBackup = data => !!data && data.app === 'vlaams-onderweg' && Array.isArray(data.srs);
   function importAll(data) {
-    if (!data || data.app !== 'vlaams-onderweg' || !Array.isArray(data.srs)) return false;
+    if (!isBackup(data)) return false;
     /* Restaurer une sauvegarde est une remise à zéro suivie d'un rechargement :
        les fiches et les lignes sont datées de maintenant et descendent de cet
        instant, sinon les autres appareils et la migration les prendraient pour
@@ -300,7 +302,9 @@ NL.state = (function () {
     const stamp = Date.now();
     mem.srs.clear(); mem.custom.clear();
     if (!old) data.srs.forEach(r => { if (r && r.id) { r.updatedAt = stamp; r.base = stamp; mem.srs.set(r.id, r); } });
-    (data.custom || []).forEach(r => { if (r && r.id) mem.custom.set(r.id, r); });
+    /* Les mots aussi : un mot supprimé depuis la sauvegarde l'est au compte avec une date plus récente que la sienne, et le
+       tirage suivant le reprendrait. */
+    (data.custom || []).forEach(r => { if (r && r.id) { r.updatedAt = stamp; mem.custom.set(r.id, r); } });
     mem.log = !old && Array.isArray(data.log) ? data.log : [];
     mem.log.forEach(l => { if (l && typeof l === 'object') l.base = stamp; });
     /* Les trois magasins sont réécrits en entier : écrire les fiches restaurées
@@ -337,5 +341,5 @@ NL.state = (function () {
     setMeta(patch);
   }
 
-  return { open, migrate, resetProgress, rebase, ENGINE_EPOCH, onWrite, rec, setRec, allRecs, seenCount, meta: m, setMeta, logReview, logs, addCustom, putCustom, delCustom, customs, clearAll, touchDay, creditDay, exportAll, importAll, isOldBackup, get storage() { return useIDB ? 'IndexedDB' : 'localStorage'; } };
+  return { open, migrate, resetProgress, rebase, ENGINE_EPOCH, onWrite, rec, setRec, allRecs, seenCount, meta: m, setMeta, logReview, logs, addCustom, putCustom, delCustom, customs, clearAll, touchDay, creditDay, exportAll, isBackup, importAll, isOldBackup, get storage() { return useIDB ? 'IndexedDB' : 'localStorage'; } };
 })();

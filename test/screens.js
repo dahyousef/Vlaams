@@ -1280,6 +1280,146 @@ NL.state.open().then(async () => {
   }
 
   /* ------------------------------------------------------------------ */
+  console.log('\nIMPORTER UNE SAUVEGARDE — la question d’abord (#217)');
+  {
+    /* Les textes du plan, tels quels. body(d) : d, le jour ; sans lui, la sauvegarde n'en a pas. */
+    const ASK = {
+      fr: { title: 'Remplacer ta progression ?', yes: 'Oui, remplacer', no: 'Annuler',
+        body: d => (d ? 'La sauvegarde du ' + d : 'Cette sauvegarde') + ' remplace la progression, les réglages et tes mots sur cet appareil. C’est définitif.',
+        account: 'Elle remplace aussi la progression de ton compte, sur tous tes appareils. Ton meilleur score et les mots déjà dans ton compte restent.',
+        unsent: 'Les mots que tu as ajoutés ici ne sont pas encore envoyés : ils seront perdus.',
+        old: 'Elle vient de l’ancien moteur : la progression repart de zéro.',
+        first: '1er janvier 2027', day: '24 décembre 2026', past: '3 mars 2026' },
+      en: { title: 'Replace your progress?', yes: 'Yes, replace', no: 'Cancel',
+        body: d => (d ? 'The backup of ' + d : 'This backup') + ' replaces the progress, the settings and your words on this device. This is final.',
+        account: 'It also replaces the progress in your account, on all your devices. Your best score and the words already in your account stay.',
+        unsent: 'The words you added here are not sent yet: they will be lost.',
+        old: 'It comes from the old engine: progress starts again from zero.',
+        first: '1 January 2027', day: '24 December 2026', past: '3 March 2026' }
+    };
+    const was = NL.lang.current(), stub = { account: NL.sync.account, unsentWords: NL.sync.unsentWords };
+    const noon = (y, m, d) => new Date(y, m, d, 12).getTime();
+    /* La feuille ouverte, sans le toast qui la suit. */
+    const sheetText = () => {
+      const h = B.app.innerHTML.replace(/<div class="toast">[^]*$/, ''), k = h.indexOf('<div class="sheet-card"');
+      return k < 0 ? '' : text(h.slice(k));
+    };
+    /* Le dernier toast posé : sur cette page, les minuteurs finissent aussitôt et l'ôtent. */
+    const pose = B.app.insertAdjacentHTML;
+    let toastHtml = '';
+    B.app.insertAdjacentHTML = (where, h) => { if (h) toastHtml = h; pose(where, h); };
+    const toasted = s => { const is = text(toastHtml) === s; toastHtml = ''; return is; };
+    const mine = all.slice(0, 3), theirs = all.slice(10, 12);
+    const holds = () => NL.state.allRecs().map(r => r.id).sort().join();
+    const idsOf = list => list.map(it => it.id).sort().join();
+    const words = () => NL.state.customs().map(c => c.id).join();
+    const state = () => JSON.stringify(NL.state.exportAll(), (k, v) => (k === 'at' ? 0 : v));
+    /* La sauvegarde de deux éléments, 77 XP, un thème et un mot, faite par l'app. */
+    fresh(); theirs.forEach(it => put(it, 3, T0 + DAY));
+    NL.state.setMeta({ xp: 77, theme: 'dark' });
+    NL.state.addCustom({ id: 'x-saved', nl: 'de bewaring', fr: 'la garde' });
+    const saved = JSON.parse(JSON.stringify(NL.state.exportAll()));
+    const backup = at => {
+      const d = JSON.parse(JSON.stringify(saved));
+      if (at === undefined) delete d.at; else d.at = at;
+      delete d.meta.displayLang;
+      return d;
+    };
+    const plain = JSON.stringify(backup(noon(2026, 11, 24)));
+    /* Les deux chemins, depuis les réglages : collée, ou lue d'un fichier choisi. */
+    const ways = {
+      paste(raw) {
+        NL.ui.openSheet('instellingen'); B.tap({ act: 'paste-show' });
+        B.fields['backup-in'] = raw; B.tap({ act: 'paste-backup' });
+      },
+      file(raw) {
+        B.picked['import-file'] = [{ text: raw }];
+        NL.ui.openSheet('instellingen'); B.tap({ import: '1' });
+        delete B.picked['import-file'];
+      }
+    };
+    const start = lang => {
+      fresh(); NL.state.setMeta({ displayLang: lang }); NL.lang.apply(); NL.ui.go('vandaag');
+      mine.forEach(it => put(it, 2, T0 + DAY)); NL.state.setMeta({ xp: 5, theme: 'light' });
+      NL.state.addCustom({ id: 'x-mine', nl: 'de mijne', fr: 'le mien' });
+    };
+    const escape = () => B.listeners.keydown.forEach(f => f({ key: 'Escape', target: {}, preventDefault() {} }));
+    for (const lang of ['fr', 'en']) {
+      const A = ASK[lang], full = (...s) => [A.title, ...s, A.yes, A.no].join(' ');
+      for (const way of ['paste', 'file']) {
+        const where = lang + ', by ' + way + ': ';
+        start(lang);
+        const now = state();
+        /* Annuler, Échap, un autre écran : la sauvegarde s'en va, « Oui » ne la retrouve pas. */
+        for (const [how, leave] of [['Cancel', () => B.tap({ close: '1' })], ['Escape', escape], ['another screen', () => { NL.ui.go('leerpad'); NL.ui.go('vandaag'); }]]) {
+          ways[way](plain);
+          ok(sheetText() === full(A.body(A.day)), where + 'the sheet says « ' + sheetText() + ' », not « ' + full(A.body(A.day)) + ' »');
+          ok(state() === now, where + 'before the answer, the import changed the device: ' + holds());
+          leave();
+          ok(sheetText() === '', where + how + ' left « ' + sheetText() + ' »');
+          B.tap({ act: 'import-yes' });
+          ok(state() === now, where + 'after ' + how + ', the device changed: ' + holds());
+        }
+        ways[way](plain);
+        B.tap({ act: 'import-yes' });
+        const m = NL.state.meta();
+        ok(holds() === idsOf(theirs) && m.xp === 77 && m.theme === 'dark' && words() === 'x-saved',
+          where + 'confirmed, the device holds ' + holds() + ', ' + m.xp + ' XP, ' + m.theme + ', ' + words());
+        ok(sheetText() === '' && toasted(NL.tables[lang].imported), where + 'confirmed, no toast, or a sheet left: « ' + sheetText() + ' »');
+        /* Un mauvais fichier : le toast, pas de question, et la feuille d'où l'on vient reste. */
+        for (const bad of ['', '{', 'null', '[]', '{"app":"autre","srs":[]}', '{"app":"vlaams-onderweg"}']) {
+          start(lang); const as = state();
+          ways[way](bad);
+          ok(sheetText() !== '' && sheetText().indexOf(A.title) < 0 && toasted(NL.tables[lang].importFailed) && state() === as,
+            where + 'the bad file « ' + bad + ' » shows « ' + sheetText().slice(0, 80) + ' »');
+        }
+      }
+      /* Le jour, dans la langue ; le premier du mois ; une sauvegarde sans date, ou dont la date n'en est pas une. */
+      start(lang);
+      const shows = (data, ...s) => {
+        ways.paste(JSON.stringify(data));
+        ok(sheetText() === full(...s), lang + ', dated ' + JSON.stringify(data.at) + ': the sheet says « ' + sheetText() + ' », not « ' + full(...s) + ' »');
+      };
+      shows(backup(noon(2027, 0, 1)), A.body(A.first));
+      shows(backup(undefined), A.body(), A.old);
+      shows(backup(0), A.body(), A.old);
+      shows(backup('hier'), A.body());
+      shows(backup('2026-12-24T12:00:00Z'), A.body());
+      shows(backup(1e300), A.body());
+      shows(backup(noon(2026, 2, 3)), A.body(A.past), A.old);
+      B.tap({ act: 'import-yes' });
+      ok(holds() === '' && words() === 'x-saved' && toasted(NL.tables[lang].importedOld), lang + ', from the old engine, confirmed: ' + holds() + ', ' + words() + ', or not its own toast');
+      /* Avec un compte, et un mot qui n'a pas pu partir : les quatre phrases, dans l'ordre. */
+      start(lang);
+      NL.sync.account = () => 'u';
+      NL.sync.unsentWords = () => [];
+      shows(backup(noon(2026, 11, 24)), A.body(A.day), A.account);
+      NL.sync.unsentWords = () => ['x-mine'];
+      shows(backup(noon(2026, 2, 3)), A.body(A.past), A.account, A.unsent, A.old);
+      /* La langue change pendant la question : elle la suit. */
+      const o = ASK[lang === 'fr' ? 'en' : 'fr'];
+      NL.lang.set(lang === 'fr' ? 'en' : 'fr'); NL.ui.render();
+      ok(sheetText() === [o.title, o.body(o.past), o.account, o.unsent, o.old, o.yes, o.no].join(' '), 'the language changed during the question: « ' + sheetText() + ' »');
+      /* Un mot que la feuille n'a pas dit perdu : « Oui » le dit d'abord, puis remplace. */
+      NL.lang.set(lang); NL.ui.render();
+      NL.sync.unsentWords = () => [];
+      ways.paste(plain);
+      NL.sync.unsentWords = () => ['x-mine'];
+      const as = holds();
+      B.tap({ act: 'import-yes' });
+      ok(holds() === as && sheetText() === full(A.body(A.day), A.account, A.unsent), lang + ', a word the sheet had not called lost: « ' + sheetText() + ' », ' + holds());
+      B.tap({ act: 'import-yes' });
+      ok(holds() === idsOf(theirs), lang + ', the loss said, then confirmed: ' + holds());
+      Object.assign(NL.sync, stub);
+      NL.ui.closeSheet();
+    }
+    B.app.insertAdjacentHTML = pose;
+    NL.state.setMeta({ displayLang: was }); NL.lang.apply();
+    fresh(); NL.ui.go('vandaag');
+    console.log('  2 langues, collée ou par fichier : rien avant « Oui », rien après Annuler ; les quatre phrases, le jour, et un mauvais fichier sans question');
+  }
+
+  /* ------------------------------------------------------------------ */
   console.log('\nLE TOAST — à lire, pas à toucher');
   {
     /* Le toast reste 2,4 s au-dessus de tout, et la feuille des réglages a son « Fermer » juste

@@ -83,12 +83,18 @@ NL.sync = (function () {
   function unsent() {
     const w = join(load(), whole());
     const answers = new Set(w.logs.filter(l => l && l.id && l.t).map(logKey));
-    const own = new Set(NL.state.customs().map(c => c.id));
-    const n = answers.size + Object.keys(w.customs).filter(id => w.customs[id] !== 'deleted' && own.has(id)).length;
+    const n = answers.size + wordsIn(w).length;
     const any = n > 0 || !!w.reset || Object.keys(w.recs).some(id => !!NL.state.rec(id)) ||
       (!!w.meta && (known === null || earned(mergeMeta(known, NL.state.meta())) !== earned(known)));
     return { n, any };
   }
+
+  /* Les mots à soi qu'une boîte garde encore : ajoutés ici, pas supprimés. */
+  function wordsIn(w) {
+    const own = new Set(NL.state.customs().map(c => c.id));
+    return Object.keys(w.customs).filter(id => w.customs[id] !== 'deleted' && own.has(id));
+  }
+  const unsentWords = () => wordsIn(join(load(), whole()));
 
   const owner = () => { try { return localStorage.getItem(OWNER); } catch (e) { return null; } };
   const setOwner = id => { try { id ? localStorage.setItem(OWNER, id) : localStorage.removeItem(OWNER); } catch (e) {} };
@@ -96,6 +102,9 @@ NL.sync = (function () {
      le tirage qui suit le chargement — ou, la session perdue, celui de la connexion
      suivante (app.js). */
   const owned = () => enabled && !!owner();
+  /* Le compte que touche ce qu'on remplace ici : celui de la page, sinon celui qui possède l'appareil, sa session
+     expirée ou non ; null, aucun. */
+  const account = () => (enabled ? (user ? user.id : owner()) : null);
 
   function notify() { subs.forEach(fn => { try { fn(status()); } catch (e) {} }); }
   const onChange = fn => subs.push(fn);
@@ -467,11 +476,13 @@ NL.sync = (function () {
     state = 'syncing'; notify();
     try {
       const remoteMeta = await settleResets(uid);
-      const cut = NL.state.meta().resetAt || 0;
+      /* Relue à chaque ligne : une sauvegarde importée, ou une remise à zéro, pendant que la lecture est en route efface
+         aussi ce que celle-ci rapporte. */
+      const cut = () => NL.state.meta().resetAt || 0;
       const recs = await selectAll('srs_records', null, uid);
       still(uid);
       recs.forEach(row => {
-        if (stale(row, cut)) return;
+        if (stale(row, cut())) return;
         const local = NL.state.rec(row.item_id);
         if (box.recs[row.item_id] && local && (local.updatedAt || 0) >= row.updated_at) return;
         if (!local || (local.updatedAt || 0) < row.updated_at) {
@@ -501,7 +512,7 @@ NL.sync = (function () {
       const logs = await selectAll('review_log', q => q.gte('t', since), uid);
       still(uid);
       logs.sort((a, b) => a.t - b.t).forEach(row => {
-        if (!stale(row, cut) && !have.has(row.t + '|' + row.item_id)) NL.state.logReview(row.data, true);
+        if (!stale(row, cut()) && !have.has(row.t + '|' + row.item_id)) NL.state.logReview(row.data, true);
       });
 
       NL.content.refresh();
@@ -648,7 +659,7 @@ NL.sync = (function () {
   }
 
   return {
-    enabled, init, owned, signIn, verifyCode, signOut, confirmHeld, leave, pull, flush, queueAll, unsent, status, onChange, mergeMeta,
+    enabled, init, owned, signIn, verifyCode, signOut, confirmHeld, leave, pull, flush, queueAll, unsent, unsentWords, account, moved, status, onChange, mergeMeta,
     get user() { return user; }
   };
 })();

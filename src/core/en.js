@@ -300,6 +300,13 @@ NL.tables.en = {
   quitYes: 'Stop',
   quitNo: 'Continue',
   exported: 'Backup downloaded.',
+  /* La question avant d'importer (#217). d : le jour de la sauvegarde, ou '' quand elle n'en a pas. */
+  importAskTitle: 'Replace your progress?',
+  importAskBody: d => (d ? 'The backup of ' + d : 'This backup') + ' replaces the progress, the settings and your words on this device. This is final.',
+  importAskAccount: 'It also replaces the progress in your account, on all your devices. Your best score and the words already in your account stay.',
+  importAskUnsent: 'The words you added here are not sent yet: they will be lost.',
+  importAskOld: 'It comes from the old engine: progress starts again from zero.',
+  importAskYes: 'Yes, replace',
   imported: 'Progress restored.',
   importedOld: 'Backup from the old engine: settings, score and words restored, progress starts again from zero.',
   importFailed: 'This file is not a valid backup.',

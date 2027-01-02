@@ -232,6 +232,7 @@ NL.ui = (function () {
         '<button class="btn btn-bad wide" data-reset-yes="1">' + t.setResetYes + '</button>' +
         '<button class="btn btn-ghost wide" data-close="1">' + t.cancel + '</button>');
     }
+    if (sheet && sheet.ask) return importSheet(sheet.ask);
     if (sheet && sheet.custom) return sheet.custom;
     return '';
   }
@@ -354,13 +355,72 @@ NL.ui = (function () {
   function restore(raw) {
     let data = null;
     try { data = JSON.parse(raw); } catch (e) { /* reported below */ }
-    const old = NL.state.isOldBackup(data);
-    if (NL.state.importAll(data)) {
-      NL.content.refresh(); NL.srs.fold(); sheet = null;
-      if (NL.sync.user) { NL.sync.queueAll(); NL.sync.flush(); }
-      render(); toast(old ? t.importedOld : t.imported);
-    }
-    else toast(t.importFailed);
+    if (NL.state.isBackup(data)) askImport(data); else toast(t.importFailed);
+  }
+
+  /* Importer remplace tout, ici et dans le compte (ADR 0006) : rien ne change avant « Oui, remplacer » (#217). La
+     question vit dans la feuille : fermée, d'où que ce soit, elle emporte la sauvegarde.
+       data     la sauvegarde
+       sending  les mots à soi que l'import ferait perdre partent d'abord ; le bouton attend leur envoi, SEND_WAIT au plus
+       account, lost   ce que la feuille a dit en dernier : le compte touché, et si des mots seront perdus */
+  const SEND_WAIT = 3000;
+  function askImport(data) {
+    const ask = { data, account: null, lost: false, sending: wordsToLose(data) && navigator.onLine !== false };
+    openSheet({ ask });
+    if (!ask.sending) return;
+    /* Un envoi déjà en route a pu partir sans eux, et un appareil pas encore rattaché n'envoie rien : on synchronise alors
+       comme le fait l'écran compte. */
+    const sent = NL.sync.flush()
+      .then(() => (wordsToLose(data) ? NL.sync.pull().then(() => NL.sync.flush()) : null)).catch(() => {});
+    const tell = () => { ask.sending = false; if (sheet && sheet.ask === ask) render(); };
+    sent.then(tell);
+    setTimeout(() => { if (ask.sending) tell(); }, SEND_WAIT);
+  }
+
+  /* Un mot à soi que ni le compte ni la sauvegarde n'a. Sans compte, rien n'attend d'envoi : la première phrase dit que les
+     mots d'ici sont remplacés. */
+  function wordsToLose(data) {
+    if (!NL.sync.account()) return false;
+    const kept = new Set((data.custom || []).map(r => r && r.id));
+    return NL.sync.unsentWords().some(id => !kept.has(id));
+  }
+
+  /* Le jour de la sauvegarde, dans la langue d'affichage ; '' quand elle n'en a pas. Le premier du mois se dit « 1er ». */
+  function backupDay(at) {
+    const d = new Date(typeof at === 'number' ? at : NaN);
+    if (!at || isNaN(d.getTime())) return '';
+    const l = NL.lang.current();
+    const day = d.toLocaleDateString(NL.gloss.tag(l), { day: 'numeric', month: 'long', year: 'numeric' });
+    return l === 'fr' ? day.replace(/^1 /, '1er ') : day;
+  }
+
+  /* Redessinée à chaque rendu : une connexion, un envoi fini ou la langue changent ce qu'elle dit. */
+  function importSheet(ask) {
+    ask.account = NL.sync.account();
+    ask.lost = !ask.sending && wordsToLose(ask.data);
+    const says = [t.importAskBody(backupDay(ask.data.at))];
+    if (ask.account) says.push(t.importAskAccount);
+    if (ask.lost) says.push(t.importAskUnsent);
+    if (NL.state.isOldBackup(ask.data)) says.push(t.importAskOld);
+    return card(t.importAskTitle, says.map(s => '<p>' + s + '</p>').join(''),
+      '<button class="btn btn-bad wide" data-act="import-yes"' + (ask.sending ? ' disabled' : '') + '>' + t.importAskYes + '</button>' +
+      '<button class="btn btn-ghost wide" data-close="1">' + t.cancel + '</button>');
+  }
+
+  function confirmImport() {
+    const ask = sheet && sheet.ask;
+    if (!ask || ask.sending || NL.sync.moved()) return;
+    /* Ce que la feuille a dit n'est plus vrai : un compte est arrivé, parti ou a changé, ou un mot serait perdu sans qu'elle
+       l'ait dit. Elle se repose. */
+    if (NL.sync.account() !== ask.account || (!ask.lost && wordsToLose(ask.data))) { askImport(ask.data); return; }
+    const old = NL.state.isOldBackup(ask.data);
+    sheet = null;
+    NL.state.importAll(ask.data);
+    NL.content.refresh(); NL.srs.fold();
+    /* La session expirée aussi : la remise à zéro attend déjà dans la boîte, et la connexion suivante viderait le compte sans
+       rien y mettre. */
+    if (ask.account) { NL.sync.queueAll(); NL.sync.flush(); }
+    render(); toast(old ? t.importedOld : t.imported);
   }
 
   function doImport() {
@@ -414,6 +474,7 @@ NL.ui = (function () {
           if (box) restore(box.value.trim());
           return;
         }
+        if (d.act === 'import-yes') { confirmImport(); return; }
         if (d.reset !== undefined) { sheet = 'reset-confirm'; render(); return; }
         if (d.resetYes !== undefined) {
           /* La progression seulement : réglages, score et mots personnels

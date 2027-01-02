@@ -38,11 +38,16 @@ async function main() {
     await p.click('[data-sheet="instellingen"]');
     await p.click('[data-act="paste-show"]');
     /* Un seul appel : l'app redessine 700 ms après le démarrage, et un rendu entre un fill et un clic vide le champ. */
-    await p.evaluate(text => {
+    const asked = await p.evaluate(text => {
       document.getElementById('backup-in').value = text;
       document.querySelector('[data-act="paste-backup"]').click();
+      /* L'app demande avant de remplacer (#217) : la question est dessinée dans le même tour. */
+      const yes = document.querySelector('[data-act="import-yes"]');
+      if (yes) yes.click();
+      return !!yes;
     }, raw);
-    await p.waitForFunction(() => !document.querySelector('#backup-in'), null, { timeout: 15000 })
+    if (!asked) problems.push('the pasted backup was not asked about: no « Yes, replace » button');
+    await p.waitForFunction(() => !document.querySelector('#backup-in, [data-act="import-yes"]'), null, { timeout: 15000 })
       .catch(() => problems.push('the pasted backup was not taken: the import sheet is still open'));
   });
   await guarded(problems, 'the first day', async () => {

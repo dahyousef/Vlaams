@@ -160,6 +160,9 @@ function fakeConversation(spec, stuck) {
   const rel = fs.readFileSync(path.join(ROOT, 'tools', 'learner-pass', 'release.js'), 'utf8');
   ok(/p\.evaluate\(text => \{[^]*?backup-in'\)\.value = text;[^]*?paste-backup"\]'\)\.click\(\);[^]*?\}, raw\)/.test(rel) && !/p\.fill\(/.test(rel),
     'release.js must paste in one evaluate (set #backup-in and click paste-backup together), with no p.fill: the 700 ms render empties a field between two calls');
+  ok(/paste-backup"\]'\)\.click\(\);[^]*?const yes = document\.querySelector\('\[data-act="import-yes"\]'\);\s*if \(yes\) yes\.click\(\);\s*return !!yes;\s*\}, raw\)/.test(rel)
+      && /if \(!asked\) problems\.push\(/.test(rel) && /querySelector\('#backup-in, \[data-act="import-yes"\]'\)/.test(rel),
+    'release.js must answer « Yes, replace » in the same evaluate, report a backup taken without the question, and wait for both sheets to go (#217)');
   ok(/data-act="recstop"/.test(sweep)
       && /new MutationObserver\(\(\) => \{ clearTimeout\(quiet\); quiet = setTimeout\(\(\) => done\(true\), 1200\); \}\)/.test(sweep)
       && /quiet = setTimeout\(\(\) => done\(true\), 1200\);\s*cap = setTimeout\(\(\) => done\(false\), 5000\);/.test(sweep)

@@ -1315,6 +1315,7 @@ const shown = dev => text(dev.root.innerHTML);
        depuis les réglages, elle se replie, et le repli part au serveur. */
     K3.fields['backup-in'] = JSON.stringify({ app: 'vlaams-onderweg', v: 1, at, meta: metaAt(at), srs: [aliasRec(at)], custom: [], log: [] });
     K3.tap({ act: 'paste-backup' });
+    K3.tap({ act: 'import-yes' });
     await wait(20);
     const b = K3.NL.state.rec('bakker:w22');
     ok(!!b && b.stage === 4 && b.said === true && b.folded === true,
@@ -2080,6 +2081,253 @@ const shown = dev => text(dev.root.innerHTML);
     ok(JSON.stringify(r4) === JSON.stringify({ held: { n: 0 } }) && !!Z.NL.sync.user && stored(Z).reset > 0,
       '218: a reset pressed offline, then signing out, gave ' + JSON.stringify(r4) + ' and left ' + (Z.NL.sync.user ? 'the account signed in' : 'no one signed in') + ', the reset ' + (stored(Z).reset > 0 ? 'stored' : 'gone'));
     console.log('  hors ligne : { held: { n } }, rien d’effacé ; en ligne : envoyé puis déconnecté ; signOut(true) efface ; une remise à zéro demande aussi');
+  }
+
+  console.log('\nIMPORTER DEMANDE D’ABORD — le compte, la session expirée, les mots pas encore envoyés (#217)');
+  {
+    /* La page entière : la sauvegarde se colle et la question se répond comme le fait la personne. */
+    const live = async (name, store) => { const P = device(name, { whole: true, store }); await wait(30); return P; };
+    const paste = (P, data) => { P.fields['backup-in'] = JSON.stringify(data); P.tap({ act: 'paste-backup' }); };
+    const yes = P => P.tap({ act: 'import-yes' });
+    const sheetOf = P => { const h = P.root.innerHTML, k = h.indexOf('<div class="sheet-card"'); return k < 0 ? '' : h.slice(k); };
+    const read = P => '« ' + text(sheetOf(P)).slice(0, 420) + ' »';
+    const says = (P, k) => typeof P.NL.t[k] === 'string' && text(sheetOf(P)).indexOf(P.NL.t[k]) >= 0;
+    const asks = P => says(P, 'importAskTitle');
+    const off = P => /data-act="import-yes" disabled/.test(sheetOf(P));
+    const ids = P => P.NL.state.allRecs().map(r => r.id).sort().join();
+    const words = P => P.NL.state.customs().map(c => c.id).sort().join();
+    const rowIds = (t, uid) => rowsFor(t, uid).filter(r => !r.deleted).map(r => r.item_id || r.id).sort().join();
+    const idsOf = list => list.map(it => it.id).sort().join();
+    const answers = (P, list) => list.forEach(it => P.NL.srs.grade(it, true, { ex: 'type' }));
+
+    /* La sauvegarde : deux réponses, un thème, 40 XP et un mot, d'un appareil sans compte. */
+    const Q = device('Iq');
+    await Q.boot();
+    const kept = oi.slice(130, 132), lost = oi.slice(132, 135);
+    answers(Q, kept);
+    Q.NL.state.setMeta({ xp: 40, theme: 'dark' });
+    Q.NL.state.addCustom({ id: 'x-backup', nl: 'de sauvegarde', fr: 'la sauvegarde' });
+    const backup = clone(Q.NL.state.exportAll());
+    await wait(3);
+
+    /* Connecté. Le compte a trois autres réponses, 500 XP, un mot à lui, et a supprimé le mot de la sauvegarde. */
+    const email = 'import@example.com';
+    const P = await live('I1', {});
+    await P.signIn(email);
+    const uid = P.NL.sync.user.id;
+    answers(P, lost);
+    P.NL.state.setMeta({ xp: 500 });
+    P.NL.state.addCustom({ id: 'x-account', nl: 'de rekening', fr: 'le compte' });
+    P.NL.state.addCustom({ id: 'x-backup', nl: 'de sauvegarde', fr: 'la sauvegarde' });
+    P.NL.state.delCustom('x-backup');
+    await P.NL.sync.flush();
+    await wait(450);
+    const before = clone(P.store);               // le même appareil, pour la session expirée
+    const serverBefore = Object.keys(KEYS).map(t => [t, clone(rowsFor(t, uid))]);
+    const serverIs = () => [rowIds('srs_records', uid), rowIds('custom_words', uid), rowsFor('review_log', uid).length].join(' / ');
+    const was = serverIs();
+    ok(was === idsOf(lost) + ' / x-account / 3', 'the fixture is wrong: the account holds ' + was);
+    paste(P, backup); await wait(20);
+    ok(asks(P) && says(P, 'importAskAccount') && !says(P, 'importAskUnsent') && !says(P, 'importAskOld') && !off(P),
+      '217: signed in, everything sent, the pasted backup shows ' + read(P));
+    ok(ids(P) === idsOf(lost) && serverIs() === was, '217: before the answer, the import changed the device (' + ids(P) + ') or the account (' + serverIs() + ')');
+    P.tap({ close: '1' });
+    yes(P); await wait(20);
+    ok(!asks(P) && ids(P) === idsOf(lost) && serverIs() === was, '217: after Cancel, the device holds ' + ids(P) + ' and the account ' + serverIs());
+    paste(P, backup);
+    yes(P);
+    const at = P.NL.state.meta().resetAt;
+    await wait(5);
+    yes(P); await wait(30);
+    ok(P.NL.state.meta().resetAt === at, '217: a second tap on « Yes, replace » imported again');
+    const m1 = rowsFor('user_meta', uid)[0].data;
+    ok(ids(P) === idsOf(kept) && rowIds('srs_records', uid) === idsOf(kept) && rowsFor('review_log', uid).length === 2,
+      '217: confirmed, the device holds ' + ids(P) + ' and the account ' + serverIs() + ': not the backup alone');
+    ok(rowIds('custom_words', uid) === 'x-account,x-backup', '217: confirmed, the words in the account are ' + rowIds('custom_words', uid) + ': the one already there should stay, with the backup’s');
+    ok(m1.xp === 500 && m1.theme === 'dark', '217: confirmed, the account has ' + m1.xp + ' XP and the theme ' + m1.theme + ', not its best score, 500, and the backup’s theme');
+
+    /* La session expirée : l'appareil est toujours au compte, remis ici comme avant l'import. La connexion suivante envoie la
+       sauvegarde, au lieu de vider le compte ; le mot supprimé depuis revient avec elle. */
+    Object.keys(KEYS).forEach(t => rowsFor(t, uid).forEach(r => server.tables[t].delete(keyOf(t, r))));
+    serverBefore.forEach(([t, rows]) => rows.forEach(r => putRow(t, r)));
+    ok(serverIs() === was, 'the fixture is wrong: put back, the account holds ' + serverIs());
+    const expired = clone(before);
+    delete expired['sb-session'];
+    const X = await live('I3', expired);
+    X.NL.ui.go('vandaag');
+    ok(!X.NL.sync.user && X.store['vlaams/owner'] === uid && ids(X) === idsOf(lost), 'the fixture is wrong: the reloaded page is signed in, or not the account’s');
+    paste(X, backup);
+    ok(asks(X) && says(X, 'importAskAccount') && !says(X, 'importAskUnsent'), '217: the session expired, the sheet says ' + read(X) + ': the account owns the device');
+    yes(X); await wait(5);
+    ok(serverIs() === was, '217: the session expired, the import reached the server: ' + serverIs());
+    await X.signIn(email); await wait(20);
+    const Y = device('I4');
+    await Y.boot(); await Y.signIn(email);
+    ok(ids(X) === idsOf(kept) && serverIs() === idsOf(kept) + ' / x-account,x-backup / 2',
+      '217: imported with the session expired, then signed in: the device holds ' + ids(X) + ' and the account ' + serverIs());
+    ok(ids(Y) === idsOf(kept) && words(Y) === 'x-account,x-backup' && Y.NL.state.logs().length === 2 && Y.NL.state.meta().theme === 'dark',
+      '217: a second device gets ' + [ids(Y), words(Y), Y.NL.state.logs().length, Y.NL.state.meta().theme].join(' / ') + ', not the whole backup');
+
+    /* Un mot ajouté hors ligne : la feuille dit qu'il part, et il part. Un mot que la sauvegarde a aussi n'est pas perdu. */
+    X.offline(true);
+    X.NL.state.addCustom({ id: 'x-off', nl: 'de trein', fr: 'le train' });
+    const withIt = clone(backup);
+    withIt.custom.push({ id: 'x-off', nl: 'de trein', fr: 'le train', kind: 'word', unit: 'eigen' });
+    paste(X, withIt); await wait(5);
+    ok(asks(X) && !says(X, 'importAskUnsent') && !off(X), '217: a word not sent yet, but in the backup too, is called lost: ' + read(X));
+    X.tap({ close: '1' });
+    paste(X, backup);
+    ok(asks(X) && says(X, 'importAskAccount') && says(X, 'importAskUnsent') && !off(X), '217: a word added offline, the sheet says ' + read(X));
+    /* Le réseau revient pendant la question : l'envoi part seul, et la phrase s'en va. */
+    X.offline(false); await wait(30);
+    ok(asks(X) && !says(X, 'importAskUnsent') && rowIds('custom_words', uid).indexOf('x-off') >= 0, '217: back online, the account has ' + rowIds('custom_words', uid) + ' and the sheet says ' + read(X));
+    X.tap({ close: '1' });
+    X.offline(true);
+    X.NL.state.addCustom({ id: 'x-gone', nl: 'de bus', fr: 'le bus' });
+    paste(X, backup); await wait(5);
+    yes(X);
+    ok(words(X) === 'x-backup', '217: offline, confirmed, the words are ' + words(X) + ', not the backup’s alone');
+    /* Le mot perdu n'est plus ici : une seconde sauvegarde ne le dit pas perdu encore. */
+    paste(X, backup);
+    ok(asks(X) && !says(X, 'importAskUnsent'), '217: offline, imported again, the sheet still calls the lost word lost: ' + read(X));
+    X.tap({ close: '1' });
+    X.offline(false); await X.NL.sync.flush(); await wait(10);
+    ok(rowIds('custom_words', uid).indexOf('x-gone') < 0 && rowIds('srs_records', uid) === idsOf(kept), '217: back online, the account holds ' + serverIs());
+
+    /* En ligne, le mot part d'abord : le bouton attend, rien n'est dit perdu, et le mot est au compte. */
+    X.NL.state.addCustom({ id: 'x-first', nl: 'de tram', fr: 'le tram' });
+    paste(X, backup);
+    ok(asks(X) && off(X) && !says(X, 'importAskUnsent'), '217: online, a word on its way, the button is ' + (off(X) ? 'off' : 'on') + ' and the sheet shows ' + read(X));
+    yes(X);
+    ok(words(X).indexOf('x-first') >= 0, '217: « Yes, replace » was taken before the word was sent');
+    await wait(20);
+    ok(asks(X) && !off(X) && !says(X, 'importAskUnsent') && rowIds('custom_words', uid).indexOf('x-first') >= 0,
+      '217: the word sent, the account has ' + rowIds('custom_words', uid) + ', the button is ' + (off(X) ? 'off' : 'on') + ' and the sheet shows ' + read(X));
+    yes(X); await wait(20);
+    ok(rowIds('custom_words', uid).indexOf('x-first') >= 0 && ids(X) === idsOf(kept), '217: the word sent before the import did not stay in the account: ' + rowIds('custom_words', uid));
+
+    /* Un envoi déjà en route est parti sans le mot : il part au suivant. */
+    const mid = hold(X, 'custom_words', 'answer');
+    X.NL.state.addCustom({ id: 'x-early', nl: 'de step', fr: 'la trottinette' });
+    X.NL.sync.flush(); await wait(5);
+    X.NL.state.addCustom({ id: 'x-mid', nl: 'de fiets', fr: 'le vélo' });
+    paste(X, backup); await wait(5);
+    ok(mid.started && rowIds('custom_words', uid).indexOf('x-mid') < 0, 'the fixture is wrong: no send on its way when the word was added');
+    mid.release(); await wait(30);
+    ok(asks(X) && !off(X) && !says(X, 'importAskUnsent') && rowIds('custom_words', uid).indexOf('x-mid') >= 0, '217: a word added during a send did not leave before the import: ' + read(X));
+    X.tap({ close: '1' });
+
+    /* Le serveur refuse : la phrase vient, et le bouton se rallume. */
+    server.down = true;
+    X.NL.state.addCustom({ id: 'x-refused', nl: 'de boot', fr: 'le bateau' });
+    paste(X, backup); await wait(20);
+    ok(asks(X) && !off(X) && says(X, 'importAskUnsent'), '217: the send refused, the button is ' + (off(X) ? 'off' : 'on') + ' and the sheet says ' + read(X));
+    X.tap({ close: '1' });
+    server.down = false; await X.NL.sync.flush();
+
+    /* Un envoi qui ne répond pas : la question n'attend pas plus de trois secondes. S'il aboutit ensuite, la phrase s'en va. */
+    const slow = hold(X, 'custom_words', 'upsert');
+    X.NL.state.addCustom({ id: 'x-slow', nl: 'de stap', fr: 'le pas' });
+    paste(X, backup); await wait(2000);
+    ok(slow.started && asks(X) && off(X) && !says(X, 'importAskUnsent'), '217: two seconds into a slow send, the button is ' + (off(X) ? 'off' : 'on') + ' and the sheet shows ' + read(X));
+    yes(X);                                     // un toucher de trop ne relance pas l'attente
+    await wait(1200);
+    ok(asks(X) && !off(X) && says(X, 'importAskUnsent'), '217: past three seconds, the button is ' + (off(X) ? 'off' : 'on') + ' and the sheet shows ' + read(X));
+    slow.release(); await wait(30);
+    ok(asks(X) && !says(X, 'importAskUnsent'), '217: the slow send arrived, and the sheet still calls the word lost');
+    X.tap({ close: '1' });
+    /* Annulée pendant l'envoi : l'envoi fini, elle ne revient pas. */
+    const late = hold(X, 'custom_words', 'upsert');
+    X.NL.state.addCustom({ id: 'x-late', nl: 'de trap', fr: 'l’escalier' });
+    paste(X, backup); await wait(5);
+    ok(late.started && asks(X), 'the fixture is wrong: no question over a send on its way');
+    X.tap({ close: '1' });
+    late.release(); await wait(30);
+    ok(sheetOf(X) === '', '217: cancelled during the send, the question came back: ' + read(X));
+
+    /* Un tirage en route quand on confirme : ce qu'il a lu du compte d'avant ne se mêle pas à la sauvegarde. */
+    for (const table of ['srs_records', 'review_log']) {
+      answers(X, lost); await X.NL.sync.flush();
+      /* Une réponse faite sur un autre appareil : celui-ci ne l'a pas encore. */
+      const t = Date.now() - DAY;
+      putRow('review_log', { user_id: uid, t, item_id: lost[0].id, data: Object.assign(oldLog(lost[0], t), { base: X.NL.state.meta().resetAt }) });
+      const h = hold(X, table, 'read'), pulling = X.NL.sync.pull();
+      await wait(10);
+      ok(h.started && rowIds('srs_records', uid) === idsOf(kept.concat(lost)), 'the fixture is wrong: no pull on its way (' + table + ')');
+      paste(X, backup); await wait(5);
+      yes(X);
+      h.release(); await pulling; await wait(20);
+      ok(ids(X) === idsOf(kept) && X.NL.state.logs().length === 2,
+        '217: imported while a pull was reading ' + table + ', the device holds ' + ids(X) + ' and ' + X.NL.state.logs().length + ' answer(s): not the backup alone');
+    }
+
+    /* Sans compte : ni la phrase du compte, ni celle des mots, qui n'attendent aucun envoi. Un compte arrive pendant la
+       question, et la page ne l'a pas encore redessinée : « Oui » ne remplace rien, la feuille le dit d'abord. */
+    const N = await live('I5', {});
+    N.NL.ui.go('vandaag');
+    answers(N, lost);
+    N.NL.state.addCustom({ id: 'x-anon', nl: 'de naam', fr: 'le nom' });
+    paste(N, backup); await wait(5);
+    ok(asks(N) && !off(N) && !says(N, 'importAskAccount') && !says(N, 'importAskUnsent'), '217: with no account, the sheet says ' + read(N));
+    const arriving = hold(N, 'user_meta', 'read');
+    N.client.auth.verifyOtp({ email: 'import-late@example.com', token: '123456', type: 'email' });
+    await wait(5);
+    ok(arriving.started && !says(N, 'importAskAccount'), 'the fixture is wrong: the account did not arrive, or the sheet was drawn again');
+    yes(N);
+    ok(ids(N) === idsOf(lost) && asks(N) && says(N, 'importAskAccount'), '217: an account arrived after the question, « Yes, replace » left ' + ids(N) + ' and the sheet ' + read(N));
+    arriving.release(); await wait(30);
+    ok(asks(N) && !off(N) && !says(N, 'importAskUnsent'), '217: the account joined, the button is ' + (off(N) ? 'off' : 'on') + ' and the sheet says ' + read(N));
+    yes(N); await wait(20);
+    const nid = N.NL.sync.user.id;
+    ok(ids(N) === idsOf(kept) && rowIds('srs_records', nid) === idsOf(kept) && rowIds('custom_words', nid) === 'x-anon,x-backup',
+      '217: confirmed again, the device holds ' + ids(N) + ', its account ' + rowIds('srs_records', nid) + ' and ' + rowIds('custom_words', nid));
+
+    /* De même quand aucun mot n'attend : le compte seul suffit. */
+    const N2 = await live('I8', {});
+    N2.NL.ui.go('vandaag');
+    answers(N2, lost);
+    paste(N2, backup);
+    const arriving2 = hold(N2, 'user_meta', 'read');
+    N2.client.auth.verifyOtp({ email: 'import-late2@example.com', token: '123456', type: 'email' });
+    await wait(5);
+    yes(N2);
+    ok(arriving2.started && ids(N2) === idsOf(lost) && asks(N2) && says(N2, 'importAskAccount'), '217: an account arrived after the question, no word waiting, « Yes, replace » left ' + ids(N2) + ' and the sheet ' + read(N2));
+    arriving2.release(); await wait(30);
+
+    /* Connecté, mais le rattachement a échoué : synchroniser, comme le fait l'écran compte, rattache et envoie le mot. */
+    const W = await live('I6', {});
+    W.NL.ui.go('vandaag');
+    W.NL.state.addCustom({ id: 'x-wait', nl: 'de wacht', fr: 'l’attente' });
+    server.down = true;
+    await W.signIn('import-unattached@example.com');
+    server.down = false;
+    const wid = W.NL.sync.user && W.NL.sync.user.id;
+    ok(!!wid && !W.store['vlaams/owner'], 'the fixture is wrong: the device was attached with the server down');
+    paste(W, backup); await wait(30);
+    ok(asks(W) && !off(W) && says(W, 'importAskAccount') && !says(W, 'importAskUnsent') && rowIds('custom_words', wid) === 'x-wait',
+      '217: signed in but not attached, the account has ' + (rowIds('custom_words', wid) || 'no word') + ' and the sheet says ' + read(W));
+
+    /* Une autre page a donné l'appareil à un autre compte : la page se recharge, et rien n'est remplacé. */
+    const wasW = ids(W) + words(W);
+    W.store['vlaams/owner'] = uid;
+    yes(W);
+    ok(W.reloads === 1 && ids(W) + words(W) === wasW, '217: the device went to another account, and « Yes, replace » reloaded ' + W.reloads + ' time(s) and left ' + ids(W) + words(W));
+
+    /* La question d'un appareil retenu (#218) passe devant, et emporte celle-ci. */
+    await wait(450);
+    const heldStore = clone(X.store);
+    delete heldStore['sb-session'];
+    const H = await live('I7', heldStore);
+    H.NL.ui.go('vandaag');
+    answers(H, lost);
+    const wasH = ids(H);
+    paste(H, backup);
+    ok(asks(H), '217: no question on a device whose session expired: ' + read(H));
+    await H.signIn('import-other@example.com'); await wait(10);
+    ok(!!heldOf(H) && !asks(H), '217: a held device still shows the import question');
+    yes(H); await wait(10);
+    ok(ids(H) === wasH && !!heldOf(H), '217: a held device took the backup: ' + ids(H));
+    console.log('  rien avant « Oui, remplacer » ; puis la sauvegarde seule, ici, au compte et sur un second appareil, même la session expirée ; un mot part d’abord, ou la feuille le dit perdu');
   }
 
   console.log('\n' + checks + ' checks, ' + (fails ? fails + ' FAILED' : 'SYNC OK'));

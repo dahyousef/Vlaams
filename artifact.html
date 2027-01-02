@@ -1281,6 +1281,13 @@ NL.tables.fr = {
   quitYes: 'Arrêter',
   quitNo: 'Continuer',
   exported: 'Sauvegarde téléchargée.',
+  /* La question avant d'importer (#217). d : le jour de la sauvegarde, ou '' quand elle n'en a pas. */
+  importAskTitle: 'Remplacer ta progression ?',
+  importAskBody: d => (d ? 'La sauvegarde du ' + d : 'Cette sauvegarde') + ' remplace la progression, les réglages et tes mots sur cet appareil. C’est définitif.',
+  importAskAccount: 'Elle remplace aussi la progression de ton compte, sur tous tes appareils. Ton meilleur score et les mots déjà dans ton compte restent.',
+  importAskUnsent: 'Les mots que tu as ajoutés ici ne sont pas encore envoyés : ils seront perdus.',
+  importAskOld: 'Elle vient de l’ancien moteur : la progression repart de zéro.',
+  importAskYes: 'Oui, remplacer',
   imported: 'Progression restaurée.',
   importedOld: 'Sauvegarde de l’ancien moteur : réglages, score et mots restaurés, la progression repart de zéro.',
   importFailed: 'Ce fichier n’est pas une sauvegarde valable.',
@@ -1785,6 +1792,13 @@ NL.tables.en = {
   quitYes: 'Stop',
   quitNo: 'Continue',
   exported: 'Backup downloaded.',
+  /* La question avant d'importer (#217). d : le jour de la sauvegarde, ou '' quand elle n'en a pas. */
+  importAskTitle: 'Replace your progress?',
+  importAskBody: d => (d ? 'The backup of ' + d : 'This backup') + ' replaces the progress, the settings and your words on this device. This is final.',
+  importAskAccount: 'It also replaces the progress in your account, on all your devices. Your best score and the words already in your account stay.',
+  importAskUnsent: 'The words you added here are not sent yet: they will be lost.',
+  importAskOld: 'It comes from the old engine: progress starts again from zero.',
+  importAskYes: 'Yes, replace',
   imported: 'Progress restored.',
   importedOld: 'Backup from the old engine: settings, score and words restored, progress starts again from zero.',
   importFailed: 'This file is not a valid backup.',
@@ -2276,8 +2290,10 @@ NL.state = (function () {
   /* Une sauvegarde exportée avant ENGINE_EPOCH vient de l'ancien moteur : sa
      progression n'a plus de sens, et la migration l'effacerait au chargement. */
   const isOldBackup = data => !!data && (data.at || 0) < ENGINE_EPOCH;
+  /* Ce qu'importAll accepte : l'écran le demande avant de poser la question (shell.js). */
+  const isBackup = data => !!data && data.app === 'vlaams-onderweg' && Array.isArray(data.srs);
   function importAll(data) {
-    if (!data || data.app !== 'vlaams-onderweg' || !Array.isArray(data.srs)) return false;
+    if (!isBackup(data)) return false;
     /* Restaurer une sauvegarde est une remise à zéro suivie d'un rechargement :
        les fiches et les lignes sont datées de maintenant et descendent de cet
        instant, sinon les autres appareils et la migration les prendraient pour
@@ -2288,7 +2304,9 @@ NL.state = (function () {
     const stamp = Date.now();
     mem.srs.clear(); mem.custom.clear();
     if (!old) data.srs.forEach(r => { if (r && r.id) { r.updatedAt = stamp; r.base = stamp; mem.srs.set(r.id, r); } });
-    (data.custom || []).forEach(r => { if (r && r.id) mem.custom.set(r.id, r); });
+    /* Les mots aussi : un mot supprimé depuis la sauvegarde l'est au compte avec une date plus récente que la sienne, et le
+       tirage suivant le reprendrait. */
+    (data.custom || []).forEach(r => { if (r && r.id) { r.updatedAt = stamp; mem.custom.set(r.id, r); } });
     mem.log = !old && Array.isArray(data.log) ? data.log : [];
     mem.log.forEach(l => { if (l && typeof l === 'object') l.base = stamp; });
     /* Les trois magasins sont réécrits en entier : écrire les fiches restaurées
@@ -2325,7 +2343,7 @@ NL.state = (function () {
     setMeta(patch);
   }
 
-  return { open, migrate, resetProgress, rebase, ENGINE_EPOCH, onWrite, rec, setRec, allRecs, seenCount, meta: m, setMeta, logReview, logs, addCustom, putCustom, delCustom, customs, clearAll, touchDay, creditDay, exportAll, importAll, isOldBackup, get storage() { return useIDB ? 'IndexedDB' : 'localStorage'; } };
+  return { open, migrate, resetProgress, rebase, ENGINE_EPOCH, onWrite, rec, setRec, allRecs, seenCount, meta: m, setMeta, logReview, logs, addCustom, putCustom, delCustom, customs, clearAll, touchDay, creditDay, exportAll, isBackup, importAll, isOldBackup, get storage() { return useIDB ? 'IndexedDB' : 'localStorage'; } };
 })();
 </script>
 <script>
@@ -3744,12 +3762,18 @@ NL.sync = (function () {
   function unsent() {
     const w = join(load(), whole());
     const answers = new Set(w.logs.filter(l => l && l.id && l.t).map(logKey));
-    const own = new Set(NL.state.customs().map(c => c.id));
-    const n = answers.size + Object.keys(w.customs).filter(id => w.customs[id] !== 'deleted' && own.has(id)).length;
+    const n = answers.size + wordsIn(w).length;
     const any = n > 0 || !!w.reset || Object.keys(w.recs).some(id => !!NL.state.rec(id)) ||
       (!!w.meta && (known === null || earned(mergeMeta(known, NL.state.meta())) !== earned(known)));
     return { n, any };
   }
+
+  /* Les mots à soi qu'une boîte garde encore : ajoutés ici, pas supprimés. */
+  function wordsIn(w) {
+    const own = new Set(NL.state.customs().map(c => c.id));
+    return Object.keys(w.customs).filter(id => w.customs[id] !== 'deleted' && own.has(id));
+  }
+  const unsentWords = () => wordsIn(join(load(), whole()));
 
   const owner = () => { try { return localStorage.getItem(OWNER); } catch (e) { return null; } };
   const setOwner = id => { try { id ? localStorage.setItem(OWNER, id) : localStorage.removeItem(OWNER); } catch (e) {} };
@@ -3757,6 +3781,9 @@ NL.sync = (function () {
      le tirage qui suit le chargement — ou, la session perdue, celui de la connexion
      suivante (app.js). */
   const owned = () => enabled && !!owner();
+  /* Le compte que touche ce qu'on remplace ici : celui de la page, sinon celui qui possède l'appareil, sa session
+     expirée ou non ; null, aucun. */
+  const account = () => (enabled ? (user ? user.id : owner()) : null);
 
   function notify() { subs.forEach(fn => { try { fn(status()); } catch (e) {} }); }
   const onChange = fn => subs.push(fn);
@@ -4128,11 +4155,13 @@ NL.sync = (function () {
     state = 'syncing'; notify();
     try {
       const remoteMeta = await settleResets(uid);
-      const cut = NL.state.meta().resetAt || 0;
+      /* Relue à chaque ligne : une sauvegarde importée, ou une remise à zéro, pendant que la lecture est en route efface
+         aussi ce que celle-ci rapporte. */
+      const cut = () => NL.state.meta().resetAt || 0;
       const recs = await selectAll('srs_records', null, uid);
       still(uid);
       recs.forEach(row => {
-        if (stale(row, cut)) return;
+        if (stale(row, cut())) return;
         const local = NL.state.rec(row.item_id);
         if (box.recs[row.item_id] && local && (local.updatedAt || 0) >= row.updated_at) return;
         if (!local || (local.updatedAt || 0) < row.updated_at) {
@@ -4162,7 +4191,7 @@ NL.sync = (function () {
       const logs = await selectAll('review_log', q => q.gte('t', since), uid);
       still(uid);
       logs.sort((a, b) => a.t - b.t).forEach(row => {
-        if (!stale(row, cut) && !have.has(row.t + '|' + row.item_id)) NL.state.logReview(row.data, true);
+        if (!stale(row, cut()) && !have.has(row.t + '|' + row.item_id)) NL.state.logReview(row.data, true);
       });
 
       NL.content.refresh();
@@ -4309,7 +4338,7 @@ NL.sync = (function () {
   }
 
   return {
-    enabled, init, owned, signIn, verifyCode, signOut, confirmHeld, leave, pull, flush, queueAll, unsent, status, onChange, mergeMeta,
+    enabled, init, owned, signIn, verifyCode, signOut, confirmHeld, leave, pull, flush, queueAll, unsent, unsentWords, account, moved, status, onChange, mergeMeta,
     get user() { return user; }
   };
 })();
@@ -14438,6 +14467,7 @@ NL.ui = (function () {
         '<button class="btn btn-bad wide" data-reset-yes="1">' + t.setResetYes + '</button>' +
         '<button class="btn btn-ghost wide" data-close="1">' + t.cancel + '</button>');
     }
+    if (sheet && sheet.ask) return importSheet(sheet.ask);
     if (sheet && sheet.custom) return sheet.custom;
     return '';
   }
@@ -14560,13 +14590,72 @@ NL.ui = (function () {
   function restore(raw) {
     let data = null;
     try { data = JSON.parse(raw); } catch (e) { /* reported below */ }
-    const old = NL.state.isOldBackup(data);
-    if (NL.state.importAll(data)) {
-      NL.content.refresh(); NL.srs.fold(); sheet = null;
-      if (NL.sync.user) { NL.sync.queueAll(); NL.sync.flush(); }
-      render(); toast(old ? t.importedOld : t.imported);
-    }
-    else toast(t.importFailed);
+    if (NL.state.isBackup(data)) askImport(data); else toast(t.importFailed);
+  }
+
+  /* Importer remplace tout, ici et dans le compte (ADR 0006) : rien ne change avant « Oui, remplacer » (#217). La
+     question vit dans la feuille : fermée, d'où que ce soit, elle emporte la sauvegarde.
+       data     la sauvegarde
+       sending  les mots à soi que l'import ferait perdre partent d'abord ; le bouton attend leur envoi, SEND_WAIT au plus
+       account, lost   ce que la feuille a dit en dernier : le compte touché, et si des mots seront perdus */
+  const SEND_WAIT = 3000;
+  function askImport(data) {
+    const ask = { data, account: null, lost: false, sending: wordsToLose(data) && navigator.onLine !== false };
+    openSheet({ ask });
+    if (!ask.sending) return;
+    /* Un envoi déjà en route a pu partir sans eux, et un appareil pas encore rattaché n'envoie rien : on synchronise alors
+       comme le fait l'écran compte. */
+    const sent = NL.sync.flush()
+      .then(() => (wordsToLose(data) ? NL.sync.pull().then(() => NL.sync.flush()) : null)).catch(() => {});
+    const tell = () => { ask.sending = false; if (sheet && sheet.ask === ask) render(); };
+    sent.then(tell);
+    setTimeout(() => { if (ask.sending) tell(); }, SEND_WAIT);
+  }
+
+  /* Un mot à soi que ni le compte ni la sauvegarde n'a. Sans compte, rien n'attend d'envoi : la première phrase dit que les
+     mots d'ici sont remplacés. */
+  function wordsToLose(data) {
+    if (!NL.sync.account()) return false;
+    const kept = new Set((data.custom || []).map(r => r && r.id));
+    return NL.sync.unsentWords().some(id => !kept.has(id));
+  }
+
+  /* Le jour de la sauvegarde, dans la langue d'affichage ; '' quand elle n'en a pas. Le premier du mois se dit « 1er ». */
+  function backupDay(at) {
+    const d = new Date(typeof at === 'number' ? at : NaN);
+    if (!at || isNaN(d.getTime())) return '';
+    const l = NL.lang.current();
+    const day = d.toLocaleDateString(NL.gloss.tag(l), { day: 'numeric', month: 'long', year: 'numeric' });
+    return l === 'fr' ? day.replace(/^1 /, '1er ') : day;
+  }
+
+  /* Redessinée à chaque rendu : une connexion, un envoi fini ou la langue changent ce qu'elle dit. */
+  function importSheet(ask) {
+    ask.account = NL.sync.account();
+    ask.lost = !ask.sending && wordsToLose(ask.data);
+    const says = [t.importAskBody(backupDay(ask.data.at))];
+    if (ask.account) says.push(t.importAskAccount);
+    if (ask.lost) says.push(t.importAskUnsent);
+    if (NL.state.isOldBackup(ask.data)) says.push(t.importAskOld);
+    return card(t.importAskTitle, says.map(s => '<p>' + s + '</p>').join(''),
+      '<button class="btn btn-bad wide" data-act="import-yes"' + (ask.sending ? ' disabled' : '') + '>' + t.importAskYes + '</button>' +
+      '<button class="btn btn-ghost wide" data-close="1">' + t.cancel + '</button>');
+  }
+
+  function confirmImport() {
+    const ask = sheet && sheet.ask;
+    if (!ask || ask.sending || NL.sync.moved()) return;
+    /* Ce que la feuille a dit n'est plus vrai : un compte est arrivé, parti ou a changé, ou un mot serait perdu sans qu'elle
+       l'ait dit. Elle se repose. */
+    if (NL.sync.account() !== ask.account || (!ask.lost && wordsToLose(ask.data))) { askImport(ask.data); return; }
+    const old = NL.state.isOldBackup(ask.data);
+    sheet = null;
+    NL.state.importAll(ask.data);
+    NL.content.refresh(); NL.srs.fold();
+    /* La session expirée aussi : la remise à zéro attend déjà dans la boîte, et la connexion suivante viderait le compte sans
+       rien y mettre. */
+    if (ask.account) { NL.sync.queueAll(); NL.sync.flush(); }
+    render(); toast(old ? t.importedOld : t.imported);
   }
 
   function doImport() {
@@ -14620,6 +14709,7 @@ NL.ui = (function () {
           if (box) restore(box.value.trim());
           return;
         }
+        if (d.act === 'import-yes') { confirmImport(); return; }
         if (d.reset !== undefined) { sheet = 'reset-confirm'; render(); return; }
         if (d.resetYes !== undefined) {
           /* La progression seulement : réglages, score et mots personnels

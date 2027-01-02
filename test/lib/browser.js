@@ -27,6 +27,8 @@
      B.listeners     tous les écouteurs posés, par type d'événement
      B.tap(d)        un clic sur un élément dont le dataset est d, tel que le shell le reçoit
      B.fields        la valeur de chaque champ qu'un écran lit (B.fields['add-nl'] = '…') — si `byId` vaut 'stub'
+     B.picked        les fichiers que la personne choisit dans un champ (B.picked['import-file'] = [{ text }]) : son click() les
+                     rend aussitôt par onchange, et FileReader lit leur texte — si `byId` vaut 'stub', et `media`
      B.events        les gestes faits sur ces champs, dans l'ordre (« select <id> ») — si `byId` vaut 'stub'
      B.scrolls       le journal des défilements : « window <y> », et « .unit-card.now <block> » pour l'unité en cours
      B.clock         l'horloge : now(), set(ms), advance(ms) — si `now` est donné
@@ -426,7 +428,7 @@ function open(opts) {
     const re = m && new RegExp('<(\\w+) class="' + m[1] + '">[^<]*</\\1>');
     return re && re.test(html) ? { remove() { html = html.replace(re, ''); } } : null;
   };
-  const fields = {};
+  const fields = {}, picked = {};
   const events = [];
 
   const fakeClock = opts.now != null;
@@ -491,7 +493,8 @@ function open(opts) {
     document: {
       readyState: 'complete', visibilityState: 'visible',
       documentElement: { attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; } },
-      getElementById: id => (id === 'app' ? app : opts.byId === 'stub' ? Object.assign(mkEl('input'), { value: fields[id] || '', select() { events.push('select ' + id); } }) : null),
+      getElementById: id => (id === 'app' ? app : opts.byId === 'stub' ? Object.assign(mkEl('input'), { value: fields[id] || '', files: picked[id] || [], select() { events.push('select ' + id); },
+        click() { if (picked[id] && this.onchange) this.onchange(); } }) : null),
       querySelector: sel => (sel === '.lesson-body' ? body() : sel === '.unit-card.now' && /class="unit-card[^"]* now"/.test(html)
         ? { scrollIntoView(o) { scrolls.push(sel + ' ' + o.block); } } : null),
       querySelectorAll: () => [],
@@ -520,7 +523,7 @@ function open(opts) {
     ctx.Audio = function () { return { play: () => Promise.resolve(), onended: null }; };
   }
   if (opts.media) {
-    ctx.FileReader = function () { this.readAsText = () => { if (this.onload) this.onload(); }; };
+    ctx.FileReader = function () { this.readAsText = f => { this.result = f && f.text; if (this.onload) this.onload(); }; };
     ctx.navigator.mediaDevices = { getUserMedia: () => Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })) };
     ctx.navigator.clipboard = { writeText: () => Promise.resolve() };
     ctx.MediaRecorder = function () {};
@@ -606,7 +609,7 @@ function open(opts) {
     (listeners.click || []).forEach(f => f({ target }));
   };
 
-  return { ctx, NL: ctx.NL, app, store, idb, listeners, spoken, scrolls, clock, mkEl, tap, tick, waiting, fields, events, random: M.random, recordings: R, worker: W };
+  return { ctx, NL: ctx.NL, app, store, idb, listeners, spoken, scrolls, clock, mkEl, tap, tick, waiting, fields, picked, events, random: M.random, recordings: R, worker: W };
 }
 
 module.exports = { open, rng, sources, UA, SEED, APP };
