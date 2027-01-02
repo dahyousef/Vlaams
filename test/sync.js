@@ -61,7 +61,8 @@ const left = dev => (dev.NL.sync.unsent ? dev.NL.sync.unsent() : { n: null, any:
    arriver. kind 'upsert' : un envoi, qui part à release() tel quel, ou échoue à fail() ; sans l'un ni
    l'autre, il ne répond jamais, comme pour une page fermée avant la réponse. kind 'answer' : un envoi,
    fait tout de suite, avec la session du moment, dont la réponse n'arrive qu'à release(). kind 'read' :
-   une lecture, ou un effacement, faite tout de suite, avec la session du moment, et rendue à release(). */
+   une lecture, ou un effacement, faite tout de suite, avec la session du moment, et rendue à release().
+   kind 'late' : la même, qui n'atteint le serveur qu'à release(). */
 function hold(dev, table, kind) {
   const from = dev.client.from, h = { started: false, release: null, fail: null };
   dev.client.from = t => {
@@ -79,6 +80,12 @@ function hold(dev, table, kind) {
         h.started = true;
         const answer = up(rows, o);
         return new Promise(res => { h.release = () => res(answer); });
+      };
+    } else if (kind === 'late') {
+      const then = q.then;
+      q.then = (res, rej) => {
+        h.started = true;
+        return new Promise(r => { h.release = () => r(then.call(q, x => x)); }).then(res, rej);
       };
     } else {
       const then = q.then;
@@ -2328,6 +2335,251 @@ const shown = dev => text(dev.root.innerHTML);
     yes(H); await wait(10);
     ok(ids(H) === wasH && !!heldOf(H), '217: a held device took the backup: ' + ids(H));
     console.log('  rien avant « Oui, remplacer » ; puis la sauvegarde seule, ici, au compte et sur un second appareil, même la session expirée ; un mot part d’abord, ou la feuille le dit perdu');
+  }
+
+  console.log('\nUNE REMISE À ZÉRO PENDANT UN ENVOI — importer, ou repartir de zéro, à chaque attente (#217)');
+  {
+    const paste = (P, data) => { P.fields['backup-in'] = JSON.stringify(data); P.tap({ act: 'paste-backup' }); };
+    /* La question se répond comme le fait la personne : un envoi en route ne la fait pas attendre, aucun mot n'étant en jeu. */
+    const doImport = (P, data) => { paste(P, data); P.tap({ act: 'import-yes' }); };
+    const startOver = P => P.tap({ resetYes: '1' });
+    const ids = P => P.NL.state.allRecs().map(r => r.id).sort().join();
+    const idsOf = list => list.map(it => it.id).sort().join();
+    const answers = (P, list) => list.forEach(it => P.NL.srs.grade(it, true, { ex: 'type' }));
+    const kept = oi.slice(140, 142), lost = oi.slice(142, 145), last = oi[145];
+    /* Les effacements demandés au serveur à partir de maintenant : « table instant ». */
+    const erases = P => {
+      const from = P.client.from, seen = [];
+      P.client.from = t => {
+        const q = from(t), lt = q.lt;
+        q.lt = (col, v) => { seen.push(t + ' ' + v); return lt(col, v); };
+        return q;
+      };
+      return seen;
+    };
+    const both = list => list.reduce((a, v) => a.concat('srs_records ' + v, 'review_log ' + v), []).join();
+    /* Un appareil connecté : deux réponses et leur sauvegarde, puis trois autres, envoyées. */
+    let n = 0;
+    const ready = async () => {
+      const P = device('Z' + (++n), { whole: true });
+      await wait(30);
+      P.email = 'race' + n + '@example.com';
+      await P.signIn(P.email);
+      P.NL.ui.go('vandaag');
+      P.uid = P.NL.sync.user.id;
+      answers(P, kept); await P.NL.sync.flush();
+      P.backup = clone(P.NL.state.exportAll());
+      await wait(3);
+      answers(P, lost); await P.NL.sync.flush();
+      await wait(3);
+      return P;
+    };
+    /* Ce que le compte garde à la fin, et ce qu'en tire un second appareil : la sauvegarde seule, ou rien. */
+    const settled = async (P, want, m) => {
+      await wait(20); await P.NL.sync.flush(); await wait(10);
+      const S = device('Zs' + n);
+      await S.boot(); await S.signIn(P.email);
+      const at = P.NL.state.meta().resetAt, logs = rowsFor('review_log', P.uid);
+      const recs = rowsFor('srs_records', P.uid).map(r => r.item_id).sort().join();
+      ok(recs === idsOf(want) && logs.length === want.length && logs.every(l => l.data.base === at),
+        m + ': the account holds the records ' + recs + ' and ' + logs.length + ' answer(s), ' + logs.filter(l => l.data.base !== at).length + ' of an earlier reset');
+      ok(ids(S) === idsOf(want) && S.NL.state.logs().length === want.length,
+        m + ': a second device gets ' + ids(S) + ' and ' + S.NL.state.logs().length + ' answer(s)');
+      ok(ids(P) === idsOf(want) && P.NL.sync.status().pending === 0 && P.NL.sync.status().state === 'idle',
+        m + ': the device holds ' + ids(P) + ', ' + P.NL.sync.status().pending + ' waiting, ' + P.NL.sync.status().state);
+    };
+    const ways = [['the import', P => doImport(P, P.backup), kept], ['starting over', startOver, []]];
+
+    for (const [name, act, want] of ways) {
+      /* Chaque requête d'un envoi, dans l'ordre : la lecture des réglages, l'effacement d'avant l'époque (un compte que
+         personne n'a migré), puis les quatre envois. */
+      for (const [table, kind, where, old] of [
+        ['user_meta', 'read', 'reading the settings'],
+        ['srs_records', 'read', 'erasing what precedes the epoch', true],
+        ['srs_records', 'upsert', 'sending the records'],
+        ['custom_words', 'upsert', 'sending the words'],
+        ['user_meta', 'upsert', 'sending the settings'],
+        ['review_log', 'upsert', 'sending the answers']
+      ]) {
+        const P = await ready(), m = '217: ' + name + ' while a send was ' + where;
+        if (old) delete rowsFor('user_meta', P.uid)[0].data.progress;
+        answers(P, [last]);
+        P.NL.state.setMeta({ xp: 50 });
+        P.NL.state.addCustom({ id: 'x-race', nl: 'de race', fr: 'la course' });
+        if (name === 'the import') P.backup.custom.push({ id: 'x-race', nl: 'de race', fr: 'la course', kind: 'word', unit: 'eigen' });
+        const h = hold(P, table, kind), sent = P.NL.sync.flush();
+        await wait(5);
+        const seen = erases(P);
+        act(P);
+        const at = P.NL.state.meta().resetAt;
+        ok(h.started && ids(P) === idsOf(want), 'the fixture is wrong: ' + m + ', held ' + h.started + ', the device holds ' + ids(P));
+        h.release(); await sent;
+        if (kind === 'read') ok(P.NL.sync.status().pending === 0, m + ': it did not leave with that send');
+        await settled(P, want, m);
+        const mine = seen.filter(s => s.split(' ')[1] === String(at)).join();
+        ok(mine === both([at]), m + ': the erases asked were [' + mine + '], not one of each table');
+      }
+
+      /* Une seconde remise à zéro pendant que la première s'efface : chacune est faite, une fois. */
+      for (const table of ['srs_records', 'review_log']) {
+        const P = await ready(), m = '217: ' + name + ' while an earlier reset was erasing ' + table;
+        const seen = erases(P), h = hold(P, table, 'read');
+        startOver(P); await wait(5);
+        const first = P.NL.state.meta().resetAt;
+        answers(P, [last]); await wait(3);
+        act(P);
+        const second = P.NL.state.meta().resetAt;
+        ok(h.started && second > first, 'the fixture is wrong: ' + m);
+        h.release(); await wait(20);
+        ok(P.NL.sync.status().pending === 0, m + ': it did not leave with that send');
+        await settled(P, want, m);
+        ok(seen.join() === both([first, second]), m + ': the erases asked were [' + seen + '], not each reset once');
+      }
+    }
+
+    /* Trois de suite, une à chaque lecture des réglages : trois effacements, puis plus une requête. */
+    {
+      const P = await ready(), seen = erases(P), cuts = [];
+      const from = P.client.from;
+      P.client.from = t => {
+        const q = from(t), then = q.then;
+        if (t === 'user_meta' && cuts.length < 3) {
+          q.then = (res, rej) => then.call(q, async answer => {
+            await wait(3);
+            doImport(P, P.backup);
+            cuts.push(P.NL.state.meta().resetAt);
+            return answer;
+          }).then(res, rej);
+        }
+        return q;
+      };
+      answers(P, [last]);
+      await P.NL.sync.flush();
+      ok(cuts.length === 3, '217: three imports were to come, one at each reading of the settings, and the send read them ' + cuts.length + ' time(s)');
+      const asked = server.requests;
+      await wait(20); await P.NL.sync.flush();
+      ok(server.requests === asked, '217: three imports in a row, all sent, and the device still asked the server ' + (server.requests - asked) + ' thing(s)');
+      await settled(P, kept, '217: three imports, one at each reading of the settings');
+      ok(seen.join() === both(cuts), '217: three imports in a row, the erases asked were [' + seen + ']');
+    }
+
+    /* Le réseau tombe avant l'effacement : l'envoi s'arrête, rien n'est parti ni perdu, et le suivant fait tout. */
+    {
+      const P = await ready(), h = hold(P, 'user_meta', 'read');
+      answers(P, [last]);
+      const sent = P.NL.sync.flush();
+      await wait(5);
+      doImport(P, P.backup);
+      server.down = true;
+      const asked = server.requests;
+      h.release(); await sent;
+      ok(server.requests - asked === 1 && P.NL.sync.status().state === 'error' && P.NL.sync.unsent().any,
+        '217: the network gone before the erase, the send asked ' + (server.requests - asked) + ' thing(s), says ' + P.NL.sync.status().state + ', something left: ' + P.NL.sync.unsent().any);
+      ok(JSON.parse(P.store['vlaams/outbox']).reset === P.NL.state.meta().resetAt, '217: the network gone before the erase, the stored outbox lost the reset');
+      ok(rowsFor('srs_records', P.uid).length === 5, '217: the network gone before the erase, the account holds ' + rowsFor('srs_records', P.uid).length + ' records, not its 5');
+      server.down = false;
+      await settled(P, kept, '217: the network back after an import during a send');
+    }
+
+    /* Il tombe pendant l'effacement, qu'un tirage attend aussi : une seule requête, et la même suite. */
+    {
+      const P = await ready(), h = hold(P, 'srs_records', 'late');
+      doImport(P, P.backup);
+      const sent = P.NL.sync.flush();
+      await wait(5);
+      const pulling = P.NL.sync.pull();
+      await wait(5);
+      server.down = true;
+      const asked = server.requests;
+      h.release(); await sent; await pulling;
+      ok(server.requests - asked === 1 && P.NL.sync.status().state === 'error' && JSON.parse(P.store['vlaams/outbox']).reset === P.NL.state.meta().resetAt,
+        '217: the network gone during the erase, the device asked ' + (server.requests - asked) + ' thing(s), says ' + P.NL.sync.status().state + ' and keeps ' + P.store['vlaams/outbox'].slice(-30));
+      server.down = false;
+      await settled(P, kept, '217: the network back after an erase that failed');
+    }
+
+    /* Une seconde remise à zéro pendant qu'un tirage seul efface la première : il fait les deux, et la boîte stockée le sait
+       aussitôt : une page fermée avant la suite ne les refait pas. */
+    {
+      const P = await ready();
+      P.offline(true); startOver(P);
+      P.ctx.navigator.onLine = true;
+      const first = P.NL.state.meta().resetAt, seen = erases(P), h = hold(P, 'review_log', 'read'), pulling = P.NL.sync.pull();
+      await wait(5);
+      P.NL.state.resetProgress();
+      const second = P.NL.state.meta().resetAt;
+      ok(h.started && second > first, 'the fixture is wrong: no second reset during the erase a pull makes');
+      const reading = hold(P, 'user_meta', 'read');
+      h.release(); await wait(10);
+      ok(reading.started && seen.join() === both([first, second]) && !JSON.parse(P.store['vlaams/outbox']).reset,
+        '217: a second reset during the erase a pull makes, the erases asked were [' + seen + '] and the stored outbox keeps ' + JSON.parse(P.store['vlaams/outbox']).reset);
+      reading.release(); await pulling;
+    }
+
+    /* Un tirage part pendant que l'envoi efface : il ne refait pas l'effacement. Le sien, arrivé après l'envoi des réponses
+       de la sauvegarde, plus vieilles que l'import, les enlèverait au compte. */
+    {
+      const P = await ready(), seen = erases(P), h = hold(P, 'srs_records', 'read');
+      doImport(P, P.backup); await wait(5);
+      const late = hold(P, 'review_log', 'late'), pulling = P.NL.sync.pull();
+      await wait(5);
+      h.release(); await wait(20);
+      ok(h.started && late.started, 'the fixture is wrong: no erase on its way');
+      late.release(); await pulling;
+      await settled(P, kept, '217: a pull during the erase of an import');
+      ok(seen.join() === both([P.NL.state.meta().resetAt]), '217: a pull during the erase of an import, the erases asked were [' + seen + ']');
+    }
+    /* Et dans l'autre sens : le tirage efface, l'envoi attend son tour avant de prendre la boîte. */
+    {
+      const P = await ready();
+      P.offline(true); doImport(P, P.backup);
+      P.ctx.navigator.onLine = true;
+      const seen = erases(P), late = hold(P, 'review_log', 'late'), pulling = P.NL.sync.pull();
+      await wait(5);
+      const sent = P.NL.sync.flush();
+      await wait(20);
+      ok(late.started, 'the fixture is wrong: no erase on its way');
+      late.release(); await pulling; await sent;
+      await settled(P, kept, '217: a send during the erase a pull makes');
+      ok(seen.join() === both([P.NL.state.meta().resetAt]), '217: a send during the erase a pull makes, the erases asked were [' + seen + ']');
+    }
+
+    /* Un tirage part pendant que des réponses d'avant l'import voyagent encore : il n'efface qu'une fois l'envoi arrivé.
+       Sinon elles arriveraient après, et le compte garderait ces lignes à la place de celles de la sauvegarde. */
+    for (const table of ['srs_records', 'review_log']) {
+      const P = await ready();
+      answers(P, [last]);
+      const data = clone(P.NL.state.exportAll());
+      await wait(3);
+      const h = hold(P, table, 'upsert'), sent = P.NL.sync.flush();
+      await wait(5);
+      if (table === 'review_log') doImport(P, data); else startOver(P);
+      const pulling = P.NL.sync.pull();
+      await wait(20);
+      ok(h.started, 'the fixture is wrong: nothing on its way (' + table + ')');
+      h.release(); await sent; await pulling;
+      await settled(P, table === 'review_log' ? kept.concat(lost, last) : [], '217: a pull while ' + table + ' from before a reset was on its way');
+    }
+
+    /* Une autre personne se connecte pendant un effacement : celui qui attendait son tour n'en demande pas un de plus. */
+    {
+      const P = await ready();
+      P.offline(true); startOver(P);
+      P.ctx.navigator.onLine = true;
+      const seen = erases(P), h = hold(P, 'srs_records', 'read');
+      const one = P.NL.sync.pull();
+      await wait(5);
+      const two = P.NL.sync.pull();
+      await wait(5);
+      await P.signIn('race-other@example.com');
+      const asked = seen.length;
+      ok(h.started && !!heldOf(P), 'the fixture is wrong: no erase on its way, or the device is not held');
+      h.release(); await one; await two; await wait(5);
+      ok(seen.slice(asked).every(s => s.indexOf('review_log') === 0) && seen.length <= asked + 1,
+        '217: the account changed during an erase, and the device asked again [' + seen.slice(asked) + ']');
+      ok(!!P.NL.sync.unsent().any, '217: the account changed during an erase, and the reset was forgotten');
+    }
+    console.log('  à chaque attente, l’effacement est fait, une fois, et le compte n’a que la sauvegarde, ou rien ; ni réseau coupé, ni tirage en même temps, ni remises à zéro en chaîne ne le perdent');
   }
 
   console.log('\n' + checks + ' checks, ' + (fails ? fails + ' FAILED' : 'SYNC OK'));

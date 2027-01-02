@@ -418,11 +418,7 @@ NL.sync = (function () {
      porte une remise à zéro plus récente, la copie locale est périmée et rien
      d'elle ne doit repartir. Rend les réglages du serveur, déjà lus. */
   async function settleResets(uid) {
-    if (box.reset) {
-      await eraseBefore(box.reset, uid);
-      still(uid);
-      box.reset = 0; box.meta = true; persist();
-    }
+    await eraseWaiting(uid);
     const remote = await readMeta(uid);
     still(uid);
     known = copy(remote);
@@ -438,6 +434,23 @@ NL.sync = (function () {
       NL.content.refresh();
     }
     return remote;
+  }
+
+  /* Une remise à zéro qui arrive pendant l'effacement d'une autre (importer, repartir de zéro) s'efface à son tour : seule
+     celle que le serveur vient de faire quitte la boîte. Un effacement à la fois, et jamais pendant un envoi : un tirage et
+     un envoi peuvent se croiser, et des lignes d'avant la coupe arriveraient après elle, ou la coupe après les réponses
+     d'une sauvegarde, plus vieilles qu'elle. */
+  let erasing = null;
+  async function eraseWaiting(uid) {
+    while (box.reset) {
+      const first = erasing || (sending && flushing);
+      if (first) { await first; still(uid); continue; }
+      const at = box.reset;
+      erasing = eraseBefore(at, uid);
+      try { await erasing; } finally { erasing = null; }
+      still(uid);
+      if (box.reset === at) { box.reset = 0; box.meta = true; persist(); }
+    }
   }
 
   /* Le filtre sur user_id double la politique de sécurité des lignes : si elle
@@ -535,7 +548,9 @@ NL.sync = (function () {
     const uid = user.id;
     state = 'syncing'; notify();
     let remoteMeta = null;
-    try { remoteMeta = await settleResets(uid); }
+    /* Une remise à zéro arrivée pendant cette lecture s'efface avant l'envoi : prise avec la boîte, elle ne serait jamais
+       faite au serveur, et les réponses d'une sauvegarde importée, qu'il a déjà, y garderaient leur ancienne base. */
+    try { do { remoteMeta = await settleResets(uid); } while (box.reset); }
     catch (e) { if (real(e)) { fail(e); schedule(30000); } return; }
     if (!pending()) { done(); return; }
     /* On prend ce qui attend et la boîte repart vide : ce qui s'écrit PENDANT
